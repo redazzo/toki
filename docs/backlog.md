@@ -47,7 +47,18 @@ embedder and judge run, that the run lands under toki's home, that `toki answer`
 answers and `toki history` counts the run, and note whether the session follows the text.
 Copy counts only into this repository
 ([ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)). Each step
-that changes that repository is the user's to approve.
+that changes that repository is the user's to approve. (The installed tool is `v0.3.0` by
+2026-12-12, not `v0.1.0`; upgrade it straight to the latest tag.)
+
+The trial is also the hand read that stage 2 of the
+[abstractions design](./backlog/abstractions-design.md#stage-2--built-existing) waits for.
+Run its checks with `--json` too, and read each finding's `existing` against the code: is the
+candidate a helper the new code could have called, a third near-copy, or noise? Count each kind,
+and note any finding whose right decision was to reuse a helper that already existed (stage
+2's missing positive). Then decide, in a session of its own, whether `toki check` prints
+`existing` and the instruction text mentions it, or whether it stays in the JSON. The judge
+prompt does not change on this read: telling the judge the company or `existing` waits for an
+experiment that shows it helps (the design's stages 3 and 5).
 
 ## The full-repo sweep
 
@@ -1529,7 +1540,11 @@ nondeterminism moves the vectors is not separated. Either make build vectors det
   (c) first, as the shared stage, and (b) after it, from the company; (b) searches on the
   match's vector only, since a run's tokens as a query is the fragment search ADR-0016
   removed. Option (a) stays a prompt arm of its own. The pair below is a negative for (b):
-  its right decision was extract, not `using_build`.
+  its right decision was extract, not `using_build`. Option (b) is built, report-only and
+  in the JSON only (the design's stage 2, 2026-12-12): a function pair's finding carries
+  `existing`, the nearest indexed function near both sides that both may import. Its
+  positive is still to find; printing it in `toki check`'s text and the instruction waits
+  for a hand read of real output.
 
 On 2026-12-07 `toki check` found a proven copy, `f-b74ca9c0`: two experiment scripts
 that find, build and load an index (see
@@ -1574,8 +1589,11 @@ here, three `pipeline` calls in a row) is not a unit and stays unseen.
   this entry and [the entry above](#point-a-finding-at-the-abstraction-that-already-exists)
   together: (a) below is its shared first stage and (e) part of the shared layer; (b) and
   (c) are its stage 4, (d) its stage 5, and (f) starts in stage 1 (the company printed and
-  explained) with the rest later. Its stage 3 scores (a), size and spread, and the judge
-  told the size; scoring (b) to (d), as the recommendation asks, waits for stage 4.
+  explained) with the rest later. Its stage 3 scored (a), size and spread, on 2026-12-12:
+  *unseen*, as three of the four families below have no company (no statement run shared
+  between members), so stage 4 did not fire and the judge was not told the size
+  ([its log](../experiments/logs/2026-12-12-abstractions-company-size.md)). Scoring (b) to
+  (d), as the recommendation asks, waits for stage 4.
 
 toki judges one pair at a time, so it cannot tell a three-line idiom written twice from a
 pattern written seventy times. On 2026-12-12 the four
@@ -1651,6 +1669,27 @@ where sharing pays most: a rule copied many times, where a missed edit is likeli
 anti-unification over tokens finds shapes, not rules, so (c) needs (d) or (e) to tell a
 real rule from an idiom. And a family the statement floor (F4) drops stays unseen, as in
 [the entry on statements repeated across small functions](#a-statement-repeated-across-small-functions-goes-unseen).
+
+## A pair's company cannot see most families of copies
+
+- **Added:** 2026-12-12
+- **Trigger to act:** stage 4 of the [abstractions design](./backlog/abstractions-design.md)
+  is about to start, or a sweep's or a trial's reader finds another family whose members
+  share no statement run.
+
+Stage 3 of the abstractions design scored a pair's company, as `search` builds it from equal
+statement-run hashes, on [the family entry](#find-the-abstraction-a-family-of-copies-calls-for)'s
+four families, and three had none
+([its log](../experiments/logs/2026-12-12-abstractions-company-size.md)). The recorder's
+shared code is three statements a function, under a run's four (`RUN_LENGTH`), so it forms no
+run at any floor (the shape of [the small-functions
+entry](#a-statement-repeated-across-small-functions-goes-unseen)). The re-auth listeners and
+the `scan_iter` loops form runs, but no other function shares them; why their repeated code
+does not hash equal from one member to the next was not checked. A family layer, or telling
+the judge a family's size, needs a signal not built on equal run hashes: the cosine hits a
+`hits` company already holds (capped at `top_k - 1`), shorter runs counted for families
+only, or the skeleton and holes of the family entry's (c). Check the cause on re-auth and
+`scan_iter` first: it decides which of these could see them.
 
 ## A base with no indexable function is not checked at all
 

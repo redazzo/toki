@@ -1,0 +1,4044 @@
+{
+  "archive": "experiments/logs/runs/2026-12-12-judge-prompt-p6-trial-replay/replay.tar.gz",
+  "rule": "Stage 3 of the abstractions design, arm (i)\n(`experiments/logs/2026-12-12-abstractions-company-size.md`): does a pair's company, as\n`search` builds it, put the four families of the p6 field replay above the boilerplate copies\nthat have a run? No model, no embedder, no judge call; it builds nothing.\n\n    uv run python -m experiments.company_size pin ITEMS_OUT\n    uv run python -m experiments.company_size run ITEMS CONFIG OUT\n\n`pin` fixes the set before any store is read, from the replay's archive\n(`logs/runs/2026-12-12-judge-prompt-p6-trial-replay/replay.tar.gz`): its review files give\nthe labels, its sweep outputs and saved checks the units. Positives are the four families,\neach pinned to one sweep group (`FAMILIES`). Negatives are every copy verdict the review read\nas boilerplate (`boilerplate_ids`, one rule per chunk, because the four reviewers wrote their\ncounts in different shapes) and the named negatives (`NAMED`), less any item with a member\nin a family (`in_family`). An item's unit is its first member by path, then start line.\n\n`run` reads each trial home's store at its build of the swept commit (CONFIG names them),\nthrough `SqliteStore` read-only, and computes each item's company as `search._matches` keeps\nit: the runs at or above the floor held by the unit's function or its sub-blocks (for a\nblock unit, those overlapping it), each run's bucket of other functions sharing its\nfingerprint (`Store.runs_by_fingerprint`), and of the buckets that hold another member of\nthe item, the largest. Its count is the functions in it, the unit's own function left out;\nits files and modules are the members' (`module_of`, as `Member.module` spells it). Then the\ndecision by the entry's rule (`decide`).\n",
+  "items": [
+    {
+      "label": "family",
+      "project": "redis-py",
+      "origin": "family: recorder",
+      "short": "g-722838b69dd34fa4",
+      "id": "g-copies-722838b69dd34fa4",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "redis/observability/recorder.py",
+        "symbol": "record_connection_timeout",
+        "lines": [
+          284,
+          309
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "redis/observability/recorder.py",
+          "symbol": "record_connection_handoff",
+          "lines": [
+            410,
+            435
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/observability/recorder.py",
+          "symbol": "record_connection_timeout",
+          "lines": [
+            284,
+            309
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/observability/recorder.py",
+          "symbol": "record_csc_network_saved",
+          "lines": [
+            809,
+            831
+          ],
+          "level": "function"
+        }
+      ]
+    },
+    {
+      "label": "family",
+      "project": "tanstack-query",
+      "origin": "family: lit-query",
+      "short": "g-86172c4392fe29c6",
+      "id": "g-copies-86172c4392fe29c6",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "packages/lit-query/src/useIsFetching.ts",
+        "symbol": "IsFetchingController.subscribe",
+        "lines": [
+          89,
+          101
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "packages/lit-query/src/useIsFetching.ts",
+          "symbol": "IsFetchingController.subscribe",
+          "lines": [
+            89,
+            101
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/useIsMutating.ts",
+          "symbol": "IsMutatingController.subscribe",
+          "lines": [
+            89,
+            101
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/useMutationState.ts",
+          "symbol": "MutationStateController.subscribe",
+          "lines": [
+            108,
+            120
+          ],
+          "level": "function"
+        }
+      ]
+    },
+    {
+      "label": "family",
+      "project": "redis-py",
+      "origin": "family: re-auth",
+      "short": "g-9dac6434ecb32c01",
+      "id": "g-near_copies-9dac6434ecb32c01",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "redis/event.py",
+        "symbol": "RegisterReAuthForPooledConnections.listen",
+        "lines": [
+          538,
+          547
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "redis/event.py",
+          "symbol": "RegisterReAuthForPooledConnections.listen",
+          "lines": [
+            538,
+            547
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/event.py",
+          "symbol": "RegisterReAuthForPubSub.listen",
+          "lines": [
+            664,
+            686
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/event.py",
+          "symbol": "RegisterReAuthForSingleConnection.listen",
+          "lines": [
+            587,
+            600
+          ],
+          "level": "function"
+        }
+      ]
+    },
+    {
+      "label": "family",
+      "project": "redis-py",
+      "origin": "family: scan_iter",
+      "short": "g-706417b129658832",
+      "id": "g-near_copies-706417b129658832",
+      "source": "sweep",
+      "verdicts": "intentional/high, intentional/medium",
+      "unit": {
+        "file": "redis/commands/core.py",
+        "symbol": "ScanCommands.sscan_iter.while@1",
+        "lines": [
+          6459,
+          6461
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "AsyncScanCommands.hscan_iter.while@1",
+          "lines": [
+            6686,
+            6695
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "AsyncScanCommands.sscan_iter.while@1",
+          "lines": [
+            6661,
+            6666
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "AsyncScanCommands.zscan_iter.while@1",
+          "lines": [
+            6715,
+            6724
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "ScanCommands.hscan_iter.while@1",
+          "lines": [
+            6530,
+            6537
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "ScanCommands.sscan_iter.while@1",
+          "lines": [
+            6459,
+            6461
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "ScanCommands.zscan_iter.while@1",
+          "lines": [
+            6605,
+            6613
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "toki",
+      "origin": "review chunk A",
+      "short": "f-5fd08723",
+      "id": "f-5fd087233df68aeb",
+      "source": "check-a1bfea0b4",
+      "verdicts": "extract_shared/low",
+      "unit": {
+        "file": "src/toki/adapters/py_parser.py",
+        "symbol": "_statements.if@1",
+        "lines": [
+          241,
+          244
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/toki/adapters/py_parser.py",
+          "symbol": "_statements.if@1",
+          "lines": [
+            241,
+            244
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_statements.if@1",
+          "lines": [
+            486,
+            489
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "toki",
+      "origin": "review chunk A",
+      "short": "g-29d3a471",
+      "id": "g-near_copies-29d3a471ef6e03fd",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "src/toki/adapters/py_parser.py",
+        "symbol": "_statements.if@4",
+        "lines": [
+          253,
+          259
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/toki/adapters/py_parser.py",
+          "symbol": "_statements.if@4",
+          "lines": [
+            253,
+            259
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_FileParse.block.if@2",
+          "lines": [
+            200,
+            206
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_statements.if@4",
+          "lines": [
+            393,
+            400
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "toki",
+      "origin": "review chunk A",
+      "short": "g-7a926aff",
+      "id": "g-near_copies-7a926affa60b5fec",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "src/toki/adapters/module_map.py",
+        "symbol": "_module.for@5",
+        "lines": [
+          440,
+          442
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/toki/adapters/module_map.py",
+          "symbol": "_module.for@5",
+          "lines": [
+            440,
+            442
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/sweep_file.py",
+          "symbol": "_entry.for@4",
+          "lines": [
+            71,
+            73
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "toki",
+      "origin": "review chunk A",
+      "short": "g-8af77e85",
+      "id": "g-near_copies-8af77e85fa81770c",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "src/toki/adapters/py_parser.py",
+        "symbol": "_FileParse.block.if@3",
+        "lines": [
+          174,
+          178
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/toki/adapters/py_parser.py",
+          "symbol": "_FileParse.block.if@3",
+          "lines": [
+            174,
+            178
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_FileParse.block.if@6",
+          "lines": [
+            212,
+            217
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "toki",
+      "origin": "review chunk A",
+      "short": "g-e557bbd4",
+      "id": "g-near_copies-e557bbd4441594c5",
+      "source": "sweep",
+      "verdicts": "intentional/medium, not_similar/high",
+      "unit": {
+        "file": "src/toki/adapters/py_parser.py",
+        "symbol": "_statements.if@1",
+        "lines": [
+          249,
+          252
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/toki/adapters/py_parser.py",
+          "symbol": "_statements.for@2",
+          "lines": [
+            250,
+            252
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/py_parser.py",
+          "symbol": "_statements.for@9",
+          "lines": [
+            266,
+            268
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/py_parser.py",
+          "symbol": "_statements.if@1",
+          "lines": [
+            249,
+            252
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_statements.for@11",
+          "lines": [
+            409,
+            412
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_statements.for@2",
+          "lines": [
+            390,
+            392
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_statements.if@10",
+          "lines": [
+            408,
+            412
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_statements.if@1",
+          "lines": [
+            389,
+            392
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "hono",
+      "origin": "review chunk A",
+      "short": "f-7f3bcc8c",
+      "id": "f-7f3bcc8c4914d716",
+      "source": "check-38f756dd9",
+      "verdicts": "not_similar/medium",
+      "unit": {
+        "file": "src/adapter/aws-lambda/handler.ts",
+        "symbol": "ALBProcessor.getHeaders.for@2",
+        "lines": [
+          463,
+          469
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/adapter/aws-lambda/handler.ts",
+          "symbol": "ALBProcessor.getHeaders.for@2",
+          "lines": [
+            463,
+            469
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/adapter/aws-lambda/handler.ts",
+          "symbol": "ALBProcessor.getHeaders.for@5",
+          "lines": [
+            471,
+            475
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "hono",
+      "origin": "review chunk A",
+      "short": "g-28b7592d",
+      "id": "g-copies-28b7592df5d004ed",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "src/client/client.ts",
+        "symbol": "ClientRequestImpl.fetch.if@6",
+        "lines": [
+          75,
+          82
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/client/client.ts",
+          "symbol": "ClientRequestImpl.fetch.if@6",
+          "lines": [
+            75,
+            82
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/client/utils.ts",
+          "symbol": "buildSearchParams.if@3",
+          "lines": [
+            41,
+            48
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "hono",
+      "origin": "review chunk A",
+      "short": "g-173f815f",
+      "id": "g-near_copies-173f815f525d0e9a",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "src/jsx/dom/intrinsic-element/components.ts",
+        "symbol": "style",
+        "lines": [
+          284,
+          296
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "src/jsx/dom/intrinsic-element/components.ts",
+          "symbol": "style",
+          "lines": [
+            284,
+            296
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/jsx/intrinsic-element/components.ts",
+          "symbol": "style",
+          "lines": [
+            151,
+            161
+          ],
+          "level": "function"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "hono",
+      "origin": "review chunk A",
+      "short": "g-18b3bd71",
+      "id": "g-near_copies-18b3bd710437b464",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.if@12",
+        "lines": [
+          122,
+          136
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk.if@12",
+          "lines": [
+            122,
+            136
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt.if@12",
+          "lines": [
+            122,
+            133
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "hono",
+      "origin": "review chunk A",
+      "short": "g-244efba3",
+      "id": "g-near_copies-244efba3dbed9224",
+      "source": "sweep",
+      "verdicts": "extract_shared/low",
+      "unit": {
+        "file": "src/helper/html/index.ts",
+        "symbol": "html.if@4",
+        "lines": [
+          29,
+          31
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/helper/html/index.ts",
+          "symbol": "html.if@4",
+          "lines": [
+            29,
+            31
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/jsx/base.ts",
+          "symbol": "childrenToStringToBuffer.if@5",
+          "lines": [
+            246,
+            248
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "hono",
+      "origin": "review chunk A",
+      "short": "g-be1b1611",
+      "id": "g-near_copies-be1b161153851c7b",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "src/middleware/timing/timing.ts",
+        "symbol": "setMetric.if@1",
+        "lines": [
+          160,
+          163
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/middleware/timing/timing.ts",
+          "symbol": "endTime.if@1",
+          "lines": [
+            215,
+            218
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/timing/timing.ts",
+          "symbol": "setMetric.if@1",
+          "lines": [
+            160,
+            163
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/timing/timing.ts",
+          "symbol": "startTime.if@1",
+          "lines": [
+            194,
+            197
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "hono",
+      "origin": "review chunk A",
+      "short": "g-e28bdd8e",
+      "id": "g-near_copies-e28bdd8e6ae82138",
+      "source": "sweep",
+      "verdicts": "extract_shared/low",
+      "unit": {
+        "file": "src/jsx/dom/render.ts",
+        "symbol": "update.else@5",
+        "lines": [
+          929,
+          937
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/jsx/dom/render.ts",
+          "symbol": "flushSync.if@1",
+          "lines": [
+            966,
+            969
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/jsx/dom/render.ts",
+          "symbol": "update.else@5",
+          "lines": [
+            929,
+            937
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/jsx/dom/render.ts",
+          "symbol": "update.if@6",
+          "lines": [
+            933,
+            936
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-2fc6516b967f6643",
+      "id": "g-copies-2fc6516b967f6643",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "packages/lit-query/src/useIsFetching.ts",
+        "symbol": "IsFetchingController.constructor",
+        "lines": [
+          19,
+          32
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "packages/lit-query/src/useIsFetching.ts",
+          "symbol": "IsFetchingController.constructor",
+          "lines": [
+            19,
+            32
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/useIsMutating.ts",
+          "symbol": "IsMutatingController.constructor",
+          "lines": [
+            19,
+            32
+          ],
+          "level": "function"
+        }
+      ],
+      "excluded": "member of the lit-query family"
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-497556fb91b02850",
+      "id": "g-copies-497556fb91b02850",
+      "source": "sweep",
+      "verdicts": "intentional/high",
+      "unit": {
+        "file": "packages/angular-query/src/inject-is-fetching.ts",
+        "symbol": "injectIsFetching",
+        "lines": [
+          46,
+          59
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "packages/angular-query/src/inject-is-fetching.ts",
+          "symbol": "injectIsFetching",
+          "lines": [
+            46,
+            59
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/angular-query/src/inject-is-mutating.ts",
+          "symbol": "injectIsMutating",
+          "lines": [
+            30,
+            43
+          ],
+          "level": "function"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-b1a2af61dc81db62",
+      "id": "g-copies-b1a2af61dc81db62",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "packages/lit-query/src/createInfiniteQueryController.ts",
+        "symbol": "InfiniteQueryController.syncClient.if@1",
+        "lines": [
+          271,
+          278
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "packages/lit-query/src/createInfiniteQueryController.ts",
+          "symbol": "InfiniteQueryController.syncClient.if@1",
+          "lines": [
+            271,
+            278
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/lit-query/src/createQueryController.ts",
+          "symbol": "QueryController.syncClient.if@1",
+          "lines": [
+            231,
+            238
+          ],
+          "level": "block"
+        }
+      ],
+      "excluded": "member of the lit-query family"
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-be6c707e75f8c39a",
+      "id": "g-copies-be6c707e75f8c39a",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "packages/lit-query/src/createInfiniteQueryController.ts",
+        "symbol": "InfiniteQueryController.subscribe",
+        "lines": [
+          250,
+          262
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "packages/lit-query/src/createInfiniteQueryController.ts",
+          "symbol": "InfiniteQueryController.subscribe",
+          "lines": [
+            250,
+            262
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/createMutationController.ts",
+          "symbol": "MutationController.subscribe",
+          "lines": [
+            222,
+            234
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/createQueriesController.ts",
+          "symbol": "QueriesController.subscribe",
+          "lines": [
+            402,
+            414
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/createQueryController.ts",
+          "symbol": "QueryController.subscribe",
+          "lines": [
+            210,
+            222
+          ],
+          "level": "function"
+        }
+      ],
+      "excluded": "member of the lit-query family"
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-cbf9465f6f0a1aab",
+      "id": "g-copies-cbf9465f6f0a1aab",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "packages/lit-query/src/useIsFetching.ts",
+        "symbol": "IsFetchingController.onQueryClientChanged.if@2",
+        "lines": [
+          64,
+          67
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "packages/lit-query/src/useIsFetching.ts",
+          "symbol": "IsFetchingController.onQueryClientChanged.if@2",
+          "lines": [
+            64,
+            67
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/lit-query/src/useIsMutating.ts",
+          "symbol": "IsMutatingController.onQueryClientChanged.if@2",
+          "lines": [
+            64,
+            67
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/lit-query/src/useMutationState.ts",
+          "symbol": "MutationStateController.onQueryClientChanged.if@2",
+          "lines": [
+            83,
+            86
+          ],
+          "level": "block"
+        }
+      ],
+      "excluded": "member of the lit-query family"
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-cc2bc97aadbb1441",
+      "id": "g-copies-cc2bc97aadbb1441",
+      "source": "sweep",
+      "verdicts": "extract_shared/low, intentional/medium",
+      "unit": {
+        "file": "packages/query-persist-client-core/src/createPersister.ts",
+        "symbol": "experimental_createQueryPersister.retrieveQuery.try@4",
+        "lines": [
+          211,
+          216
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "packages/query-persist-client-core/src/createPersister.ts",
+          "symbol": "experimental_createQueryPersister.persisterGc.try@4",
+          "lines": [
+            358,
+            363
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/query-persist-client-core/src/createPersister.ts",
+          "symbol": "experimental_createQueryPersister.removeQueries.try@5",
+          "lines": [
+            462,
+            467
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/query-persist-client-core/src/createPersister.ts",
+          "symbol": "experimental_createQueryPersister.restoreQueries.try@4",
+          "lines": [
+            399,
+            404
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/query-persist-client-core/src/createPersister.ts",
+          "symbol": "experimental_createQueryPersister.retrieveQuery.try@4",
+          "lines": [
+            211,
+            216
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-ce764dc39c475946",
+      "id": "g-copies-ce764dc39c475946",
+      "source": "sweep",
+      "verdicts": "intentional/high, intentional/medium",
+      "unit": {
+        "file": "packages/preact-query/src/useSuspenseInfiniteQuery.ts",
+        "symbol": "useSuspenseInfiniteQuery.if@1",
+        "lines": [
+          137,
+          141
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "packages/preact-query/src/useSuspenseInfiniteQuery.ts",
+          "symbol": "useSuspenseInfiniteQuery.if@1",
+          "lines": [
+            137,
+            141
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/preact-query/src/useSuspenseQuery.ts",
+          "symbol": "useSuspenseQuery.if@1",
+          "lines": [
+            101,
+            105
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/react-query/src/useSuspenseInfiniteQuery.ts",
+          "symbol": "useSuspenseInfiniteQuery.if@1",
+          "lines": [
+            118,
+            122
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/react-query/src/useSuspenseQuery.ts",
+          "symbol": "useSuspenseQuery.if@1",
+          "lines": [
+            82,
+            86
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-ebc9f6243de4683d",
+      "id": "g-copies-ebc9f6243de4683d",
+      "source": "sweep",
+      "verdicts": "extract_shared/low",
+      "unit": {
+        "file": "packages/query-persist-client-core/src/persist.ts",
+        "symbol": "persistQueryClientRestore.if@8",
+        "lines": [
+          149,
+          154
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "packages/query-persist-client-core/src/persist.ts",
+          "symbol": "persistQueryClientRestore.if@8",
+          "lines": [
+            149,
+            154
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/query-persist-client-core/src/persist.ts",
+          "symbol": "persistQueryClientSubscribe.save.if@1",
+          "lines": [
+            195,
+            200
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-f4dc5b692a04e6dd",
+      "id": "g-copies-f4dc5b692a04e6dd",
+      "source": "sweep",
+      "verdicts": "intentional/high, not_similar/high",
+      "unit": {
+        "file": "packages/query-core/src/queryObserver.ts",
+        "symbol": "QueryObserver.#clearStaleTimeout.if@1",
+        "lines": [
+          568,
+          571
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "packages/query-core/src/queryObserver.ts",
+          "symbol": "QueryObserver.#clearRefetchInterval.if@1",
+          "lines": [
+            575,
+            578
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/query-core/src/queryObserver.ts",
+          "symbol": "QueryObserver.#clearStaleTimeout.if@1",
+          "lines": [
+            568,
+            571
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/query-core/src/removable.ts",
+          "symbol": "Removable.clearGcTimeout.if@1",
+          "lines": [
+            54,
+            57
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-0869344ff8c3e9c6",
+      "id": "g-near_copies-0869344ff8c3e9c6",
+      "source": "sweep",
+      "verdicts": "extract_shared/low",
+      "unit": {
+        "file": "packages/query-persist-client-core/src/createPersister.ts",
+        "symbol": "experimental_createQueryPersister.retrieveQuery.if@11",
+        "lines": [
+          233,
+          238
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "packages/query-persist-client-core/src/createPersister.ts",
+          "symbol": "experimental_createQueryPersister.retrieveQuery.if@11",
+          "lines": [
+            233,
+            238
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/query-persist-client-core/src/persist.ts",
+          "symbol": "persistQueryClientRestore.if@8",
+          "lines": [
+            149,
+            154
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-138ef26f79e8c753",
+      "id": "g-near_copies-138ef26f79e8c753",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "packages/solid-query/src/useQueries.ts",
+        "symbol": "useQueries.for@1",
+        "lines": [
+          349,
+          353
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "packages/solid-query/src/useQueries.ts",
+          "symbol": "useQueries.for@1",
+          "lines": [
+            349,
+            353
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/solid-query/src/useQueries.ts",
+          "symbol": "useQueries.subscribeToObserver.for@1",
+          "lines": [
+            362,
+            369
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-1d7fcb138e23c02b",
+      "id": "g-near_copies-1d7fcb138e23c02b",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "packages/query-core/src/retryer.ts",
+        "symbol": "createRetryer.resolve.if@1",
+        "lines": [
+          191,
+          195
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "packages/query-core/src/retryer.ts",
+          "symbol": "createRetryer.reject.if@1",
+          "lines": [
+            199,
+            203
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/query-core/src/retryer.ts",
+          "symbol": "createRetryer.resolve.if@1",
+          "lines": [
+            191,
+            195
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-1f51897487d78607",
+      "id": "g-near_copies-1f51897487d78607",
+      "source": "sweep",
+      "verdicts": "extract_shared/low",
+      "unit": {
+        "file": "packages/eslint-plugin-query/src/rules/no-unstable-deps/no-unstable-deps.rule.ts",
+        "symbol": "FunctionDeclaration",
+        "lines": [
+          266,
+          275
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "packages/eslint-plugin-query/src/rules/no-unstable-deps/no-unstable-deps.rule.ts",
+          "symbol": "FunctionDeclaration",
+          "lines": [
+            266,
+            275
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/eslint-plugin-query/src/rules/no-unstable-deps/no-unstable-deps.rule.ts",
+          "symbol": "VariableDeclarator",
+          "lines": [
+            277,
+            297
+          ],
+          "level": "function"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-2236f953b2e7aa27",
+      "id": "g-near_copies-2236f953b2e7aa27",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "packages/lit-query/src/useMutationState.ts",
+        "symbol": "MutationStateController.onConnected.if@1",
+        "lines": [
+          54,
+          57
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "packages/lit-query/src/useMutationState.ts",
+          "symbol": "MutationStateController.onConnected.if@1",
+          "lines": [
+            54,
+            57
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/lit-query/src/useMutationState.ts",
+          "symbol": "MutationStateController.onQueryClientChanged.if@1",
+          "lines": [
+            78,
+            81
+          ],
+          "level": "block"
+        }
+      ],
+      "excluded": "member of the lit-query family"
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-2d92c191cd067bd7",
+      "id": "g-near_copies-2d92c191cd067bd7",
+      "source": "sweep",
+      "verdicts": "intentional/high, intentional/medium, not_similar/high, not_similar/medium",
+      "unit": {
+        "file": "packages/lit-query/src/createInfiniteQueryController.ts",
+        "symbol": "InfiniteQueryController.onConnected",
+        "lines": [
+          172,
+          183
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "packages/lit-query/src/createInfiniteQueryController.ts",
+          "symbol": "InfiniteQueryController.onConnected",
+          "lines": [
+            172,
+            183
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/createInfiniteQueryController.ts",
+          "symbol": "InfiniteQueryController.onQueryClientChanged",
+          "lines": [
+            198,
+            209
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/createMutationController.ts",
+          "symbol": "MutationController.onConnected",
+          "lines": [
+            144,
+            154
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/createMutationController.ts",
+          "symbol": "MutationController.onQueryClientChanged",
+          "lines": [
+            169,
+            179
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/createQueryController.ts",
+          "symbol": "QueryController.onConnected",
+          "lines": [
+            136,
+            147
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/createQueryController.ts",
+          "symbol": "QueryController.onQueryClientChanged",
+          "lines": [
+            162,
+            177
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/useIsFetching.ts",
+          "symbol": "IsFetchingController.onConnected",
+          "lines": [
+            34,
+            42
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/useIsFetching.ts",
+          "symbol": "IsFetchingController.onQueryClientChanged",
+          "lines": [
+            58,
+            68
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/useIsMutating.ts",
+          "symbol": "IsMutatingController.onConnected",
+          "lines": [
+            34,
+            42
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/useIsMutating.ts",
+          "symbol": "IsMutatingController.onQueryClientChanged",
+          "lines": [
+            58,
+            68
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/useMutationState.ts",
+          "symbol": "MutationStateController.onConnected",
+          "lines": [
+            53,
+            61
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/useMutationState.ts",
+          "symbol": "MutationStateController.onQueryClientChanged",
+          "lines": [
+            77,
+            87
+          ],
+          "level": "function"
+        }
+      ],
+      "excluded": "member of the lit-query family"
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-37771a61f0cf70e7",
+      "id": "g-near_copies-37771a61f0cf70e7",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "packages/query-devtools/src/TanstackQueryDevtools.tsx",
+        "symbol": "TanstackQueryDevtools.constructor",
+        "lines": [
+          56,
+          83
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "packages/query-devtools/src/TanstackQueryDevtools.tsx",
+          "symbol": "TanstackQueryDevtools.constructor",
+          "lines": [
+            56,
+            83
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/query-devtools/src/TanstackQueryDevtoolsPanel.tsx",
+          "symbol": "TanstackQueryDevtoolsPanel.constructor",
+          "lines": [
+            61,
+            90
+          ],
+          "level": "function"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-3fa176d0bdb6b91d",
+      "id": "g-near_copies-3fa176d0bdb6b91d",
+      "source": "sweep",
+      "verdicts": "extract_shared/low",
+      "unit": {
+        "file": "packages/angular-query/src/inject-base-query.ts",
+        "symbol": "injectBaseQuery.if@2",
+        "lines": [
+          91,
+          94
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "packages/angular-query/src/inject-base-query.ts",
+          "symbol": "injectBaseQuery.if@2",
+          "lines": [
+            91,
+            94
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/angular-query/src/inject-queries.ts",
+          "symbol": "injectQueries.if@3",
+          "lines": [
+            260,
+            263
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-4df2bfd329662eaf",
+      "id": "g-near_copies-4df2bfd329662eaf",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "packages/query-core/src/focusManager.ts",
+        "symbol": "FocusManager.onUnsubscribe.if@1",
+        "lines": [
+          46,
+          49
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "packages/query-core/src/focusManager.ts",
+          "symbol": "FocusManager.onUnsubscribe.if@1",
+          "lines": [
+            46,
+            49
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/query-core/src/onlineManager.ts",
+          "symbol": "OnlineManager.onUnsubscribe.if@1",
+          "lines": [
+            51,
+            54
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-62e79734bacf9780",
+      "id": "g-near_copies-62e79734bacf9780",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "packages/lit-query/src/useIsFetching.ts",
+        "symbol": "IsFetchingController.onConnected.if@1",
+        "lines": [
+          35,
+          38
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "packages/lit-query/src/useIsFetching.ts",
+          "symbol": "IsFetchingController.onConnected.if@1",
+          "lines": [
+            35,
+            38
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/lit-query/src/useIsFetching.ts",
+          "symbol": "IsFetchingController.onQueryClientChanged.if@1",
+          "lines": [
+            59,
+            62
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/lit-query/src/useIsMutating.ts",
+          "symbol": "IsMutatingController.onConnected.if@1",
+          "lines": [
+            35,
+            38
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/lit-query/src/useIsMutating.ts",
+          "symbol": "IsMutatingController.onQueryClientChanged.if@1",
+          "lines": [
+            59,
+            62
+          ],
+          "level": "block"
+        }
+      ],
+      "excluded": "member of the lit-query family"
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-714c16f77627f306",
+      "id": "g-near_copies-714c16f77627f306",
+      "source": "sweep",
+      "verdicts": "intentional/medium, not_similar/high, not_similar/medium",
+      "unit": {
+        "file": "packages/query-core/src/utils.ts",
+        "symbol": "matchQuery.if@1",
+        "lines": [
+          218,
+          226
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "packages/query-core/src/utils.ts",
+          "symbol": "matchQuery.if@1",
+          "lines": [
+            218,
+            226
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/query-core/src/utils.ts",
+          "symbol": "matchQuery.if@2",
+          "lines": [
+            219,
+            223
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/query-persist-client-core/src/createPersister.ts",
+          "symbol": "experimental_createQueryPersister.removeQueries.if@8",
+          "lines": [
+            472,
+            476
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/query-persist-client-core/src/createPersister.ts",
+          "symbol": "experimental_createQueryPersister.restoreQueries.if@8",
+          "lines": [
+            413,
+            421
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/query-persist-client-core/src/createPersister.ts",
+          "symbol": "experimental_createQueryPersister.restoreQueries.if@9",
+          "lines": [
+            414,
+            418
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-7b8459e862de1e66",
+      "id": "g-near_copies-7b8459e862de1e66",
+      "source": "sweep",
+      "verdicts": "intentional/medium, not_similar/high",
+      "unit": {
+        "file": "packages/preact-query/src/useSuspenseInfiniteQuery.ts",
+        "symbol": "useSuspenseInfiniteQuery.if@1",
+        "lines": [
+          137,
+          141
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "packages/preact-query/src/useSuspenseInfiniteQuery.ts",
+          "symbol": "useSuspenseInfiniteQuery.if@1",
+          "lines": [
+            137,
+            141
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/preact-query/src/useSuspenseQueries.ts",
+          "symbol": "useSuspenseQueries.if@1",
+          "lines": [
+            606,
+            610
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/preact-query/src/useSuspenseQuery.ts",
+          "symbol": "useSuspenseQuery.if@1",
+          "lines": [
+            101,
+            105
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/query-core/src/utils.ts",
+          "symbol": "ensureQueryFn.if@1",
+          "lines": [
+            650,
+            656
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/react-query/src/useSuspenseInfiniteQuery.ts",
+          "symbol": "useSuspenseInfiniteQuery.if@1",
+          "lines": [
+            118,
+            122
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/react-query/src/useSuspenseQueries.ts",
+          "symbol": "useSuspenseQueries.if@1",
+          "lines": [
+            507,
+            511
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/react-query/src/useSuspenseQuery.ts",
+          "symbol": "useSuspenseQuery.if@1",
+          "lines": [
+            82,
+            86
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-a181a57e59c09f56",
+      "id": "g-near_copies-a181a57e59c09f56",
+      "source": "sweep",
+      "verdicts": "extract_shared/low",
+      "unit": {
+        "file": "packages/lit-query/src/controllers/BaseController.ts",
+        "symbol": "BaseController.dispatchContextRequest.if@4",
+        "lines": [
+          295,
+          298
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "packages/lit-query/src/controllers/BaseController.ts",
+          "symbol": "BaseController.dispatchContextRequest.if@4",
+          "lines": [
+            295,
+            298
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/lit-query/src/controllers/BaseController.ts",
+          "symbol": "BaseController.queueInitialContextResolutionCompletion.if@2",
+          "lines": [
+            316,
+            319
+          ],
+          "level": "block"
+        }
+      ],
+      "excluded": "member of the lit-query family"
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-c75d1c634a0e56b4",
+      "id": "g-near_copies-c75d1c634a0e56b4",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "packages/vue-query/src/vueQueryPlugin.ts",
+        "symbol": "VueQueryPlugin.install.beforeCreate.if@2",
+        "lines": [
+          145,
+          149
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "packages/vue-query/src/vueQueryPlugin.ts",
+          "symbol": "VueQueryPlugin.install.beforeCreate.if@2",
+          "lines": [
+            145,
+            149
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/vue-query/src/vueQueryPlugin.ts",
+          "symbol": "VueQueryPlugin.install.if@12",
+          "lines": [
+            155,
+            159
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-d0649f6153e1dcc4",
+      "id": "g-near_copies-d0649f6153e1dcc4",
+      "source": "sweep",
+      "verdicts": "intentional/high",
+      "unit": {
+        "file": "packages/query-core/src/mutation.ts",
+        "symbol": "Mutation.addObserver.if@1",
+        "lines": [
+          198,
+          209
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "packages/query-core/src/mutation.ts",
+          "symbol": "Mutation.addObserver.if@1",
+          "lines": [
+            198,
+            209
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/query-core/src/query.ts",
+          "symbol": "Query.addObserver.if@1",
+          "lines": [
+            619,
+            626
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-ea4feaf7639a7508",
+      "id": "g-near_copies-ea4feaf7639a7508",
+      "source": "sweep",
+      "verdicts": "intentional/medium, not_similar/high",
+      "unit": {
+        "file": "packages/lit-query/src/createInfiniteQueryController.ts",
+        "symbol": "InfiniteQueryController.constructor",
+        "lines": [
+          141,
+          170
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "packages/lit-query/src/createInfiniteQueryController.ts",
+          "symbol": "InfiniteQueryController.constructor",
+          "lines": [
+            141,
+            170
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/createMutationController.ts",
+          "symbol": "MutationController.constructor",
+          "lines": [
+            117,
+            142
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/createQueriesController.ts",
+          "symbol": "QueriesController.constructor",
+          "lines": [
+            344,
+            367
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/createQueryController.ts",
+          "symbol": "QueryController.constructor",
+          "lines": [
+            110,
+            134
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/useIsMutating.ts",
+          "symbol": "IsMutatingController.constructor",
+          "lines": [
+            19,
+            32
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/useMutationState.ts",
+          "symbol": "MutationStateController.constructor",
+          "lines": [
+            38,
+            51
+          ],
+          "level": "function"
+        }
+      ],
+      "excluded": "member of the lit-query family"
+    },
+    {
+      "label": "negative",
+      "project": "tanstack-query",
+      "origin": "review chunk B",
+      "short": "g-fefdc2d1a0d009e0",
+      "id": "g-near_copies-fefdc2d1a0d009e0",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "packages/query-devtools/src/utils.tsx",
+        "symbol": "updateNestedDataByPath.if@2",
+        "lines": [
+          254,
+          267
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "packages/query-devtools/src/utils.tsx",
+          "symbol": "deleteNestedDataByPath.if@1",
+          "lines": [
+            328,
+            341
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/query-devtools/src/utils.tsx",
+          "symbol": "updateNestedDataByPath.if@2",
+          "lines": [
+            254,
+            267
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk C",
+      "short": "f-6a04f4bb",
+      "id": "f-6a04f4bbb9e10cb4",
+      "source": "check-d6e066912",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "redis/connection.py",
+        "symbol": "AbstractConnection.on_connect_check_health.if@13",
+        "lines": [
+          1325,
+          1333
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/connection.py",
+          "symbol": "AbstractConnection.on_connect_check_health.if@14",
+          "lines": [
+            1335,
+            1343
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/connection.py",
+          "symbol": "AbstractConnection.on_connect_check_health.if@13",
+          "lines": [
+            1325,
+            1333
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk C",
+      "short": "f-2732ce3f",
+      "id": "f-2732ce3f7396f2f2",
+      "source": "check-30bd3cf67",
+      "verdicts": "not_similar/medium",
+      "unit": {
+        "file": "redis/asyncio/client.py",
+        "symbol": "Redis.aclose.if@1",
+        "lines": [
+          869,
+          871
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline.reset.finally@8",
+          "lines": [
+            1991,
+            2002
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Redis.aclose.if@1",
+          "lines": [
+            869,
+            871
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk C",
+      "short": "f-70a72949",
+      "id": "f-70a729b491e61dc4",
+      "source": "check-30bd3cf67",
+      "verdicts": "intentional/medium",
+      "typo": "70a72949",
+      "unit": {
+        "file": "redis/asyncio/cluster.py",
+        "symbol": "ClusterNode.disconnect_if_needed.if@1",
+        "lines": [
+          2231,
+          2242
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/asyncio/connection.py",
+          "symbol": "ConnectionPool.release.try@1",
+          "lines": [
+            3272,
+            3294
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterNode.disconnect_if_needed.if@1",
+          "lines": [
+            2231,
+            2242
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk C",
+      "short": "f-e23c152d",
+      "id": "f-e23c152d2027a188",
+      "source": "check-30bd3cf67",
+      "verdicts": "not_similar/medium",
+      "unit": {
+        "file": "redis/asyncio/cluster.py",
+        "symbol": "ClusterNode.release.if@1",
+        "lines": [
+          2251,
+          2266
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/asyncio/connection.py",
+          "symbol": "ConnectionPool.release.try@1",
+          "lines": [
+            3272,
+            3294
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterNode.release.if@1",
+          "lines": [
+            2251,
+            2266
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk C",
+      "short": "f-e65d46b9",
+      "id": "f-e65d46b98895eae1",
+      "source": "check-30bd3cf67",
+      "verdicts": "not_similar/high",
+      "unit": {
+        "file": "redis/asyncio/client.py",
+        "symbol": "PubSub._aclose.if@2",
+        "lines": [
+          1300,
+          1310
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline.reset.finally@8",
+          "lines": [
+            1991,
+            2002
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub._aclose.if@2",
+          "lines": [
+            1300,
+            1310
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk C",
+      "short": "f-ebacffd8",
+      "id": "f-ebacffd8888f849f",
+      "source": "check-30bd3cf67",
+      "verdicts": "not_similar/medium",
+      "unit": {
+        "file": "redis/asyncio/cluster.py",
+        "symbol": "ClusterNode.__init__",
+        "lines": [
+          2124,
+          2154
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "redis/asyncio/connection.py",
+          "symbol": "ConnectionPool.__init__",
+          "lines": [
+            2994,
+            3039
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterNode.__init__",
+          "lines": [
+            2124,
+            2154
+          ],
+          "level": "function"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk C",
+      "short": "f-ed8146bc",
+      "id": "f-ed8146bca0103920",
+      "source": "check-30bd3cf67",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "redis/asyncio/connection.py",
+        "symbol": "ConnectionPool.release.except@8",
+        "lines": [
+          3295,
+          3302
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/asyncio/connection.py",
+          "symbol": "ConnectionPool.release.except@8",
+          "lines": [
+            3295,
+            3302
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/connection.py",
+          "symbol": "BlockingConnectionPool.release.except@5",
+          "lines": [
+            3602,
+            3605
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk C",
+      "short": "f-20358bea",
+      "id": "f-20358bea1f05865d",
+      "source": "check-b30380dd7",
+      "verdicts": "extract_shared/low",
+      "unit": {
+        "file": "redis/commands/timeseries/utils.py",
+        "symbol": "parse_m_get_unified.for@2",
+        "lines": [
+          129,
+          134
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/commands/timeseries/utils.py",
+          "symbol": "parse_m_get_resp3_to_resp2_legacy.for@1",
+          "lines": [
+            166,
+            172
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/timeseries/utils.py",
+          "symbol": "parse_m_get_unified.for@2",
+          "lines": [
+            129,
+            134
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk C",
+      "short": "f-9ad50c33",
+      "id": "f-9ad50c3316165926",
+      "source": "check-b30380dd7",
+      "verdicts": "extract_shared/low",
+      "unit": {
+        "file": "redis/commands/timeseries/utils.py",
+        "symbol": "parse_m_get_resp3_to_resp2_legacy",
+        "lines": [
+          163,
+          173
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "redis/commands/timeseries/utils.py",
+          "symbol": "parse_m_get_resp3_to_resp2_legacy",
+          "lines": [
+            163,
+            173
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/commands/timeseries/utils.py",
+          "symbol": "parse_m_range_resp3_to_resp2_legacy",
+          "lines": [
+            240,
+            247
+          ],
+          "level": "function"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk C",
+      "short": "g-a24b6f3a",
+      "id": "g-copies-a24b6f3a5dbdb56b",
+      "source": "sweep",
+      "verdicts": "extract_shared/low",
+      "unit": {
+        "file": "redis/observability/recorder.py",
+        "symbol": "record_pubsub_message.if@4",
+        "lines": [
+          510,
+          513
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/observability/recorder.py",
+          "symbol": "record_pubsub_message.if@4",
+          "lines": [
+            510,
+            513
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/observability/recorder.py",
+          "symbol": "record_streaming_lag.if@4",
+          "lines": [
+            555,
+            558
+          ],
+          "level": "block"
+        }
+      ],
+      "excluded": "member of the recorder family"
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk C",
+      "short": "g-ba4e2ba8",
+      "id": "g-copies-ba4e2ba8ab3d68f4",
+      "source": "sweep",
+      "verdicts": "extract_shared/low",
+      "unit": {
+        "file": "redis/asyncio/connection.py",
+        "symbol": "AbstractConnection.send_packed_command.except@13",
+        "lines": [
+          1563,
+          1570
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/asyncio/connection.py",
+          "symbol": "AbstractConnection.read_response.except@19",
+          "lines": [
+            1693,
+            1701
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/connection.py",
+          "symbol": "AbstractConnection.send_packed_command.except@13",
+          "lines": [
+            1563,
+            1570
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk C",
+      "short": "g-d666bca7",
+      "id": "g-copies-d666bca7766bb0b5",
+      "source": "sweep",
+      "verdicts": "extract_shared/low",
+      "unit": {
+        "file": "redis/_parsers/helpers.py",
+        "symbol": "parse_lcs_idx_resp3_to_resp2_legacy.for@2",
+        "lines": [
+          811,
+          813
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/_parsers/helpers.py",
+          "symbol": "parse_lcs_idx_resp3_to_resp2_legacy.for@2",
+          "lines": [
+            811,
+            813
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_aggregate_resp3.for@6",
+          "lines": [
+            605,
+            607
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands.get_params_args.for@3",
+          "lines": [
+            1352,
+            1354
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk C",
+      "short": "g-0e1502c5",
+      "id": "g-near_copies-0e1502c580b5d113",
+      "source": "sweep",
+      "verdicts": "extract_shared/low",
+      "unit": {
+        "file": "redis/commands/search/__init__.py",
+        "symbol": "Pipeline._register_module_callbacks.else@5",
+        "lines": [
+          204,
+          208
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/commands/search/__init__.py",
+          "symbol": "Pipeline._register_module_callbacks.else@5",
+          "lines": [
+            204,
+            208
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_results.else@7",
+          "lines": [
+            209,
+            213
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk C",
+      "short": "g-160a0d63",
+      "id": "g-near_copies-160a0d634fa315d3",
+      "source": "sweep",
+      "verdicts": "extract_shared/low, not_similar/medium",
+      "unit": {
+        "file": "redis/commands/core.py",
+        "symbol": "StreamCommands.xautoclaim.try@4",
+        "lines": [
+          8096,
+          8099
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "StreamCommands.xautoclaim.try@4",
+          "lines": [
+            8096,
+            8099
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "StreamCommands.xrange.if@1",
+          "lines": [
+            8737,
+            8741
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "StreamCommands.xread.if@3",
+          "lines": [
+            8805,
+            8809
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "StreamCommands.xread.if@5",
+          "lines": [
+            8810,
+            8818
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "StreamCommands.xreadgroup.if@1",
+          "lines": [
+            8922,
+            8926
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "StreamCommands.xreadgroup.if@3",
+          "lines": [
+            8927,
+            8935
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk C",
+      "short": "g-a7f1f05a",
+      "id": "g-near_copies-a7f1f05af9160681",
+      "source": "sweep",
+      "verdicts": "extract_shared/low, not_similar/high",
+      "unit": {
+        "file": "redis/_parsers/helpers.py",
+        "symbol": "parse_function_list_unified",
+        "lines": [
+          1647,
+          1671
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "redis/_parsers/helpers.py",
+          "symbol": "parse_function_list_resp3_to_resp2_legacy",
+          "lines": [
+            1674,
+            1703
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/_parsers/helpers.py",
+          "symbol": "parse_function_list_unified",
+          "lines": [
+            1647,
+            1671
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/_parsers/helpers.py",
+          "symbol": "parse_function_stats_resp3_to_resp2_legacy",
+          "lines": [
+            1734,
+            1760
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/_parsers/helpers.py",
+          "symbol": "parse_function_stats_unified",
+          "lines": [
+            1706,
+            1731
+          ],
+          "level": "function"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk C",
+      "short": "g-6a886f68",
+      "id": "g-near_copies-6a886f6862f81717",
+      "source": "sweep",
+      "verdicts": "None/None, intentional/high, intentional/medium, not_similar/high, not_similar/medium",
+      "unit": {
+        "file": "redis/asyncio/cluster.py",
+        "symbol": "ClusterPubSub._sharded_pass.for@2",
+        "lines": [
+          6156,
+          6247
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterPubSub._sharded_pass.except@10",
+          "lines": [
+            6181,
+            6192
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterPubSub._sharded_pass.except@11",
+          "lines": [
+            6193,
+            6236
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterPubSub._sharded_pass.for@2",
+          "lines": [
+            6156,
+            6247
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterPubSub.get_sharded_message.except@5",
+          "lines": [
+            6532,
+            6546
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterPubSub.get_sharded_message.if@1",
+          "lines": [
+            6525,
+            6548
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterPubSub.get_sharded_message.if@2",
+          "lines": [
+            6527,
+            6546
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/cluster.py",
+          "symbol": "ClusterPubSub._sharded_pass.except@10",
+          "lines": [
+            5163,
+            5206
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/cluster.py",
+          "symbol": "ClusterPubSub._sharded_pass.except@9",
+          "lines": [
+            5151,
+            5162
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/cluster.py",
+          "symbol": "ClusterPubSub._sharded_pass.for@2",
+          "lines": [
+            5131,
+            5217
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/cluster.py",
+          "symbol": "ClusterPubSub.get_sharded_message.except@5",
+          "lines": [
+            5529,
+            5543
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/cluster.py",
+          "symbol": "ClusterPubSub.get_sharded_message.if@1",
+          "lines": [
+            5517,
+            5545
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/cluster.py",
+          "symbol": "ClusterPubSub.get_sharded_message.if@2",
+          "lines": [
+            5524,
+            5543
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-83b4137e238f1cb5",
+      "id": "g-copies-83b4137e238f1cb5",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "redis/commands/core.py",
+        "symbol": "BasicKeyCommands.hrandfield",
+        "lines": [
+          4405,
+          4427
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "BasicKeyCommands.hrandfield",
+          "lines": [
+            4405,
+            4427
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "SortedSetCommands.zrandmember",
+          "lines": [
+            9530,
+            9554
+          ],
+          "level": "function"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-a84faa36c9088b48",
+      "id": "g-copies-a84faa36c9088b48",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "redis/asyncio/maint_notifications.py",
+        "symbol": "AsyncOSSMaintNotificationsHandler.handle_oss_maintenance_completed_notification.for@6",
+        "lines": [
+          634,
+          639
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/asyncio/maint_notifications.py",
+          "symbol": "AsyncOSSMaintNotificationsHandler.handle_oss_maintenance_completed_notification.for@6",
+          "lines": [
+            634,
+            639
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/maint_notifications.py",
+          "symbol": "OSSMaintNotificationsHandler.handle_oss_maintenance_completed_notification.for@9",
+          "lines": [
+            1400,
+            1405
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-0b0a582cb92fb28d",
+      "id": "g-copies-0b0a582cb92fb28d",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "redis/connection.py",
+        "symbol": "MaintNotificationsAbstractConnectionPool.update_active_connections_for_reconnect",
+        "lines": [
+          3917,
+          3938
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "redis/connection.py",
+          "symbol": "MaintNotificationsAbstractConnectionPool.disconnect_free_connections",
+          "lines": [
+            3940,
+            3961
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/connection.py",
+          "symbol": "MaintNotificationsAbstractConnectionPool.update_active_connections_for_reconnect",
+          "lines": [
+            3917,
+            3938
+          ],
+          "level": "function"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-69621fa1c763ab5b",
+      "id": "g-copies-69621fa1c763ab5b",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "redis/asyncio/cluster.py",
+        "symbol": "ClusterNode.release.if@2",
+        "lines": [
+          2727,
+          2736
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterNode.release.if@2",
+          "lines": [
+            2727,
+            2736
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/connection.py",
+          "symbol": "BlockingConnectionPool.release.if@11",
+          "lines": [
+            5089,
+            5098
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-4d0e462246b98f09",
+      "id": "g-near_copies-4d0e462246b98f09",
+      "source": "sweep",
+      "verdicts": "intentional/medium, not_similar/medium",
+      "unit": {
+        "file": "redis/_parsers/hiredis.py",
+        "symbol": "_HiredisParser.__init__",
+        "lines": [
+          115,
+          125
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "redis/_parsers/hiredis.py",
+          "symbol": "_AsyncHiredisParser.__init__",
+          "lines": [
+            305,
+            312
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/_parsers/hiredis.py",
+          "symbol": "_HiredisParser.__init__",
+          "lines": [
+            115,
+            125
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/_parsers/resp3.py",
+          "symbol": "_RESP3Parser.__init__",
+          "lines": [
+            21,
+            27
+          ],
+          "level": "function"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-e331aed55f26e7e6",
+      "id": "g-near_copies-e331aed55f26e7e6",
+      "source": "sweep",
+      "verdicts": "intentional/medium, not_similar/medium",
+      "unit": {
+        "file": "redis/asyncio/cluster.py",
+        "symbol": "RedisCluster._determine_slot.if@2",
+        "lines": [
+          1639,
+          1650
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "RedisCluster._determine_slot.else@5",
+          "lines": [
+            1651,
+            1693
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "RedisCluster._determine_slot.if@11",
+          "lines": [
+            1683,
+            1693
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "RedisCluster._determine_slot.if@2",
+          "lines": [
+            1639,
+            1650
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/cluster.py",
+          "symbol": "RedisCluster.determine_slot.else@6",
+          "lines": [
+            2445,
+            2456
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/cluster.py",
+          "symbol": "RedisCluster.determine_slot.if@3",
+          "lines": [
+            2432,
+            2444
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/cluster.py",
+          "symbol": "RedisCluster.determine_slot.if@7",
+          "lines": [
+            2447,
+            2456
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-f6b41afd8751994a",
+      "id": "g-copies-f6b41afd8751994a",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "redis/asyncio/client.py",
+        "symbol": "Redis._release_usage.with@1",
+        "lines": [
+          839,
+          842
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Redis._release_usage.with@1",
+          "lines": [
+            839,
+            842
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "RedisCluster._release_usage.with@1",
+          "lines": [
+            1119,
+            1122
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-e2c48ecc963ce333",
+      "id": "g-near_copies-e2c48ecc963ce333",
+      "source": "sweep",
+      "verdicts": "intentional/high, not_similar/high",
+      "unit": {
+        "file": "redis/asyncio/client.py",
+        "symbol": "Redis.initialize.with@2",
+        "lines": [
+          568,
+          570
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline.execute.if@5",
+          "lines": [
+            2484,
+            2488
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline.immediate_execute_command.if@1",
+          "lines": [
+            2175,
+            2177
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Redis.initialize.with@2",
+          "lines": [
+            568,
+            570
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/client.py",
+          "symbol": "Pipeline.execute.if@5",
+          "lines": [
+            2425,
+            2429
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/client.py",
+          "symbol": "Pipeline.immediate_execute_command.if@1",
+          "lines": [
+            2146,
+            2148
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-1fd326ba1ae7d667",
+      "id": "g-near_copies-1fd326ba1ae7d667",
+      "source": "sweep",
+      "verdicts": "intentional/high, intentional/medium, not_similar/medium",
+      "unit": {
+        "file": "redis/asyncio/client.py",
+        "symbol": "Redis._send_command_parse_response.if@1",
+        "lines": [
+          912,
+          919
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Redis._send_command_parse_response.if@1",
+          "lines": [
+            912,
+            919
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterNode.execute_command.if@2",
+          "lines": [
+            2864,
+            2873
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "TransactionStrategy._send_command_parse_response.if@1",
+          "lines": [
+            5299,
+            5306
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/client.py",
+          "symbol": "Redis._send_command_parse_response.if@1",
+          "lines": [
+            900,
+            907
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/cluster.py",
+          "symbol": "RedisCluster._execute_command.if@6",
+          "lines": [
+            2867,
+            2899
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/cluster.py",
+          "symbol": "TransactionStrategy._send_command_parse_response.if@1",
+          "lines": [
+            7765,
+            7770
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-fe01d80f61ae0898",
+      "id": "g-near_copies-fe01d80f61ae0898",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "redis/commands/search/aggregation.py",
+        "symbol": "AggregateRequest.apply",
+        "lines": [
+          159,
+          175
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "redis/commands/search/aggregation.py",
+          "symbol": "AggregateRequest.apply",
+          "lines": [
+            159,
+            175
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/commands/search/hybrid_query.py",
+          "symbol": "HybridPostProcessingConfig.apply",
+          "lines": [
+            312,
+            330
+          ],
+          "level": "function"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-78b383d2d7704a2e",
+      "id": "g-near_copies-78b383d2d7704a2e",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "redis/commands/search/commands.py",
+        "symbol": "SearchCommands.hybrid_search.if@3",
+        "lines": [
+          1468,
+          1470
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "AsyncSearchCommands.hybrid_search.if@3",
+          "lines": [
+            2146,
+            2148
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands.hybrid_search.if@3",
+          "lines": [
+            1468,
+            1470
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-d9130b4e9ca20850",
+      "id": "g-near_copies-d9130b4e9ca20850",
+      "source": "sweep",
+      "verdicts": "intentional/high, intentional/medium",
+      "unit": {
+        "file": "redis/asyncio/multidb/client.py",
+        "symbol": "MultiDBClient.set_active_database.for@1",
+        "lines": [
+          223,
+          226
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/asyncio/multidb/client.py",
+          "symbol": "MultiDBClient.set_active_database.for@1",
+          "lines": [
+            223,
+            226
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/multidb/client.py",
+          "symbol": "MultiDBClient.set_active_database.if@2",
+          "lines": [
+            224,
+            226
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/multidb/client.py",
+          "symbol": "MultiDBClient.update_database_weight.for@1",
+          "lines": [
+            339,
+            342
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/multidb/client.py",
+          "symbol": "MultiDBClient.update_database_weight.if@2",
+          "lines": [
+            340,
+            342
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/multidb/client.py",
+          "symbol": "MultiDBClient.set_active_database.for@1",
+          "lines": [
+            200,
+            203
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/multidb/client.py",
+          "symbol": "MultiDBClient.set_active_database.if@2",
+          "lines": [
+            201,
+            203
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/multidb/client.py",
+          "symbol": "MultiDBClient.update_database_weight.for@1",
+          "lines": [
+            327,
+            330
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/multidb/client.py",
+          "symbol": "MultiDBClient.update_database_weight.if@2",
+          "lines": [
+            328,
+            330
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-b8ec4703421ba54d",
+      "id": "g-near_copies-b8ec4703421ba54d",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "redis/commands/core.py",
+        "symbol": "SortedSetCommands.zadd.for@12",
+        "lines": [
+          9225,
+          9227
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "HashCommands.hset.if@4",
+          "lines": [
+            11114,
+            11116
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "HashCommands.hsetex.if@8",
+          "lines": [
+            11237,
+            11239
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "SortedSetCommands.zadd.for@12",
+          "lines": [
+            9225,
+            9227
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-10cac5c5083492d1",
+      "id": "g-near_copies-10cac5c5083492d1",
+      "source": "sweep",
+      "verdicts": "intentional/high, intentional/medium, not_similar/high, not_similar/medium",
+      "unit": {
+        "file": "redis/_himport_exec.py",
+        "symbol": "drain_pipeline_prepares.except@3",
+        "lines": [
+          250,
+          252
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/_himport_exec.py",
+          "symbol": "drain_pipeline_prepares.except@3",
+          "lines": [
+            250,
+            252
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/_himport_exec.py",
+          "symbol": "drain_pipeline_prepares.except@3",
+          "lines": [
+            256,
+            258
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/connection.py",
+          "symbol": "ConnectionPool.re_auth_callback.except@13",
+          "lines": [
+            3593,
+            3595
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/connection.py",
+          "symbol": "ConnectionPool.re_auth_callback.except@6",
+          "lines": [
+            3576,
+            3578
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/connection.py",
+          "symbol": "ConnectionPool._re_auth_connections.except@13",
+          "lines": [
+            4676,
+            4678
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/connection.py",
+          "symbol": "ConnectionPool._re_auth_connections.except@6",
+          "lines": [
+            4659,
+            4661
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/event.py",
+          "symbol": "RegisterReAuthForAsyncClusterNodes._re_auth.except@4",
+          "lines": [
+            645,
+            647
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/event.py",
+          "symbol": "RegisterReAuthForPooledConnections._re_auth.except@3",
+          "lines": [
+            554,
+            556
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/event.py",
+          "symbol": "RegisterReAuthForPooledConnections._re_auth_async.except@3",
+          "lines": [
+            565,
+            567
+          ],
+          "level": "block"
+        }
+      ],
+      "excluded": "member of the re-auth family"
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-33c0da2c8ddbfb2d",
+      "id": "g-near_copies-33c0da2c8ddbfb2d",
+      "source": "sweep",
+      "verdicts": "intentional/high, intentional/medium",
+      "unit": {
+        "file": "redis/asyncio/keyspace_notifications.py",
+        "symbol": "AsyncClusterKeyspaceNotifications.get_message.if@11",
+        "lines": [
+          873,
+          878
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/asyncio/keyspace_notifications.py",
+          "symbol": "AsyncClusterKeyspaceNotifications._poll_all_nodes_once.if@4",
+          "lines": [
+            902,
+            911
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/keyspace_notifications.py",
+          "symbol": "AsyncClusterKeyspaceNotifications.get_message.if@11",
+          "lines": [
+            873,
+            878
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/keyspace_notifications.py",
+          "symbol": "ClusterKeyspaceNotifications._poll_all_nodes_once.if@4",
+          "lines": [
+            2074,
+            2085
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/keyspace_notifications.py",
+          "symbol": "ClusterKeyspaceNotifications.get_message.if@11",
+          "lines": [
+            2039,
+            2047
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-2b8aab7ffde82f8a",
+      "id": "g-near_copies-2b8aab7ffde82f8a",
+      "source": "sweep",
+      "verdicts": "intentional/high, intentional/medium",
+      "unit": {
+        "file": "redis/commands/timeseries/commands.py",
+        "symbol": "TimeSeriesCommands.__range_params",
+        "lines": [
+          745,
+          772
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "redis/commands/timeseries/commands.py",
+          "symbol": "TimeSeriesCommands.__mrange_params",
+          "lines": [
+            1394,
+            1440
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/commands/timeseries/commands.py",
+          "symbol": "TimeSeriesCommands.__n_range_params",
+          "lines": [
+            1089,
+            1120
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/commands/timeseries/commands.py",
+          "symbol": "TimeSeriesCommands.__range_params",
+          "lines": [
+            745,
+            772
+          ],
+          "level": "function"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-9945c400a9531816",
+      "id": "g-near_copies-9945c400a9531816",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "redis/commands/core.py",
+        "symbol": "ManagementCommands.client_list.if@4",
+        "lines": [
+          875,
+          877
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "ManagementCommands.client_list.if@4",
+          "lines": [
+            875,
+            877
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "ManagementCommands.client_list_iter.if@4",
+          "lines": [
+            926,
+            928
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-810de207bdcd7c08",
+      "id": "g-copies-810de207bdcd7c08",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "redis/commands/search/index_definition.py",
+        "symbol": "IndexDefinition._append_language",
+        "lines": [
+          62,
+          69
+        ],
+        "level": "function"
+      },
+      "members": [
+        {
+          "file": "redis/commands/search/index_definition.py",
+          "symbol": "IndexDefinition._append_language",
+          "lines": [
+            62,
+            69
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/commands/search/index_definition.py",
+          "symbol": "IndexDefinition._append_score",
+          "lines": [
+            71,
+            78
+          ],
+          "level": "function"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-97744f57a221e135",
+      "id": "g-near_copies-97744f57a221e135",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "redis/asyncio/observability/recorder.py",
+        "symbol": "record_operation_duration.if@1",
+        "lines": [
+          156,
+          161
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/asyncio/observability/recorder.py",
+          "symbol": "init_connection_count.if@1",
+          "lines": [
+            249,
+            254
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/observability/recorder.py",
+          "symbol": "record_connection_closed.if@1",
+          "lines": [
+            377,
+            382
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/observability/recorder.py",
+          "symbol": "record_connection_count.if@1",
+          "lines": [
+            222,
+            227
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/observability/recorder.py",
+          "symbol": "record_connection_create_time.if@1",
+          "lines": [
+            192,
+            197
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/observability/recorder.py",
+          "symbol": "record_connection_handoff.if@1",
+          "lines": [
+            434,
+            439
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/observability/recorder.py",
+          "symbol": "record_connection_relaxed_timeout.if@1",
+          "lines": [
+            407,
+            412
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/observability/recorder.py",
+          "symbol": "record_connection_timeout.if@1",
+          "lines": [
+            322,
+            327
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/observability/recorder.py",
+          "symbol": "record_connection_wait_time.if@1",
+          "lines": [
+            349,
+            354
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/observability/recorder.py",
+          "symbol": "record_error_count.if@1",
+          "lines": [
+            471,
+            476
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/observability/recorder.py",
+          "symbol": "record_geo_failover.if@1",
+          "lines": [
+            693,
+            698
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/observability/recorder.py",
+          "symbol": "record_maint_notification_count.if@1",
+          "lines": [
+            660,
+            665
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/observability/recorder.py",
+          "symbol": "record_operation_duration.if@1",
+          "lines": [
+            156,
+            161
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/observability/recorder.py",
+          "symbol": "record_pubsub_message.if@1",
+          "lines": [
+            506,
+            511
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/observability/recorder.py",
+          "symbol": "record_streaming_lag.if@1",
+          "lines": [
+            547,
+            552
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/observability/recorder.py",
+          "symbol": "record_streaming_lag_from_response.if@1",
+          "lines": [
+            585,
+            590
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/asyncio/observability/recorder.py",
+          "symbol": "register_pools_connection_count.if@1",
+          "lines": [
+            286,
+            291
+          ],
+          "level": "block"
+        }
+      ],
+      "excluded": "member of the recorder family"
+    },
+    {
+      "label": "negative",
+      "project": "redis-py",
+      "origin": "review chunk D",
+      "short": "g-b890618710fa9358",
+      "id": "g-near_copies-b890618710fa9358",
+      "source": "sweep",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "redis/asyncio/maint_notifications.py",
+        "symbol": "AsyncOSSMaintNotificationsHandler.handle_oss_maintenance_completed_notification.for@6",
+        "lines": [
+          634,
+          639
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "redis/asyncio/maint_notifications.py",
+          "symbol": "AsyncOSSMaintNotificationsHandler.handle_oss_maintenance_completed_notification.for@6",
+          "lines": [
+            634,
+            639
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/maint_notifications.py",
+          "symbol": "OSSMaintNotificationsHandler.handle_oss_maintenance_completed_notification.for@10",
+          "lines": [
+            1401,
+            1405
+          ],
+          "level": "block"
+        }
+      ]
+    },
+    {
+      "label": "negative",
+      "project": "toki",
+      "origin": "named negative",
+      "short": "f-f74458d0",
+      "id": "f-f74458d03163671f",
+      "source": "check-a1bfea0b4",
+      "verdicts": "intentional/medium",
+      "unit": {
+        "file": "src/toki/adapters/py_parser.py",
+        "symbol": "_statements.if@1",
+        "lines": [
+          241,
+          244
+        ],
+        "level": "block"
+      },
+      "members": [
+        {
+          "file": "src/toki/adapters/py_parser.py",
+          "symbol": "_statements.if@1",
+          "lines": [
+            241,
+            244
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_statements.for@16",
+          "lines": [
+            519,
+            521
+          ],
+          "level": "block"
+        }
+      ]
+    }
+  ],
+  "family_groups": {
+    "recorder": [
+      "g-copies-03408f765de7a6bc",
+      "g-copies-1b3c79680deb0bdc",
+      "g-copies-2b906132e0e2d1b7",
+      "g-copies-5607b0f2f463371f",
+      "g-copies-5fb980ec063c0a63",
+      "g-copies-6bbe7a8560f4f3d0",
+      "g-copies-716e5ae1c9aa2846",
+      "g-copies-8d99949b08b1ef47",
+      "g-copies-968e44efb3f7c6f8",
+      "g-copies-a24b6f3a5dbdb56b",
+      "g-copies-a53225c4f4fb18a9",
+      "g-copies-d6cb177b38e59f43",
+      "g-copies-f900338a5ad98bca",
+      "g-near_copies-1916f49f1f83e595",
+      "g-near_copies-1d329aa4d75fa484",
+      "g-near_copies-2716d5ae42017a1d",
+      "g-near_copies-2fcf352f9384d73e",
+      "g-near_copies-4529f14285937c8c",
+      "g-near_copies-4e0c136892464947",
+      "g-near_copies-5b8f710d84d647b9",
+      "g-near_copies-74ab77f0b52986c8",
+      "g-near_copies-87293575fcb800e0",
+      "g-near_copies-97744f57a221e135",
+      "g-near_copies-aeafa88dc9eb8b50",
+      "g-near_copies-b99810282b78de3d",
+      "g-near_copies-bea3ce4afc43d0ff",
+      "g-near_copies-d2fa678a728d7106",
+      "g-near_copies-d3c69dcb87c981a4",
+      "g-near_copies-e029fe74ab00b229",
+      "g-near_copies-e2e0d53683a2720d",
+      "g-near_copies-f10b4b04da96a016",
+      "g-near_copies-fc9d1bbf8d353594"
+    ],
+    "lit-query": [
+      "g-copies-2fc6516b967f6643",
+      "g-copies-4f0f3918ce62136e",
+      "g-copies-a38241dddbb5dd60",
+      "g-copies-b1a2af61dc81db62",
+      "g-copies-be6c707e75f8c39a",
+      "g-copies-c0f36c86104bc295",
+      "g-copies-cbf9465f6f0a1aab",
+      "g-copies-d6ec275800e920a8",
+      "g-near_copies-1123d0c08065c9b2",
+      "g-near_copies-1ca58aa2f061906b",
+      "g-near_copies-2236f953b2e7aa27",
+      "g-near_copies-2d92c191cd067bd7",
+      "g-near_copies-62e79734bacf9780",
+      "g-near_copies-a181a57e59c09f56",
+      "g-near_copies-a33afaaa8ec0e688",
+      "g-near_copies-ea4feaf7639a7508"
+    ],
+    "re-auth": [
+      "g-near_copies-bdc16885f173ae51",
+      "g-near_copies-c9df90589ae3eea9",
+      "g-near_copies-fdd71d505f6b9ede"
+    ],
+    "scan_iter": []
+  }
+}

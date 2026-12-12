@@ -19,11 +19,14 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 from toki.model import (
+    EXISTING_KEPT,
     UNIT_LEVELS,
     Change,
     Company,
     CompanyBasis,
     Config,
+    Existing,
+    Level,
     LineRange,
     MatchedRange,
     Member,
@@ -37,9 +40,11 @@ from toki.model import (
     Token,
     Unit,
     Vector,
+    callees,
     function_of,
     module_of,
     raw_fingerprint,
+    short_name,
     statement_runs,
     with_vectors,
 )
@@ -71,7 +76,8 @@ def search(
     search found them, in unit order, best first within a group. Proven pairs follow
     (`_hash_pairs`); one of the same two units as a cosine pair is merged into it instead.
     Each pair carries its `Company`: for a cosine pair the new unit's other candidates, for
-    a proven pair the functions that share its run.
+    a proven pair the functions that share its run. Each function pair whose sides both have
+    a vector carries its `Existing` candidates (`_with_existing`).
 
     Raises `StageError` when `vectors` does not match the units with a vector or is not unit
     length, or when the index or the store's runs name a unit the store does not hold. A
@@ -79,12 +85,15 @@ def search(
     """
     embedded = with_vectors(units)
     _check_rows(vectors, embedded)
-    pairs = _cosine_pairs(embedded, vectors, excluded, index, store, config)
-    if not config.hash_min_nodes:
-        return pairs
+    pairs, hits = _cosine_pairs(embedded, vectors, excluded, index, store, config)
     rows = {u.id: vectors[i] for i, u in enumerate(embedded)}
-    proven = _hash_pairs(units, rows, excluded, index, store, config)
-    return _merged(pairs, proven)
+    if config.hash_min_nodes:
+        pairs = _merged(pairs, _hash_pairs(units, rows, excluded, index, store, config))
+    return _with_existing(pairs, hits, rows, excluded, index, store, config)
+
+
+# A diff function's index hits at or above the cut: unit id to score.
+type _Hits = Mapping[str, Mapping[str, float]]
 
 
 def _cosine_pairs(
@@ -94,10 +103,13 @@ def _cosine_pairs(
     index: VectorIndex,
     store: Store,
     config: Config,
-) -> tuple[Pair, ...]:
+) -> tuple[tuple[Pair, ...], _Hits]:
+    """The cosine pairs, and each diff function's index hits at or above the cut (by id),
+    which `_with_existing` needs for proven pairs too."""
     if not units:
-        return ()
+        return (), {}
     candidates: dict[int, list[tuple[float, str | int]]] = {}
+    function_hits: dict[str, dict[str, float]] = {}
     for level in UNIT_LEVELS:
         at_level = [i for i, u in enumerate(units) if u.level is level]
         if not at_level:
@@ -106,6 +118,10 @@ def _cosine_pairs(
         hits = index.search(level, queries, config.top_k, excluded)
         among = queries @ queries.T
         for row, i in enumerate(at_level):
+            if level is Level.FUNCTION:
+                function_hits[units[i].id] = {
+                    h.unit_id: h.score for h in hits[row] if h.score >= config.embedding_threshold
+                }
             ranked: list[tuple[float, str | int]] = [(h.score, h.unit_id) for h in hits[row]]
             ranked += [
                 (float(among[row, col]), j)
@@ -139,7 +155,67 @@ def _cosine_pairs(
                 new, match = units[i], stored[c]
             scores = Scores(embedding_cosine=score)
             pairs.append(Pair(new, match, scores, company=company(new, match)))
-    return tuple(pairs)
+    return tuple(pairs), function_hits
+
+
+def _with_existing(
+    pairs: Sequence[Pair],
+    hits: _Hits,
+    rows: Mapping[str, Vector],
+    excluded: frozenset[str],
+    index: VectorIndex,
+    store: Store,
+    config: Config,
+) -> tuple[Pair, ...]:
+    """`pairs`, each function pair whose sides both have a vector given its `Existing`
+    candidates (the abstractions design, 2.2 and stage 2): the new unit's index hits that
+    one search on the match's vector also finds at or above the cut, less the two sides,
+    the members of a proven pair's bucket (more copies of the run, not a helper), and any
+    function both sides call by name (`callees`). Nearest the new unit first, ties by id,
+    at most `EXISTING_KEPT`. A block pair keeps `None` (its neighbour is a block, which
+    nothing calls or imports), as does a pair with a hash-only side.
+
+    One batched search for every such pair, not-similar ones included. The port takes one
+    `exclude` for every row, so it excludes only `excluded` and asks for two more hits than
+    `config.top_k`; each row drops its own two sides, so one pair's match stays a candidate
+    for another.
+    """
+    wanted = [i for i, p in enumerate(pairs) if p.new.level is Level.FUNCTION and p.new.id in rows]
+    held = _vectors_of([pairs[i].match for i in wanted], rows, index)
+    asked = [(i, held[pairs[i].match.id]) for i in wanted if pairs[i].match.id in held]
+    if not asked:
+        return tuple(pairs)
+    queries = np.stack([v for _, v in asked])
+    found = index.search(Level.FUNCTION, queries, config.top_k + 2, excluded)
+    near: dict[int, list[tuple[str, float, float]]] = {}  # pair -> (id, to new, to match)
+    for (i, _), row in zip(asked, found, strict=True):
+        p, mine = pairs[i], hits.get(pairs[i].new.id, {})
+        near[i] = [
+            (h.unit_id, mine[h.unit_id], h.score)
+            for h in row
+            if h.unit_id in mine
+            and h.unit_id not in (p.new.id, p.match.id)
+            and h.score >= config.embedding_threshold
+        ]
+    stored = _stored((uid for cs in near.values() for uid, _, _ in cs), store)
+    calls: dict[str, frozenset[str]] = {}
+    for i in near:
+        for side in (pairs[i].new, pairs[i].match):
+            if side.id not in calls:
+                calls[side.id] = callees(side)
+    out = list(pairs)
+    for i, cs in near.items():
+        p = pairs[i]
+        company = () if p.company is None else tuple(m.unit for m in p.company.members)
+        bucket = company if p.company and p.company.basis is CompanyBasis.RUN else ()
+        called = calls[p.new.id] & calls[p.match.id]
+        kept = [
+            Existing(stored[uid].ref, to_new, to_match, stored[uid].ref in company)
+            for uid, to_new, to_match in sorted(cs, key=lambda c: (-c[1], c[0]))
+            if stored[uid].ref not in bucket and short_name(stored[uid]) not in called
+        ]
+        out[i] = replace(p, existing=tuple(kept[:EXISTING_KEPT]))
+    return tuple(out)
 
 
 def _member(unit: Unit, config: Config) -> Member:
@@ -423,11 +499,27 @@ def _cosine(a: Unit, b: Unit, rows: Mapping[str, Vector], index: VectorIndex) ->
 
 
 def _vector_of(unit: Unit, rows: Mapping[str, Vector], index: VectorIndex) -> Vector | None:
-    if unit.hash_only:
-        return None
-    if unit.change is not None:
-        return rows.get(unit.id)
-    return index.vectors(unit.level, [unit.id]).get(unit.id)
+    return _vectors_of([unit], rows, index).get(unit.id)
+
+
+def _vectors_of(
+    units: Iterable[Unit], rows: Mapping[str, Vector], index: VectorIndex
+) -> Mapping[str, Vector]:
+    """The stage 3 vectors of `units` by id: a diff unit's from `rows`, an indexed unit's from
+    the index, one call per level; a hash-only unit, or one with none, is left out."""
+    out: dict[str, Vector] = {}
+    held: dict[Level, set[str]] = {}
+    for u in units:
+        if u.hash_only:
+            continue
+        if u.change is not None:
+            if u.id in rows:
+                out[u.id] = rows[u.id]
+        else:
+            held.setdefault(u.level, set()).add(u.id)
+    for level, ids in held.items():
+        out |= index.vectors(level, sorted(ids))
+    return out
 
 
 def _merged(cosine: Sequence[Pair], proven: Iterable[Pair]) -> tuple[Pair, ...]:

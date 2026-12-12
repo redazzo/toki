@@ -222,6 +222,42 @@ class Company:
         }
 
 
+# How many `Existing` candidates `search` keeps on a pair.
+EXISTING_KEPT = 3
+
+
+@dataclass(frozen=True, slots=True)
+class Existing:
+    """A unit that may already do a pair's common job, report-only (the abstractions design,
+    `docs/backlog/abstractions-design.md`, 2.2 and stage 2): an indexed function at or above
+    the cut to the new unit (`score_new`) and to the match (`score_match`), in no proven
+    pair's bucket, and not called by both sides. `search` sets it.
+
+    `in_company` is set when it is one of the pair's company members: always so on a cosine
+    pair, whose company is the new unit's other hits, so there it is more likely a third
+    near-copy than a helper. `importable` is whether both sides may depend on its module
+    (`allowed` or `unknown`, never `forbidden`), which `merge_emit` fills from the module map;
+    `None` until then. It is computed after the last step that swaps a pair's sides, so it
+    needs no `reversed`.
+    """
+
+    unit: UnitRef
+    score_new: float
+    score_match: float
+    in_company: bool
+    importable: Dependency | None = None
+
+    def to_dict(self) -> dict[str, object]:
+        """The JSON form: the unit's location, beside its scores and the two flags."""
+        return {
+            **self.unit.to_dict(),
+            "score_new": self.score_new,
+            "score_match": self.score_match,
+            "in_company": self.in_company,
+            "importable": None if self.importable is None else self.importable.value,
+        }
+
+
 @dataclass(frozen=True, slots=True)
 class Scores:
     """A pair's scores. `embedding_cosine` is `None` for a proven pair with a hash-only unit,
@@ -296,8 +332,9 @@ class Judgement:
 class Pair:
     """A new unit and a candidate match, enriched stage by stage with `dataclasses.replace`.
 
-    `search` sets the units and the cosine, and for a proven pair its `proof` and the equal
-    runs' lines as its ranges (`ranges_source` `proof`); `suppress` may attach a cached
+    `search` sets the units, the cosine, the company and the `Existing` candidates, and for a
+    proven pair its `proof` and the equal runs' lines as its ranges (`ranges_source`
+    `proof`); `suppress` may attach a cached
     judgement; `align` sets the alignment score and ranges; `judge` sets the judgement, and
     the ranges when alignment is off.
     """
@@ -311,6 +348,9 @@ class Pair:
     cached: bool = False  # the judgement came from the verdict cache
     proof: Proof | None = None  # set by `search` for a proven pair (ADR-0017)
     company: Company | None = None  # set by `search`; None for a sweep pair
+    # Set by `search`: at most `EXISTING_KEPT` candidates, nearest the new unit first; None
+    # for a block pair, a pair with a hash-only side (no vector), or a sweep pair
+    existing: tuple[Existing, ...] | None = None
 
     @property
     def ranges_fixed(self) -> bool:
@@ -393,6 +433,9 @@ class Finding:
     shared_home: tuple[str, ...] = ()
     proof: Proof | None = None  # a proven pair's proof (ADR-0017); None for a cosine pair
     company: Company | None = None  # the pair's company, report-only (`Company`)
+    # The pair's first `Existing` candidate that both sides may import, report-only, with
+    # `importable` set; None when there is none or none was searched for
+    existing: Existing | None = None
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -404,6 +447,7 @@ class Finding:
             "scores": self.scores.to_dict(),
             "proof": None if self.proof is None else self.proof.to_dict(),
             "company": None if self.company is None else self.company.to_dict(),
+            "existing": None if self.existing is None else self.existing.to_dict(),
             "verdict": self.verdict.value,
             "confidence": self.confidence.value,
             "proposed_change": self.proposed_change,

@@ -274,6 +274,29 @@ def function_of(unit: Unit) -> str:
     return unit.parent or unit.id
 
 
+def short_name(unit: Unit) -> str:
+    """The last segment of the unit's symbol (`bar` in `Foo.bar`), the name `callees` reads
+    a call by."""
+    return unit.symbol.rpartition(".")[2]
+
+
+def callees(unit: Unit) -> frozenset[str]:
+    """The names `unit` calls, read off its tokens: each identifier followed by a `(` token,
+    as the last segment of a dotted name (`bar` in `self.foo.bar(x)`), less the unit's own
+    name (the last segment of its symbol), which its definition puts before `(` too.
+
+    By name only, so a common name (`get`) may stand for a function it does not mean, and a
+    function passed rather than called (`map(f, xs)`) or called with type arguments
+    (`f<T>(x)`) is not seen (the abstractions design, 2.2)."""
+    own = short_name(unit)
+    names = {
+        a.text.rpartition(".")[2]
+        for a, b in pairwise(unit.tokens)
+        if a.kind is TokenKind.IDENTIFIER and b.kind is TokenKind.OTHER and b.text == "("
+    }
+    return frozenset(names - {own})
+
+
 def fingerprint_of(unit: Unit, stage: str) -> str:
     """The unit's normalised-code fingerprint.
 

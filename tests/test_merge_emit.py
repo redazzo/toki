@@ -18,6 +18,7 @@ from toki.model import (
     Config,
     Delivery,
     Dependency,
+    Existing,
     Judgement,
     Level,
     LineRange,
@@ -49,6 +50,7 @@ from toki.stages.merge_emit import (
     SCOPE,
     VERDICT,
     dependency_of,
+    existing_of,
     merge_emit,
     public_api,
     target_of,
@@ -631,6 +633,71 @@ def test_the_fallback_never_forbids() -> None:
     assert (same.dependency, same.shared_home) == (None, ())
 
 
+# Existing (abstractions design, 2.2 and stage 2) -----------------------------------------------
+
+
+def _candidate(directory: str, symbol: str = "helper") -> Existing:
+    return Existing(_unit(f"src/{directory}/h.ts", symbol, (1, 9)).ref, 0.9, 0.85, False)
+
+
+@pytest.mark.parametrize(
+    ("new", "match", "candidate", "importable"),
+    [
+        ("web", "web", "web", Dependency.ALLOWED),  # the pair's own module
+        ("web", "api", "ui", Dependency.ALLOWED),  # both list `ui`
+        ("api", "api", "shop", Dependency.UNKNOWN),  # `api` is not strict
+        ("api", "ui", "x", Dependency.UNKNOWN),  # undeclared `dir:x`; neither side strict
+    ],
+)
+def test_existing_is_allowed_only_when_both_sides_may_import_it(
+    new: str, match: str, candidate: str, importable: Dependency
+) -> None:
+    found = existing_of((_candidate(candidate),), new, match, MAP)
+    assert found == replace(_candidate(candidate), importable=importable)
+
+
+def test_a_forbidden_existing_is_dropped_for_the_next_one_left() -> None:
+    """`web` is strict and does not list `api`: the first candidate goes, the second stays."""
+    first, second = _candidate("api", "a"), _candidate("ui", "b")
+    assert existing_of((first, second), "web", "web", MAP) == replace(
+        second, importable=Dependency.ALLOWED
+    )
+    assert existing_of((first,), "web", "ui", MAP) is None
+
+
+def test_existing_not_searched_or_none_found_is_none() -> None:
+    assert existing_of(None, "web", "web", MAP) is None
+    assert existing_of((), "web", "web", MAP) is None
+
+
+def test_existing_under_the_fallback_reads_its_dir_module() -> None:
+    """The fallback spells modules `dir:`, the sides' and the candidate's alike."""
+    found = merge_emit([replace(GOOD, existing=(_candidate("a"),))], FakeStore(), ON, F14)
+    assert found[0].existing == replace(_candidate("a"), importable=Dependency.ALLOWED)
+    (other,) = merge_emit([replace(GOOD, existing=(_candidate("b"),))], FakeStore(), ON, F14)
+    assert other.existing is not None and other.existing.importable is Dependency.UNKNOWN
+    assert other.delivery is Delivery.DELIVER  # report-only: delivery unchanged
+
+
+def test_existing_in_the_finding_json() -> None:
+    (finding,) = merge_emit([replace(GOOD, existing=(_candidate("a"),))], FakeStore(), ON, F14)
+    produced = finding.to_dict()
+    keys = list(produced)
+    assert keys.index("existing") == keys.index("company") + 1
+    assert produced["existing"] == {
+        "file": "src/a/h.ts",
+        "symbol": "helper",
+        "lines": [1, 9],
+        "level": "function",
+        "score_new": 0.9,
+        "score_match": 0.85,
+        "in_company": False,
+        "importable": "allowed",
+    }
+    (plain,) = merge_emit([GOOD], FakeStore(), ON, F14)
+    assert plain.to_dict()["existing"] is None
+
+
 # Finding ids and the JSON schema -----------------------------------------------------------------
 
 
@@ -683,6 +750,7 @@ def test_reference_doc_schema_matches_to_dict() -> None:
     for key in ("new_unit", "match_unit", "scores"):
         assert list(example[key]) == list(produced[key])  # type: ignore[call-overload]
     assert list(example["matched_ranges"][0]) == list(produced["matched_ranges"][0])  # type: ignore[index]
+    assert list(example["existing"]) == list(_candidate("a").to_dict())
     assert example["delivery"] in {d.value for d in Delivery}
     assert example["scope"] in {s.value for s in Scope}
 

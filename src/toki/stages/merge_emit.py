@@ -20,7 +20,8 @@ Judged pairs become findings in four steps:
    file's top-level source directory) or one read from the repository. Across
    modules, `dependency` says whether acting needs a dependency the map allows
    (`dependency_of`), and an `extract_shared` lists in `shared_home` where the helper could
-   live.
+   live. The finding's `existing` is the pair's first `Existing` candidate that both sides
+   may import (`existing_of`), report-only: it changes no delivery.
 4. **Delivery rule** (spec, "Findings and agent loop"): `deliver` when every condition holds,
    `escalate` when only the scope condition fails, else `log`.
 
@@ -40,6 +41,7 @@ from toki.model import (
     Config,
     Delivery,
     Dependency,
+    Existing,
     Finding,
     Judgement,
     Level,
@@ -291,6 +293,31 @@ def dependency_of(
     return None, ()
 
 
+def existing_of(
+    candidates: Sequence[Existing] | None,
+    new_module: str,
+    match_module: str,
+    module_map: ModuleMap,
+) -> Existing | None:
+    """The first of a pair's `Existing` candidates that both sides may import, with
+    `importable` set (the abstractions design, 2.2's point 2), or `None` when none is left
+    or none was searched for (`candidates` `None`).
+
+    For the candidate's module `m` (`module_map.module_of`, so `dir:` under the fallback, as
+    the sides' modules are spelled) and each side's module `s`: `allowed` when
+    `module_map.dependency(s, m)` is `allowed` from both sides (it is when `m` is `s`); a
+    candidate either side is `forbidden` to depend on is dropped; otherwise `unknown`.
+    """
+    for candidate in candidates or ():
+        m = module_map.module_of(candidate.unit.file)
+        found = {module_map.dependency(s, m) for s in (new_module, match_module)}
+        if Dependency.FORBIDDEN in found:
+            continue
+        importable = Dependency.ALLOWED if found == {Dependency.ALLOWED} else Dependency.UNKNOWN
+        return replace(candidate, importable=importable)
+    return None
+
+
 def failed_delivery_conditions(finding: Finding, config: Config) -> tuple[str, ...]:
     """The delivery-rule conditions a finding fails, in the spec's order; empty to deliver.
 
@@ -405,6 +432,7 @@ def _finding(
         shared_home=shared_home,
         proof=p.proof,
         company=p.company,
+        existing=existing_of(p.existing, new_module, match_module, module_map),
     )
     failed = failed_delivery_conditions(draft, config)
     return replace(draft, delivery=delivery_of(failed)), failed

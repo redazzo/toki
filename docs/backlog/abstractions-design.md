@@ -6,7 +6,9 @@ updated: 2026-12-12
 
 # Abstractions — one layer of facts for two questions a pair cannot answer
 
-**Date:** 2026-12-12 · **Status:** open; stage 1 built, stages 2 and 3 planned, the rest not.
+**Date:** 2026-12-12 · **Status:** open; stage 1 built, stage 3 run (arm (i) unseen, so arm (ii)
+not run), stage 2 built (report-only, in the JSON only; its positive still to find), the rest
+not.
 **Symptom:** toki judges one pair at a time, so a finding cannot say that a helper already
 does the shared job ([the entry on an abstraction that
 exists](../backlog.md#point-a-finding-at-the-abstraction-that-already-exists)), nor that the
@@ -66,7 +68,7 @@ Three rules hold throughout. **Report-only until measured** (N1): no verdict cha
 the judge reads nothing new until a pre-registered experiment says it helps, as the proof
 line was chosen ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)). **Facts
 from what toki has** (N2): the layer reuses the lookups `search` already makes, adds at most
-one index search per finding, and makes no new kind of model call; anti-unification is pure
+one batched index search per run, and makes no new kind of model call; anti-unification is pure
 code. **Stages see only `model/` and `ports/`**: the one new fact that needs the repository's
 history goes through the `Repo` port.
 
@@ -88,7 +90,7 @@ it gets no company here; its family layer (2.3) computes its own.
   is 10 in `Config` and every shipped config, so this count tops out at `top_k - 1`, 9
   (`top_k` in a rare case of two diff units: the findings schema), whatever the family's
   size; at the cap it reads "at least 9". A full count needs a range
-  search per finding, past the one extra search the rules allow, so it is not built. Only a
+  search per finding, past the one batched search per run the rules allow, so it is not built. Only a
   proven pair's company can show a family's size.
 - **Spread.** Counts of distinct files and modules (`module_of`, F14) among the members, and
   whether they are methods of sibling classes. The last needs the enclosing class, which the
@@ -230,7 +232,7 @@ nested in the old new unit stays out, and the largest bucket was chosen from the
 Taking the new unit's own lookup (`_matches` run for every diff function first) is the
 exact form, if a reader of the company ever needs it.
 
-### Stage 2 — open: `existing`
+### Stage 2 — built: `existing`
 
 The near-both search and the importability check (2.2), report-only, in `search` and
 `merge_emit`. **Trigger:** stage 1 has landed, and a finding is known whose right decision
@@ -268,8 +270,8 @@ section will say so once it is built. The plan fills in what 2.2 leaves open:
   first (ties by id), are kept on the pair, up to 3. A block pair gets none: its level's
   neighbour is a block, which nothing can call or import. Nor does a pair with a side that
   has no vector (a hash-only unit). The search runs before the judge, so it is one row per
-  pair, not-similar pairs included, in one batched call per run: within N2, though not "one
-  per finding" as 2's rules word it.
+  pair, not-similar pairs included, in one batched call per run: within N2 as 2's rules
+  word it.
 - **`merge_emit`.** Beside `dependency_of` in `_finding`, the check in 2.2's point 2 on
   each candidate's module from `ModuleMap.module_of` (its `dir:` spelling under the
   fallback, not the plain one `Company`'s members use). A `forbidden` candidate is
@@ -285,8 +287,8 @@ section will say so once it is built. The plan fills in what 2.2 leaves open:
   `Finding.to_dict`'s order), the spec's finding schema, and whichever of
   `docs/guides/checking-a-diff.md` and `site/findings.md` describe the JSON's fields
   (stage 1 touched both, with `CLAUDE.md`'s toki section, which a JSON-only field leaves
-  alone). Section 2's N2 rule ("at most one index search per finding") is reworded to "one
-  batched search per run" when this lands. Tests for `Existing` and `callees`, each
+  alone). Section 2's N2 rule (once "at most one index search per finding") is reworded to
+  "one batched search per run". Tests for `Existing` and `callees`, each
   exclusion in `search`, the three importability cases, and the JSON.
 
 Stage 1 came to about 530 lines in 18 files; this is likely near that, so two sessions:
@@ -294,7 +296,19 @@ first `Existing`, `callees`, `Pair.existing` and the search, with no change to `
 its JSON; then the importability check, `Finding.existing`, the JSON example and the docs,
 so the test holding the example to `Finding.to_dict` passes after each.
 
-### Stage 3 — open: the first experiment
+**As built (2026-12-12), ahead of its trigger, as planned above.** Its positive is still to
+find: it is tested on fixtures, and on `f-b74ca9c0`'s shape as a negative, which tests only
+the cut (`test_search.py`). The search is one batched call per run, one row per function
+pair with both vectors, not-similar pairs included, since it runs before the judge.
+`Pair.existing` keeps up to 3
+candidates, `()` when searched and none found and `None` when not searched; the finding
+keeps the first one `merge_emit` (`existing_of`) does not drop, and the JSON writes `null`
+in both cases, since a reader can tell an unsearched pair from its levels and its `null`
+cosine (the [findings schema](../reference/diff-check-pipeline.md#findings-schema) owns the
+fields). On a proven pair `in_company` is always false: its bucket members are left out.
+Printing it, and the instruction text's line, wait for the hand read of real output.
+
+### Stage 3 — run: the first experiment
 
 Pre-registered, as the [experiment guide](../guides/running-an-experiment.md) says, on the
 replay's set: positives, the four families the family entry names; negatives, toki's
@@ -372,6 +386,16 @@ experiment tag, `abstractions`, added to the list in `experiments/README.md`.
   repository's main branch touching any member that touch two or more, from `git log` in
   the runner. The same rule as arm (i): every family's share beats the largest negative's
   by at least 0.2.
+
+**Arm (i) ran on 2026-12-12: unseen** ([its log
+entry](../../experiments/logs/2026-12-12-abstractions-company-size.md)). Three of the four
+families have no company: the recorder's shared code is three statements a function, under
+a run's four, so it forms no run at any floor; the re-auth listeners and the `scan_iter`
+loops form runs that no other function shares. Only lit-query has one (count 2), and 15 of
+59 negatives read have one (counts 7, 2 and thirteen of 1). So the company, built from
+statement runs, cannot see most families: co-change is not run, and stage 4 does not fire
+on this experiment. Arm (ii) was not run: its decision needs 3 of the 4 families told their
+company, and only one has a company to tell.
 
 ### Stage 4 — open: the family layer
 

@@ -1,0 +1,67 @@
+# Arm (i) of the abstractions experiment (experiments/logs/2026-12-12-abstractions-company-size.md):
+# each trial home's store, read as built, at its build of the replay's swept commit. Each
+# build was made under its trial's config: `extends = "v4"` with the trial's `source_roots`
+# (and its `exclude_globs`), so at v4's `hash_min_nodes = 30`. The runner builds nothing.
+# `home` is outside this working tree; every repository is public (ADR-0014).
+hash_min_nodes = 30
+
+[homes.toki]
+repository = "https://github.com/redazzo/toki"
+home = "~/.local/share/toki/toki-f3746e12"
+build = "01573bd3b8ab46ee87743a56ec3e082a"
+commit = "599fad4e24cf46c4bd336c6012d68e919c9b4c4b"
+config_version = "v4-toki-trial"
+source_roots = ["src/toki"]
+
+[homes.hono]
+repository = "https://github.com/honojs/hono"
+home = "~/.local/share/toki/hono-35357456"
+build = "116f3709749f4a209605d161376dfa85"
+commit = "f2d18687692ee6300620f80f392f9eaea2c1ab29"
+config_version = "v4-hono-trial"
+source_roots = ["src", "adapters"]
+
+[homes.tanstack-query]
+repository = "https://github.com/TanStack/query"
+home = "~/.local/share/toki/query-98c29e8f"
+build = "cad46e467b87415c916ec445347df2a9"
+commit = "e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881"
+config_version = "v4-tanstack"
+source_roots = [
+    "packages/angular-query-devtools/src",
+    "packages/angular-query-persist-client/src",
+    "packages/angular-query/src",
+    "packages/eslint-plugin-query/src",
+    "packages/lit-query/src",
+    "packages/preact-query-devtools/src",
+    "packages/preact-query-persist-client/src",
+    "packages/preact-query/src",
+    "packages/query-async-storage-persister/src",
+    "packages/query-broadcast-client-experimental/src",
+    "packages/query-codemods/src",
+    "packages/query-core/src",
+    "packages/query-devtools/src",
+    "packages/query-persist-client-core/src",
+    "packages/query-sync-storage-persister/src",
+    "packages/query-test-utils/src",
+    "packages/react-query-devtools/src",
+    "packages/react-query-next-experimental/src",
+    "packages/react-query-persist-client/src",
+    "packages/react-query/src",
+    "packages/solid-query-devtools/src",
+    "packages/solid-query-persist-client/src",
+    "packages/solid-query/src",
+    "packages/svelte-query-devtools/src",
+    "packages/svelte-query-persist-client/src",
+    "packages/svelte-query/src",
+    "packages/vue-query-devtools/src",
+    "packages/vue-query/src",
+]
+
+[homes.redis-py]
+repository = "https://github.com/redis/redis-py"
+home = "~/.local/share/toki/redis-py-302f1889"
+build = "c447da75284449d38a0cdd0ad98a91b9"
+commit = "4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec"
+config_version = "v4"
+source_roots = ["redis"]
