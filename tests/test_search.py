@@ -512,6 +512,20 @@ def test_a_proven_pair_named_the_other_way_sees_its_company_from_its_new_unit() 
     assert pair.company is not None and pair.company.run == mr((9, 12), (3, 6))
 
 
+def test_a_turned_proven_pairs_company_leaves_out_a_function_nested_in_its_new_unit() -> None:
+    """PR #82's review: the bucket found from the modified function held a block nested in
+    the added one; seen from the added one, the overlap rule drops it, whatever the diff's
+    order."""
+    m = _diff(_unit("src/y.ts", "m", 1, 20), _run(3, "x"), change=Change.MODIFIED)
+    a = _diff(_unit("src/x.ts", "a", 1, 20), _run(12, "x"))
+    b = _diff(_unit("src/x.ts", "b", 5, 9), _run(5, "x"))
+    for units in ([m, a, b], [a, b, m]):
+        pair = next(p for p in _hash_search(units) if {p.new.id, p.match.id} == {a.id, m.id})
+        assert pair.new.id == a.id
+        assert _members(pair.company) == [("src/y.ts", True)]
+        assert pair.proof is not None and pair.proof.bucket == 1
+
+
 def test_a_cosine_pair_merged_with_a_hash_pair_takes_its_company() -> None:
     store = FakeStore()
     index = FakeVectorIndex()

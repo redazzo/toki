@@ -11,6 +11,7 @@ f-3c2a9e01b47d5f10  reuse_existing (confidence medium)
   match: src/cart.ts:12-31 roundPrice
   lines: new 32-50 = match 14-29
   proof: the largest matched run is a copy with identifiers or literals changed
+  company: the match and 2 other functions share the run at new lines 34-41, 3 functions in 2 files and 2 modules
   proposed: call roundPrice from roundTotal instead of repeating it
   reasoning: both round a money amount half-up to two decimals and clamp negatives to 0
 ```
@@ -22,6 +23,7 @@ f-3c2a9e01b47d5f10  reuse_existing (confidence medium)
 | `match` | The existing code it duplicates. |
 | `lines` | Which lines match which. Every claim can be checked by opening these lines. |
 | `proof` | Shown only when the match is a proven copy: the code is equal once names, literals and layout are set aside. |
+| `company` | Shown only when more code than the pair matches what it shares: how many functions share the proven run (the match among them), or how many other units sit near the new code, and how many files and modules they are in. A large company says the pair is one of a family. |
 | `proposed` | The change the judge suggests. Advice, not an instruction. |
 | `reasoning` | Why the judge thinks the two are the same. |
 

@@ -530,7 +530,7 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   need not overlap. `not_similar` pairs claim no region and are never merged.
 - **Widest (F9).** A pair's width is the number of new-unit lines its matched ranges cover
   (merged, so overlaps count once). The widest pair of a group becomes the finding, with its
-  own units, ranges, scores, proof and judgement; the others are left out and not logged. A
+  own units, ranges, scores, proof, company and judgement; the others are left out and not logged. A
   proven pair comes before every unproven one, whatever their widths (ADR-0017 decision 9).
   Ties go to a function over a sub-block, then the longer new unit, then the higher
   embedding cosine (a pair with none after one that has it), then the smaller new and match
@@ -1670,13 +1670,20 @@ match among them, and `run` is the run they share as `{"new": [s, e], "match": [
 largest bucket's, which need not be the run the judge is told about. `basis` `hits` is a
 cosine pair's: the new unit's other search hits at or above `embedding_threshold`, less the
 match, best first, and `run` is `null`; stage 4 keeps only `top_k` hits, so when they filled
-it `at_least` is `true` and `count` (at most `top_k - 1`) is a floor. `files` and `modules`
+it `at_least` is `true` and `count` is a floor. `count` is at most `top_k - 1` as a rule, and
+`top_k` for a pair of two diff units found only from the other unit's search, when the
+match is not among the new unit's own hits. `files` and `modules`
 count the members' distinct files and modules (the F14 fallback, `module_of`). `members`
 lists at most 8 (`COMPANY_SHOWN`), each a unit reference with its `module` and `in_diff`
 (one of the diff's units, not an indexed one), and `more` how many are left out; the counts
 are over all of them. A proven pair whose sides swap (two diff functions) gets the company
-seen from its new unit (`Company.reversed`). `toki check` prints it as a `company:` line
-when `count` is above 0.
+seen from its new unit: the old new unit takes the match's place, a diff function nested in
+the new unit leaves (the overlap rule), and `proof.bucket` counts the same set; one merged
+into a cosine pair named the other way round gets it `reversed` (`Company.reversed`).
+`toki check` prints it as a `company:` line when there is more than the pair: for `run`
+when `count` is above 1 ("the match and 2 other functions share the run at new lines
+12-15, 3 functions in 2 files and 2 modules"), since the match is a member; for `hits`
+when it is above 0.
 
 <a id="readers-of-the-findings-json-and-the-proof-key"></a>
 

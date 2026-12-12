@@ -258,7 +258,7 @@ def _matches(
         others = [
             (o, held)
             for o, held in [*indexed.get(fp, ()), *diff[fp]]
-            if o.id != new.id and not (o.change is not None and _overlap(o, new))
+            if o.id != new.id and not _nested(o, new)
         ]
         bucket = {o.id: o for o, _ in others}
         members = tuple(bucket.values())
@@ -283,7 +283,10 @@ def _proven(
 ) -> Pair:
     """The proven pair of `new` and `m`'s function: the diff unit earlier in the diff is `new`
     for two diff functions, unless only the later one is `added` (as for cosine pairs). Its
-    company is `m`'s bucket seen from the pair's new unit, nearest to it first (`_nearness`)."""
+    company is `m`'s bucket seen from the pair's new unit, nearest to it first (`_nearness`).
+    When that is `m`'s function, `new` takes its place in the bucket, and a diff function
+    nested in it leaves (the overlap rule, as `_matches` applied it to `new`); the proof's
+    bucket counts the same set. A diff function the rule kept out for `new` stays out."""
     stretches = _stretches(m.equal)
     proof = _proof(m, stretches)
     ranges = _regions(stretches, proof.region)
@@ -294,7 +297,8 @@ def _proven(
     if first is not new:
         ranges, proof = _flipped(ranges, proof)
         run = None if run is None else run.reversed()
-        bucket = tuple(new if u.id == first.id else u for u in bucket)
+        bucket = (new, *(u for u in bucket if u.id != first.id and not _nested(u, first)))
+        proof = replace(proof, bucket=len(bucket))
     members = tuple(_member(u, config) for u in sorted(bucket, key=_nearness(first, config)))
     company = Company(CompanyBasis.RUN, members, run=run, new=_member(first, config))
     return Pair(
@@ -436,7 +440,8 @@ def _merged(cosine: Sequence[Pair], proven: Iterable[Pair]) -> tuple[Pair, ...]:
         if (i := at.get((p.new.id, p.match.id))) is not None:
             ranges, proof = p.matched_ranges, p.proof
         elif (i := at.get((p.match.id, p.new.id))) is not None:
-            # every pair `_hash_pairs` makes is proven and has a company
+            # Defensive: both paths name two diff units by `_in_diff_order`. Every pair
+            # `_hash_pairs` makes is proven and has a company.
             assert p.proof is not None and company is not None
             ranges, proof = _flipped(p.matched_ranges, p.proof)
             company = company.reversed(p.match.ref)
@@ -467,6 +472,12 @@ def _stored(ids: Iterable[str], store: Store) -> Mapping[str, Unit]:
     if missing := wanted - stored.keys():
         raise StageError(_STAGE, f"index ids not in the store: {sorted(missing)[:3]}")
     return stored
+
+
+def _nested(other: Unit, unit: Unit) -> bool:
+    """The overlap rule of hash pairs: `other` is a diff unit whose lines overlap `unit`'s in
+    its file (a function and a block nested in it), so the two never pair."""
+    return other.change is not None and _overlap(other, unit)
 
 
 def _overlap(a: Unit, b: Unit) -> bool:

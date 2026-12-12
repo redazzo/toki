@@ -717,17 +717,23 @@ def _findings(findings: Sequence[dict[str, Any]]) -> str:
 
 def _company(c: dict[str, Any] | None) -> str | None:
     """A finding's company in one line (the abstractions design, 2.1), or `None` when it has
-    none or no member: for a proven pair the functions that share its run, for a cosine pair
-    the new unit's other search hits."""
-    if not c or not c["count"]:
+    nothing beyond the pair: for a proven pair the functions that share its run, which
+    include the match, so it prints only when there are more; for a cosine pair the new
+    unit's other search hits, which leave the match out."""
+    if not c:
+        return None
+    run = c["basis"] == "run"
+    beyond = c["count"] - 1 if run else c["count"]  # past the pair: a run company holds the match
+    if beyond < 1:
         return None
     spread = f"in {count(c['files'], 'file')} and {count(c['modules'], 'module')}"
-    if c["basis"] == "run":
-        run = c["run"]["new"]
-        others = count(c["count"], "other function")
-        return f"{others} with the run at new lines {_lines(run)}, {spread}"
+    if run:
+        others = count(beyond, "other function")
+        lines = _lines(c["run"]["new"])
+        n = c["count"]
+        return f"the match and {others} share the run at new lines {lines}, {n} functions {spread}"
     floor = "at least " if c["at_least"] else ""
-    return f"{floor}{count(c['count'], 'other unit')} near the new one, {spread}"
+    return f"{floor}{count(beyond, 'other unit')} near the new one, {spread}"
 
 
 def _where(unit: dict[str, Any]) -> str:

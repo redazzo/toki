@@ -29,9 +29,10 @@ one implementation somewhere both can use) or `keep` (keep both). Keep both is t
 toki's judge saw only the two pieces of code, so its verdict and reasoning are hints, and its
 `scope` is unreliable: ignore it. A `proof:` line is a fact, not the judge's opinion: it
 proves that the run it names was copied, not that sharing is right, so the rules below still
-decide. A `company:` line counts other code that matches what the pair shares (more copies
-of the run, or other code near the new one); a large company says the pair is one of a
-family, but the rules below still judge the pair alone. Match line numbers refer to the base
+decide. A `company:` line counts other code that matches what the pair shares: the
+functions that share a proven run (the match among them), or other code near the new one;
+a large company says the pair is one of a family, but the rules below still judge the pair
+alone. Match line numbers refer to the base
 commit, which `toki status` names ("your work is compared with"), and `new` ones to the tree
 when the run started.
 

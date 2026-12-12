@@ -185,6 +185,8 @@ def _member(file: str, module: str) -> Member:
     [
         (None, []),
         (Company(CompanyBasis.HITS, ()), []),
+        # a proven pair's company holds its match: alone, it says nothing the pair does not
+        (Company(CompanyBasis.RUN, (_member("src/a.ts", "a"),), run=mr((3, 6), (10, 13))), []),
         (
             Company(
                 CompanyBasis.RUN,
@@ -192,8 +194,8 @@ def _member(file: str, module: str) -> Member:
                 run=mr((3, 6), (10, 13)),
             ),
             [
-                "  company: 3 other functions with the run at new lines 3-6,"
-                " in 2 files and 2 modules"
+                "  company: the match and 2 other functions share the run at new lines 3-6,"
+                " 3 functions in 2 files and 2 modules"
             ],
         ),
         (
@@ -203,7 +205,8 @@ def _member(file: str, module: str) -> Member:
     ],
 )
 def test_prints_a_findings_company(company: Company | None, expected: list[str]) -> None:
-    """The abstractions design, stage 1: a company with no member prints nothing."""
+    """The abstractions design, stage 1: a company with nothing beyond the pair prints
+    nothing."""
     unit = {"file": "src/a.ts", "lines": [1, 9], "symbol": "f"}
     finding = {
         "finding_id": "f-1",
