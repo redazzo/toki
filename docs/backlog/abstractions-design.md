@@ -8,7 +8,10 @@ updated: 2026-12-12
 
 **Date:** 2026-12-12 · **Status:** open; stage 1 built, stage 3 run (arm (i) unseen, so arm (ii)
 not run), stage 2 built (report-only, in the JSON only; read in the trial repeat, its
-unplanted positive still to find), the rest not.
+unplanted positive still to find), the rest not. Use B (2.3) is revised after the trial
+repeat: families are found from mirrored paths and co-change and told to the calling agent,
+which decides on an abstraction; no judge names one
+([ADR-0025](../decisions/0025-families-are-facts-for-the-caller.md), proposed).
 **Symptom:** toki judges one pair at a time, so a finding cannot say that a helper already
 does the shared job ([the entry on an abstraction that
 exists](../backlog.md#point-a-finding-at-the-abstraction-that-already-exists)), nor that the
@@ -150,8 +153,40 @@ any importability, counts as noise.
 
 ### 2.3 Use B: the abstraction a family calls for
 
-For a family, the question is whether its members are one rule, and what abstraction fits.
-In order of cost:
+**Revised (2026-12-12), proposed in
+[ADR-0025](../decisions/0025-families-are-facts-for-the-caller.md).** Stage 3 found that most
+families have no company, and the [trial
+repeat](../../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md) found them
+instead in paths and history, and the pair judge least reliable on exactly the calls a
+family needs. So toki finds families and states facts about them; the calling agent, with
+the repository, its history and the task, decides whether an abstraction fits. In order of
+cost:
+
+1. **Mirrored paths.** One symbol at one relative path under sibling roots: the framework
+   packages of a monorepo (`packages/<framework>-query/src/…`), a sync tree and its asyncio
+   twin (`redis/…`, `redis/asyncio/…`), hono's `adapters/*`. Deterministic, with no model and
+   no cut; the near cut's crowd around 0.85 does not matter to it. Which roots are siblings is
+   a per-layout fact, from the module map's packages (ADR-0012) or a config list.
+2. **Co-change.** Units edited in the same commits at least twice, whatever their cosine:
+   the families paths miss (jwt and jwk, four copies of one retry step). Read through the
+   `Repo` port, for delivered findings only (N2). This is stage 3's third arm, which arm (i)'s
+   result points to.
+3. **Holes, as facts.** A member that missed a commit the others got (hono's aws-lambda V2,
+   395 days behind V1 and ALB), and whether each side can import from the other (the module
+   map; redis-py's asyncio modules already import from the sync ones). The same `drift:` fact
+   the backlog plans for a pair, across a family.
+4. **One block for the caller.** A new unit that joins a family gets one finding with the
+   family's count, places, holes and co-changing commits, ranked holes first, not one
+   finding per member. The pair judge only screens (same job or not). Siblings that do one
+   role in different ways (routers, adapters with different algorithms) are named as such or
+   left out: they are not a family to share. The instruction text then lets the agent propose
+   an abstraction for the family, with evidence and the user's yes, in place of "judge the
+   pair, do not widen it" (ADR-0025, decision 3).
+
+The plan this replaces, kept for its reasoning: a family from the company, a `FAMILIES`
+layer in the sweep, skeleton and holes by anti-unification, and one judge call for the
+family. Its steps 2 and 3 can still serve the block in step 4 (anti-unification shows what
+varies); step 4, a judge that names the abstraction, is dropped. The plan was:
 
 1. **Size and spread** are the company (2.1), from proven pairs only (a cosine pair's count
    is capped). The first experiment asks whether size alone, with spread reported beside
@@ -194,7 +229,8 @@ In order of cost:
 | Near-both search, importability check, `existing` | yes | | |
 | One hop of callees in the request (entry 1 (a)) | yes, a prompt arm | | |
 | Family layer in the sweep, skeleton and holes | | yes | |
-| Judging the family under `consolidate_cluster` | | yes | asks "does one exist in part" (Use A's question) |
+| Mirrored paths, co-change and holes as facts for the caller (revised 2.3) | | yes | |
+| ~~Judging the family under `consolidate_cluster`~~ (dropped, ADR-0025) | | | |
 | Telling the pair judge | the `existing` unit, once a labelled set exists | the company's size (stage 3) | |
 
 ## 3. Stages
@@ -408,17 +444,19 @@ statement runs, cannot see most families: co-change is not run, and stage 4 does
 on this experiment. Arm (ii) was not run: its decision needs 3 of the 4 families told their
 company, and only one has a company to tell.
 
-### Stage 4 — open: the family layer
+### Stage 4 — open: families as facts
 
-An ADR amending ADR-0015, then the `FAMILIES` layer and the skeleton and holes (2.3, steps 2
-and 3). **Trigger:** stage 3's arm (i) separates the sets, or a sweep's reader finds another
-family.
+ADR-0025 accepted first. Then mirrored paths and co-change (revised 2.3, steps 1 and 2),
+measured before they are shown: on the four trial projects, how many of the families the
+repeat's reviewers named each finds, and how many sibling groups it wrongly calls a family.
+**Trigger:** ADR-0025 is accepted.
 
-### Stage 5 — open: judging the family
+### Stage 5 — open: the family block and the instruction
 
-Phase 4 of the spec: the prompt, the schema's list of matches, `consolidate_cluster`
-enabled. **Trigger:** stage 4 has run on a repository and the families it ranks first are
-read by hand as real rules.
+Holes and the one block per family (revised 2.3, steps 3 and 4), and the instruction text's
+family rule in place of the pair-only one. Report-only. **Trigger:** stage 4's measurement
+finds most named families with few false ones. (This stage was "judging the family" under
+`consolidate_cluster`, the spec's phase 4; ADR-0025 drops that.)
 
 ## 4. How to tell it worked
 
@@ -428,8 +466,11 @@ read by hand as real rules.
   right answer and that the finding now names, and how many `existing` units are noise (a
   short run near many things). Noise above the positives means a floor on the run's size,
   not a looser cut.
-- **Use B.** Stage 3's arm (i): a rule on size, with spread beside it, that puts the four
-  families above every negative that has a run. Then the recorder's family is one line in a sweep report, not 74 pairs.
+- **Use B.** Stage 3's arm (i) did not separate the sets (unseen). Under the revision:
+  stage 4 finds the families the trial repeat's reviewers named (react and preact twins,
+  redis-py's sync and asyncio twins, hono's aws-lambda processors, the BOM fix's four
+  `createResult` copies) and calls few sibling groups families; then the recorder's family
+  is one block, not 74 pairs, and its holes are named.
 - **Both.** The agent's recorded decisions (`toki history`): fewer `extract` answers where a
   hand read says reusing an existing helper was right, and family findings answered `keep`
   with the family named, not each pair alone.
