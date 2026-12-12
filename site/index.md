@@ -110,5 +110,5 @@ f-3c2a9e01b47d5f10  reuse_existing (confidence medium)
 toki works on **TypeScript** and **Python** repositories, on Linux and other POSIX systems. It is in its
 report-only phase: it shows findings and records your answers to them, so that its
 precision can be measured before anything acts on a finding by itself. The current
-release is **0.4.0**. toki is open source under the
+release is **0.5.0**. toki is open source under the
 [MIT License](https://github.com/redazzo/toki/blob/main/LICENSE).
