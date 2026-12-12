@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 
 # Abstractions — one layer of facts for two questions a pair cannot answer
@@ -11,7 +11,8 @@ not run), stage 2 built (report-only, in the JSON only; read in the trial repeat
 unplanted positive still to find), the rest not. Use B (2.3) is revised after the trial
 repeat: families are found from mirrored paths and co-change and told to the calling agent,
 which decides on an abstraction; no judge names one
-([ADR-0025](../decisions/0025-families-are-facts-for-the-caller.md), proposed).
+([ADR-0025](../decisions/0025-families-are-facts-for-the-caller.md), proposed). Stages 4 and
+5 have a [build plan](#build-plan-for-stages-4-and-5-2026-12-13-for-review), for review.
 **Symptom:** toki judges one pair at a time, so a finding cannot say that a helper already
 does the shared job ([the entry on an abstraction that
 exists](../backlog.md#point-a-finding-at-the-abstraction-that-already-exists)), nor that the
@@ -474,11 +475,123 @@ many sibling groups each wrongly proposes as a family, and how many unrelated gr
 co-change makes from bulk commits.
 **Trigger:** ADR-0025 is accepted.
 
+### Build plan for stages 4 and 5 (2026-12-13), for review
+
+The user asked for stages 4 and 5 to be built before the hono, TanStack Query and redis-py
+trials are run again. This plan is for review before any code; the build runs as one
+multi-session effort, and the trials follow it.
+
+**What the code holds today.** Nothing in `src/` reads history: the `Repo` port
+(`ports/repo.py`) has `resolve`, `files_at`, `read_file` and `diff`, and `git log -L` and the
+shallow-clone check appear only as advice in `instructions.md`. Under `v5` no finding is
+delivered (`enabled_verdicts = []`), so "delivered findings" in ADR-0025 would never fire;
+the check shows every finding but `not_similar` (ADR-0024). The base index holds only the
+units `prepare` kept, and `Store.get_units` reads by exact id, so a mirrored twin under the
+statement floor is not in it. `v5` does not read the module map, and Python has none, so
+importability is mostly `unknown` by default. Any exception inside `pipeline.check` sends
+the run to `failed` and drops every finding.
+
+**Design.** Pipes and filters with hexagonal edges, as the rest of the check:
+
+- `Repo` gains two methods: a range's line history at a revision (each commit with its
+  date and the number of files it touched) and whether the clone is shallow. `GitRepo`
+  implements them with `git log -L` and `git rev-parse --is-shallow-repository`; the fake
+  and the port conformance test follow. The new unit's lines are read at the head (for
+  uncommitted work, the snapshot commit), the match's at the base.
+- `model/families.py`, pure: the family, its members and holes; the mirror mapping (a
+  path's part under one root of a group, matched to the same part under the group's other
+  roots, nested roots allowed); co-change grouping; holes (a commit that changed some
+  members and not others, with the members it missed); "history not read" (a shallow clone,
+  or a history whose first commit adds the whole range).
+- `stages/families.py`, a new filter after `merge_emit`, for the units of both sides of each
+  shown finding. Mirror twins: the twin path is read at the base through `Repo` and parsed
+  through `Parser`, and matched by symbol, so a twin under the floor is still found.
+  Co-change candidates: units in files that two or more of the unit's commits touched,
+  capped and ranked by shared commits. Importability from the module map, sharing the code
+  `existing` uses in `merge_emit` (moved into `model/modules.py`, not copied).
+- `pipeline.check` calls the stage in a try of its own, inside the time budget: on an error
+  or a spent budget the check shows its findings with no families and logs an outcome
+  event. `CheckResult` and `CheckOutcome` carry `families` into the run's `findings.json`
+  and `--json`. The text output does not change until stage 5.
+- Config: `mirror_roots`, groups of path prefixes, default empty, one of the keys a
+  repository may set without a version of its own (it changes no index and no verdict).
+  The three co-change settings are `Config` fields, not overridable. Configs `v0` to `v5`
+  are unchanged.
+
+The stage imports only `model/` and `ports/`, and makes no judge call (ADR-0025, decision
+1). History is read only for the shown findings' units, with a candidate cap (N2). Nothing is
+shown before stage 4 passes (N1).
+
+**Sessions.**
+
+1. Accept ADR-0025; the spec's verdict table and phase 4 keep `consolidate_cluster`
+   reserved, given to no judge.
+2. The two `Repo` methods, with real-git tests: a range changed twice, a commit's file
+   count, a moved file, a `--depth 1` clone.
+3. `model/families.py`, the stage, the config key, the pipeline wiring and `families` in
+   the JSON.
+4. The measurement below, on the four pinned trial clones.
+5. Only if it passes: the family block and the instruction text.
+6. The trials again, with toki installed from the effort's branch: `toki check --json` on
+   the three e2e trials' branches of 2026-12-12 (before and after), then one new coding
+   session per project on a new open issue. The user's answers stay the user's.
+
+**Decisions taken by the plan, for review.**
+
+- *D1.* The user's "build it first" (2026-12-13) accepts ADR-0025.
+- *D2.* Family facts for every shown finding, both sides.
+- *D3.* Mirror roots from the config list only in this effort. Deriving them from the
+  module map's packages, as ADR-0025 also allows, and `toki setup` proposing them, go to
+  the backlog.
+- *D4.* A family block gets a `y-` id for reference only; answers stay on the pair findings
+  (`toki answer f-…`), with the family named in the evidence. `answers.json` and
+  `toki history` do not change.
+- *D6.* Co-change: a member shares at least 2 commits with the unit; a commit touching more
+  than 30 files does not count; at most 20 candidates a unit.
+- *D7.* The trials install the effort's branch as the local tool; 0.5.0 is put back if the
+  branch is not merged.
+
+**Stage 4's pre-registration (D5).** Fixed here, before any run; the experiment's log copies
+it, under the `abstractions` tag.
+
+- *Set.* Named families: the families the trial repeat's reviewers named, frozen from its
+  archive (`repeat/s3/review/`) into the run's folder before any run, each with its
+  members, the member that appears in a finding or group of the repeat, and how it was
+  named (lockstep or late commits). About 18: hono 5 (`getHeaders` V1, V2 and ALB; the BOM
+  fix's four `createResult` copies; jwt and jwk; trailing-slash; the client array loop),
+  TanStack Query 4 (react and preact `useBaseQuery`; the react and preact devtools;
+  `HydrationBoundary`, `suspense`, `useMutationState`; the query-devtools panels), redis-py
+  about 9 (sync and async recorder, cluster, connection, client and multidb; one-file
+  families in `_parsers/commands.py`, `asyncio/sentinel.py` and `commands/metadata.py`; the
+  cluster retry step), toki none. lit-query's controllers, born together and never changed,
+  are a co-change negative. Sibling set: the units the existing read called `noise
+  (sibling)` (hono's routers; react against solid and svelte `useBaseQuery`; the RESP2 and
+  RESP3 parsers), frozen the same way. All four repositories are public.
+- *Snapshot and config.* Each project's pinned clone at its swept commit (hono `f2d18687`,
+  TanStack Query `e5e5f4d8`, redis-py `4e683a67`, toki `599fad4e`); the stage run from each
+  listed unit with no judge. Mirror roots: redis-py `redis` and `redis/asyncio`; TanStack
+  Query the framework packages' `src`; hono and toki none, so co-change only. D6's settings.
+- *Arms.* M, mirrored paths alone; C, co-change alone; M∪C, both.
+- *Found.* A named family is found by an arm when, from its listed member, the arm proposes
+  at least one other named member of it.
+- *False.* A sibling-set unit counts against an arm when the arm proposes a family for it
+  that holds another sibling-set unit. And from 30 units drawn (seed 20261213) from the
+  repeat's shown findings, the share of proposed groups a hand read calls unrelated (no
+  shared job).
+- *Decision.* Stage 5 fires for M∪C when it finds at least 60% of the named families,
+  counts against at most a third of the sibling-set units, and at most 20% of the sampled
+  groups are unrelated. If M∪C fails but one arm passes, stage 5 ships that arm alone. If no
+  arm passes, stage 5 does not run, families stay in the JSON only, and the method is
+  revisited in a new ADR, as ADR-0025's consequences say.
+
 ### Stage 5 — open: the family block and the instruction
 
 Holes and the one block per family (revised 2.3, steps 3 and 4), and the instruction text's
 family rule in place of the pair-only one. Report-only. The block's answer shape is
-decided first. **Trigger:** stage 4's measurement finds most named families with few false
+decided first (D4 above). The block follows the findings in `toki check`'s text, families
+with a hole first, each with its count, places, mirrored members, co-changing commits,
+holes and importability, and says its members are proposed by path or history, not judged.
+**Trigger:** stage 4's measurement finds most named families with few false
 ones. (This stage was "judging the family" under
 `consolidate_cluster`, the spec's phase 4; ADR-0025, proposed, drops that.)
 
