@@ -28,7 +28,8 @@ its entry absorbs, or that shares its trigger; it keeps its own trigger.
 
 ## Run the installed `toki check` end to end in the trial repository
 
-- **Added:** 2026-12-05 (updated 2026-12-12, after the upgrade to v0.5.0)
+- **Added:** 2026-12-05 (updated 2026-12-12, after the upgrade to v0.5.0 and the trial
+  repeat)
 - **Priority:** High
 - **Trigger to act:** the next session in the trial repository (yotate-video-vault) that
   changes code and so runs `toki check` under v0.5.0.
@@ -50,15 +51,34 @@ note whether the session follows the text. Copy counts only into this repository
 ([ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)). Each step
 that changes that repository is the user's to approve.
 
-The trial is also the hand read that stage 2 of the
-[abstractions design](./backlog/abstractions-design.md#stage-2--built-existing) waits for.
-Run its checks with `--json` too, and read each finding's `existing` against the code: is the
-candidate a helper the new code could have called, a third near-copy, or noise? Count each kind,
-and note any finding whose right decision was to reuse a helper that already existed (stage
-2's missing positive). Then decide, in a session of its own, whether `toki check` prints
-`existing` and the instruction text mentions it, or whether it stays in the JSON. The judge
-prompt does not change on this read: telling the judge the company or `existing` waits for an
-experiment that shows it helps (the design's stages 3 and 5).
+A hono coding session was planned beside this one; the [trial
+repeat](../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md) of 2026-12-12 (the
+four 2026-12-09 trials re-run under v0.5.0 and the committed `p6`, with four planted
+`existing` positives) replaced it. This session still stands: the repeat re-ran saved
+commits, while this is a coding session on new work, following the current text.
+
+The repeat was the hand read of `existing` that stage 2 of the
+[abstractions design](./backlog/abstractions-design.md#stage-2--built-existing) waited for
+(see [the existing-abstraction entry](#point-a-finding-at-the-abstraction-that-already-exists)).
+Here, run the checks with `--json` too, and read each finding's `existing` against the code
+in the same way (a helper the new code could have called, a third near-copy, or noise): the
+repeat found no helper outside its plants, so a real one here would be stage 2's first
+unplanted positive. The judge prompt does
+not change on this read: telling the judge the company or `existing` waits for an experiment
+that shows it helps (the design's stages 3 and 5).
+
+### Pin a trial's snapshot commits with a ref
+
+- **Added:** 2026-12-12 (the trial repeat)
+- **Trigger to act:** the next trial that snapshots planted copies into a commit.
+
+`toki check` of uncommitted work makes a snapshot commit that no branch or tag holds. The
+2026-12-09 trials' planted copies lived only in such commits, dangling in clones under a
+RAM-backed `/tmp`: a `git clone --mirror` or a reboot would have lost them, and the repeat
+had to copy the clones whole and pin them under `refs/snapshots/` first. A trial that plants
+copies should commit them on a named local branch (as the repeat's
+`p6c/planted-existing` plants were), or pin the snapshot with a ref, in a clone kept outside
+any scratchpad.
 
 ## The full-repo sweep
 
@@ -613,7 +633,7 @@ that V1 sanitised each value with `sanitizeHeaderValue` and V2 did not; its verd
 ## Verbatim copies judged `intentional`
 
 - **Priority:** High
-- **Added:** 2026-11-23
+- **Added:** 2026-11-23 (updated 2026-12-12, after the trial repeat)
 - **Trigger to act:** a held-out set of real copies that `p1` calls `intentional` exists whose
   reasoning no one has read (a fresh sweep run on another repository or a later commit, with
   hand labels made blind), or phase 1's audit finds verbatim duplicates logged as
@@ -730,6 +750,18 @@ pairs, since no fresh blind set exists, and says what that costs. It also names,
   of the draft's "X lacks Y" claims were wrong, because the check sat outside the sub-block
   shown, and step 2's "the same file and the same symbol" is narrower than how TanStack Query
   and hono mirror their packages, so react and preact twins were flagged as shareable.
+
+The committed `p6` has its first field data: the [trial
+repeat](../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md) (2026-12-12, toki
+0.5.0, the same four projects, so development data too; no rule). Over the jobs all sides
+ran it gave 32 findings (the trials 48, the draft 29), 14 of them at low confidence; it
+showed all three known one-sided fixes, though on TanStack's it named one of preact's two
+missing changes. Of its copy verdicts on changed items read against the code, 55% were
+boilerplate (the draft's new flags 57%, counted on another base), so no sign that the
+committed boilerplate rule cut those flags. The draft's
+other two leads carry over: 8 wrong "X lacks Y" claims, and mirrored trees split
+inconsistently (9 redis-py sync/async groups of pure logic changed in lockstep kept
+`intentional` while like twins were flagged). The test should count all three.
 
 ## The sweep report does not roll up related groups
 
@@ -1529,7 +1561,7 @@ nondeterminism moves the vectors is not separated. Either make build vectors det
 
 ## Point a finding at the abstraction that already exists
 
-- **Added:** 2026-12-07
+- **Added:** 2026-12-07 (updated 2026-12-12, after the trial repeat's read of `existing`)
 - **Trigger to act:** a second finding whose decision turned on code neither unit shows (an
   existing helper that already does the shared job, or a callee whose default erases a
   difference), or the judge prompt is next revised.
@@ -1542,9 +1574,16 @@ nondeterminism moves the vectors is not separated. Either make build vectors det
   removed. Option (a) stays a prompt arm of its own. The pair below is a negative for (b):
   its right decision was extract, not `using_build`. Option (b) is built, report-only and
   in the JSON only (the design's stage 2, 2026-12-12): a function pair's finding carries
-  `existing`, the nearest indexed function near both sides that both may import. Its
-  positive is still to find; printing it in `toki check`'s text and the instruction waits
-  for a hand read of real output.
+  `existing`, the nearest indexed function near both sides that both may import. The hand
+  read of real output it waited for came in the [trial
+  repeat](../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md#metrics) (2026-12-12):
+  of 119 non-null `existing`, 14 were helpers the new code could call, 58 third near-copies
+  and 47 noise. 13 of the 14 were planted, and the other one the new unit already calls, so
+  its unplanted positive is still to find. Before `toki check` prints it, two leads: leave
+  out candidates the new unit already calls and those that call the new unit (the rule now
+  drops only one both sides call); and `in_company` was true on 117 of 119, whatever the
+  class, while importable `unknown` was wrong on a candidate in the same file and on two
+  whose module other code already imports. Whether to print it is a session of its own.
 
 On 2026-12-07 `toki check` found a proven copy, `f-b74ca9c0`: two experiment scripts
 that find, build and load an index (see
@@ -1581,7 +1620,7 @@ here, three `pipeline` calls in a row) is not a unit and stays unseen.
 
 ## Find the abstraction a family of copies calls for
 
-- **Added:** 2026-12-12
+- **Added:** 2026-12-12 (updated the same day, after the trial repeat)
 - **Trigger to act:** the judge prompt is next revised, or a sweep's or a trial's reader
   finds another family of repeated code that one abstraction (a decorator, a base class, a
   generic) would replace.
@@ -1652,6 +1691,10 @@ Ideas, cheapest first:
   `2669787b` added `_wait_for_running_refresh()` to four copies of one cluster retry step.
   Members edited together carry one rule. Members edited apart have drifted: the failure
   that the coding session's instruction asks the agent to find by hand with `git log -L`.
+  In the [trial repeat](../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md#metrics)
+  (2026-12-12), commits that changed both sides decided many of the reviewers' answers (hono's
+  jwt and jwk fixes, redis-py's sync and async recorders); the judge, seeing no history,
+  kept some of those pairs `intentional`.
 - (f) **Tell the caller.** When a new unit joins a family, `toki check` says so, with the
   places, the holes and the commits that changed members together. The instruction text
   (`toki instructions`) then asks the agent to consider an abstraction for the family,
