@@ -65,7 +65,7 @@ in the same way (a helper the new code could have called, a third near-copy, or 
 repeat found no helper outside its plants, so a real one here would be stage 2's first
 unplanted positive. The judge prompt does
 not change on this read: telling the judge the company or `existing` waits for an experiment
-that shows it helps (the design's stage 3; its stage 5 no longer judges a family, ADR-0025).
+that shows it helps (the design's stage 3; its stage 5 would no longer judge a family: ADR-0025, proposed).
 
 ### Pin a trial's snapshot commits with a ref
 
@@ -615,7 +615,7 @@ printed 6 findings, all `intentional`, one per parser method that mirrors its tw
 
 The [trial repeat](../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md) (2026-12-12) adds the shape behind these runs: one new unit paired
 with each sibling in turn (preact's `useBaseQuery` came up as the `existing` candidate 8
-times, Svelte's `createBaseQuery` 6, async RESP3 `read_response` 6). [ADR-0025](./decisions/0025-families-are-facts-for-the-caller.md)
+times, Svelte's `createBaseQuery` 8, async RESP3 `read_response` 6). [ADR-0025](./decisions/0025-families-are-facts-for-the-caller.md)
 (proposed) answers this entry with one block per family, its members found from mirrored
 paths, ranked by holes, in place of one finding per member.
 
@@ -654,7 +654,7 @@ Every verdict but `not_similar` is shown to the calling agent
 ([ADR-0024](./decisions/0024-intentional-pair-without-ranges-passes-f1-on-its-units.md),
 decision 1). In the [trial repeat](../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md), 9 of committed `p6`'s 15 `extract_shared` findings
 over the common jobs were low confidence, and reviewers read most of its flags on changed
-items as guards, early returns and dev-only warnings of two to six lines, often ones it
+items as guards, early returns and dev-only warnings of three to five lines, often ones it
 called boilerplate itself (55% of its copy verdicts on those items). Two narrow cuts, each a
 change to what ADR-0024 says is shown, so each needs a decision:
 
@@ -835,7 +835,7 @@ answer schema and prompt version, so an experiment.
 About 8 of `p6`'s claims that one side lacks something were wrong in the repeat (hono's
 jwt "lacks" both cookie branches, `jwt.ts:102-119`; TanStack's `removeQueries` "has no"
 partial match, `createPersister.ts:476`; redis-py's async `run` "only checks channels",
-`asyncio/client.py:1909-1913`): each was about code outside the unit the judge saw. One
+`asyncio/client.py:1909-1913`): these were about code outside the unit the judge saw. One
 prompt line ("say *not shown*, not *lacks*, for anything outside the code given"), and for a
 sub-block the enclosing function's signature and guards in the request.
 
@@ -844,8 +844,11 @@ sub-block the enclosing function's signature and guards in the request.
 - **Added:** 2026-12-12 (the trial repeat)
 - **Trigger to act:** before a prompt change is made to fix inconsistent verdicts.
 
-Every pair has been judged once. In the repeat one redis-py block, met twice, got
-`intentional` once and `extract_shared` once, so the mirrored-tree inconsistency may be
+Every pair has been judged once. In the repeat, two nested blocks of the same lines got
+different verdicts: `redis-py-dg016`/`tg068` (`asyncio/connection.py` 2966-2975,
+`extract_shared`) against `redis-py-tg070` (2967-2975, `intentional`), and `dg008` against
+`dg013` in `maint_notifications.py`. Those are different requests, a line apart, so they show
+instability, not strictly sampling noise; but the mirrored-tree inconsistency may be
 sampling, not the prompt. Judge about 50 pairs three times each (about 150 calls) and count
 how often the verdict changes: that bounds what any prompt can fix.
 
@@ -1713,7 +1716,9 @@ A unit near both sides of a pair is most often a third near-copy (58 of 119 in t
 repeat](../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md)), since near-copies are what sit near both. The planted shape points elsewhere:
 the match calls a helper H, and the new unit holds H's body inline. Two facts toki has find
 that without a cut: the match's callees (`callees`) and statement-run hashes (ADR-0017): do
-H's runs appear inside the new unit? Check it against
+H's runs appear inside the new unit? A run needs four statements of 30 nodes or more (the
+floor that left stage 3 *unseen*), so this finds only a helper long enough to have one; a
+short helper needs the callees alone. Check it against
 [ADR-0016](./decisions/0016-no-statement-windows.md) first: hashing a known callee's runs is
 narrower than the fragment search it removed, but near it. A cheap filter meanwhile: keep a
 candidate only if at least two other indexed units call it and it is smaller than the new
