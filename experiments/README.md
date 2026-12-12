@@ -1154,6 +1154,24 @@ uv run python -m experiments.v4_cut score CAPTURE... [--out FILE]
 uv run python -m experiments.v4_cut confirm SCORE SWEEP [--out FILE]
 ```
 
+## Abstractions
+
+Stage 3 of the [abstractions design](../docs/backlog/abstractions-design.md), arm (i)
+([its entry](./logs/2026-12-12-abstractions-company-size.md)), by
+`experiments/company_size.py`: no model, no embedder, no judge. `pin` fixes the set from the
+p6 field replay's archive (its review files' labels, its sweep groups' and saved checks'
+units) before any store is read; `run` reads each trial home's store at its build of the
+swept commit, read-only, and computes each item's company as `search` keeps it (the largest
+bucket of the unit's statement-run hashes, through `Store.runs_by_fingerprint`), then
+applies the entry's rule. The homes, builds and floor are in
+`configs/abstractions-company.toml`; the homes are outside this tree, and each is the trial
+home of a public repository.
+
+```bash
+uv run python -m experiments.company_size pin ITEMS_OUT
+uv run python -m experiments.company_size run ITEMS CONFIG OUT [--table TABLE_OUT]
+```
+
 ## Log
 
 [`logs/README.md`](./logs/README.md) indexes every entry: its question, outcome and the
@@ -1162,8 +1180,9 @@ setting or ADR it decided. It is not an entry; add its row with each new entry.
 One file per entry in `logs/`, named `YYYY-MM-DD-<experiment>-<slug>.md` (`e1`…`e4`;
 `phase1` for a setting of `src/toki/configs/v1.toml` that no E-experiment owns, such as the starting
 `embedding_threshold` and the judge model; `fragment` for fragment detection; `judge` for a
-judge prompt; `sweep` for the full-repo sweep (`docs/backlog/sweep-design.md`); or `baseline`
-for a run that decides nothing), with each run's output beside it in
+judge prompt; `sweep` for the full-repo sweep (`docs/backlog/sweep-design.md`);
+`abstractions` for the abstractions design (`docs/backlog/abstractions-design.md`); or
+`baseline` for a run that decides nothing), with each run's output beside it in
 `logs/runs/<entry name>/<arm>.json`, or `<arm>-<dataset>.json` when the entry runs its
 arms on more than one dataset, or under the tool's own name when one run writes every arm
 (E3's `grid.json` and `rows.json`). An output too large to commit

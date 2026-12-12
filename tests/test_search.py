@@ -18,6 +18,7 @@ from toki.model import (
     Company,
     CompanyBasis,
     Config,
+    Existing,
     FileDiff,
     Hunk,
     IndexInfo,
@@ -30,6 +31,8 @@ from toki.model import (
     RangeSource,
     StageError,
     StatementRun,
+    Token,
+    TokenKind,
     Unit,
     Vector,
 )
@@ -581,3 +584,143 @@ def test_two_callbacks_of_one_function_never_pair_by_hash() -> None:
     assert [u.symbol for u in units] == ["twin", "twin.callback@1", "twin.callback@2"]
     pairs = _hash_search([replace(u, change=Change.ADDED) for u in units], config=config)
     assert [p.proof for p in pairs if p.proof is not None] == []
+
+
+# --- `existing`: a unit near both sides (the abstractions design, 2.2 and stage 2) ----
+
+NEAR_BOTH = Config("t", embedding_threshold=0.8)
+
+
+def _calling(unit: Unit, *names: str) -> Unit:
+    """`unit` with tokens that call each of `names`: `name ( )`."""
+    kinds = (TokenKind.IDENTIFIER, TokenKind.OTHER, TokenKind.OTHER)
+    tokens = [Token(t, k, 0, 0) for n in names for t, k in zip((n, "(", ")"), kinds, strict=True)]
+    return replace(unit, tokens=tuple(tokens))
+
+
+def _pair_with(pairs: Sequence[Pair], match: Unit) -> Pair:
+    return next(p for p in pairs if p.match.id == match.id)
+
+
+def _candidates(pair: Pair) -> list[str] | None:
+    return None if pair.existing is None else [e.unit.file for e in pair.existing]
+
+
+def test_a_unit_near_both_sides_is_a_pairs_existing_candidate(index: VectorIndex) -> None:
+    """Near the new unit and, by a search on the match's vector, near the match: a candidate,
+    with both scores. Near only one side is not. On a cosine pair it is in the company."""
+    store = FakeStore()
+    match = _unit("src/m.ts", "m", 1, 10)
+    helper = _unit("src/h.ts", "h", 1, 10)
+    only_new = _unit("src/n.ts", "n", 1, 10)  # 0.84 to the new unit, 0.51 to the match
+    only_match = _unit("src/o.ts", "o", 1, 10)  # 0.64 to the new unit, 0.92 to the match
+    vectors = {match: vec(1, 0.5), helper: vec(1, 0.1), only_new: vec(1, -0.65)}
+    _build(index, store, [*vectors.items(), (only_match, vec(1, 1.2))])
+    new = _unit("src/x.ts", "g", 1, 10)
+    pairs = search([new], _rows(vec(1)), frozenset(), index, store, NEAR_BOTH)
+    (found,) = _pair_with(pairs, match).existing or ()
+    assert found == Existing(helper.ref, found.score_new, found.score_match, in_company=True)
+    assert found.score_new == pytest.approx(float(vec(1) @ vec(1, 0.1)), abs=1e-5)
+    assert found.score_match == pytest.approx(float(vec(1, 0.5) @ vec(1, 0.1)), abs=1e-5)
+    assert _candidates(_pair_with(pairs, only_new)) == []
+
+
+def test_f_b74ca9c0s_shape_names_no_existing_unit() -> None:
+    """The negative (the design, 2.2): two experiment scripts repeat the same calls, and
+    `pipeline.using_build` looks like them from the new script's side, but its body (two
+    locks, `find_build`, `make()`) is not what the match does, so it is under the cut from
+    the match's. Search alone cannot tell this case from a positive when both scores clear
+    the cut; the importability check (`unknown` here) is `merge_emit`'s."""
+    store, index = FakeStore(), FakeVectorIndex()
+    match = _unit("experiments/e2_compare.py", "load", 1, 30)
+    using_build = _unit("src/toki/pipeline.py", "using_build", 1, 12)
+    _build(index, store, [(match, vec(1, 0.4)), (using_build, vec(1, -0.7))])
+    new = _unit("experiments/e4_floor.py", "load", 1, 30)
+    pairs = search([new], _rows(vec(1)), frozenset(), index, store, NEAR_BOTH)
+    assert _candidates(_pair_with(pairs, match)) == []
+
+
+def test_a_proven_pairs_bucket_members_are_not_candidates() -> None:
+    """Each is one more copy of the run, not a helper; a unit outside the bucket is, and it
+    is not in the pair's company."""
+    store, index = FakeStore(), FakeVectorIndex()
+    match = _hashed(NEAR, _run(5, "x"))
+    copy = _hashed(_unit("src/o.ts", "o", 1, 10), _run(2, "x"))
+    helper = _unit("src/h.ts", "h", 1, 10)
+    _build(index, store, [(match, vec(1, 0.1)), (copy, vec(1, 0.2)), (helper, vec(1, 0.15))])
+    new = _diff(_unit("src/x.ts", "g", 1, 20), _run(10, "x"))
+    pairs = search([new], _rows(vec(1)), frozenset(), index, store, HASH)
+    pair = _pair_with(pairs, match)
+    assert pair.proof is not None and _members(pair.company) == [
+        (NEAR.file, False),
+        ("src/o.ts", False),
+    ]
+    assert pair.existing is not None
+    assert [(e.unit.file, e.in_company) for e in pair.existing] == [("src/h.ts", False)]
+
+
+def test_a_function_both_sides_call_is_not_a_candidate(index: VectorIndex) -> None:
+    """One that only the match calls stays: the new unit may have re-written it inline."""
+    store = FakeStore()
+    match = _calling(_unit("src/m.ts", "m", 1, 10), "shared", "inline")
+    shared = _unit("src/s.ts", "Util.shared", 1, 10)
+    inline = _unit("src/i.ts", "inline", 1, 10)
+    _build(index, store, [(match, vec(1, 0.3)), (shared, vec(1, 0.1)), (inline, vec(1, 0.2))])
+    new = _calling(_unit("src/x.ts", "g", 1, 10), "shared")
+    pairs = search([new], _rows(vec(1)), frozenset(), index, store, NEAR_BOTH)
+    assert _candidates(_pair_with(pairs, match)) == ["src/i.ts"]
+
+
+def test_a_block_pair_and_a_pair_with_a_hash_only_side_get_no_candidates() -> None:
+    store, index = FakeStore(), FakeVectorIndex()
+    _build(index, store, [(OTHER_BLOCK, vec(1, 0.1)), (NEAR, vec(1, 0.2))])
+    block = _unit("src/x.ts", "g.if@1", 2, 5, Level.BLOCK)
+    (pair,) = search([block], _rows(vec(1)), frozenset(), index, store, NEAR_BOTH)
+    assert pair.existing is None
+    new = _diff(_unit("src/x.ts", "g", 1, 4), _run(1, "x"), hash_only=True)
+    match = _hashed(_unit("src/y.ts", "h", 1, 4), _run(1, "x"), hash_only=True)
+    (pair,) = _hash_search([new], [match])
+    assert pair.existing is None
+    whole = _diff(_unit("src/x.ts", "g", 1, 20), _run(10, "x"))
+    (pair,) = _hash_search([whole], [match])
+    assert pair.existing is None
+
+
+def test_a_diff_function_is_never_a_candidate_but_may_be_a_side(index: VectorIndex) -> None:
+    """A function the diff adds is not indexed. A pair of two diff functions searches on
+    its match's own vector."""
+    store = FakeStore()
+    helper = _unit("src/h.ts", "h", 1, 10)
+    _build(index, store, [(helper, vec(1, 0.3))])
+    a = replace(_unit("src/a.ts", "a", 1, 10), change=Change.ADDED)
+    b = replace(_unit("src/b.ts", "b", 1, 10), change=Change.ADDED)
+    pairs = search([a, b], _rows(vec(1), vec(1, 0.1)), frozenset(), index, store, NEAR_BOTH)
+    assert _candidates(_pair_with(pairs, b)) == ["src/h.ts"]
+    assert _candidates(_pair_with(pairs, helper)) == []  # b, near both, is not indexed
+
+
+def test_at_most_three_candidates_nearest_the_new_unit_first_in_one_search() -> None:
+    class Counting(FakeVectorIndex):
+        def __init__(self) -> None:
+            super().__init__()
+            self.calls: list[int] = []
+
+        def search(
+            self, level: Level, queries: Vector, k: int, exclude: frozenset[str]
+        ) -> Sequence[Sequence[object]]:  # type: ignore[override]
+            self.calls.append(len(queries))
+            return super().search(level, queries, k, exclude)
+
+    store, index = FakeStore(), Counting()
+    match = _unit("src/m.ts", "m", 1, 10)
+    helpers = [_unit(f"src/h{i}.ts", "h", 1, 10) for i in range(5)]
+    weights = [0.3, 0.1, 0.1, 0.2, 0.25]  # h1 and h2 tie: by id
+    _build(
+        index,
+        store,
+        [(match, vec(1, 0.15)), *((h, vec(1, w)) for h, w in zip(helpers, weights, strict=True))],
+    )
+    new = _unit("src/x.ts", "g", 1, 10)
+    pairs = search([new], _rows(vec(1)), frozenset(), index, store, NEAR_BOTH)
+    assert _candidates(_pair_with(pairs, match)) == ["src/h1.ts", "src/h2.ts", "src/h3.ts"]
+    assert index.calls == [1, len(pairs)]  # the function level, then one row a pair

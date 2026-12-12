@@ -652,6 +652,8 @@ def test_findings_and_events_match_pinned_literals(world: World) -> None:
                 "members": [],
                 "more": 0,
             },
+            # Added by `existing` (abstractions design, stage 2): no unit near both sides.
+            "existing": None,
             "verdict": "reuse_existing",
             "confidence": "high",
             "proposed_change": "Call sumPrices.",
@@ -945,6 +947,7 @@ def test_check_writes_the_findings_document_of_the_schema(world: World) -> None:
         "scores",
         "proof",
         "company",
+        "existing",
         "verdict",
         "confidence",
         "proposed_change",

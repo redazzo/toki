@@ -49,7 +49,7 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `Hunk`, `FileDiff` | `units.py` | A diff in git's terms; a path is `None` for an added or deleted file |
 | `DiffUnits` | `units.py` | Stage 1's output: units to check, and the `excluded` index ids (F3) |
 | `Hit` | `findings.py` | One vector-index result: unit id and score |
-| `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine, `None` for a proven pair with a hash-only unit, and the alignment score; `Scores.cosine` gives the cosine where it must exist, raising `ValueError` on `None`: the sweep and the experiments read it), `MatchedRange`s, their `RangeSource` (`alignment`, `judge`, or `proof` for a proven pair's equal runs), the `Judgement` (`cached` when it came from the verdict cache), and for a proven pair its `Proof` (`form`, a `ProofForm`: `verbatim` or `renamed`; `bucket`, the functions other than the new unit's that share the hash; `region` and `differs`, what the judge is told, stage 4; `reversed()` swaps the sides; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), and from stage 4 its `Company` (`basis`, a `CompanyBasis`: `run` or `hits`; `members`, `Member`s: a `UnitRef`, its module and whether it is in the diff; `at_least`; `run`; `count`, `files` and `modules`; `new`, the new unit as a member, left out of the JSON; `reversed(match)` swaps the sides; [the findings schema](#findings-schema)), `None` for a sweep pair. `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints, `locations(stage)` their location ids (`location_id` with prefix `l-` over each unit's file, symbol, level and fingerprint), and `key(stage)` the `pair_fingerprint` of the fingerprints, or of the location ids for a proven pair whose two fingerprints are equal, each raising `StageError` for `stage` when `prepare` has not run; `verdict_key` is the verdict-cache key (with the proof's form for a proven pair), and `placeless_verdict_key` the older key without the units' places, which only the experiments read old stores by |
+| `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine, `None` for a proven pair with a hash-only unit, and the alignment score; `Scores.cosine` gives the cosine where it must exist, raising `ValueError` on `None`: the sweep and the experiments read it), `MatchedRange`s, their `RangeSource` (`alignment`, `judge`, or `proof` for a proven pair's equal runs), the `Judgement` (`cached` when it came from the verdict cache), and for a proven pair its `Proof` (`form`, a `ProofForm`: `verbatim` or `renamed`; `bucket`, the functions other than the new unit's that share the hash; `region` and `differs`, what the judge is told, stage 4; `reversed()` swaps the sides; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), and from stage 4 its `Company` (`basis`, a `CompanyBasis`: `run` or `hits`; `members`, `Member`s: a `UnitRef`, its module and whether it is in the diff; `at_least`; `run`; `count`, `files` and `modules`; `new`, the new unit as a member, left out of the JSON; `reversed(match)` swaps the sides; [the findings schema](#findings-schema)), `None` for a sweep pair, and from stage 4 its `existing`: a tuple of at most `EXISTING_KEPT` (3) `Existing` candidates (`unit`, a `UnitRef`; `score_new` and `score_match`; `in_company`; `importable`, a `Dependency` that stage 8 sets, `None` until then), `()` when searched and none found, `None` when not searched (a block pair, a pair with a hash-only side, or a sweep pair). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints, `locations(stage)` their location ids (`location_id` with prefix `l-` over each unit's file, symbol, level and fingerprint), and `key(stage)` the `pair_fingerprint` of the fingerprints, or of the location ids for a proven pair whose two fingerprints are equal, each raising `StageError` for `stage` when `prepare` has not run; `verdict_key` is the verdict-cache key (with the proof's form for a proven pair), and `placeless_verdict_key` the older key without the units' places, which only the experiments read old stores by |
 | `Judgement` | `findings.py` | The judge's `Verdict`, `Confidence`, proposed change, reasoning, ranges when alignment is off, and `failed_guardrail` when bad ranges were removed; `to_dict()`/`from_dict()` give the JSON form the verdict cache stores |
 | `Finding` | `findings.py` | One finding; `to_dict()` gives the JSON below |
 | `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints, their stage 3 vectors (both, or neither for a proven pair's entry), the reason, the `config_version` those vectors come from, and for the entry of a proven pair whose two fingerprints are equal both units' location ids (`new_location`, `match_location`; both or neither; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)). `pair_fingerprint` is its order-free key, as `Pair.key` gives it: over the location ids when it has them, else the fingerprints; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new`, or `None` for an entry without them |
@@ -88,7 +88,7 @@ fingerprint, and its file, symbol, level and fingerprint for `location_id`; `Sta
 `stage` when it has none: finding ids and sweep group ids both use them), `place_of(unit)` (its
 file, symbol and level: what the judge is shown of where it is, and what `Pair.verdict_key`
 keys beside the code), `named_nodes(unit)`
-(the sum of its statements' `nodes`; `ValueError` when one is unknown), `block_symbol(function, kind, n)` and `block_kind(unit)` (a sub-block's symbol, `<function>.<kind>@<n>`, written and read back), `is_callback(unit)` (whether a block is an anonymous callback's body, `CALLBACK_KIND`), `within(token, start, end)` (whether a token is inside a span; one of no width must be strictly inside), `tokens_in(unit, start, end)` (a unit's tokens inside a
+(the sum of its statements' `nodes`; `ValueError` when one is unknown), `block_symbol(function, kind, n)` and `block_kind(unit)` (a sub-block's symbol, `<function>.<kind>@<n>`, written and read back), `is_callback(unit)` (whether a block is an anonymous callback's body, `CALLBACK_KIND`), `callees(unit)` (the names a unit calls, read off its tokens: each identifier before a `(` token, its last dotted segment, less the unit's own name; by name only, for `search`'s `Existing` candidates), `within(token, start, end)` (whether a token is inside a span; one of no width must be strictly inside), `tokens_in(unit, start, end)` (a unit's tokens inside a
 span of its code), `statement_runs(unit)` (each run of `RUN_LENGTH` consecutive statements with its tokens, as `prepare` hashes them and `search` finds a proof's differing tokens) and `with_vectors(units)` (all but the hash-only units, in order: the ones `embed` and the index take) in `units.py`; `components(pairs)` (connected
 components, for `group`'s near-copy groups and the roll-up) in `sweep.py`; `apply_transform` and `normalise_rows` (row
 L2-normalisation, part by part with `parts` > 1, zero rows kept zero) in `records.py`.
@@ -364,6 +364,22 @@ the cosine path below takes only those), `excluded` is `DiffUnits.excluded`.
   the other way round gets it `reversed`, the members' order kept.
   It needs no lookup the stage does not already make. The
   [findings schema](#findings-schema) says what each field holds.
+- **Existing** (the abstractions design, 2.2 and stage 2; report-only). Once the pairs are
+  final (after the merge above), each function pair whose two sides have a vector gets its
+  `Existing` candidates: units that may already do the pair's common job. One batched
+  `VectorIndex.search` at the function level on the matches' vectors, for every such pair,
+  not-similar ones included: one search per run. The port takes one `exclude` for every row,
+  so it excludes only `excluded` and asks for `top_k + 2` hits; each row drops its own two
+  sides, so one pair's match stays a candidate for another. A candidate is one of the new
+  unit's index hits at the cut (kept from the cosine search, so a proven pair with no cosine
+  twin sees them too) that the match's row also finds at or above `embedding_threshold`; not
+  a member of a proven pair's company (one more copy of the run, not a helper); and not
+  called by both sides by name (`callees`; one that only the match calls stays: the new unit
+  may have re-written it inline). A function the diff adds is not indexed, so it is never a
+  candidate. Nearest the new unit first, ties by id, at most `EXISTING_KEPT` (3).
+  `in_company` marks one of the pair's company members: always so on a cosine pair, whose
+  company is the new unit's other hits, so there it is more likely a third near-copy than a
+  helper. A block pair, or a pair with a hash-only side, gets `None`.
 - **Fail open.** A store that fails the lookup raises its `AdapterError`, and the check fails
   open (N6).
 
@@ -530,7 +546,7 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   need not overlap. `not_similar` pairs claim no region and are never merged.
 - **Widest (F9).** A pair's width is the number of new-unit lines its matched ranges cover
   (merged, so overlaps count once). The widest pair of a group becomes the finding, with its
-  own units, ranges, scores, proof, company and judgement; the others are left out and not logged. A
+  own units, ranges, scores, proof, company, `existing` candidates and judgement; the others are left out and not logged. A
   proven pair comes before every unproven one, whatever their widths (ADR-0017 decision 9).
   Ties go to a function over a sub-block, then the longer new unit, then the higher
   embedding cosine (a pair with none after one that has it), then the smaller new and match
@@ -574,6 +590,16 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   derived from manifests alone `dependency` is never `forbidden`. An `extract_shared` that is
   `allowed` lists the modules open to both in `shared_home` (sorted, at most
   `SHARED_HOME_MAX`, 3); every other finding has an empty `shared_home`.
+- **`existing`** (`existing_of`; the abstractions design, 2.2's point 2; report-only): the
+  first of the pair's `Existing` candidates that both sides may import, with `importable`
+  set. For the candidate's module `m` (`module_map.module_of`, so `dir:` under the fallback,
+  as the sides' modules are spelled; not `Member.module`'s plain form) and each side's
+  module `s`: `allowed` when `module_map.dependency(s, m)` is `allowed` from both sides (it
+  is when `m` is `s`); a candidate either side is `forbidden` to depend on is dropped, so an
+  importable runner-up is not lost behind it; otherwise `unknown`. Under the fallback map
+  every cross-module dependency is `unknown`, so only a candidate in the pair's own module
+  is `allowed`. `null` when no candidate is left or none was searched for. It changes no
+  delivery condition.
 - **Delivery rule**, exactly as the spec defines it. The conditions, by the names events
   use: `verdict` (actionable and in `Config.enabled_verdicts`), `embedding_score` (cosine at
   least `embedding_threshold`), `alignment_score` (with `alignment_enabled`, alignment at
@@ -1633,6 +1659,8 @@ holds here too. Where Python differs:
   "company": {"basis": "hits", "count": 1, "at_least": false, "files": 1, "modules": 1, "run": null,
               "members": [{"file": "src/import/tsv.ts", "symbol": "readRows", "lines": [9, 40], "level": "function", "module": "import", "in_diff": false}],
               "more": 0},
+  "existing": {"file": "src/import/tsv.ts", "symbol": "readRows", "lines": [9, 40], "level": "function",
+               "score_new": 0.86, "score_match": 0.84, "in_company": true, "importable": "allowed"},
   "verdict": "extract_shared",
   "confidence": "medium",
   "proposed_change": "Extract the field-splitting loop into a helper and call it from both.",
@@ -1685,6 +1713,17 @@ when `count` is above 1 ("the match and 2 other functions share the run at new l
 12-15, 3 functions in 2 files and 2 modules"), since the match is a member; for `hits`
 when it is above 0.
 
+`existing` is a unit that may already do the pair's common job (`Existing`, found by stage 4
+and checked by stage 8; the abstractions design, 2.2), report-only like `company`: no
+verdict, prompt or delivery condition reads it, and `toki check`'s text does not print it.
+It is a unit reference with `score_new` and `score_match`, its cosines to the new unit and
+to the match (both at or above `embedding_threshold`); `in_company`, `true` when it is one
+of `company`'s members (always so on a `hits` company, where it is more likely a third
+near-copy than a helper); and `importable`, `allowed` when both sides' modules may depend on
+its module (its own module included) or `unknown`; a `forbidden` candidate never appears.
+It is `null` when no candidate is left, and always `null` for a pair that was not searched:
+a pair of sub-blocks, or one with a hash-only side (`scores.embedding_cosine` `null`).
+
 <a id="readers-of-the-findings-json-and-the-proof-key"></a>
 
 The one program that parses the findings JSON is toki itself (`commands.py`): `toki check`
@@ -1693,7 +1732,7 @@ line, and reads no `scores`, and `toki history` reads
 `counts.units_checked` and each finding's `finding_id` and `verdict`. A coding session
 parses none: the instruction a repository adds (`toki instructions`) runs the check, and
 its agent reads the printed text, though it may open the saved `findings.json` itself. Any
-other reader of the JSON must accept the `proof` and `company` keys, a `null` `scores.embedding_cosine` and
+other reader of the JSON must accept the `proof`, `company` and `existing` keys, a `null` `scores.embedding_cosine` and
 `scores.alignment`, and `matched_ranges_source` `"proof"`.
 
 ### The findings document

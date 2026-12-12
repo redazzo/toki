@@ -32,6 +32,7 @@ from toki.model import (
     Unit,
     Verdict,
     abstract_tokens,
+    callees,
     code_fingerprint,
     config_from_mapping,
     config_to_mapping,
@@ -49,7 +50,9 @@ from toki.model.findings import (
     JUDGE_VERDICTS,
     Company,
     CompanyBasis,
+    Existing,
     Member,
+    Pair,
 )
 from toki.model.units import UnitRef
 
@@ -420,3 +423,27 @@ def test_a_reversed_company_swaps_the_match_for_the_new_unit() -> None:
     assert turned.run == run.reversed()
     with pytest.raises(ValueError, match="new unit"):
         dataclasses.replace(company, new=None).reversed(match.unit)
+
+
+def _tokens(*texts: str) -> tuple[Token, ...]:
+    """Tokens by text: a word is an identifier, anything else other; offsets do not matter."""
+    kind = {True: TokenKind.IDENTIFIER, False: TokenKind.OTHER}
+    return tuple(Token(t, kind[t.replace(".", "").isidentifier()], 0, 0) for t in texts)
+
+
+def test_callees_are_the_names_before_a_call_less_the_units_own() -> None:
+    # `def m(self): return self.foo.bar(x) + baz(1) + qux + Mod.f(2) + m(3)`
+    code = _tokens(
+        "m", "(", "self", ")", ":", "self", ".", "foo", ".", "bar", "(", "x", ")", "+", "baz",
+        "(", "1", ")", "+", "qux", "+", "Mod.f", "(", "2", ")", "+", "m", "(", "3", ")",
+    )  # fmt: skip
+    unit = _unit(symbol="C.m", tokens=code)
+    assert callees(unit) == {"bar", "baz", "f"}
+    assert callees(_unit()) == frozenset()
+
+
+def test_existing_and_a_pairs_candidates_start_unset() -> None:
+    """`merge_emit` fills `importable`; `search` sets a pair's candidates."""
+    found = Existing(_ref("src/h.ts"), 0.9, 0.8, in_company=False)
+    assert found.importable is None
+    assert Pair(_unit(), _unit(file="src/b.ts"), Scores(0.9)).existing is None
