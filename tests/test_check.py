@@ -145,28 +145,6 @@ def test_not_similar_is_not_printed(
     assert "toki check: none" in out and findings[0]["finding_id"] not in out
 
 
-def test_families_go_in_the_json_and_not_in_the_text(
-    setup: Setup, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """ADR-0025: `--json` carries the findings document's families; the text does not show
-    them until stage 5."""
-    setup.fx.write("src/shop/total.ts", SUM_PRICES)
-    setup.fx.commit("a mirrored twin")
-    setup.config.write_text(CONFIG + 'mirror_roots = [["src/cart", "src/shop"]]\n')
-    setup.fx.write("src/orders/sum.ts", COPY)
-    assert setup.run("--json") == 0
-    out = json.loads(capsys.readouterr().out)
-    document = setup.saved("findings.json")
-    assert out["families"] == document["families"] and len(out["families"]) == 1
-    assert out["families_not_computed"] is None is document["families_not_computed"]
-    places = {(m["file"], m["symbol"]) for m in out["families"][0]["members"]}
-    assert places == {("src/cart/total.ts", "sumPrices"), ("src/shop/total.ts", "sumPrices")}
-    assert setup.run() == 0
-    text = capsys.readouterr().out
-    family_id = out["families"][0]["family_id"]
-    assert "reuse_existing" in text and family_id not in text and "not judged" not in text
-
-
 @pytest.mark.parametrize(
     ("proof", "expected"),
     [

@@ -1172,24 +1172,12 @@ uv run python -m experiments.company_size pin ITEMS_OUT
 uv run python -m experiments.company_size run ITEMS CONFIG OUT [--table TABLE_OUT]
 ```
 
-Stage 4 ([its entry](./logs/2026-12-13-abstractions-families.md)), by
-`experiments/families_found.py`: no model, no embedder, no judge. `pin` freezes the known,
-named and sibling sets and the hand read's draw from the p6 trial repeat's archive, read in
-place, and reads each unit at its clone's swept commit; `run` calls the built families stage
-(`toki.stages.families.family_facts`) from each listed unit through `GitRepo` and
-`MultiParser`, once per arm, and writes the families (`families.json`), the entry's counts
-(`metrics.json`) and the hand read's pooled groups without their arm
-(`hand-read-groups.md`), with the arm map apart (`hand-read-arms.json`). The clones, commits,
-per-project configs and arms are in `configs/abstractions-families.toml`; the clones are
-outside this tree, each of a public repository. After the blind hand read, `shares` joins
-the reader's classes (`hand-read-classes.md`) to the arm map and writes each arm's share of
-sibling and unrelated groups (`hand-read-shares.json`).
-
-```bash
-uv run python -m experiments.families_found pin CONFIG SETS_OUT
-uv run python -m experiments.families_found run SETS CONFIG OUT_DIR
-uv run python -m experiments.families_found shares RUN_DIR
-```
+Stage 4 ([its entry](./logs/2026-12-13-abstractions-families.md)) ran
+`experiments/families_found.py`, removed with the families stage it called (ADR-0026). The
+code it ran is in git history at commit `6aeef42`
+(`git show 6aeef42:experiments/families_found.py`, and the stage at
+`src/toki/stages/families.py`). Its log entry, its config
+(`configs/abstractions-families.toml`) and its run outputs stay.
 
 ## Log
 

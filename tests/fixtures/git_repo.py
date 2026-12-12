@@ -27,13 +27,9 @@ class GitFixture:
         if init:
             self._git("init", "-q", "-b", "main")
 
-    def clone(self, dest: Path, *, depth: int | None = None) -> "GitFixture":
-        """A clone of this repository in `dest`, with `origin` pointing here; shallow, cut
-        at `depth` commits, when that is given."""
-        # git makes a local clone shallow only through a `file://` URL.
-        source = str(self.root) if depth is None else self.root.as_uri()
-        cut = () if depth is None else ("--depth", str(depth))
-        subprocess.run([*_GIT, "clone", "-q", *cut, source, str(dest)], check=True)
+    def clone(self, dest: Path) -> "GitFixture":
+        """A clone of this repository in `dest`, with `origin` pointing here."""
+        subprocess.run([*_GIT, "clone", "-q", str(self.root), str(dest)], check=True)
         return GitFixture(dest, init=False)
 
     def _git(self, *args: str) -> str:

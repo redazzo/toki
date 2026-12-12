@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-12-12
-status: current
+status: superseded
 ---
 
 # ADR-0025: toki tells the calling agent the families of copies it finds, and the agent decides on an abstraction
 
-- **Status:** Accepted (2026-12-13), on the user's approval of the build plan for the
+- **Status:** Superseded by [ADR-0026](./0026-the-caller-finds-families-in-the-findings.md) (2026-12-13), after its stage 4 measurement failed. Accepted (2026-12-13), on the user's approval of the build plan for the
   abstractions design's stages 4 and 5 (pull request #86, decision B1). Before acceptance,
   decision 1 and the N2 consequence were reworded from "delivered findings" to "shown
   findings": under `v5` no finding is delivered, so the old wording would never fire.

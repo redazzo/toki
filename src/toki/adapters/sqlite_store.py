@@ -29,7 +29,6 @@ from toki.model import (
     Change,
     Event,
     FailureEvent,
-    FamiliesEvent,
     FittedTransform,
     IndexInfo,
     Judgement,
@@ -57,7 +56,6 @@ _EVENT_KINDS: dict[type[Event], str] = {
     OutcomeEvent: "outcome",
     ModuleMapEvent: "module_map",
     FailureEvent: "failure",
-    FamiliesEvent: "families",
 }
 _EVENT_CLASSES = {kind: cls for cls, kind in _EVENT_KINDS.items()}
 SCHEMA_VERSION = 7

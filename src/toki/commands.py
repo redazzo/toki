@@ -102,8 +102,7 @@ class CheckOutcome:
     `not_similar`), the step it failed at and why, the command that rebuilds a damaged base
     index, its warnings, where the run was saved (None when it failed before a run folder was
     made) with the files saved there, and whether the base had nothing to index. Its `status`
-    follows from those. `families` and `families_not_computed` are the findings document's
-    (ADR-0025): the families of the shown findings, and why some or all have none."""
+    follows from those."""
 
     base: str | None = None
     head: str | None = None
@@ -114,8 +113,6 @@ class CheckOutcome:
     run_dir: Path | None = None
     saved: tuple[str, ...] = ()
     nothing_to_index: bool = False
-    families: tuple[dict[str, Any], ...] = ()
-    families_not_computed: dict[str, Any] | None = None
 
     @property
     def status(self) -> str:
@@ -132,8 +129,6 @@ class CheckOutcome:
             "base": self.base,
             "head": self.head,
             "findings": list(self.findings),
-            "families": list(self.families),
-            "families_not_computed": self.families_not_computed,
             "failure": None
             if self.failure is None
             else {"stage": self.failure[0], "message": self.failure[1]},
@@ -252,8 +247,7 @@ def _check(
         failure = e
     except Exception as e:
         failure = StepError("check", reason_of(e))
-    checked = result is not None and failure is None
-    findings = _shown(document["findings"]) if checked else []
+    findings = _shown(document["findings"]) if result is not None and failure is None else []
     rebuild = None
     if failure is not None and failure.stage == "load_index":  # a reused build's files gone
         rebuild = shlex.join(
@@ -278,8 +272,6 @@ def _check(
         tuple(warnings),
         run_dir,
         nothing_to_index=failure is None and result is not None and result.nothing_to_index,
-        families=tuple(document.get("families", ())) if checked else (),
-        families_not_computed=document.get("families_not_computed") if checked else None,
     )
 
     run["seconds"] = round(time.monotonic() - began, 1)

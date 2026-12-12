@@ -1,7 +1,7 @@
 """Stage 7: the LLM judge (spec stage 7, F6, F7, N3, N4).
 
 Each pair without a cached verdict goes to the `Judge` port, which classifies it into one of
-`JUDGE_VERDICTS` (never `consolidate_cluster`, which is reserved; ADR-0025). With alignment
+`JUDGE_VERDICTS` (never `consolidate_cluster`, which is reserved; ADR-0026). With alignment
 off, the judge also supplies the matched line ranges, and they must lie within both units: a
 pair whose ranges fall outside either unit, or that has none when its verdict is
 actionable, is dropped and logged with the guardrail that failed (N3, ADR-0024). With

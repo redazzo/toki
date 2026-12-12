@@ -56,10 +56,22 @@ the question is not verified, not that the code never drifted.
   side got and the other needed), what is already shared, that the common part is
   boilerplate that has never drifted (a guard, an error check, a request wrapper, a handler
   skeleton), or what stops sharing. "They are separate parts" is not enough.
-- Judge the pair in the finding. Do not widen it to other copies or propose extracting a
-  smaller part of it.
+- Decide each finding on its pair alone, and do not propose extracting a smaller part of it.
+  Other copies are for **Families** below.
 - A comment in the code is a claim to check, not evidence.
 - Say what you could not verify.
+
+**Families.** Several findings, or a large `company:`, can point at one family of copies:
+one function written once per framework, per client (sync and async), or per adapter. toki
+does not list families; when the findings show you one, look for its other members in the
+repository. After you have decided each finding, you may propose one abstraction for the
+family, with evidence (file and line): its members; from `git log -L` on each, whether one
+was changed without the others, then or later; the failure that changing one member and
+forgetting another would cause; and whether every member can import the shared code.
+Members that do one job in different ways (another router, an adapter with its own
+algorithm) are siblings, not copies: leave them out. Keeping the copies is the default. Put
+the proposal in your report and ask; make no change for a family in this session unless the
+user says so.
 
 Record your decision for each finding as soon as you make it:
 

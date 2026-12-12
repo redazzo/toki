@@ -36,6 +36,7 @@ from toki.model import (
     code_fingerprint,
     config_from_mapping,
     config_to_mapping,
+    is_shown,
     merge_ranges,
     module_of,
     overlaps_any,
@@ -211,6 +212,13 @@ def test_module_of_roots(path: str, roots: tuple[str, ...], module: str) -> None
 # --- verdicts and findings -------------------------------------------------------------
 
 
+def test_every_verdict_but_not_similar_is_shown() -> None:
+    assert [v for v in Verdict if not is_shown(v)] == [Verdict.NOT_SIMILAR]
+    assert not is_shown("not_similar")
+    assert is_shown("intentional")
+    assert is_shown(None)  # a saved finding without a verdict is printed, as before
+
+
 def test_verdict_sets() -> None:
     assert Verdict.REUSE_EXISTING.actionable
     assert not Verdict.INTENTIONAL.actionable
@@ -276,12 +284,6 @@ def test_config_defaults_are_valid_and_frozen() -> None:
         {"hash_max_pairs": 0},
         {"judge_effort": "extreme"},
         {"enabled_verdicts": frozenset({Verdict.INTENTIONAL})},
-        {"cochange_min_commits": 0},
-        {"cochange_bulk_files": 0},
-        {"cochange_max_candidates": -1},
-        {"mirror_roots": (("redis",),)},
-        {"mirror_roots": (("redis", "/redis/"),)},
-        {"mirror_roots": (("redis", ""),)},
     ],
 )
 def test_config_rejects_bad_values(bad: dict[str, object]) -> None:
@@ -351,10 +353,8 @@ def test_config_to_mapping_round_trips_through_json() -> None:
         transform=TransformKind.NONE,
         enabled_verdicts=frozenset(ACTIONABLE_VERDICTS),
         embedding_instruction="Find code that does the same.\nTwo lines.",
-        mirror_roots=(("redis", "redis/asyncio"),),
     )
     data = config_to_mapping(c)
-    assert data["mirror_roots"] == [["redis", "redis/asyncio"]]
     assert data["representation"] == "normalised" and data["exclude_globs"] == ["**/gen/**"]
     assert data["enabled_verdicts"] == sorted(v.value for v in ACTIONABLE_VERDICTS)
     assert config_from_mapping(json.loads(json.dumps(data))) == c

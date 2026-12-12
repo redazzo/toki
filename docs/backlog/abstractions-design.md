@@ -8,14 +8,15 @@ updated: 2026-12-13
 
 **Date:** 2026-12-12 · **Status:** open; stage 1 built, stage 3 run (arm (i) unseen, so arm (ii)
 not run), stage 2 built (report-only, in the JSON only; read in the trial repeat, its
-unplanted positive still to find), stage 4 built and run (no arm passed its rule, so
-families stay in the JSON only), stage 5 not run. Use B (2.3) is revised
+unplanted positive still to find), stage 4 built and run (no arm passed its rule) and
+then removed, stage 5 not run: since [ADR-0026](../decisions/0026-the-caller-finds-families-in-the-findings.md) (2026-12-13) toki computes no families,
+and the calling agent finds them in the findings under the instruction's family rule. Use B (2.3) is revised
 after the trial repeat: families are found from mirrored paths and co-change and told to the
 calling agent, which decides on an abstraction; no judge names one
 ([ADR-0025](../decisions/0025-families-are-facts-for-the-caller.md), accepted 2026-12-13).
 Stages 4 and 5 were planned by the [build plan](#build-plan-for-stages-4-and-5-2026-12-13),
 reviewed in pull request #86 and approved on 2026-12-13; stage 4's measurement failed its
-rule (B5) on 2026-12-13, so stage 5 did not fire and the method waits for a new ADR.
+rule (B5) on 2026-12-13, so stage 5 did not fire, and ADR-0026 superseded ADR-0025.
 **Symptom:** toki judges one pair at a time, so a finding cannot say that a helper already
 does the shared job ([the entry on an abstraction that
 exists](../backlog.md#point-a-finding-at-the-abstraction-that-already-exists)), nor that the
@@ -481,10 +482,11 @@ co-change makes from bulk commits.
 B5 ([its log](../../experiments/logs/2026-12-13-abstractions-families.md)): no arm passes.
 M∪C finds 1 of the 4 known families and 9 of the 18 named, counts against 7 of the 11
 sibling units, and 9 of its 17 hand-read groups are unrelated; mirrored paths alone (M)
-find 1 and 4 and co-change alone (C) 0 and 6. So stage 5 does not run, families stay in the
-JSON only, and the method is revisited in a new ADR (ADR-0025's consequences): [the
-backlog entry](../backlog.md#families-from-path-and-history-fail-stage-4s-rule) holds what
-the run showed and the trigger.
+find 1 and 4 and co-change alone (C) 0 and 6. So stage 5 does not run. In place of a new
+method, [ADR-0026](../decisions/0026-the-caller-finds-families-in-the-findings.md) removed the stage and ships the family rule alone: the calling agent
+finds families in the findings. [The backlog
+entry](../backlog.md#families-computed-by-toki-if-agents-miss-the-ones-the-findings-show)
+says when to look again.
 
 ### Build plan for stages 4 and 5 (2026-12-13)
 
@@ -688,7 +690,8 @@ decided first (B4 above). The block takes the place of its members' pair finding
 `toki check`'s text (B8), families with a hole first, each with its count, places, mirrored
 members, co-changing commits, holes and importability, and says its members are proposed by
 path or history, not judged. **Trigger:** stage 4's measurement passes its rule (B5); it
-did not on 2026-12-13, so this stage waits for the new ADR on how families are found. (This stage was "judging the family" under
+did not on 2026-12-13. The instruction's family rule shipped without the block
+(ADR-0026); the block does not. (This stage was "judging the family" under
 `consolidate_cluster`, the spec's phase 4; ADR-0025 drops that.)
 
 ## 4. How to tell it worked

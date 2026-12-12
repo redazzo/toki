@@ -33,14 +33,11 @@ from toki.model import (
     Delivery,
     Dependency,
     FailureEvent,
-    FamiliesEvent,
-    FamilyFacts,
     FittedTransform,
     IndexInfo,
     Judgement,
     Level,
     LineRange,
-    LinkBasis,
     MatchedRange,
     ModuleMap,
     ModuleMapEvent,
@@ -116,18 +113,11 @@ def reuse_sum_prices(pair: Pair) -> Judgement:
 class World:
     """A fixture repo with a base and a head commit, and one set of fakes."""
 
-    def __init__(
-        self,
-        root: Path,
-        head_files: dict[str, str] | None = None,
-        base_files: dict[str, str] | None = None,
-    ) -> None:
+    def __init__(self, root: Path, head_files: dict[str, str] | None = None) -> None:
         self.fx = GitFixture(root)
         self.fx.write("src/cart/total.ts", SUM_PRICES + "\n" + TINY)
         self.fx.write("src/cart/total.test.ts", SUM_PRICES.replace("sumPrices", "sumTest"))
         self.fx.write("src/util/format.ts", FORMAT_NAME)
-        for path, text in (base_files or {}).items():
-            self.fx.write(path, text)
         self.base = self.fx.commit("base")
         copy = SUM_PRICES.replace("sumPrices", "orderTotal")
         for path, text in (head_files or {"src/orders/sum.ts": copy}).items():
@@ -929,8 +919,7 @@ def test_check_runs_every_stage_and_finds_the_copy(world: World) -> None:
     assert f.matched_ranges_source is RangeSource.JUDGE
     assert (result.base, result.head) == (world.base, world.head)
     stages = ["load_index", "map_units", "prepare", "embed", "search", "suppress", "judge"]
-    # no align: disabled; `families` added by the families stage (ADR-0025), after stage 8
-    assert set(result.latency_s) == {*stages, "merge_emit", "families", "total"}
+    assert set(result.latency_s) == {*stages, "merge_emit", "total"}  # no align: disabled
     assert result.counts["findings"] == len(result.findings)
     logged = [e for e in world.store.events if isinstance(e, OutcomeEvent)]
     assert {e.finding_id for e in logged} >= {f.finding_id for f in result.findings}
@@ -1062,114 +1051,6 @@ def test_the_budget_is_checked_before_each_judge_call() -> None:
         budgeted.classify(None, frozenset(), True)  # type: ignore[arg-type]
     assert raised.value.stage == "judge"
     assert inner.calls == []
-
-
-# --- the families stage (ADR-0025): after stage 8, failing open on its own -----------------------
-
-MIRRORED = dataclasses.replace(CONFIG, mirror_roots=(("src/cart", "src/shop"),))
-
-
-def test_families_are_found_after_stage_8_and_change_no_finding(tmp_path: Path) -> None:
-    """A twin of the match by mirrored path is a family member; the findings are the same
-    with mirror roots as without (configs v0 to v5 set none)."""
-    w = World(tmp_path / "repo", base_files={"src/shop/total.ts": SUM_PRICES})
-    w.build()
-    plain = w.check()
-    result = w.check(MIRRORED)  # the same build: mirror roots change no index (one version)
-    assert result.findings == plain.findings and result.findings
-    assert plain.family_facts == FamilyFacts() and plain.families_reason is None
-    (family,) = result.family_facts.families
-    places = {(m.unit.file, m.unit.symbol) for m in family.members}
-    assert places == {("src/cart/total.ts", "sumPrices"), ("src/shop/total.ts", "sumPrices")}
-    assert family.by(LinkBasis.MIRROR) == (0, 1)
-    # a pair proposed from both sides (both are shown findings' matches) is linked once
-    assert len([k for k in family.links if k.basis is LinkBasis.MIRROR]) == 1
-    doc = result.to_dict()
-    assert doc["families"] == [family.to_dict()] and doc["families_not_computed"] is None
-    assert "families" in result.latency_s
-    assert not [e for e in w.store.events if isinstance(e, (FamiliesEvent, FailureEvent))]
-
-
-def test_a_failing_families_stage_keeps_every_finding(
-    world: World, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    def broken(*args: object, **kwargs: object) -> NoReturn:
-        raise AdapterError("git", "log failed")
-
-    world.build()
-    plain = world.check()
-    monkeypatch.setattr(pipeline, "family_facts", broken)
-    result = world.check()
-    assert result.failure is None and result.status == "ok"
-    assert result.findings == plain.findings and result.findings
-    shown = [f.finding_id for f in result.findings if f.verdict is not Verdict.NOT_SIMILAR]
-    assert result.family_facts == FamilyFacts(not_read=tuple(shown))
-    assert result.to_dict()["families_not_computed"] == {
-        "reason": "log failed",
-        "finding_ids": shown,
-    }
-    (event,) = [e for e in world.store.events if isinstance(e, FamiliesEvent)]
-    assert event == FamiliesEvent("families_not_computed", "log failed", "t1")
-    assert world.failures() == []
-
-
-def test_no_time_left_after_stage_8_keeps_the_findings_without_families(
-    world: World, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    world.build()
-    plain = world.check()
-    clock = [time.monotonic()]
-    monkeypatch.setattr(pipeline.time, "monotonic", lambda: clock[0])
-    merge_emit = pipeline.merge_emit
-
-    def slow(*args: object) -> object:
-        clock[0] += 1000.0  # stage 8 takes the rest of the budget
-        return merge_emit(*args)  # type: ignore[arg-type]
-
-    monkeypatch.setattr(pipeline, "merge_emit", slow)
-    called: list[object] = []
-    monkeypatch.setattr(pipeline, "family_facts", lambda *a, **k: called.append(a))
-    result = world.check(dataclasses.replace(CONFIG, time_budget_s=60.0))
-    assert result.failure is None and result.findings == plain.findings
-    assert called == [] and result.family_facts.families == ()
-    assert result.families_reason is not None and "time_budget_s" in result.families_reason
-    (event,) = [e for e in world.store.events if isinstance(e, FamiliesEvent)]
-    assert event.kind == "families_not_computed"
-
-
-def test_time_running_out_in_the_families_stage_keeps_what_it_read(
-    world: World, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The stage is handed the time left; the findings it could not read are named."""
-    asked: list[bool] = []
-
-    def partial(*args: object, budget_left: object, **kwargs: object) -> FamilyFacts:
-        assert callable(budget_left)
-        asked.append(budget_left())
-        return FamilyFacts(not_read=("f-late",))
-
-    world.build()
-    monkeypatch.setattr(pipeline, "family_facts", partial)
-    result = world.check()
-    assert asked == [True] and result.findings
-    assert result.to_dict()["families_not_computed"] == {
-        "reason": result.families_reason,
-        "finding_ids": ["f-late"],
-    }
-    (event,) = [e for e in world.store.events if isinstance(e, FamiliesEvent)]
-    assert event.kind == "families_partial" and event.detail.startswith("1 of 1 findings: ")
-
-
-def test_no_shown_finding_runs_no_families_stage(
-    world: World, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    world.build()
-    world.judge = FakeJudge()  # every pair not_similar
-    called: list[object] = []
-    monkeypatch.setattr(pipeline, "family_facts", lambda *a, **k: called.append(a))
-    result = world.check()
-    assert result.findings and called == [] and "families" not in result.latency_s
-    assert result.to_dict()["families"] == []
 
 
 def test_an_index_built_at_another_commit_fails_open(world: World) -> None:

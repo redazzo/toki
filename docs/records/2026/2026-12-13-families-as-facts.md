@@ -4,7 +4,7 @@ date: 2026-12-13
 status: current
 ---
 
-# Families of copies as facts in `toki check`: built, measured, kept in the JSON
+# Families of copies as facts in `toki check`: built, measured, removed; the family rule ships alone
 
 **Date:** 2026-12-13 · **Status:** open (on `feat/families-build`, uncommitted, not yet
 merged)
@@ -21,13 +21,14 @@ them, the holes) and lets the agent propose an abstraction with the user's yes. 
 asked for it to be built, measured, and then tried on hono, TanStack Query and redis-py
 again. The work ran as one autopilot effort of eight sessions, overnight.
 
-How it works now: [the pipeline reference, the families
-stage](../../reference/diff-check-pipeline.md#the-families-stage-family_factsfindings-repo-parser-config-module_map-base-head--budget_left---familyfacts)
-and [the findings document](../../reference/diff-check-pipeline.md#the-findings-document);
-the settings in [the configuration
-reference](../../reference/configuration.md). The measurement is in [its log
+The stage failed its measurement, and after the overnight run the user decided, from
+earlier sessions in which the calling model spotted likely abstractions in the report
+itself, that toki should compute no families: [ADR-0026](../../decisions/0026-the-caller-finds-families-in-the-findings.md) supersedes ADR-0025, the stage was
+removed, and the instruction text's family rule ships on its own ([Removed, and the family
+rule](#removed-and-the-family-rule)). How it works now: the family rule in
+`src/toki/instructions.md`. The measurement is in [its log
 entry](../../../experiments/logs/2026-12-13-abstractions-families.md). This record holds
-what was built, in what order, and what was decided on the way.
+what was built, in what order, what was decided on the way, and what was removed.
 
 ## What was built
 
@@ -92,6 +93,55 @@ read) argues against a plain `keep` on two findings; the answers are the user's.
 
 Three checks run at once failed open on GPU memory, with a message that calls it a bug.
 
+## Removed, and the family rule
+
+After the morning read, on the user's yes ([ADR-0026](../../decisions/0026-the-caller-finds-families-in-the-findings.md)):
+
+- **The families stage is removed**, with what only it used: `model/families.py`,
+  `stages/families.py`, the pipeline step, `families` and `families_not_computed` in the
+  findings document and `--json`, `FamiliesEvent`, `LineCommit` and the `Repo` methods
+  `line_history`, `is_shallow` and `is_ancestor`, the config keys `mirror_roots` and
+  `cochange_*`, and their tests. Stage 4's runner, `experiments/families_found.py`, went
+  with it; its code is in git history (the experiments README names the commit), and its
+  log entry, config and run outputs stay.
+- **Kept**: `model.is_shown` (the shown rule, used by `commands._shown`),
+  `ModuleMap.importable` (used by `existing_of`), and `consolidate_cluster` reserved for no
+  judge (ADR-0025's decision 2, restated in ADR-0026).
+- **The family rule.** The instruction text's "Judge the pair in the finding. Do not widen it
+  to other copies" became: decide each finding on its pair alone; then, under **Families**,
+  the agent may propose one abstraction for a family the findings show, with its members,
+  `git log -L` on each, the forget-one failure and importability, siblings left out, keeping
+  the copies the default, and no change without the user's yes. This repository's
+  `CLAUDE.md` section carries the same text.
+
+## The trials under the family rule
+
+With the stage removed and the family rule in the instruction text, toki was installed from
+this branch and `toki setup` refreshed each trial clone's section. One headless session per
+project worked an open issue chosen to land on a known family, in a new worktree, one at a
+time; the prompt did not mention families.
+
+- **redis-py #4702** (asyncio `Lock.acquire` cancelled after its `SET` ran): the fix went in
+  `redis/asyncio/lock.py` only, with four tests (the issue's proxy repro among them). One
+  finding, async against sync `Lock.acquire`, decided `keep` with `git log -L` evidence on
+  both sides (cluster-encoder changes reached each side at different times, both now
+  covered) and recorded; the session named the family as just the sync and async pair and
+  proposed no abstraction, and said why the sync side needs no change.
+- **hono #5715** (the DOM renderer drops a string `formAction`): the fix was a few lines in
+  the DOM's `formActionableElement`; toki checked it and found no pair, so the rule had
+  nothing to act on.
+- **TanStack Query #10145** (`HydrationBoundary` skips a query a parent `useQuery` left
+  pending): the fix had to be made identically in react's and preact's `HydrationBoundary`,
+  plus core `hydrate()`. One finding, the two boundaries with a proven verbatim run, decided
+  `extract`, proposed as a follow-up and not done: the session named the forget-one failure
+  (preact SSR would refetch; its new tests fail without the twin fix), checked the history
+  (the one earlier change touched both), named where a shared helper could live
+  (`query-core`, at the cost of a public export), and said the family has no third member.
+
+Both findings wait for the user's right or wrong. In each session the agent read the pair's
+family itself, kept the copies by default where sharing could not work, and proposed sharing
+only with the failure named, as the rule asks.
+
 ## Decisions taken along the way
 
 The plan's decisions B1 to B8 were approved with it. Those taken overnight, as the
@@ -122,17 +172,16 @@ conservative option:
 ## Changes from the plan
 
 - S7 (the family block and the instruction's family rule) was skipped by the plan's own
-  rule, since stage 4 failed B5; families are in `toki check --json` and `findings.json`
-  only.
+  rule, since stage 4 failed B5. The family rule then shipped without the block, and the
+  stage was removed (ADR-0026).
 - S6 ran as two sessions to keep the hand read blind.
-- The ADR that revisits how families are found was not drafted: it is the user's call.
+- In place of an ADR that revisits how families are found, ADR-0026 leaves them to the
+  calling agent.
 
 ## What is left
 
-- Revisit how families are found, in a new ADR — [backlog
-  entry](../../backlog.md#families-from-path-and-history-fail-stage-4s-rule)
-- The snapshot commit as a hole once families are printed — [backlog
-  entry](../../backlog.md#the-snapshot-commit-is-a-hole-in-every-family-with-a-member-in-the-diff)
+- Families computed by toki again, if agents miss the ones the findings show — [backlog
+  entry](../../backlog.md#families-computed-by-toki-if-agents-miss-the-ones-the-findings-show)
 - The old judge prompts' `consolidate_cluster` line — [backlog
   entry](../../backlog.md#the-judge-prompts-p1-to-p5-still-describe-consolidate_cluster)
 - The GPU-memory failure worded as a bug — [backlog

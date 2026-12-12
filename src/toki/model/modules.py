@@ -127,8 +127,7 @@ class ModuleMap:
     def importable(self, to: str, from_: Iterable[str]) -> Dependency:
         """Whether every module of `from_` may depend on `to`: `forbidden` when any one may
         not (`dependency`), `allowed` when each may (as each may when it is `to`), else
-        `unknown`. A pair's `existing` candidate (stage 8) and a family's members (the
-        families stage) are importable by this rule."""
+        `unknown`."""
         found = {self.dependency(s, to) for s in from_}
         if Dependency.FORBIDDEN in found:
             return Dependency.FORBIDDEN

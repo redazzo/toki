@@ -303,10 +303,9 @@ def existing_of(
     `importable` set (the abstractions design, 2.2's point 2), or `None` when none is left
     or none was searched for (`candidates` `None`).
 
-    For the candidate's module `m` (`module_map.module_of`, so `dir:` under the fallback, as
-    the sides' modules are spelled), `ModuleMap.importable(m, sides)`: `allowed` when
-    `module_map.dependency(s, m)` is `allowed` from both sides (it is when `m` is `s`); a
-    candidate either side is `forbidden` to depend on is dropped; otherwise `unknown`.
+    The candidate's module `m` (`module_map.module_of`, so `dir:` under the fallback, as the
+    sides' modules are spelled) is judged by `ModuleMap.importable(m, (new_module,
+    match_module))`; a `forbidden` candidate is skipped.
     """
     for candidate in candidates or ():
         m = module_map.module_of(candidate.unit.file)

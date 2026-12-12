@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-13
+updated: 2026-12-12
 owns: [configuration, config-fields, config-toml-format]
 ---
 
@@ -157,7 +157,6 @@ fitted transform or a cached verdict wrong (`OVERRIDABLE_KEYS` in `model/config.
 | `judge_backend` | In `verdict_cache_version`: a changed backend misses the cache instead of reusing another backend's verdicts |
 | `time_budget_s` | Bounds one check's time |
 | `sweep_judge_budget` | Bounds one sweep's judge calls |
-| `mirror_roots` | Read only by the families stage, after the judge ([ADR-0025](../decisions/0025-families-are-facts-for-the-caller.md)) |
 
 Any other key needs a `version` of its own in the file (such as `version = "v2-shop"`), and
 the error says so; a version of a shipped config (`v0` to `v5`) is refused there, since
@@ -236,10 +235,6 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `enabled_verdicts` | `[]` | stage 8 delivery rule | Verdicts the delivery rule lets through; only actionable ones (`reuse_existing`, `extract_shared`, `consolidate_cluster`). Empty: report-only, nothing delivered |
 | `module_map` | `"fallback"` | `pipeline.check` (reads the map and the modules' public surfaces, or not); stage 8 scope and `public_api` | Where stage 8's module map comes from ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)): `fallback`, the first directory under a source root; or `repository`, the target repository's workspace manifests ([derived](./diff-check-pipeline.md#modules-derived-from-workspace-manifests)) and `.toki/modules.toml` ([format](./diff-check-pipeline.md#the-module-map-override-file)), falling back when the override is broken; a module with entry files gets a public surface that `public_api` reads. It changes scope, `public_api` and delivery, so a new value needs a new version |
 | `time_budget_s` | `120.0` | `pipeline.check` | Seconds one check may take, adapter setup included, before it fails open (N2, N6); positive |
-| `mirror_roots` | `[]` | the families stage (`stages/families.py`) | Groups of path prefixes that mirror each other ([ADR-0025](../decisions/0025-families-are-facts-for-the-caller.md)), such as `[["redis", "redis/asyncio"]]`: a shown finding's unit gets as family members the units of its symbol and level at the same relative path under the group's other roots, read at the base (`model.mirror_paths`; roots match whole segments from the top of the path and may nest). Each group needs two or more different, non-empty roots. In no shipped config; an override a repository's file may set |
-| `cochange_min_commits` | `2` | the families stage | Non-bulk commits a candidate's line history must share with a shown finding's unit to be a family member (at least 1; B6 of the [build plan](../backlog/abstractions-design.md#build-plan-for-stages-4-and-5-2026-12-13), which stage 4 measures) |
-| `cochange_bulk_files` | `30` | the families stage | A commit touching more files than this is bulk (a formatter, a release): it counts for no co-change and makes no hole (at least 1; B6) |
-| `cochange_max_candidates` | `20` | the families stage | Co-change candidates whose line histories are read for one unit (not negative; B6) |
 | `sweep_copy_nodes` | `20` | the sweep's `group` stage | Named syntax nodes a unit needs to join a copy group (at least 1); step 1's floor ([entry](../../experiments/logs/2026-11-29-sweep-step1.md)) |
 | `sweep_top_k` | `10` | the sweep's `group` stage | A near-copy pair is in each other's top `sweep_top_k` among in-scope units of other functions and other copy groups (at block level, also not in a function copied from its own) (at least 1); step 1's |
 | `sweep_near_cut` | `0.85` | the sweep's `group` stage | Cosine a near-copy pair must reach (−1 to 1); step 1's; its grey-band sample on hono found 3 of 50 pairs below it worth acting on, under the reading's bar of 5 ([entry](../../experiments/logs/2026-11-30-sweep-step1-hono-rerun.md#metrics)) |

@@ -80,12 +80,11 @@ the default either. `src/toki/configs/v5.toml` (v4 with build and migrations glo
 longer drop a package named `build` or a framework's migration code;
 [glob check](./experiments/logs/2026-12-10-phase1-v5-globs.md)) is what the guides give Python
 repositories, and this repository runs toki on itself under it.
-After its findings, `toki check` proposes the family of copies each shown finding belongs to
-(members by mirrored path, from the config's `mirror_roots`, and by co-change in git
-history, with the holes; no judge call;
-[ADR-0025](./docs/decisions/0025-families-are-facts-for-the-caller.md)), in its JSON only:
-the measurement that would have printed them failed its rule (the
-[families record](./docs/records/2026/2026-12-13-families-as-facts.md)).
+toki computes no families of copies: the calling agent finds them in the findings and may
+propose one abstraction for a family, with evidence and the user's yes
+([ADR-0026](./docs/decisions/0026-the-caller-finds-families-in-the-findings.md); the
+[families record](./docs/records/2026/2026-12-13-families-as-facts.md) has the stage that
+was built, measured and removed).
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
 doc and which doc owns what) · [docs/principles.md](./docs/principles.md) (the design
@@ -189,9 +188,8 @@ not list stops before any edit and is raised with the user, whoever asked for it
   implemented in `adapters/`.
 - **Modules:** all under `src/toki/`:
   `model/` the shared format between stages (Unit, Pair, Verdict, Finding, Config,
-  ModuleMap, Family; dataclasses, pure); `stages/` one filter per stage (`map_units`, `prepare`, `embed`,
-  `search`, `suppress`, `align`, `judge`, `merge_emit`), the families stage after them
-  (`families`: family facts for the shown findings; ADR-0025), plus the sweep's `group`,
+  ModuleMap; dataclasses, pure); `stages/` one filter per stage (`map_units`, `prepare`, `embed`,
+  `search`, `suppress`, `align`, `judge`, `merge_emit`), plus the sweep's `group`,
   `deliberate` and `emit_groups` (ADR-0015); `ports/` Protocols (`Parser`,
   `Embedder`, `VectorIndex`, `Judge`, `Repo`, `Store`); `adapters/` their implementations
   (tree-sitter parsers for TypeScript and Python, served as one `Parser` by
@@ -255,7 +253,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   vector (`with_vectors`), roots
   at any depth (`under_root` in `model/paths.py`), location ids (`location_id`, `finding_id`) and a unit's place (`place_of`),
   the vector transform
-  (`apply_transform` in `model/records.py`), the sweep's groups and connected components (`components` in `model/sweep.py`), the shown rule (`is_shown` in `model/findings.py`; ADR-0024), and a family's facts: the mirror mapping, co-change, holes and history not read (`mirror_paths`, `cochange_files`, `shared_commits`, `is_bulk`, `history_was_read`, `families` in `model/families.py`; ADR-0025). Port fakes
+  (`apply_transform` in `model/records.py`), the sweep's groups and connected components (`components` in `model/sweep.py`), and the shown rule (`is_shown` in `model/findings.py`; ADR-0024). Port fakes
   for tests in `tests/fakes/`. The
   [pipeline reference](./docs/reference/diff-check-pipeline.md) lists them.
 - **Patterns:** errors: stages raise typed errors; `pipeline.py` catches them, logs, and lets
@@ -272,6 +270,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   [spec](./docs/specifications/toki-diff-driven-similar-function-detection.md).
 - **Decisions:** accepted ADRs in [docs/decisions/](./docs/decisions/README.md) are part of
   the design. A change that needs a different one gets a new ADR first.
+
 
 ## Duplicate check (toki)
 
@@ -330,10 +329,22 @@ the question is not verified, not that the code never drifted.
   side got and the other needed), what is already shared, that the common part is
   boilerplate that has never drifted (a guard, an error check, a request wrapper, a handler
   skeleton), or what stops sharing. "They are separate parts" is not enough.
-- Judge the pair in the finding. Do not widen it to other copies or propose extracting a
-  smaller part of it.
+- Decide each finding on its pair alone, and do not propose extracting a smaller part of it.
+  Other copies are for **Families** below.
 - A comment in the code is a claim to check, not evidence.
 - Say what you could not verify.
+
+**Families.** Several findings, or a large `company:`, can point at one family of copies:
+one function written once per framework, per client (sync and async), or per adapter. toki
+does not list families; when the findings show you one, look for its other members in the
+repository. After you have decided each finding, you may propose one abstraction for the
+family, with evidence (file and line): its members; from `git log -L` on each, whether one
+was changed without the others, then or later; the failure that changing one member and
+forgetting another would cause; and whether every member can import the shared code.
+Members that do one job in different ways (another router, an adapter with its own
+algorithm) are siblings, not copies: leave them out. Keeping the copies is the default. Put
+the proposal in your report and ask; make no change for a family in this session unless the
+user says so.
 
 Record your decision for each finding as soon as you make it:
 

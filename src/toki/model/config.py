@@ -143,15 +143,6 @@ class Config:
     module_map: ModuleMapMode = ModuleMapMode.FALLBACK
     # Pipeline: the time budget of one check, in seconds (N2)
     time_budget_s: float = 120.0
-    # Families stage (ADR-0025), read after the judge; it changes no index and no verdict.
-    # Groups of path prefixes that mirror each other (`model.mirror_paths`); none by default
-    mirror_roots: tuple[tuple[str, ...], ...] = ()
-    # Co-change (B6, measured by stage 4): commits a candidate must share with a unit, the
-    # files past which a commit is bulk and counts for nothing, and the candidates a unit's
-    # line histories are read for
-    cochange_min_commits: int = 2
-    cochange_bulk_files: int = 30
-    cochange_max_candidates: int = 20
     # Sweep (ADR-0015), never read by the check; defaults from the sweep's step 1 (2026-11-29).
     # A copy group's members have at least this many named syntax nodes
     sweep_copy_nodes: int = 20
@@ -164,14 +155,7 @@ class Config:
     def __post_init__(self) -> None:
         if not self.version.strip():
             raise ConfigError("version must not be empty")
-        at_least_one = (
-            "min_statements",
-            "min_block_statements",
-            "top_k",
-            "whiten_dims",
-            "cochange_min_commits",
-            "cochange_bulk_files",
-        )
+        at_least_one = ("min_statements", "min_block_statements", "top_k", "whiten_dims")
         for name in (*at_least_one, "hash_max_pairs", "sweep_copy_nodes", "sweep_top_k"):
             if getattr(self, name) < 1:
                 raise ConfigError(f"{name} must be at least 1")
@@ -192,15 +176,6 @@ class Config:
             raise ConfigError(f"hash proof (hash_min_nodes above 0) needs prompt_version {telling}")
         if self.sweep_judge_budget < 0:
             raise ConfigError("sweep_judge_budget must not be negative")
-        if self.cochange_max_candidates < 0:
-            raise ConfigError("cochange_max_candidates must not be negative")
-        for group in self.mirror_roots:
-            roots = [r.strip("/") for r in group]
-            if len(roots) < 2 or not all(roots) or len(set(roots)) < len(roots):
-                raise ConfigError(
-                    f"mirror_roots: each group needs two or more different, non-empty roots;"
-                    f" got {list(group)}"
-                )
         if self.alignment_enabled and self.embedding_model == VOYAGE_MODEL:
             raise ConfigError(f"{VOYAGE_MODEL} gives no node vectors; turn alignment off")
         if self.embedding_instruction and not self.embedding_instruction.strip():
@@ -292,16 +267,9 @@ def _refuse_unknown(keys: Collection[str]) -> None:
 # (ADR-0021, decision 8): none of them can make a stored index, transform or cached verdict
 # wrong. `source_roots` sets modules and the sweep's scope, read after the build;
 # `judge_backend` is in `verdict_cache_version`, so a changed one misses the cache; the two
-# budgets bound a check's time and a sweep's judge calls; `mirror_roots` is read only by the
-# families stage, after the judge (ADR-0025). They still change what a run reports, so a run
-# records them (`overrides_id`).
-OVERRIDABLE_KEYS = (
-    "source_roots",
-    "judge_backend",
-    "time_budget_s",
-    "sweep_judge_budget",
-    "mirror_roots",
-)
+# budgets bound a check's time and a sweep's judge calls. They still change what a run
+# reports, so a run records them (`overrides_id`).
+OVERRIDABLE_KEYS = ("source_roots", "judge_backend", "time_budget_s", "sweep_judge_budget")
 
 
 def resolve_config(
