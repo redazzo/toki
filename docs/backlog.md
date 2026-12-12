@@ -1555,8 +1555,11 @@ nondeterminism moves the vectors is not separated. Either make build vectors det
 - **Design:** [the abstractions design](./backlog/abstractions-design.md) (2026-12-12) covers
   this entry and [the family entry](#find-the-abstraction-a-family-of-copies-calls-for)
   together: one shared layer of facts about a pair's company, the other units that match
-  its common part, then this entry's option (b) as its own use. Option (a) stays a prompt
-  arm of its own.
+  its common part, then this entry's option (b) as its own use. So the design builds option
+  (c) first, as the shared stage, and (b) after it, from the company; (b) searches on the
+  match's vector only, since a run's tokens as a query is the fragment search ADR-0016
+  removed. Option (a) stays a prompt arm of its own. The pair below is a negative for (b):
+  its right decision was extract, not `using_build`.
 
 On 2026-12-07 `toki check` found a proven copy, `f-b74ca9c0`: two experiment scripts
 that find, build and load an index (see
@@ -1599,8 +1602,10 @@ here, three `pipeline` calls in a row) is not a unit and stays unseen.
   generic) would replace.
 - **Design:** [the abstractions design](./backlog/abstractions-design.md) (2026-12-12) covers
   this entry and [the entry above](#point-a-finding-at-the-abstraction-that-already-exists)
-  together: option (a) below is the shared first stage, (b) to (f) the stages of this
-  entry's own use, and the experiment the recommendation asks for is its stage 3.
+  together: (a) below is its shared first stage and (e) part of the shared layer; (b) and
+  (c) are its stage 4, (d) its stage 5, and (f) starts in stage 1 (the company printed and
+  explained) with the rest later. Its stage 3 scores (a), size and spread, and the judge
+  told the size; scoring (b) to (d), as the recommendation asks, waits for stage 4.
 
 toki judges one pair at a time, so it cannot tell a three-line idiom written twice from a
 pattern written seventy times. On 2026-12-12 the four

@@ -55,8 +55,8 @@ Most of it is already computed and thrown away:
 Where they part is what is done with the company. The first question needs one more unit
 and a check that both sides may import it; the second needs the family's shape, spread and
 history. Neither mechanism delivers the other: a neighbour search will not find the
-recorder's missing decorator, and anti-unification will not notice that `pipeline.using_build`
-exists. So: one shared layer, two separate uses, and a last step that joins them where a
+recorder's missing decorator, and anti-unification will not notice a helper that already
+does the job. So: one shared layer, two separate uses, and a last step that joins them where a
 partial abstraction exists (lit-query's base class holds some of the shared code and leaves
 the rest in seven subclasses).
 
@@ -73,12 +73,22 @@ history goes through the `Repo` port.
 ### 2.1 The shared layer: a pair's company
 
 A `Company` beside `Proof` in `model/findings.py`, set by `search` and carried by `Pair` and
-`Finding`:
+`Finding` in `toki check`. The sweep builds its pairs in `group` and never runs `search`, so
+it gets no company here; its family layer (2.3) computes its own.
 
-- **Members.** For a proven pair, the other functions in the bucket of the told run: today's
-  `Proof.bucket` as a list of `UnitRef`s, capped (say 8) with the count beyond the cap. For a
-  cosine pair, the new unit's other hits at or above the cut, less the match. The cap keeps a
-  finding small; the count carries the family's size.
+- **Members.** For a proven pair, the functions `Proof.bucket` counts: those, other than the
+  new unit, whose runs share the hash the pair was taken from, the largest such bucket when
+  equal runs merged (`_matches` in `search.py`). That is not always the bucket of the run the
+  judge is told about (`_proof` tells the largest run), so the company names its own run and
+  the two may differ. The members include the match and any other function of the same diff,
+  as the count does, each marked, so the list and `proof.bucket` always agree. They are kept
+  as `UnitRef`s, capped (say 8), with the count beyond the cap.
+- **Members of a cosine pair.** The new unit's other hits at or above the cut, less the
+  match. `search` cuts to `top_k` hits before the threshold (`_cosine_pairs`), and `top_k`
+  is 10 in `Config` and every shipped config, so this count tops out at `top_k - 1`, 9,
+  whatever the family's size; at the cap it reads "at least 9". A full count needs a range
+  search per finding, past the one extra search the rules allow, so it is not built. Only a
+  proven pair's company can show a family's size.
 - **Spread.** Counts of distinct files and modules (`module_of`, F14) among the members, and
   whether they are methods of sibling classes. The last needs the enclosing class, which the
   parser knows and `Unit` does not carry (`symbol` is a path); it is a `Parser`-port fact,
@@ -88,52 +98,81 @@ A `Company` beside `Proof` in `model/findings.py`, set by `search` and carried b
   and `read_file` and no log; this adds one method and one git call per finding, so it waits
   for the first experiment to say it is worth the time (N2).
 
-`toki check` prints the company under the finding ("1 of 42 functions with this run, in 2
-files"); the sweep's group report carries it per group; `toki answer` does not change. The
-instruction text (`src/toki/instructions.md`) tells the agent what the line means: a large
-company says the pair is one of a family, which the pair rule still judges.
+`toki check` prints the company under the finding ("1 of 74 functions with this run, in 2
+files and 2 modules" for the recorder; "near 9 or more indexed units" for a cosine pair at
+the cap); `toki answer` does not change. The instruction text (`src/toki/instructions.md`)
+tells the agent what the line means: a large company says the pair is one of a family,
+which the pair rule still judges.
 
 ### 2.2 Use A: the abstraction that exists
 
 For a pair, the question is whether a third unit already does the common job and both sides
 could call it. Three facts toki has:
 
-1. **Near both.** A member of the company that is at or above the cut to the new unit *and*
-   to the match (one `VectorIndex.search` on the match's vector, or none when the company
-   came from a hash bucket, where every member is a copy of the run). The common part of a
-   proven pair can also be searched as its own query, the told run's tokens embedded
-   (`model/fingerprint.py`, `tokens_in` in `model/units.py`; one local embedder call), which finds a helper whose
-   whole body is that run: the `using_build` case.
-2. **Importable from both.** `merge_emit` already computes `shared_home`, the modules open
-   to both sides (`dependency_of`, [ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)).
-   A near-both unit that lives in a `shared_home` module, or in one side's module that the
-   other may depend on, is a candidate the finding can name as `existing`.
+1. **Near both.** A unit at or above the cut to the new unit *and* to the match: one of the
+   new unit's hits that is also among the hits of one `VectorIndex.search` on the match's
+   vector. A proven pair's bucket members are left out: each is one more copy of the run, not
+   a helper that does the job, and they are Use B's family. The pair's common part is not searched as a query
+   of its own: a run's tokens searched against whole units is the fragment search
+   [ADR-0016](../decisions/0016-no-statement-windows.md) removed, so that needs a new ADR
+   amending it, with a measurement at the cut, before anyone builds it.
+2. **Importable from both.** Decided on the module map directly
+   ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)), not on the
+   finding's `shared_home`, which `dependency_of` fills only for an `extract_shared` verdict
+   on a cross-module pair. A candidate in module `m` passes when, for each side's module `s`,
+   `m == s` or `ModuleMap.dependency(s, m)` is `allowed`; it fails when either is
+   `forbidden`; otherwise it is `unknown` and the finding says so. Under the fallback map
+   (F14; Python has no module map yet) every cross-module dependency is `unknown`, so only a
+   candidate in the pair's own module can pass outright.
 3. **Called by neither.** A unit both sides already call is not a missing abstraction. The
    two units' tokens (`Unit.tokens`) hold their callees' names, so this needs no new fact.
 
-The finding carries `existing: UnitRef | None`; the text prints "near both and importable
-from both: `pipeline.using_build`". The judge is not told it in the first step. Telling it,
-or letting the delivery rule favour `reuse_existing` when `existing` is set, changes what
-the judge reads or how a verdict is used, so each is an experiment arm (stage 3). Entry 1's
-option (a), one hop of callees in the judge's request, is a separate prompt arm with no fact
-from this layer; it stays in the entry.
+The finding carries `existing: UnitRef | None` and its importability; the text prints "near
+both and importable from both: `<unit>`", or "near both, importability unknown: `<unit>`".
+The judge is not told it in the first step. Telling it, or letting the delivery rule favour
+`reuse_existing` when `existing` is set, changes what the judge reads or how a verdict is
+used, so each is an experiment arm (stage 3 does not have the set for it; see stage 2).
+Entry 1's option (a), one hop of callees in the judge's request, is a separate prompt arm
+with no fact from this layer; it stays in the entry.
+
+**The pair that started entry 1 is a negative, not the test.** `f-b74ca9c0`'s two
+experiment scripts look like `pipeline.using_build`, but the backlog decided that pair as
+extract: add `loaded_build` to `experiments/common.py`, not `using_build`, which prunes old
+builds the experiments' data directories do not expect ("Experiments find, build and load an
+index by hand"). `using_build`'s body is two locks, one `find_build` and `make()`, not the
+three `pipeline` calls the scripts repeat, which are not a unit and stay unseen. Checked
+against the rules above: both scripts are in `dir:experiments`, `pipeline.py` is in `dir:`,
+and under the fallback map that dependency is `unknown`. So naming `using_build` here, with
+any importability, counts as noise.
 
 ### 2.3 Use B: the abstraction a family calls for
 
 For a family, the question is whether its members are one rule, and what abstraction fits.
 In order of cost:
 
-1. **Size and spread** are the company (2.1). The first experiment asks whether they alone
-   separate the recorder (74 members, 2 files, 1 module) from an idiom written twice.
-2. **A family layer in the sweep.** A third `GroupLayer`, `FAMILIES`, groups units that share
-   a run hash across two or more functions, above a member count, under a heading of its
-   own, ranked by size then spread; `_copy_groups` is the pattern, keyed on `Unit.runs`
-   rather than the whole fingerprint. It asks a different question from "is this a copy", so
-   it is report-only, judged by no pair prompt, and needs
+1. **Size and spread** are the company (2.1), from proven pairs only (a cosine pair's count
+   is capped). The first experiment asks whether they alone separate the recorder (74
+   functions, 2 files, 2 modules: `module_of` gives `observability` and `asyncio` under the
+   trial's `source_roots = ["redis"]`) from an idiom written twice. A family can span
+   modules, so a rule should not read many modules as "not a family".
+2. **A family layer in the sweep.** A third `GroupLayer`, `FAMILIES`, groups functions that
+   share a run hash across two or more of them, above a member count, under a heading of its
+   own, ranked by size then spread, with each group's company (2.1) computed by the layer
+   itself. The sweep's units come from `Store.get_units`, whose runs are left empty, and
+   `runs_by_fingerprint` needs the fingerprints up front, so the layer needs a new `Store`
+   read: the fingerprints of the build held by two or more functions, with their runs.
+   `_copy_groups` does not carry over. The layer asks a different question from "is this a
+   copy", so it is report-only, judged by no pair prompt, and needs
    [ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md) amended.
-3. **Skeleton and holes.** Anti-unification over the members' normalised tokens
-   (`abstract_tokens`): the shared skeleton and, at each hole, the kind of token that varies.
-   Pure code in `model/`. The holes suggest the abstraction, as a table, not a verdict: a
+3. **Skeleton and holes.** Anti-unification over the members' raw token texts across the
+   shared run, as `Proof.differs` already compares them (`_run_tokens` in `search.py`). Not
+   over `abstract_tokens`: a family shares one run hash, which is the hash of those abstract
+   tokens, so over the run they are equal and hide every hole (the recorder's varying
+   collector method is `IDn` in all 74). What kind of thing a hole is (a callee, a type, a
+   getter) is a parser fact, a new `Parser`-port fact beside the class fact in 2.1;
+   `TokenKind` tells only identifiers, literals, keywords and the rest apart. Pure code in
+   `model/` once the facts are on the tokens. The holes suggest the abstraction, as a table,
+   not a verdict: a
    callee or method name, a decorator or null object; a type, cache or getter, a generic or
    parameter; sibling classes' methods, a pull-up; a block at one place, a template method;
    literals only, a table of data.
@@ -148,11 +187,11 @@ In order of cost:
 | Part | Use A only | Use B only | Shared |
 |---|---|---|---|
 | Members, spread, co-change | | | yes (2.1) |
-| Near-both search, `shared_home` check, `existing` | yes | | |
+| Near-both search, importability check, `existing` | yes | | |
 | One hop of callees in the request (entry 1 (a)) | yes, a prompt arm | | |
 | Family layer in the sweep, skeleton and holes | | yes | |
 | Judging the family under `consolidate_cluster` | | yes | asks "does one exist in part" (Use A's question) |
-| Telling the pair judge | the `existing` unit | the company's size | one experiment, two arms |
+| Telling the pair judge | the `existing` unit, once a labelled set exists | the company's size (stage 3) | |
 
 ## 3. Stages
 
@@ -161,24 +200,29 @@ Each stage lands alone. The first changes no verdict and no prompt.
 ### Stage 1 — open: the company in the finding and the report
 
 `Company` in `model/`; `search` fills members from the bucket and the hits; `merge_emit`
-carries it into `Finding`; `toki check` and the sweep report print it; the instruction text
-says what it means; the spec's finding schema gains the field. Co-change and the class fact
-wait. **Trigger:** either entry's trigger fires. About the size of one session.
+carries it into `Finding`; `toki check` prints it; the instruction text says what it means;
+the spec's finding schema gains the field. The sweep, co-change and the class fact wait.
+**Trigger:** either entry's trigger fires. About the size of one session.
 
 ### Stage 2 — open: `existing`
 
-The near-both search and the `shared_home` check (2.2), report-only, in `search` and
-`merge_emit`. **Trigger:** stage 1 has landed, and `f-b74ca9c0`'s pair is replayed to check
-that it names `pipeline.using_build`.
+The near-both search and the importability check (2.2), report-only, in `search` and
+`merge_emit`. **Trigger:** stage 1 has landed, and a finding is known whose right decision
+was to reuse a helper that already existed, to replay as the positive (`f-b74ca9c0` is the
+negative: 2.2). Its replay also starts the labelled set an arm telling the judge `existing`
+needs.
 
 ### Stage 3 — open: the first experiment
 
 Pre-registered, as the [experiment guide](../guides/running-an-experiment.md) says, on the
 replay's set: positives, the four families the family entry names; negatives, toki's
-per-grammar child loops, one-line flatten comprehensions and dev-only guards. Arms: (i) size
-and spread alone, by a rule written first; (ii) the pair judge told the company's size;
-(iii) the pair judge told `existing`. Co-change joins as a fourth arm if (i) cannot separate
-the sets. **Trigger:** stages 1 and 2 have landed, and the judge prompt is next revised.
+per-grammar child loops, one-line flatten comprehensions and dev-only guards. The set is
+labelled for families only, so the experiment measures Use B: (i) size and spread alone, by
+a rule written first, from proven pairs; (ii) the pair judge told the company's size.
+Co-change joins as a third arm if (i) cannot separate the sets. Telling the judge `existing`
+waits for a set labelled for Use A (stage 2). Scoring the family layer, the skeleton and
+judging the family (the family entry's (b) to (d)) waits for stage 4. **Trigger:** stage 1
+has landed.
 
 ### Stage 4 — open: the family layer
 
@@ -194,13 +238,14 @@ read by hand as real rules.
 
 ## 4. How to tell it worked
 
-- **Use A.** On the pair of `f-b74ca9c0`, the finding names `pipeline.using_build` as
-  `existing`; on the replay's findings whose decision was `extract`, a hand read says how
-  many had an existing helper the finding now names, and how many `existing` units are
-  noise (a short run near many things). Noise above the positives means a floor on the
-  run's size, not a looser cut.
+- **Use A.** On stage 2's positive the finding names the helper as `existing`, and on
+  `f-b74ca9c0` it names none, or one counted as noise. On the replay's findings whose
+  decision was `extract`, a hand read says how many had an existing helper that was the
+  right answer and that the finding now names, and how many `existing` units are noise (a
+  short run near many things). Noise above the positives means a floor on the run's size,
+  not a looser cut.
 - **Use B.** Stage 3's arm (i): a rule on size and spread that puts the four families above
   every negative. Then the recorder's family is one line in a sweep report, not 74 pairs.
 - **Both.** The agent's recorded decisions (`toki history`): fewer `extract` answers where a
-  helper existed, and family findings answered `keep` with the family named, not each pair
-  alone.
+  hand read says reusing an existing helper was right, and family findings answered `keep`
+  with the family named, not each pair alone.
