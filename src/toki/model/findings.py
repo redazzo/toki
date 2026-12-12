@@ -39,8 +39,17 @@ ACTIONABLE_VERDICTS = frozenset(
     {Verdict.REUSE_EXISTING, Verdict.EXTRACT_SHARED, Verdict.CONSOLIDATE_CLUSTER}
 )
 
-# Before phase 4 there is no cluster data, so the judge may not answer consolidate_cluster.
+# consolidate_cluster is reserved: no judge answers it; the calling agent proposes any
+# family-level change from toki's family facts (ADR-0025).
 JUDGE_VERDICTS = frozenset(Verdict) - {Verdict.CONSOLIDATE_CLUSTER}
+
+
+def is_shown(verdict: object) -> bool:
+    """Whether a check prints a finding of this verdict and asks about it: every verdict but
+    `not_similar` (ADR-0024), whether delivered or not. Takes a `Verdict` or its value, so a
+    `Finding` and a saved run's finding dict (whose verdict may be missing) go through the one
+    rule; the families stage reads history only for these findings' units (ADR-0025)."""
+    return verdict != Verdict.NOT_SIMILAR
 
 
 class Confidence(StrEnum):

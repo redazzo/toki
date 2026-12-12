@@ -1,0 +1,129 @@
+{
+  "classes": {
+    "h01": "family",
+    "h02": "family",
+    "h03": "family",
+    "h04": "unrelated",
+    "h05": "family",
+    "h06": "family",
+    "h07": "family",
+    "h08": "sibling",
+    "h09": "unrelated",
+    "h10": "family",
+    "h11": "unrelated",
+    "h12": "unrelated",
+    "h13": "family",
+    "h14": "unrelated",
+    "h15": "family",
+    "h16": "unrelated",
+    "h17": "unrelated",
+    "h18": "unrelated",
+    "h19": "unrelated",
+    "h20": "unrelated",
+    "h21": "unrelated",
+    "h22": "unrelated",
+    "h23": "family",
+    "h24": "family"
+  },
+  "arms": {
+    "M": {
+      "groups": [
+        "h05",
+        "h08",
+        "h10",
+        "h13"
+      ],
+      "read": 4,
+      "family": 3,
+      "sibling": 1,
+      "unrelated": 0,
+      "sibling_or_unrelated": 1,
+      "share": 0.25,
+      "not_read": 0,
+      "deciding": true
+    },
+    "C": {
+      "groups": [
+        "h01",
+        "h02",
+        "h03",
+        "h04",
+        "h06",
+        "h09",
+        "h11",
+        "h12",
+        "h14",
+        "h15",
+        "h16",
+        "h17",
+        "h18",
+        "h22",
+        "h23",
+        "h24"
+      ],
+      "read": 16,
+      "family": 7,
+      "sibling": 0,
+      "unrelated": 9,
+      "sibling_or_unrelated": 9,
+      "share": 0.562,
+      "not_read": 0,
+      "deciding": true
+    },
+    "MC": {
+      "groups": [
+        "h01",
+        "h03",
+        "h04",
+        "h06",
+        "h07",
+        "h09",
+        "h10",
+        "h11",
+        "h15",
+        "h16",
+        "h17",
+        "h19",
+        "h20",
+        "h21",
+        "h22",
+        "h23",
+        "h24"
+      ],
+      "read": 17,
+      "family": 8,
+      "sibling": 0,
+      "unrelated": 9,
+      "sibling_or_unrelated": 9,
+      "share": 0.529,
+      "not_read": 0,
+      "deciding": true
+    },
+    "C1": {
+      "groups": [
+        "h12"
+      ],
+      "read": 1,
+      "family": 0,
+      "sibling": 0,
+      "unrelated": 1,
+      "sibling_or_unrelated": 1,
+      "share": 1.0,
+      "not_read": 24,
+      "deciding": false
+    },
+    "MC1": {
+      "groups": [
+        "h19"
+      ],
+      "read": 1,
+      "family": 0,
+      "sibling": 0,
+      "unrelated": 1,
+      "sibling_or_unrelated": 1,
+      "share": 1.0,
+      "not_read": 24,
+      "deciding": false
+    }
+  }
+}

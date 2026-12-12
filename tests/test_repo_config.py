@@ -73,12 +73,14 @@ def test_every_overridable_key_is_accepted_without_a_version(tmp_path: Path) -> 
     path = config_file(
         tmp_path,
         'extends = "v2"\nsource_roots = ["lib"]\njudge_backend = "api"\n'
-        "time_budget_s = 60\nsweep_judge_budget = 10\n",
+        "time_budget_s = 60\nsweep_judge_budget = 10\n"
+        'mirror_roots = [["redis", "redis/asyncio"]]\n',
     )
     loaded = files.read_config_file(path)
     assert set(loaded.overrides) == set(OVERRIDABLE_KEYS)
     assert loaded.config.judge_backend is JudgeBackend.API
     assert loaded.overrides["time_budget_s"] == 60.0  # spelled as the config spells it
+    assert loaded.config.mirror_roots == (("redis", "redis/asyncio"),)
 
 
 def test_a_key_that_can_change_an_index_needs_a_version_of_its_own(tmp_path: Path) -> None:

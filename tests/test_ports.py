@@ -10,6 +10,7 @@ from toki.model import (
     FileDiff,
     Judgement,
     Level,
+    LineCommit,
     LineRange,
     Pair,
     Scores,
@@ -45,6 +46,22 @@ def test_fake_repo() -> None:
     assert repo.read_file("r1", "a.ts") == "x"
     assert repo.diff("r0", "r1") == [d]
     assert repo.diff("r1", "r2") == ()
+
+
+def test_fake_repo_line_history_and_ancestry() -> None:
+    c1 = LineCommit("c1", "2026-01-01T00:00:00+00:00", (), "a.ts", ("a.ts",))
+    c2 = LineCommit("c2", "2026-01-02T00:00:00+00:00", ("c1",), "a.ts", ("a.ts", "b.ts"))
+    repo = FakeRepo(
+        {"c3": {"a.ts": "x"}},
+        histories={("c3", "a.ts", 1, 3): [c2, c1]},
+        parents={"c3": ["c2"], "side": ["c1"]},
+    )
+    assert repo.line_history("c3", "a.ts", 1, 3) == [c2, c1]
+    assert repo.line_history("c3", "a.ts", 4, 5) == ()
+    assert repo.history_calls == [("c3", "a.ts", 1, 3), ("c3", "a.ts", 4, 5)]
+    assert repo.is_ancestor("c1", "c3") and repo.is_ancestor("c3", "c3")
+    assert not repo.is_ancestor("c3", "c1") and not repo.is_ancestor("side", "c3")
+    assert not repo.is_shallow() and FakeRepo({}, shallow=True).is_shallow()
 
 
 def test_fake_parser() -> None:

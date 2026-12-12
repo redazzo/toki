@@ -18,6 +18,7 @@ run `node scripts/docs/generate-records-index.mjs` after adding one.
 
 | Started | Record |
 |---|---|
+| 2026-12-13 | [Families of copies as facts in `toki check`: built, measured, kept in the JSON](./2026/2026-12-13-families-as-facts.md) |
 | 2026-12-12 | [Abstractions stages 3 and 2, and the 0.5.0 release prepared](./2026/2026-12-12-abstractions-stages-3-and-2.md) |
 | 2026-12-12 | [An `intentional` pair with no ranges is checked on the whole of both units](./2026/2026-12-12-intentional-pair-without-ranges.md) |
 | 2026-12-11 | [Verdict keys take each unit's place: the fix, and two sweeps of hono that checked it](./2026/2026-12-11-verdict-key-places.md) |

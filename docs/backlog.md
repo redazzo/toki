@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-12
+updated: 2026-12-13
 owns: [open-work-register]
 ---
 
@@ -65,7 +65,7 @@ in the same way (a helper the new code could have called, a third near-copy, or 
 repeat found no helper outside its plants, so a real one here would be stage 2's first
 unplanted positive. The judge prompt does
 not change on this read: telling the judge the company or `existing` waits for an experiment
-that shows it helps (the design's stage 3; its stage 5 would no longer judge a family: ADR-0025, proposed).
+that shows it helps (the design's stage 3; its stage 5 no longer judges a family: ADR-0025).
 
 ### Pin a trial's snapshot commits with a ref
 
@@ -581,7 +581,7 @@ decided many of them: hono's sanitize fix that V2 got 395 days late, jwt and jwk
 check and realm fixes made twice (`5463db27`, `30277aee`), one BOM fix in four `createResult`
 copies (`64d4cd22`), redis-py's sync and asyncio recorders fixed in lockstep. The judge saw
 none of it. A `drift:` line is the cheapest way to give a session that fact, and
-[ADR-0025](./decisions/0025-families-are-facts-for-the-caller.md) (proposed) uses the same
+[ADR-0025](./decisions/0025-families-are-facts-for-the-caller.md) uses the same
 fact across a family as its holes.
 
 **Worth.** One case, but a costly kind of miss: the one finding that named a drift already
@@ -616,7 +616,7 @@ printed 6 findings, all `intentional`, one per parser method that mirrors its tw
 The [trial repeat](../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md) (2026-12-12) adds the shape behind these runs: one new unit paired
 with each sibling in turn (preact's `useBaseQuery` came up as the `existing` candidate 8
 times, Svelte's `createBaseQuery` 8, async RESP3 `read_response` 6). [ADR-0025](./decisions/0025-families-are-facts-for-the-caller.md)
-(proposed) answers this entry with one block per family, its members found from mirrored
+answers this entry with one block per family, its members found from mirrored
 paths, ranked by holes, in place of one finding per member.
 
 ### Say when a change did not reach an intentional twin
@@ -1366,6 +1366,13 @@ lambda-edge's base64 fix, `6217f4b7`, had no pair over the cut.) A commit that w
 replayed, lambda-edge's one-day-late sync of aws-lambda's `isContentTypeBinary`
 (`de310ac0`), is 2 statements, under the floor too. Adapter twins are often that small.
 
+In the 2026-12-13 field re-run ([families
+record](./records/2026/2026-12-13-families-as-facts.md)), a hono session fixing #5719
+re-wrote compress's `selectEncoding` rule (`compress/index.ts` 31–36) nearly word for word
+as 4 statements inside `serveStatic`, a rule whose two copies had already drifted
+(`f0ed2465` gave compress case and wildcard handling, `d54720da` gave serve-static q-values
+without them). toki checked 4 units and judged no pair; the session found the copy itself.
+
 **Worth.** Once the judge's handling changes, floor 4 recovers most of these copies at low
 harm; `experiments/floor_search.py` and `experiments/floor_judged.py` re-run the measurement.
 
@@ -1741,9 +1748,13 @@ unit. A helper has callers; a near-copy usually has the new unit's own callers o
   (d), as the recommendation asks, waits for stage 4.
 - **Revised (2026-12-12):** the design's Use B now finds families from mirrored paths and
   co-change and tells the calling agent, which decides on an abstraction; no judge names one
-  ([ADR-0025](./decisions/0025-families-are-facts-for-the-caller.md), proposed). So (d) is
-  dropped, (e) becomes the first way to find a family beside mirrored paths, and (f) is the
-  goal. Stage 4 waits for the ADR.
+  ([ADR-0025](./decisions/0025-families-are-facts-for-the-caller.md), accepted 2026-12-13).
+  So (d) is dropped, (e) becomes the first way to find a family beside mirrored paths, and
+  (f) is the goal. Stage 4 was built, by [the design's build
+  plan](./backlog/abstractions-design.md#build-plan-for-stages-4-and-5-2026-12-13), and
+  measured on 2026-12-13: no arm passed its rule, so families stay in `toki check`'s JSON,
+  (f) is not shown, and [the entry below](#families-from-path-and-history-fail-stage-4s-rule)
+  holds what to try next.
 
 toki judges one pair at a time, so it cannot tell a three-line idiom written twice from a
 pattern written seventy times. On 2026-12-12 the four
@@ -1844,6 +1855,123 @@ the judge a family's size, needs a signal not built on equal run hashes: the cos
 `hits` company already holds (capped at `top_k - 1`), shorter runs counted for families
 only, or the skeleton and holes of the family entry's (c). Check the cause on re-auth and
 `scan_iter` first: it decides which of these could see them.
+
+Stage 4 (2026-12-13, [its log](../experiments/logs/2026-12-13-abstractions-families.md))
+tested path and history on the same four: mirrored paths find the recorder through its
+async twin (1 of its 50 other copies); co-change at 1 shared commit finds the recorder, the
+re-auth listeners and the `scan_iter` loops, at 2 (B6's value) none; nothing finds
+lit-query's controllers. The cause on re-auth and `scan_iter` is still unchecked.
+
+## Families from path and history fail stage 4's rule
+
+- **Added:** 2026-12-13
+- **Trigger to act:** an ADR revisiting how families are found (ADR-0025's consequences ask
+  for one) is drafted, or a trial's or a sweep's reader names a family that the families
+  stage, as built, misses or merges with unrelated code.
+
+The families stage (`stages/families.py`) runs in `toki check` and writes `families` to its
+JSON, but its measurement, stage 4 of the [abstractions
+design](./backlog/abstractions-design.md#stage-4--run-families-as-facts), failed its
+pre-registered rule (B5) on 2026-12-13
+([its log](../experiments/logs/2026-12-13-abstractions-families.md)). Both signals together
+found 1 of the 4 known families (3 needed) and 9 of the 18 the trial repeat's reviewers named
+(60% needed), counted against 7 of 11 sibling units (3 allowed), and 9 of their 17 groups in
+a blind hand read were unrelated (25% allowed). So stage 5, the family block in the text
+output and the instruction's family rule, did not fire. What the run showed, as leads (the
+sets are small and lean on redis-py):
+
+- **Mirrored paths match by name.** They found twins with one symbol at one relative path
+  (the recorder's async twin, redis-py's sync and async client and multidb, preact and react
+  `HydrationBoundary`), not one-file families (hono's `getHeaders` processors) or twins
+  named apart, and a sub-block twin matched by index can be the wrong block (redis-py's
+  async `NodesManager.initialize.if@42` paired with a two-line sync block). They also call the four frameworks' `useBaseQuery` one family, which
+  the hand read classes sibling.
+- **Co-change proposes spans.** With candidates nearest first in the seed's own file, a long
+  file's neighbours that share commits but no job form a family (six of the twelve
+  unrelated groups are spans of redis-py's `connection.py` and `cluster.py`), and a caller
+  and its callee co-change too (hono's cookie code and trie router, toki's
+  `tree_sitter_common.py`). It found hand-kept groups where commits touch few files (the
+  TanStack devtools and panels, redis-py's sentinel and metadata resolvers) and named the
+  late commits of `useBaseQuery` and the devtools as holes, and it put every hono router
+  in one family.
+- **One shared commit** reached 3 of the 4 known families, at the cost of all 6 hono router
+  units.
+- **The field re-run agreed** (2026-12-13, the [families
+  record](./records/2026/2026-12-13-families-as-facts.md)): on redis-py's 13 findings every
+  mirror link (7) joined a real sync and async pair, while most of 98 co-change links joined
+  unrelated methods of one class or blocks of one function (a family of 35 members). hono's
+  known `createResult` family was missed both ways: the aws-lambda copy is the class method
+  `EventProcessor.createResult`, the lambda-edge one a module function, so the symbols
+  differ, and the co-change cap was spent in the unit's own file.
+
+Ways to try, each measured against the same frozen sets before anything is shown: link
+members only when both sides changed together *and* look alike (a cosine or hash floor from
+the index), which would drop the spans and caller-callee pairs; mirror twins matched by
+content within the twin file rather than by symbol; or a family proposed only from a
+finding's two sides plus what both co-change with. Each changes ADR-0025's method, so the
+choice is the new ADR's.
+
+**Worth.** The families stage costs a few seconds a unit and its JSON is already written,
+so a method that passes B5 would give stage 5 at once. Until then a caller reading the JSON
+gets proposals half of which a reader would call unrelated.
+
+## The snapshot commit is a hole in every family with a member in the diff
+
+- **Added:** 2026-12-13
+- **Trigger to act:** families are printed in `toki check`'s text (a method that passes
+  stage 4's rule, [the entry above](#families-from-path-and-history-fail-stage-4s-rule)).
+
+`toki check` of uncommitted work reads the diff's units at its snapshot commit, so that
+commit is in a changed member's line history. When the family has a member the work did
+not touch, the snapshot is a hole (`branch: true`) by construction: the 2026-12-13 field
+re-run saw it in every redis-py family with a member in the diff. The JSON marks it, so a
+reader can tell it apart; a printed block should say what a branch hole means or leave the
+snapshot out, since a hole there reads as drift the session has not yet caused or fixed.
+
+## The families stage spends its time on one git call at a time
+
+- **Added:** 2026-12-13
+- **Trigger to act:** families are printed in `toki check`'s text, or the family step's
+  share of a check's time (`latency_s.families`) is a complaint.
+
+The 2026-12-13 field re-run's redis-py check spent 27.5 s on families for 13 findings. The
+families stage (`src/toki/stages/families.py`) reads a full `git log -L` for every
+co-change candidate (up to 20 a unit) though most are rejected, one after another; each
+`GitRepo.line_history` runs a second `git log --name-status -M` over shas its neighbours
+already read; `families()` asks `Repo.is_ancestor` one pair at a time; and base files are
+re-read and re-parsed though the base build published their units. The review of the
+build (the [families record](./records/2026/2026-12-13-families-as-facts.md)) proposed: a
+bounded first read of candidates (`^<oldest seed commit>`), then full histories only for
+members; parallel git calls; a per-sha cache of touched files; one set-returning ancestry
+call (`rev-list base..head`) in place of `is_ancestor`; base units through the `Store`.
+Left until the method passes stage 4's rule, since a new method may read history
+differently.
+
+## The judge prompts p1 to p5 still describe `consolidate_cluster`
+
+- **Added:** 2026-12-13
+- **Trigger to act:** the next judge prompt version, if it is written from p1 to p5's text
+  rather than `p6`'s.
+
+`src/toki/adapters/claude_judge.py` (lines 73, 128 and 194: `p1`, `p2`, `p3`, and `p4` and
+`p5`, built from `p1`) lists `consolidate_cluster` "only when the request allows it". No
+request allows it (`JUDGE_VERDICTS`), so no verdict changes, but since ADR-0025 (decision 2)
+the verdict is reserved for no judge, and the line describes a phase that will not come.
+`p6` already leaves it out. The shipped prompts are frozen (a test pins their SHA-256, and
+the verdict cache is keyed by prompt version), so the line goes only in a new version.
+
+## A check that runs out of GPU memory asks for a bug report
+
+- **Added:** 2026-12-13
+- **Trigger to act:** the next change to the check's failure messages, or a user who reports
+  this as a bug.
+
+Three `toki check` runs at once on a 4 GB GPU (about 1.2 GB per embedder) each failed open
+with `toki check: failed while …` and `model.reason_of`'s "a bug in toki stopped it
+(OutOfMemoryError: …); please report it" (`src/toki/model/errors.py`). It is a resource
+limit, not a bug: the message could name it (out of GPU memory) and its fix (run one check
+at a time). Seen in the 2026-12-13 field re-run (the [families
+record](./records/2026/2026-12-13-families-as-facts.md)); one at a time, every run passed.
 
 ## A base with no indexable function is not checked at all
 

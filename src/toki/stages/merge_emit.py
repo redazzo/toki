@@ -304,16 +304,15 @@ def existing_of(
     or none was searched for (`candidates` `None`).
 
     For the candidate's module `m` (`module_map.module_of`, so `dir:` under the fallback, as
-    the sides' modules are spelled) and each side's module `s`: `allowed` when
+    the sides' modules are spelled), `ModuleMap.importable(m, sides)`: `allowed` when
     `module_map.dependency(s, m)` is `allowed` from both sides (it is when `m` is `s`); a
     candidate either side is `forbidden` to depend on is dropped; otherwise `unknown`.
     """
     for candidate in candidates or ():
         m = module_map.module_of(candidate.unit.file)
-        found = {module_map.dependency(s, m) for s in (new_module, match_module)}
-        if Dependency.FORBIDDEN in found:
+        importable = module_map.importable(m, (new_module, match_module))
+        if importable is Dependency.FORBIDDEN:
             continue
-        importable = Dependency.ALLOWED if found == {Dependency.ALLOWED} else Dependency.UNKNOWN
         return replace(candidate, importable=importable)
     return None
 

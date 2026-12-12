@@ -20,6 +20,7 @@ from toki.model import (
     Confidence,
     Event,
     FailureEvent,
+    FamiliesEvent,
     FittedTransform,
     IndexInfo,
     Judgement,
@@ -350,6 +351,7 @@ def test_events_are_kept_in_order(store: Store) -> None:
     events: list[Event] = [
         FailureEvent("embed", "StageError", "boom", "v0"),
         ModuleMapEvent("module_map_fallback", ".toki/modules.toml", "bad", "v0"),
+        FamiliesEvent("families_not_computed", "log failed", "v0"),
         OutcomeEvent("f-1", Outcome.DROPPED_BY_GUARDRAIL, "v0", detail="range check"),
         OutcomeEvent("f-2", Outcome.DELIVERED, "v0"),
     ]

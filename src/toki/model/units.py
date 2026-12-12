@@ -196,6 +196,30 @@ class FileDiff:
 
 
 @dataclass(frozen=True, slots=True)
+class LineCommit:
+    """One commit of a line range's history (`Repo.line_history`): a commit that changed
+    the range, as git followed it back through edits and renames.
+
+    `path` is the range's file in this commit, as the history followed it. `files` are the
+    paths of every file the commit touched against its first parent (a deleted file by its
+    old path, a renamed one by its new), so `len(files)` tells a bulk commit. `renames` are
+    the `(old, new)` pairs git detected in it, every file's, not only `path`'s."""
+
+    sha: str
+    date: str  # committer date, ISO 8601
+    parents: tuple[str, ...]
+    path: str
+    files: tuple[str, ...] = ()
+    renames: tuple[tuple[str, str], ...] = ()
+
+    @property
+    def renamed_path(self) -> bool:
+        """Whether git reports `path` as renamed in this commit: when it is the oldest of a
+        history, the history before the move was not followed."""
+        return any(new == self.path for _, new in self.renames)
+
+
+@dataclass(frozen=True, slots=True)
 class DiffUnits:
     """Stage 1's output: the units to check, and the index ids never to match (F3)."""
 
@@ -307,9 +331,10 @@ def fingerprint_of(unit: Unit, stage: str) -> str:
     return unit.fingerprint
 
 
-def place_of(unit: Unit) -> tuple[str, str, str]:
+def place_of(unit: Unit | UnitRef) -> tuple[str, str, str]:
     """The unit's file, symbol and level: where it is, as the judge is shown it and the
-    verdict cache keys it (`verdict_key`), and the start of `location_of`."""
+    verdict cache keys it (`verdict_key`), and the start of `location_of`. Without its lines,
+    so a family (`model/families.py`) holds a unit read at the base and the head once."""
     return (unit.file, unit.symbol, unit.level.value)
 
 

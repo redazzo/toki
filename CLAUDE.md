@@ -80,6 +80,12 @@ the default either. `src/toki/configs/v5.toml` (v4 with build and migrations glo
 longer drop a package named `build` or a framework's migration code;
 [glob check](./experiments/logs/2026-12-10-phase1-v5-globs.md)) is what the guides give Python
 repositories, and this repository runs toki on itself under it.
+After its findings, `toki check` proposes the family of copies each shown finding belongs to
+(members by mirrored path, from the config's `mirror_roots`, and by co-change in git
+history, with the holes; no judge call;
+[ADR-0025](./docs/decisions/0025-families-are-facts-for-the-caller.md)), in its JSON only:
+the measurement that would have printed them failed its rule (the
+[families record](./docs/records/2026/2026-12-13-families-as-facts.md)).
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
 doc and which doc owns what) · [docs/principles.md](./docs/principles.md) (the design
@@ -183,8 +189,9 @@ not list stops before any edit and is raised with the user, whoever asked for it
   implemented in `adapters/`.
 - **Modules:** all under `src/toki/`:
   `model/` the shared format between stages (Unit, Pair, Verdict, Finding, Config,
-  ModuleMap; dataclasses, pure); `stages/` one filter per stage (`map_units`, `prepare`, `embed`,
-  `search`, `suppress`, `align`, `judge`, `merge_emit`), plus the sweep's `group`,
+  ModuleMap, Family; dataclasses, pure); `stages/` one filter per stage (`map_units`, `prepare`, `embed`,
+  `search`, `suppress`, `align`, `judge`, `merge_emit`), the families stage after them
+  (`families`: family facts for the shown findings; ADR-0025), plus the sweep's `group`,
   `deliberate` and `emit_groups` (ADR-0015); `ports/` Protocols (`Parser`,
   `Embedder`, `VectorIndex`, `Judge`, `Repo`, `Store`); `adapters/` their implementations
   (tree-sitter parsers for TypeScript and Python, served as one `Parser` by
@@ -243,12 +250,12 @@ not list stops before any edit and is raised with the user, whoever asked for it
 - **Shared code:** `model/` for the types passed between stages, and beside them the pure
   helpers several stages need: line ranges (`model/ranges.py`), the normalised-code
   fingerprint and the token hashes behind a proof (`code_fingerprint`, `abstract_tokens`,
-  `tokens_fingerprint`, `raw_fingerprint` in `model/fingerprint.py`), the F14 module fallback (`module_of`) and the module map (`model/modules.py`), a unit's statement runs with their tokens (`statement_runs`), a unit's tokens
+  `tokens_fingerprint`, `raw_fingerprint` in `model/fingerprint.py`), the F14 module fallback (`module_of`) and the module map, with whether modules may import a module (`ModuleMap.importable`; `model/modules.py`), a unit's statement runs with their tokens (`statement_runs`), a unit's tokens
   in a span (`tokens_in`, `within`), a unit's function and size (`function_of`, `named_nodes`), a sub-block's symbol and whether it is a callback's body (`block_symbol`, `block_kind`, `is_callback`), the names a unit calls (`callees`), the units that have a
   vector (`with_vectors`), roots
   at any depth (`under_root` in `model/paths.py`), location ids (`location_id`, `finding_id`) and a unit's place (`place_of`),
   the vector transform
-  (`apply_transform` in `model/records.py`), the sweep's groups and connected components (`components` in `model/sweep.py`). Port fakes
+  (`apply_transform` in `model/records.py`), the sweep's groups and connected components (`components` in `model/sweep.py`), the shown rule (`is_shown` in `model/findings.py`; ADR-0024), and a family's facts: the mirror mapping, co-change, holes and history not read (`mirror_paths`, `cochange_files`, `shared_commits`, `is_bulk`, `history_was_read`, `families` in `model/families.py`; ADR-0025). Port fakes
   for tests in `tests/fakes/`. The
   [pipeline reference](./docs/reference/diff-check-pipeline.md) lists them.
 - **Patterns:** errors: stages raise typed errors; `pipeline.py` catches them, logs, and lets

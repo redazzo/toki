@@ -110,3 +110,96 @@ def test_git_failure_raises_adapter_error(fx: GitFixture) -> None:
     fx.commit()
     with pytest.raises(AdapterError, match="git_repo"):
         GitRepo(fx.root).read_file("no-such-rev", "a.ts")
+
+
+def _fn(name: str, body: str) -> str:
+    return f"function {name}() {{\n  {body};\n}}\n"
+
+
+def test_line_history_lists_the_commits_that_changed_the_range(fx: GitFixture) -> None:
+    fx.write("src/a.ts", _fn("f", "one") + _fn("g", "one"))
+    born = fx.commit()
+    fx.write("src/a.ts", _fn("f", "two") + _fn("g", "one"))
+    fx.write("src/b.ts", "x\n")
+    fx.write("src/c.ts", "y\n")
+    fixed = fx.commit()
+    fx.write("src/a.ts", _fn("f", "two") + _fn("g", "two"))
+    g_fixed = fx.commit()  # changes g only
+    repo = GitRepo(fx.root)
+    history = repo.line_history("HEAD", "src/a.ts", 1, 3)
+    assert [c.sha for c in history] == [fixed, born]
+    assert history[0].parents == (born,) and history[1].parents == ()
+    assert history[0].files == ("src/a.ts", "src/b.ts", "src/c.ts")
+    assert history[1].files == ("src/a.ts",)
+    assert all(c.path == "src/a.ts" and not c.renames for c in history)
+    assert history[0].date >= history[1].date and "T" in history[0].date
+    assert [c.sha for c in repo.line_history("HEAD", "src/a.ts", 4, 6)] == [g_fixed, born]
+
+
+def test_line_history_follows_a_rename_and_reports_it(fx: GitFixture) -> None:
+    fx.write("src/a.ts", TEN)
+    born = fx.commit()
+    fx.move("src/a.ts", "lib/a b.ts")
+    fx.write("lib/a b.ts", TEN.replace("line 2\n", "line two\n"))
+    moved = fx.commit()
+    history = GitRepo(fx.root).line_history("HEAD", "lib/a b.ts", 1, 3)
+    assert [c.sha for c in history] == [moved, born]
+    assert [c.path for c in history] == ["lib/a b.ts", "src/a.ts"]
+    assert history[0].renames == (("src/a.ts", "lib/a b.ts"),)
+    assert history[0].files == ("lib/a b.ts",)
+    assert history[0].renamed_path and not history[1].renamed_path
+
+
+def test_a_range_git_cannot_follow_starts_at_the_rename(fx: GitFixture) -> None:
+    fx.write("src/a.ts", TEN)
+    fx.commit()
+    fx.move("src/a.ts", "lib/a.ts")
+    fx.write("lib/a.ts", "".join(f"other {i}\n" for i in range(20)) + "line 1\n")
+    moved = fx.commit()
+    history = GitRepo(fx.root).line_history("HEAD", "lib/a.ts", 21, 21)
+    # Under the rename threshold, git sees a new file, not the move.
+    assert [c.sha for c in history] == [moved]
+    assert not history[0].renamed_path
+
+
+def test_line_history_in_a_shallow_clone_stops_at_the_cut(fx: GitFixture, tmp_path: Path) -> None:
+    fx.write("a.ts", TEN)
+    fx.commit()
+    fx.write("a.ts", TEN.replace("line 1\n", "line one\n"))
+    head = fx.commit()
+    full = GitRepo(fx.root)
+    shallow = GitRepo(fx.clone(tmp_path / "shallow", depth=1).root)
+    assert not full.is_shallow() and shallow.is_shallow()
+    assert len(full.line_history("HEAD", "a.ts", 1, 10)) == 2
+    history = shallow.line_history("HEAD", "a.ts", 1, 10)
+    assert [c.sha for c in history] == [head]
+    assert history[0].parents == ()
+
+
+def test_is_ancestor(fx: GitFixture) -> None:
+    fx.write("a.ts", "one\n")
+    r1 = fx.commit()
+    fx.write("a.ts", "two\n")
+    r2 = fx.commit()
+    repo = GitRepo(fx.root)
+    assert repo.is_ancestor(r1, r2) and repo.is_ancestor(r2, r2)
+    assert not repo.is_ancestor(r2, r1)
+    with pytest.raises(AdapterError, match="git_repo"):
+        repo.is_ancestor("no-such-rev", r2)
+
+
+def test_line_history_of_a_range_past_the_end_raises(fx: GitFixture) -> None:
+    fx.write("a.ts", "x\n")
+    fx.commit()
+    with pytest.raises(AdapterError, match="git_repo"):
+        GitRepo(fx.root).line_history("HEAD", "a.ts", 5, 9)
+
+
+def test_line_history_reads_a_quoted_path(fx: GitFixture) -> None:
+    fx.write('src/q"é.ts', TEN)
+    fx.commit()
+    fx.move('src/q"é.ts', "lib/a.ts")
+    fx.write("lib/a.ts", TEN.replace("line 1\n", "line one\n"))
+    fx.commit()
+    history = GitRepo(fx.root).line_history("HEAD", "lib/a.ts", 1, 2)
+    assert [c.path for c in history] == ["lib/a.ts", 'src/q"é.ts']

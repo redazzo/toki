@@ -219,5 +219,18 @@ class FailureEvent:
     config_version: str
 
 
+@dataclass(frozen=True, slots=True)
+class FamiliesEvent:
+    """The families stage gave no families (`families_not_computed`: an error, or no time
+    left when it would start), or none for the lowest-ranked shown findings
+    (`families_partial`: the time budget ran out while it read). The check kept its findings
+    either way (ADR-0025, N2, N6). `detail` says why, and for `families_partial` how many
+    findings were not read."""
+
+    kind: str
+    detail: str
+    config_version: str
+
+
 # Every event the `Store` port logs (F12, N6).
-Event = OutcomeEvent | ModuleMapEvent | FailureEvent
+Event = OutcomeEvent | ModuleMapEvent | FailureEvent | FamiliesEvent

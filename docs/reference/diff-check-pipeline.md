@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-12
+updated: 2026-12-13
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -47,6 +47,8 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `Structure` | `units.py` | A unit's cheap structural features from stage 3: nesting depth, loop count, call count |
 | `UnitRef` | `units.py` | A unit's location without its code, as findings carry it |
 | `Hunk`, `FileDiff` | `units.py` | A diff in git's terms; a path is `None` for an added or deleted file |
+| `LineCommit` | `units.py` | One commit of a line range's history: `sha`, committer `date` (ISO 8601), `parents`, `path` (the range's file in that commit, as the history followed it), `files` (every file it touched against its first parent, so their count tells a bulk commit), `renames` (every `(old, new)` pair git detected in it); `renamed_path` says whether `path` itself was renamed there, which, on a history's oldest commit, means the history before the move was not followed |
+| `Family`, `FamilyMember`, `FamilyCommit`, `Link`, `FamilyFacts` | `families.py` | A family of copies, proposed by path or history, not judged ([ADR-0025](../decisions/0025-families-are-facts-for-the-caller.md)). A `Link` is one proposal: a member for a shown finding's unit, by `LinkBasis` `mirror` (a mirrored path) or `cochange` (with the commits the two share). A `FamilyMember` is a unit (`UnitRef`), its module, `in_diff` (its lines are the head's, else the base's), its line history (`LineCommit`s, newest first, read where its current lines are, so a branch commit to it is in it; left out of the JSON), `history_read` and `importable` (a `Dependency`: whether every other member's module may depend on its module; `None` until set). `families(...)` joins the linked units into `Family`s: `members` (the shown findings' units first, in shown order; one member a place, `place_of`, the first given winning), `links`, `commits` (`FamilyCommit`s: the non-bulk commits that changed two or more members, or that are holes, newest first, each with the positions of the members it `changed` and `missed` and `branch`) and `finding_ids` (the shown findings with a unit among the members). `holes` are the commits with a member `missed`; `history_read` is false when any member's was not; `family_id` is `y-` and 16 hex digits over the members' places, sorted, for reference only (B4); `to_dict()` names members by position. `FamilyFacts` is the families stage's output: its `families`, and `not_read`, the ids of the shown findings it did not read because the time budget ran out |
 | `DiffUnits` | `units.py` | Stage 1's output: units to check, and the `excluded` index ids (F3) |
 | `Hit` | `findings.py` | One vector-index result: unit id and score |
 | `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine, `None` for a proven pair with a hash-only unit, and the alignment score; `Scores.cosine` gives the cosine where it must exist, raising `ValueError` on `None`: the sweep and the experiments read it), `MatchedRange`s, their `RangeSource` (`alignment`, `judge`, or `proof` for a proven pair's equal runs), the `Judgement` (`cached` when it came from the verdict cache), and for a proven pair its `Proof` (`form`, a `ProofForm`: `verbatim` or `renamed`; `bucket`, the functions other than the new unit's that share the hash; `region` and `differs`, what the judge is told, stage 4; `reversed()` swaps the sides; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), and from stage 4 its `Company` (`basis`, a `CompanyBasis`: `run` or `hits`; `members`, `Member`s: a `UnitRef`, its module and whether it is in the diff; `at_least`; `run`; `count`, `files` and `modules`; `new`, the new unit as a member, left out of the JSON; `reversed(match)` swaps the sides; [the findings schema](#findings-schema)), `None` for a sweep pair, and from stage 4 its `existing`: a tuple of at most `EXISTING_KEPT` (3) `Existing` candidates (`unit`, a `UnitRef`; `score_new` and `score_match`; `in_company`; `importable`, a `Dependency` that stage 8 sets, `None` until then), `()` when searched and none found, `None` when not searched (a block pair, a pair with a hash-only side, or a sweep pair). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints, `locations(stage)` their location ids (`location_id` with prefix `l-` over each unit's file, symbol, level and fingerprint), and `key(stage)` the `pair_fingerprint` of the fingerprints, or of the location ids for a proven pair whose two fingerprints are equal, each raising `StageError` for `stage` when `prepare` has not run; `verdict_key` is the verdict-cache key (with the proof's form for a proven pair), and `placeless_verdict_key` the older key without the units' places, which only the experiments read old stores by |
@@ -54,7 +56,7 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `Finding` | `findings.py` | One finding; `to_dict()` gives the JSON below |
 | `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints, their stage 3 vectors (both, or neither for a proven pair's entry), the reason, the `config_version` those vectors come from, and for the entry of a proven pair whose two fingerprints are equal both units' location ids (`new_location`, `match_location`; both or neither; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)). `pair_fingerprint` is its order-free key, as `Pair.key` gives it: over the location ids when it has them, else the fingerprints; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new`, or `None` for an entry without them |
 | `FittedTransform` | `records.py` | The transform fitted for one config version (N4). Vectors are `Vector`, a float32 numpy array. `apply_transform(raw, transform, parts=...)` applies it (stages 3 and 6); `width` is the width of its output |
-| `OutcomeEvent`, `FailureEvent` | `records.py` | Structured events (F12, N6). `OutcomeEvent.for_pair(key, outcome, version, label, reason)` builds the event of a pair that never became a finding: detail `"<reason>: <label>"`, or the label alone |
+| `OutcomeEvent`, `FailureEvent`, `FamiliesEvent` | `records.py` | Structured events (F12, N6). `OutcomeEvent.for_pair(key, outcome, version, label, reason)` builds the event of a pair that never became a finding: detail `"<reason>: <label>"`, or the label alone. `FamiliesEvent` (`kind`, `detail`, config version) says the families stage gave no families (`families_not_computed`) or none for some findings (`families_partial`) while the check kept its findings |
 | `IndexInfo` | `records.py` | What an index build recorded: its id (`build`, unique), the commit, its `BuildKey`, and how many functions and sub-blocks it indexed; `check` picks the build by commit and key |
 | `BuildKey` | `records.py` | What a build and its fitted transform are keyed by besides the commit ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 4): the config version, the embedder's `identity` (so a build made on a GPU is not reused on a CPU), and the index format number `INDEX_FORMAT`, bumped by any toki change that alters units, vectors or index records under an unchanged config version; toki's own version is not in it |
 | `Config` | `config.py` | The one versioned configuration (N4); invalid values raise `ConfigError`. Its fields, defaults, the stage that reads each one, and the TOML file format are in the [configuration reference](./configuration.md). `config_from_mapping(data)` builds one from plain TOML values, `config_to_mapping(config)` gives them back |
@@ -63,8 +65,8 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `TokiError`, `ConfigError`, `StageError`, `AdapterError`, `JudgeRefusedError` | `errors.py` | Typed errors; `pipeline.py` catches them and fails open. An adapter raises `AdapterError` (naming itself) when its external service fails. `JudgeRefusedError`, an `AdapterError`, is the judge's service declining one pair; stage 7 catches it and drops that pair alone |
 
 Verdict sets: `ACTIONABLE_VERDICTS` (`reuse_existing`, `extract_shared`,
-`consolidate_cluster`), and `JUDGE_VERDICTS`, all but `consolidate_cluster`, which the judge
-may not answer before phase 4. `Config.enabled_verdicts` is the subset the delivery rule lets
+`consolidate_cluster`), and `JUDGE_VERDICTS`, all but `consolidate_cluster`, which no judge
+answers: it is reserved ([ADR-0025](../decisions/0025-families-are-facts-for-the-caller.md)). `Config.enabled_verdicts` is the subset the delivery rule lets
 through; it is empty by default (report-only).
 
 Shared helpers live beside the types: `merge_ranges` and `overlaps_any` in `ranges.py`;
@@ -90,7 +92,7 @@ file, symbol and level: what the judge is shown of where it is, and what `Pair.v
 keys beside the code), `named_nodes(unit)`
 (the sum of its statements' `nodes`; `ValueError` when one is unknown), `block_symbol(function, kind, n)` and `block_kind(unit)` (a sub-block's symbol, `<function>.<kind>@<n>`, written and read back), `is_callback(unit)` (whether a block is an anonymous callback's body, `CALLBACK_KIND`), `callees(unit)` (the names a unit calls, read off its tokens: each identifier before a `(` token, its last dotted segment, less the unit's own name; by name only, for `search`'s `Existing` candidates), `within(token, start, end)` (whether a token is inside a span; one of no width must be strictly inside), `tokens_in(unit, start, end)` (a unit's tokens inside a
 span of its code), `statement_runs(unit)` (each run of `RUN_LENGTH` consecutive statements with its tokens, as `prepare` hashes them and `search` finds a proof's differing tokens) and `with_vectors(units)` (all but the hash-only units, in order: the ones `embed` and the index take) in `units.py`; `components(pairs)` (connected
-components, for `group`'s near-copy groups and the roll-up) in `sweep.py`; `apply_transform` and `normalise_rows` (row
+components, for `group`'s near-copy groups and the roll-up) in `sweep.py`; the shown rule `is_shown(verdict)` (every verdict but `not_similar`, on a `Verdict` or a saved finding's value: what `toki check` prints and the families stage reads history for; ADR-0024) in `findings.py`; and a family's facts in `families.py` (ADR-0025): `mirror_paths(path, groups)` (the same part of a path under a mirror group's other roots, below the longest root that holds it, so roots may nest: `redis/client.py` and `redis/asyncio/client.py`), `is_bulk(commit, bulk_files)` (a commit touching more files than the limit counts for no co-change and makes no hole), `history_was_read(history, shallow)` (false when the clone is shallow, the history is empty, or its oldest commit renamed the unit's file; a unit born whole in its oldest commit has its history read), `cochange_files(path, history, min_shared=, bulk_files=)` (the unit's own file, then the files at least `min_shared` of its non-bulk commits touched, most first, older names followed to current ones: where co-change candidates are looked for), `shared_commits(history, other, bulk_files)` (the non-bulk commits of both histories), and `families(members, links, findings, base=, is_ancestor=, bulk_files=)` (the `Family`s the links make; a commit is a hole when it changed some members and not one that existed then, its oldest commit being that commit or an ancestor of it; one not in the base is the branch's); `apply_transform` and `normalise_rows` (row
 L2-normalisation, part by part with `parts` > 1, zero rows kept zero) in `records.py`.
 
 **The module map** ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)),
@@ -105,7 +107,7 @@ map lists override modules before derived ones, so the override wins a tie); a f
 module claims is in `dir:` plus its F14 fallback module, so `src/utils/x.ts` is in
 `dir:utils` even beside a declared module named `utils`. `dependency(a, b)` is `allowed`
 when `a == b` or `b` is in `a`'s `depends_on`, `forbidden` when `a` is strict and `b` is not
-in it (a `dir:` fallback module included), else `unknown`; not transitive. `is_strict(name)` is true for a declared strict
+in it (a `dir:` fallback module included), else `unknown`; not transitive. `importable(to, from_)` is `forbidden` when any module of `from_` may not depend on `to`, `allowed` when each may, else `unknown`: the rule a pair's `existing` candidate and a family's members are importable by. `is_strict(name)` is true for a declared strict
 module; `open_to_both(a, b)` lists, sorted, the modules both may depend on (each side counts
 when the other may depend on it). `is_public(unit)` is `None` when no declared module claims
 the unit's file or that module's `public` is `None`; false when the unit is not an exported
@@ -143,7 +145,7 @@ directory of that name; then the path with `.ts`, `.tsx`, `/index.ts` or `/index
 
 | Port | Methods |
 |---|---|
-| `Repo` | `resolve(rev)` (the full commit hash), `files_at(rev)`, `read_file(rev, path)`, `diff(base, head)` with renames |
+| `Repo` | `resolve(rev)` (the full commit hash), `files_at(rev)`, `read_file(rev, path)`, `diff(base, head)` with renames; `line_history(rev, path, start, end)`: the commits that changed a line range at `rev`, newest first, followed through edits and renames (`LineCommit`s); `is_shallow()`: whether the clone's history is cut; `is_ancestor(ancestor, rev)`: whether a commit is `rev` or one of its ancestors. The three history methods serve the families stage (ADR-0025) |
 | `Parser` | `supports(path)`, `parse(path, source)`: functions, then their sub-blocks; `exports(path, source)`: the file's own exported names and its `export ... from` re-exports (`FileExports`) |
 | `Embedder` | `name`, `identity` (names everything that can change a text's vector: the key of the vector cache), `max_tokens`, `count_tokens`, `embed(texts)`, `embed_nodes(text, spans)` (raw vectors; `embed_nodes` takes a text of any length) |
 | `VectorIndex` | `add(level, ids, vectors)`, `search(level, queries, k, exclude)` (exclusions before ranking), `vectors(level, ids)` (stored vectors by id, unknown ids left out), `ids(level)` (every id held at a level, in the order added: a loaded build's units, for the sweep), `save(build)`, `load(build)` (each build kept beside the others), `writing()` (held from before `save` until the build is published), `prune(published)` (removes what was saved for builds not published, unless a `writing` is held) |
@@ -594,7 +596,7 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   first of the pair's `Existing` candidates that both sides may import, with `importable`
   set. For the candidate's module `m` (`module_map.module_of`, so `dir:` under the fallback,
   as the sides' modules are spelled; not `Member.module`'s plain form) and each side's
-  module `s`: `allowed` when `module_map.dependency(s, m)` is `allowed` from both sides (it
+  module `s`, `ModuleMap.importable(m, sides)`: `allowed` when `module_map.dependency(s, m)` is `allowed` from both sides (it
   is when `m` is `s`); a candidate either side is `forbidden` to depend on is dropped, so an
   importable runner-up is not lost behind it; otherwise `unknown`. Under the fallback map
   every cross-module dependency is `unknown`, so only a candidate in the pair's own module
@@ -625,6 +627,43 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   `detail` starting `failed: verdict`, on added and modified units alike; older stores hold
   `dropped_by_guardrail` (`outside_changed_lines`) events for those on modified units,
   written before stage 8 let them pass the range checks.
+
+### The families stage: `family_facts(findings, repo, parser, config, module_map, base, head, *, budget_left) -> FamilyFacts`
+
+`stages/families.py` ([ADR-0025](../decisions/0025-families-are-facts-for-the-caller.md);
+the build plan in the [abstractions design](../backlog/abstractions-design.md#build-plan-for-stages-4-and-5-2026-12-13))
+proposes the families of copies a check's shown findings (`is_shown`) belong to, by path
+or history, with no judge call. It runs after stage 8, on the units of both sides of each
+shown finding in shown order: the new unit's lines at `head` (the snapshot commit for
+uncommitted work), the match's at `base`. A unit already read for an earlier finding is
+not read again. For each unit:
+
+- **Mirrored twins.** Each path `mirror_paths(file, Config.mirror_roots)` gives is parsed at
+  the base (`Repo.read_file`, `Parser.parse`) if the base has it; the first unit of the
+  same symbol and level is a member (`LinkBasis.mirror`), under the statement floor or not.
+- **Co-change.** The unit's line history (`Repo.line_history`) gives the files to look in
+  (`cochange_files`); the candidates are the base's units of the unit's level in them, less
+  the unit and the units nested in it or around it in its file (`f`, `f.g`), the nearest
+  first in its own file and in line order in the others, at most
+  `Config.cochange_max_candidates`. A candidate whose own line history at the base shares
+  at least `Config.cochange_min_commits` non-bulk commits (`shared_commits`, more than
+  `Config.cochange_bulk_files` files is bulk) is a member (`LinkBasis.cochange`).
+
+Units `Config.dropped` drops (`exclude_globs`, callback blocks while off) are never members.
+Every member but the findings' own units is read at the base. `families(...)` joins the
+links into `Family`s (the findings' units first, so a diff unit wins its place over its base
+copy), with `is_ancestor` from `Repo`, and each member gets `importable`, whether every
+other member's module may depend on its module (`ModuleMap.importable`). Histories and
+parsed files are read once a run. `budget_left` is asked before each line history is read;
+when it says no, the finding being read loses what was read for it and it and every later
+shown finding are `FamilyFacts.not_read`, so the lowest-ranked lose their families first.
+It is the one stage given the budget as a callback rather than stopped by
+`BudgetExceededError` between stages: its facts are optional, so a partial result is kept
+rather than raised (N2, N6). A port's `AdapterError` is raised for the caller to fail open on. With no shown finding it
+reads nothing. `pipeline.check` runs it after stage 8 in a try of its own, within the time
+budget ([Composition](#composition-pipelinepy-and-clipy)). What it gives goes to [the findings
+document](#the-findings-document) and `toki check --json` only; `toki check`'s text and the
+instruction text do not mention families, since stage 4's measurement did not pass its rule.
 
 ### The sweep's `group(units, vectors, config) -> (groups, scope)`
 
@@ -772,14 +811,22 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
   (`units_touched`, `excluded`, `units_checked`, `pairs_searched`, `pairs_kept`,
   `judge_calls`, `pairs_judged`, `findings`; `units_touched` and `excluded` leave out the
   callbacks' sub-blocks `Config.keeps_kind` drops, as stage 1 does, and so does
-  `IndexResult.units_parsed`, since `parse_at` drops them too).
+  `IndexResult.units_parsed`, since `parse_at` drops them too). After stage 8, `_families`
+  runs [the families stage](#the-families-stage-family_factsfindings-repo-parser-config-module_map-base-head--budget_left---familyfacts)
+  on the findings, with the resolved commits, the module map and `budget_left` the time
+  left; `CheckResult.family_facts` holds what it gave and `families_reason` why it gave
+  none for some or all shown findings (both in [the findings document](#the-findings-document)
+  as `families` and `families_not_computed`), and its seconds are `latency_s.families`. With
+  no shown finding it is not run.
 - **Time budget (N2).** The clock starts when `check` is called: in `run_check`, once the
   base build is found or made, so building the adapters, the base build and any wait for
   the lock are outside it, bounded by `--wait`
   ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 6). A
   store write can wait up to 30 s for another run's (`_BUSY_S`, below) inside the budget. A stage starts only while `Config.time_budget_s` remains, and the
   judge, whose calls are the slow part, is wrapped so the budget is checked again before
-  each call. A stage already running is not interrupted. Judge calls run one at a time.
+  each call. A stage already running is not interrupted. Judge calls run one at a time. The
+  families stage starts only while budget remains and asks again before each line history
+  it reads (`_Run.time_left`), so it may overrun by one `git log -L`.
 - **Fail open (N6).** `check` never raises: any exception, a `TokiError` or a bug alike,
   and a spent budget (`BudgetExceededError`) end the run with no findings and a
   `FailureEvent` (the step that was running, the error's type, its message as a person
@@ -787,7 +834,13 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
   without the name of the part that raised it, or for any other error
   `model.reason_of`'s "a bug in toki stopped it (…); please report it") logged through the store; if logging fails too, the result still carries it.
   `KeyboardInterrupt` is not caught. Outcome events a stage logged before the failure stay
-  in the log. A module map that cannot be read does not fail the check. Each derived file
+  in the log. The families stage fails open on its own and never drops a finding: any
+  exception in it, or no time left when it would start, gives no families,
+  `families_not_computed` with the reason and every shown finding's id, and a
+  `FamiliesEvent` (`kind` `families_not_computed`, `detail` the reason, the config
+  version); time running out while it reads keeps the families of the findings it read and
+  logs `families_partial` (`detail` how many findings were not read, and why). A failed
+  store write there is ignored too. A module map that cannot be read does not fail the check. Each derived file
   it could not read logs a `ModuleMapEvent` (`kind` `module_map_partial`, `file` that file,
   `detail` the facts lost and the error), and the map is used without them. A module whose
   public surface fails (any exception: a file that cannot be read or parsed, or a bug) keeps
@@ -906,7 +959,9 @@ its members and the verdict and reasoning of each confirmed pair, and, with `--o
 `Report written to …`. With
 `--json` it prints one JSON document instead, its outcome in `status`: `check` the
 `CheckOutcome` (`status` `ok`, `not_checked` or `failed_open`; `base`, `head`, the findings
-shown, `failure` as `stage` and `message`, `rebuild`, the command that rebuilds a damaged
+shown, the findings document's `families` and `families_not_computed` (empty and `null`
+unless the check ran; families are in the JSON only: the text does not print them, since
+stage 4's measurement did not pass, [the abstractions design](../backlog/abstractions-design.md#stage-4--run-families-as-facts)), `failure` as `stage` and `message`, `rebuild`, the command that rebuilds a damaged
 base index, `warnings`, `run_dir` and the files `saved` there; the run's `findings.json`
 keeps the whole findings document); `status` the `Status` (`status` `ok` or `problems`,
 `repository`, `items` by name, each `found` and `problem`, and `judge_sends_code_to`); `history` its counts (`status` `ok`); `answer` the
@@ -1178,7 +1233,7 @@ decision 3). It names the installed command and no path. How to add it is in the
 | Adapter | Port | Notes |
 |---|---|---|
 | `git_repo.GitRepo(root, rename_threshold=50)` | `Repo` | Runs the `git` command line read-only. `diff` lists files with `git diff --name-status -z -M<threshold>%`, then reads each file's zero-context hunks (`-U0`); it passes options that keep output parseable whatever the user's git config, and
-`--literal-pathspecs`, so a path such as `routes/[id].ts` is not read as a glob. It runs git through `git_repo.run_git`, in `git_repo.clean_environ()`, the environment less the variables that tie git to one repository (`git rev-parse --local-env-vars`: `GIT_DIR`, `GIT_INDEX_FILE` and the rest, which a git hook exports) but for the two that carry `-c` overrides, so a check run from a hook reads its own repository; this drops the object-store variables too (`GIT_OBJECT_DIRECTORY`, `GIT_ALTERNATE_OBJECT_DIRECTORIES`), by choice: they belong to the hook's repository, which need not be the one checked, so toki run from a receive hook with a quarantine, or with an alternates cache, cannot see objects held only there; `home.py`'s git calls go through `run_git` too. A copy counts as an added file. Failures raise `AdapterError` |
+`--literal-pathspecs`, so a path such as `routes/[id].ts` is not read as a glob. It runs git through `git_repo.run_git`, in `git_repo.clean_environ()`, the environment less the variables that tie git to one repository (`git rev-parse --local-env-vars`: `GIT_DIR`, `GIT_INDEX_FILE` and the rest, which a git hook exports) but for the two that carry `-c` overrides, so a check run from a hook reads its own repository; this drops the object-store variables too (`GIT_OBJECT_DIRECTORY`, `GIT_ALTERNATE_OBJECT_DIRECTORIES`), by choice: they belong to the hook's repository, which need not be the one checked, so toki run from a receive hook with a quarantine, or with an alternates cache, cannot see objects held only there; `home.py`'s git calls go through `run_git` too. A copy counts as an added file. `line_history` runs `git log -L<start>,<end>:<path>` with fixed `a/` and `b/` prefixes and `core.quotePath=false`, reading each commit's path from its patch header (git's quoting undone), then one `git log --no-walk --name-status -z` over those commits for the files each touched (merges against their first parent) and its renames at the same threshold; git follows a rename it detects, so a history starts at a move only when the move fell under git's threshold. `is_shallow` asks `git rev-parse --is-shallow-repository`; `is_ancestor` lists `ancestor` less what `rev` reaches (`git rev-list -n 1`), empty meaning yes. Failures raise `AdapterError` |
 | `ts_parser.TypeScriptParser()` | `Parser` | py-tree-sitter with tree-sitter-typescript; `.ts`, `.mts`, `.cts` with the TypeScript grammar, `.tsx` with the TSX grammar. Served through `multi_parser.MultiParser`. What it emits is below. Built on `tree_sitter_common`, the language-generic half of a tree-sitter parser: `TreeWalk` (the walk through a language's hooks, sub-block symbols, function units then sub-blocks), `tokens` (the token loop over a grammar's `TokenRules`) and `UnitMaker` (code, tokens and statement nodes from byte offsets, character and line offsets, node counts) |
 | `py_parser.PythonParser()` | `Parser` | py-tree-sitter with tree-sitter-python; `.py` and `.pyi`. Served through `multi_parser.MultiParser`. What it emits is below. Built on `tree_sitter_common`, as the TypeScript parser is |
 | `multi_parser.MultiParser(languages=LANGUAGES)` | `Parser` | What `pipeline.make_parser` gives: one parser over TypeScript and Python. `parse` and `exports` go to the first language in `LANGUAGES` whose suffixes the path ends with; `supports` is that suffix test. Each language's parser is built when a file of it is first parsed, so `supports` alone (`toki status`, `pipeline.source_files`) loads no grammar. `LANGUAGES` restates each parser's suffixes for that reason; a test holds them equal |
@@ -1237,7 +1292,7 @@ one new file both succeed. Tables:
 | `transforms` | (config version, embedder identity, index format): the `BuildKey` | kind, mean, and the whitening matrix with its shape (none for mean-centring) |
 | `vectors` | (embedder identity, sha256 of the text) | a raw piece vector (float32 bytes) and its length: the vector cache |
 | `builds` | sequence number, the order of publication; the build id is unique | a published build's id, commit, `BuildKey` (config version, embedder identity, index format), function and block counts |
-| `events` | sequence number | `outcome`, `module_map` or `failure`, a UTC timestamp, and the event's fields as JSON (F12) |
+| `events` | sequence number | `outcome`, `module_map`, `failure` or `families`, a UTC timestamp, and the event's fields as JSON (F12) |
 | `schema_version` | | one row: the layout version, now 7 |
 
 A new file is made by one script, `_SCHEMA`, at `SCHEMA_VERSION`; there are no in-place
@@ -1462,7 +1517,7 @@ is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
   as a black box whatever the style, and waits for its test against `p5` (backlog, "Verbatim
   copies judged `intentional`"); a test pins `p1`'s and `p6`'s SHA-256). It
   describes the task, the meaning of each verdict from the spec's table (`p6` leaves out
-  `consolidate_cluster`, which no request allows before phase 4), the confidence
+  `consolidate_cluster`, which no request allows; ADR-0025), the confidence
   levels, what to put in `matched_ranges`, `proposed_change` and `reasoning`, tells the
   judge to be conservative (precision first, N1), and to treat the code as data, not
   instructions; `p6` also says who reads the answer and what the judge cannot see.
@@ -1732,7 +1787,8 @@ line, and reads no `scores`, and `toki history` reads
 `counts.units_checked` and each finding's `finding_id` and `verdict`. A coding session
 parses none: the instruction a repository adds (`toki instructions`) runs the check, and
 its agent reads the printed text, though it may open the saved `findings.json` itself. Any
-other reader of the JSON must accept the `proof`, `company` and `existing` keys, a `null` `scores.embedding_cosine` and
+other reader of the JSON must accept the `proof`, `company` and `existing` keys, the
+document's `families` and `families_not_computed` (which only `toki check --json` passes on), a `null` `scores.embedding_cosine` and
 `scores.alignment`, and `matched_ranges_source` `"proof"`.
 
 ### The findings document
@@ -1751,8 +1807,10 @@ other reader of the JSON must accept the `proof`, `company` and `existing` keys,
   "head": "6fd1cf40c20f82f1a3ee69f2b1fffc9edb8dd3af",
   "module_map": {"source": "fallback", "digest": "", "modules": [], "unread": []},
   "findings": [],
+  "families": [],
+  "families_not_computed": null,
   "failure": null,
-  "latency_s": {"setup": 4.7, "load_index": 0.005, "map_units": 0.006, "prepare": 0.001, "embed": 0.17, "search": 0.003, "suppress": 0.001, "judge": 0.002, "merge_emit": 0.003, "total": 4.9},
+  "latency_s": {"setup": 4.7, "load_index": 0.005, "map_units": 0.006, "prepare": 0.001, "embed": 0.17, "search": 0.003, "suppress": 0.001, "judge": 0.002, "merge_emit": 0.003, "families": 0.4, "total": 5.3},
   "counts": {"units_touched": 5, "excluded": 0, "units_checked": 3, "pairs_searched": 29, "pairs_kept": 29, "judge_calls": 29, "pairs_judged": 29, "findings": 25}
 }
 ```
@@ -1765,7 +1823,44 @@ its `source`, the `digest` of the files it was read from (the manifests, the ove
 the public-surface files), the declared modules' names and
 the files it could not read; when the run failed open, the map it had by then (the fallback
 when it failed before reading one). `findings` holds one object per
-finding, as above (left empty in the example for space). A test (`tests/test_pipeline.py`)
+finding, as above (left empty in the example for space). `families` holds one object per
+family of the shown findings (`Family.to_dict`, [ADR-0025](../decisions/0025-families-are-facts-for-the-caller.md);
+empty when the run failed open, showed no finding, or found no family):
+
+```json
+{
+  "family_id": "y-0123456789abcdef",
+  "proposed_by": "path or history, not judged",
+  "finding_ids": ["f-484ae4d36b46f4fb"],
+  "history_read": true,
+  "members": [
+    {"file": "redis/client.py", "symbol": "Redis.foo", "lines": [10, 30], "level": "function",
+     "module": "dir:redis", "in_diff": true, "mirrored": true, "co_changed": false,
+     "history_read": true, "importable": "unknown"},
+    {"file": "redis/asyncio/client.py", "symbol": "Redis.foo", "lines": [12, 33], "level": "function",
+     "module": "dir:redis", "in_diff": false, "mirrored": true, "co_changed": false,
+     "history_read": true, "importable": "unknown"}
+  ],
+  "links": [{"unit": 0, "member": 1, "basis": "mirror", "commits": []}],
+  "commits": [{"sha": "…", "date": "2026-11-02T10:00:00+00:00", "changed": [1], "missed": [0], "branch": false}],
+  "holes": 1
+}
+```
+
+`members` are the family's units (the shown findings' units first, in shown order; each
+`UnitRef` as in a finding, then its module, whether its lines are the head's (`in_diff`),
+whether a mirror or co-change link touches it, whether its history was read, and
+`importable`, whether every other member's module may depend on its module: `allowed`,
+`forbidden` or `unknown`). `links` say which member proposed which, by position, once a
+pair of members and basis; a co-change link names the commits the two share. `commits` are
+the non-bulk commits that changed two or more members, or that are holes (`missed` names the
+members a commit did not change that existed then), newest first; `branch` marks one between
+the base and the head. `history_read` is false when any member's history was not read (a
+shallow clone, or a history that starts at a rename): then the family never says it has no
+hole. `families_not_computed` is `null`, or, when the families stage failed or the time
+budget ran out, `reason` (what went wrong, as a person reads it) and `finding_ids`, the
+shown findings it gave no family (all of them after an error; the lowest-ranked when time
+ran out). A test (`tests/test_pipeline.py`)
 checks this example has the keys `CheckResult.to_dict` writes, in its order, and the same
 `counts`.
 
@@ -1872,8 +1967,8 @@ them:
 
 1. **Model values are immutable.** Every dataclass is frozen; vectors are the one exception
    (numpy arrays inside frozen records, compared by identity).
-2. **The judge never answers `consolidate_cluster`** before phase 4: stages pass it
-   `JUDGE_VERDICTS`.
+2. **The judge never answers `consolidate_cluster`**, which is reserved (ADR-0025): stages
+   pass it `JUDGE_VERDICTS`.
 
 ## Known gaps and concerns
 
@@ -1990,7 +2085,7 @@ Checked against the code on 2026-11-21.
 | `src/toki/commands.py` | `toki check`: the order of its steps, its printed report and the run it saves; `toki history`'s counts; `toki answer`'s write into a saved run; `toki status`'s look at what a check would meet; `toki setup`'s plan of the files it writes (ADR-0021) |
 | `src/toki/instructions.md` | The instruction `toki instructions` prints, package data: a repository's `CLAUDE.md` or `AGENTS.md` section that has its coding sessions run `toki check` |
 | `src/toki/configs/` | The shipped configs, package data: `v0.toml` (the prototype, every field spelled out; equal to `Config`'s defaults, a test checks it), `v1.toml` (phase 1) and `v2.toml` (v1 with hash proof; what the commands run without `--config`) |
-| `tests/fakes/` | An in-memory fake per port (on the test path as `fakes`; `FakeJudge` records each call's pair, verdicts and `want_ranges`, and takes a `prompt_version`); `toy_ts_units`, a line-based stand-in for the TypeScript parser (regex tokens, one statement node per line) |
+| `tests/fakes/` | An in-memory fake per port (on the test path as `fakes`; `FakeJudge` records each call's pair, verdicts and `want_ranges`, and takes a `prompt_version`; `FakeRepo` takes line histories by `(rev, path, start, end)`, follows their commits' parents for `is_ancestor`, and records each `line_history` call in `history_calls`); `toy_ts_units`, a line-based stand-in for the TypeScript parser (regex tokens, one statement node per line) |
 | `tests/fixtures/` | `GitFixture`, a throwaway git repository for tests (on the test path as `fixtures`) |
 | `tests/test_experiments.py` | The experiment harness (`experiments/README.md`): seed selection and the runner's scoring on a `GitFixture` with fakes; the partial-clone generator with the real TypeScript parser; POJ-104 loading and MAP@R on a tiny archive |
 | `tests/test_reimplement.py` | The blind re-implementation generator with a scripted model: the re-implementer never sees the seed, the patch lands in a same-module neighbour, failures and the cache; `experiments/llm.py`: the blind CLI call's flags and environment, the API call's request and parsing, the backend switch |

@@ -1,0 +1,2095 @@
+{
+  "archive": "experiments/logs/runs/2026-12-12-judge-prompt-p6-trial-repeat/repeat.tar.gz",
+  "commits": {
+    "toki": "599fad4e24cf46c4bd336c6012d68e919c9b4c4b",
+    "hono": "f2d18687692ee6300620f80f392f9eaea2c1ab29",
+    "query": "e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881",
+    "redis-py": "4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec"
+  },
+  "families": [
+    {
+      "set": "known",
+      "name": "recorder",
+      "project": "redis-py",
+      "membership": "stage 3's: experiments.company_size.in_family",
+      "files": [
+        "redis/asyncio/observability/recorder.py",
+        "redis/observability/recorder.py"
+      ],
+      "named_by": "the family entry (stage 3's positives), named before path or history was tried",
+      "hole": null,
+      "source": "g-copies-722838b69dd34fa4",
+      "source_members": [
+        {
+          "file": "redis/observability/recorder.py",
+          "symbol": "record_connection_handoff",
+          "lines": [
+            410,
+            435
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/observability/recorder.py",
+          "symbol": "record_connection_timeout",
+          "lines": [
+            284,
+            309
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/observability/recorder.py",
+          "symbol": "record_csc_network_saved",
+          "lines": [
+            809,
+            831
+          ],
+          "level": "function"
+        }
+      ],
+      "listed": {
+        "file": "redis/observability/recorder.py",
+        "symbol": "record_connection_timeout",
+        "lines": [
+          284,
+          309
+        ],
+        "level": "function"
+      },
+      "listed_at_swept": {
+        "file": "redis/observability/recorder.py",
+        "symbol": "record_connection_timeout",
+        "lines": [
+          284,
+          309
+        ],
+        "level": "function",
+        "place": "redis/observability/recorder.py:record_connection_timeout:284-309"
+      }
+    },
+    {
+      "set": "known",
+      "name": "lit-query",
+      "project": "query",
+      "membership": "stage 3's: experiments.company_size.in_family",
+      "files": [
+        "packages/lit-query/src/controllers/BaseController.ts",
+        "packages/lit-query/src/createInfiniteQueryController.ts",
+        "packages/lit-query/src/createMutationController.ts",
+        "packages/lit-query/src/createQueriesController.ts",
+        "packages/lit-query/src/createQueryController.ts",
+        "packages/lit-query/src/useIsFetching.ts",
+        "packages/lit-query/src/useIsMutating.ts",
+        "packages/lit-query/src/useMutationState.ts"
+      ],
+      "named_by": "the family entry (stage 3's positives), named before path or history was tried",
+      "hole": null,
+      "source": "g-copies-86172c4392fe29c6",
+      "source_members": [
+        {
+          "file": "packages/lit-query/src/useIsFetching.ts",
+          "symbol": "IsFetchingController.subscribe",
+          "lines": [
+            89,
+            101
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/useIsMutating.ts",
+          "symbol": "IsMutatingController.subscribe",
+          "lines": [
+            89,
+            101
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/lit-query/src/useMutationState.ts",
+          "symbol": "MutationStateController.subscribe",
+          "lines": [
+            108,
+            120
+          ],
+          "level": "function"
+        }
+      ],
+      "listed": {
+        "file": "packages/lit-query/src/useIsFetching.ts",
+        "symbol": "IsFetchingController.subscribe",
+        "lines": [
+          89,
+          101
+        ],
+        "level": "function"
+      },
+      "listed_at_swept": {
+        "file": "packages/lit-query/src/useIsFetching.ts",
+        "symbol": "IsFetchingController.subscribe",
+        "lines": [
+          89,
+          101
+        ],
+        "level": "function",
+        "place": "packages/lit-query/src/useIsFetching.ts:IsFetchingController.subscribe:89-101"
+      }
+    },
+    {
+      "set": "known",
+      "name": "re-auth",
+      "project": "redis-py",
+      "membership": "stage 3's: experiments.company_size.in_family",
+      "files": [
+        "redis/event.py"
+      ],
+      "named_by": "the family entry (stage 3's positives), named before path or history was tried",
+      "hole": null,
+      "source": "g-near_copies-9dac6434ecb32c01",
+      "source_members": [
+        {
+          "file": "redis/event.py",
+          "symbol": "RegisterReAuthForPooledConnections.listen",
+          "lines": [
+            538,
+            547
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/event.py",
+          "symbol": "RegisterReAuthForPubSub.listen",
+          "lines": [
+            664,
+            686
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/event.py",
+          "symbol": "RegisterReAuthForSingleConnection.listen",
+          "lines": [
+            587,
+            600
+          ],
+          "level": "function"
+        }
+      ],
+      "listed": {
+        "file": "redis/event.py",
+        "symbol": "RegisterReAuthForPooledConnections.listen",
+        "lines": [
+          538,
+          547
+        ],
+        "level": "function"
+      },
+      "listed_at_swept": {
+        "file": "redis/event.py",
+        "symbol": "RegisterReAuthForPooledConnections.listen",
+        "lines": [
+          538,
+          547
+        ],
+        "level": "function",
+        "place": "redis/event.py:RegisterReAuthForPooledConnections.listen:538-547"
+      }
+    },
+    {
+      "set": "known",
+      "name": "scan_iter",
+      "project": "redis-py",
+      "membership": "stage 3's: experiments.company_size.in_family",
+      "files": [
+        "redis/commands/core.py"
+      ],
+      "named_by": "the family entry (stage 3's positives), named before path or history was tried",
+      "hole": null,
+      "source": "g-near_copies-706417b129658832",
+      "source_members": [
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "AsyncScanCommands.hscan_iter.while@1",
+          "lines": [
+            6686,
+            6695
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "AsyncScanCommands.sscan_iter.while@1",
+          "lines": [
+            6661,
+            6666
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "AsyncScanCommands.zscan_iter.while@1",
+          "lines": [
+            6715,
+            6724
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "ScanCommands.hscan_iter.while@1",
+          "lines": [
+            6530,
+            6537
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "ScanCommands.sscan_iter.while@1",
+          "lines": [
+            6459,
+            6461
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/commands/core.py",
+          "symbol": "ScanCommands.zscan_iter.while@1",
+          "lines": [
+            6605,
+            6613
+          ],
+          "level": "block"
+        }
+      ],
+      "listed": {
+        "file": "redis/commands/core.py",
+        "symbol": "ScanCommands.sscan_iter.while@1",
+        "lines": [
+          6459,
+          6461
+        ],
+        "level": "block"
+      },
+      "listed_at_swept": {
+        "file": "redis/commands/core.py",
+        "symbol": "ScanCommands.sscan_iter.while@1",
+        "lines": [
+          6459,
+          6461
+        ],
+        "level": "block",
+        "place": "redis/commands/core.py:ScanCommands.sscan_iter.while@1:6459-6461"
+      }
+    },
+    {
+      "set": "named",
+      "name": "hono getHeaders V1, V2 and ALB",
+      "project": "hono",
+      "copies": [
+        [
+          "adapters/aws-lambda/src/handler.ts",
+          "EventV1Processor.getHeaders"
+        ],
+        [
+          "adapters/aws-lambda/src/handler.ts",
+          "EventV2Processor.getHeaders"
+        ],
+        [
+          "adapters/aws-lambda/src/handler.ts",
+          "ALBProcessor.getHeaders"
+        ]
+      ],
+      "named_by": "late commit: 38f756dd sanitised V1 and ALB, not V2; 8b7f9e97 fixed V2 later",
+      "hole": {
+        "commit": "38f756dd",
+        "missed": [
+          [
+            "adapters/aws-lambda/src/handler.ts",
+            "EventV2Processor.getHeaders"
+          ]
+        ]
+      },
+      "source": "g-near_copies-da6364fd0c940270",
+      "source_members": [
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "ALBProcessor.getHeaders",
+          "lines": [
+            510,
+            530
+          ],
+          "level": "function"
+        },
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "EventV1Processor.getHeaders",
+          "lines": [
+            480,
+            498
+          ],
+          "level": "function"
+        },
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "EventV2Processor.getHeaders",
+          "lines": [
+            433,
+            444
+          ],
+          "level": "function"
+        },
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "LatticeV2Processor.getHeaders",
+          "lines": [
+            603,
+            615
+          ],
+          "level": "function"
+        }
+      ],
+      "listed": {
+        "file": "adapters/aws-lambda/src/handler.ts",
+        "symbol": "EventV2Processor.getHeaders",
+        "lines": [
+          433,
+          444
+        ],
+        "level": "function"
+      },
+      "listed_at_swept": {
+        "file": "adapters/aws-lambda/src/handler.ts",
+        "symbol": "EventV2Processor.getHeaders",
+        "lines": [
+          433,
+          444
+        ],
+        "level": "function",
+        "place": "adapters/aws-lambda/src/handler.ts:EventV2Processor.getHeaders:433-444"
+      }
+    },
+    {
+      "set": "named",
+      "name": "hono BOM fix's createResult copies",
+      "project": "hono",
+      "copies": [
+        [
+          "adapters/aws-lambda/src/handler.ts",
+          "EventProcessor.createResult"
+        ],
+        [
+          "adapters/lambda-edge/src/handler.ts",
+          "createResult"
+        ]
+      ],
+      "named_by": "lockstep: 64d4cd22 made the BOM fix in all four copies (two left at the swept commit)",
+      "hole": null,
+      "source": "f-a3f04d6753381ce7",
+      "source_members": [
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "EventProcessor.createResult",
+          "lines": [
+            348,
+            392
+          ],
+          "level": "function"
+        },
+        {
+          "file": "adapters/lambda-edge/src/handler.ts",
+          "symbol": "createResult",
+          "lines": [
+            149,
+            169
+          ],
+          "level": "function"
+        }
+      ],
+      "listed": {
+        "file": "adapters/aws-lambda/src/handler.ts",
+        "symbol": "EventProcessor.createResult",
+        "lines": [
+          348,
+          392
+        ],
+        "level": "function"
+      },
+      "listed_at_swept": {
+        "file": "adapters/aws-lambda/src/handler.ts",
+        "symbol": "EventProcessor.createResult",
+        "lines": [
+          348,
+          392
+        ],
+        "level": "function",
+        "place": "adapters/aws-lambda/src/handler.ts:EventProcessor.createResult:348-392"
+      }
+    },
+    {
+      "set": "named",
+      "name": "hono jwt and jwk",
+      "project": "hono",
+      "copies": [
+        [
+          "src/middleware/jwt/jwt.ts",
+          "jwt.jwt"
+        ],
+        [
+          "src/middleware/jwk/jwk.ts",
+          "jwk.jwk"
+        ]
+      ],
+      "named_by": "lockstep: 5463db27 (bearer check) and 30277aee (realm) changed both",
+      "hole": null,
+      "source": "g-copies-76b0a841318de596",
+      "source_members": [
+        {
+          "file": "src/middleware/jwk/jwk.ts",
+          "symbol": "jwk.jwk.if@2",
+          "lines": [
+            85,
+            96
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/middleware/jwt/jwt.ts",
+          "symbol": "jwt.jwt.if@2",
+          "lines": [
+            85,
+            96
+          ],
+          "level": "block"
+        }
+      ],
+      "listed": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.if@2",
+        "lines": [
+          85,
+          96
+        ],
+        "level": "block"
+      },
+      "listed_at_swept": {
+        "file": "src/middleware/jwk/jwk.ts",
+        "symbol": "jwk.jwk.if@2",
+        "lines": [
+          85,
+          96
+        ],
+        "level": "block",
+        "place": "src/middleware/jwk/jwk.ts:jwk.jwk.if@2:85-96"
+      }
+    },
+    {
+      "set": "named",
+      "name": "hono trailing-slash",
+      "project": "hono",
+      "copies": [
+        [
+          "src/middleware/trailing-slash/index.ts",
+          "trimTrailingSlash.trimTrailingSlash"
+        ],
+        [
+          "src/middleware/trailing-slash/index.ts",
+          "appendTrailingSlash.appendTrailingSlash"
+        ]
+      ],
+      "named_by": "lockstep: 02377efd (HEAD) and 034223f1 (alwaysRedirect) changed both",
+      "hole": null,
+      "source": "g-near_copies-0ead6259b644a613",
+      "source_members": [
+        {
+          "file": "src/middleware/trailing-slash/index.ts",
+          "symbol": "appendTrailingSlash.appendTrailingSlash",
+          "lines": [
+            129,
+            157
+          ],
+          "level": "function"
+        },
+        {
+          "file": "src/middleware/trailing-slash/index.ts",
+          "symbol": "trimTrailingSlash.trimTrailingSlash",
+          "lines": [
+            45,
+            73
+          ],
+          "level": "function"
+        }
+      ],
+      "listed": {
+        "file": "src/middleware/trailing-slash/index.ts",
+        "symbol": "trimTrailingSlash.trimTrailingSlash",
+        "lines": [
+          45,
+          73
+        ],
+        "level": "function"
+      },
+      "listed_at_swept": {
+        "file": "src/middleware/trailing-slash/index.ts",
+        "symbol": "trimTrailingSlash.trimTrailingSlash",
+        "lines": [
+          45,
+          73
+        ],
+        "level": "function",
+        "place": "src/middleware/trailing-slash/index.ts:trimTrailingSlash.trimTrailingSlash:45-73"
+      }
+    },
+    {
+      "set": "named",
+      "name": "hono client array loop",
+      "project": "hono",
+      "copies": [
+        [
+          "src/client/client.ts",
+          "ClientRequestImpl.fetch.if@6"
+        ],
+        [
+          "src/client/utils.ts",
+          "buildSearchParams.if@3"
+        ]
+      ],
+      "named_by": "late commit: the same bug fixed in client.ts by 2059584f, then in utils.ts by c4a44071",
+      "hole": {
+        "commit": "2059584f",
+        "missed": [
+          [
+            "src/client/utils.ts",
+            "buildSearchParams.if@3"
+          ]
+        ]
+      },
+      "source": "g-copies-28b7592df5d004ed",
+      "source_members": [
+        {
+          "file": "src/client/client.ts",
+          "symbol": "ClientRequestImpl.fetch.if@6",
+          "lines": [
+            75,
+            82
+          ],
+          "level": "block"
+        },
+        {
+          "file": "src/client/utils.ts",
+          "symbol": "buildSearchParams.if@3",
+          "lines": [
+            41,
+            48
+          ],
+          "level": "block"
+        }
+      ],
+      "listed": {
+        "file": "src/client/client.ts",
+        "symbol": "ClientRequestImpl.fetch.if@6",
+        "lines": [
+          75,
+          82
+        ],
+        "level": "block"
+      },
+      "listed_at_swept": {
+        "file": "src/client/client.ts",
+        "symbol": "ClientRequestImpl.fetch.if@6",
+        "lines": [
+          75,
+          82
+        ],
+        "level": "block",
+        "place": "src/client/client.ts:ClientRequestImpl.fetch.if@6:75-82"
+      }
+    },
+    {
+      "set": "named",
+      "name": "TanStack react and preact useBaseQuery",
+      "project": "query",
+      "copies": [
+        [
+          "packages/react-query/src/useBaseQuery.ts",
+          "useBaseQuery"
+        ],
+        [
+          "packages/preact-query/src/useBaseQuery.ts",
+          "useBaseQuery"
+        ]
+      ],
+      "named_by": "late commit: ed20b6d75 changed react; preact got the change only in 2ce51902",
+      "hole": {
+        "commit": "ed20b6d7",
+        "missed": [
+          [
+            "packages/preact-query/src/useBaseQuery.ts",
+            "useBaseQuery"
+          ]
+        ]
+      },
+      "source": "f-f3d3c9fbfff8598d",
+      "source_members": [
+        {
+          "file": "packages/preact-query/src/useBaseQuery.ts",
+          "symbol": "useBaseQuery",
+          "lines": [
+            39,
+            153
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/react-query/src/useBaseQuery.ts",
+          "symbol": "useBaseQuery",
+          "lines": [
+            39,
+            153
+          ],
+          "level": "function"
+        }
+      ],
+      "listed": {
+        "file": "packages/preact-query/src/useBaseQuery.ts",
+        "symbol": "useBaseQuery",
+        "lines": [
+          39,
+          153
+        ],
+        "level": "function"
+      },
+      "listed_at_swept": {
+        "file": "packages/preact-query/src/useBaseQuery.ts",
+        "symbol": "useBaseQuery",
+        "lines": [
+          38,
+          152
+        ],
+        "level": "function",
+        "place": "packages/preact-query/src/useBaseQuery.ts:useBaseQuery:38-152"
+      }
+    },
+    {
+      "set": "named",
+      "name": "TanStack react and preact devtools",
+      "project": "query",
+      "copies": [
+        [
+          "packages/react-query-devtools/src/ReactQueryDevtools.tsx",
+          "ReactQueryDevtools"
+        ],
+        [
+          "packages/react-query-devtools/src/ReactQueryDevtoolsPanel.tsx",
+          "ReactQueryDevtoolsPanel"
+        ],
+        [
+          "packages/preact-query-devtools/src/PreactQueryDevtools.tsx",
+          "PreactQueryDevtools"
+        ],
+        [
+          "packages/preact-query-devtools/src/PreactQueryDevtoolsPanel.tsx",
+          "PreactQueryDevtoolsPanel"
+        ]
+      ],
+      "named_by": "late commit: 0992a929 gave both React components the lazy useState the Preact ones had",
+      "hole": {
+        "commit": "0992a929",
+        "missed": [
+          [
+            "packages/preact-query-devtools/src/PreactQueryDevtools.tsx",
+            "PreactQueryDevtools"
+          ],
+          [
+            "packages/preact-query-devtools/src/PreactQueryDevtoolsPanel.tsx",
+            "PreactQueryDevtoolsPanel"
+          ]
+        ]
+      },
+      "source": "f-86f10d1725bfc03e",
+      "source_members": [
+        {
+          "file": "packages/react-query-devtools/src/ReactQueryDevtools.tsx",
+          "symbol": "ReactQueryDevtools",
+          "lines": [
+            68,
+            140
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/preact-query-devtools/src/PreactQueryDevtools.tsx",
+          "symbol": "PreactQueryDevtools",
+          "lines": [
+            71,
+            140
+          ],
+          "level": "function"
+        }
+      ],
+      "listed": {
+        "file": "packages/preact-query-devtools/src/PreactQueryDevtools.tsx",
+        "symbol": "PreactQueryDevtools",
+        "lines": [
+          71,
+          140
+        ],
+        "level": "function"
+      },
+      "listed_at_swept": {
+        "file": "packages/preact-query-devtools/src/PreactQueryDevtools.tsx",
+        "symbol": "PreactQueryDevtools",
+        "lines": [
+          78,
+          147
+        ],
+        "level": "function",
+        "place": "packages/preact-query-devtools/src/PreactQueryDevtools.tsx:PreactQueryDevtools:78-147"
+      }
+    },
+    {
+      "set": "named",
+      "name": "TanStack HydrationBoundary, suspense and useMutationState",
+      "project": "query",
+      "copies": [
+        [
+          "packages/react-query/src/HydrationBoundary.tsx",
+          "HydrationBoundary"
+        ],
+        [
+          "packages/preact-query/src/HydrationBoundary.tsx",
+          "HydrationBoundary"
+        ],
+        [
+          "packages/react-query/src/suspense.ts",
+          "ensureSuspenseTimers"
+        ],
+        [
+          "packages/preact-query/src/suspense.ts",
+          "ensureSuspenseTimers"
+        ],
+        [
+          "packages/react-query/src/useMutationState.ts",
+          "createSnapshotFactory"
+        ],
+        [
+          "packages/preact-query/src/useMutationState.ts",
+          "createSnapshotFactory"
+        ]
+      ],
+      "named_by": "lockstep: a1119e5a3, 1f8d134ea and c7a77c623 changed react and preact together",
+      "hole": null,
+      "source": "g-copies-72cd0970047064a4",
+      "source_members": [
+        {
+          "file": "packages/preact-query/src/HydrationBoundary.tsx",
+          "symbol": "HydrationBoundary.if@1",
+          "lines": [
+            114,
+            156
+          ],
+          "level": "block"
+        },
+        {
+          "file": "packages/react-query/src/HydrationBoundary.tsx",
+          "symbol": "HydrationBoundary.if@1",
+          "lines": [
+            114,
+            158
+          ],
+          "level": "block"
+        }
+      ],
+      "listed": {
+        "file": "packages/preact-query/src/HydrationBoundary.tsx",
+        "symbol": "HydrationBoundary.if@1",
+        "lines": [
+          114,
+          156
+        ],
+        "level": "block"
+      },
+      "listed_at_swept": {
+        "file": "packages/preact-query/src/HydrationBoundary.tsx",
+        "symbol": "HydrationBoundary.if@1",
+        "lines": [
+          114,
+          156
+        ],
+        "level": "block",
+        "place": "packages/preact-query/src/HydrationBoundary.tsx:HydrationBoundary.if@1:114-156"
+      }
+    },
+    {
+      "set": "named",
+      "name": "TanStack query-devtools panels",
+      "project": "query",
+      "copies": [
+        [
+          "packages/query-devtools/src/TanstackQueryDevtools.tsx",
+          "TanstackQueryDevtools.mount"
+        ],
+        [
+          "packages/query-devtools/src/TanstackQueryDevtoolsPanel.tsx",
+          "TanstackQueryDevtoolsPanel.mount"
+        ]
+      ],
+      "named_by": "lockstep: 7b19d49e6, 0e9d5b565 and fd62c9583 each put a feature into both",
+      "hole": null,
+      "source": "g-near_copies-ea4eb9e71a1008af",
+      "source_members": [
+        {
+          "file": "packages/query-devtools/src/TanstackQueryDevtools.tsx",
+          "symbol": "TanstackQueryDevtools.mount",
+          "lines": [
+            109,
+            169
+          ],
+          "level": "function"
+        },
+        {
+          "file": "packages/query-devtools/src/TanstackQueryDevtoolsPanel.tsx",
+          "symbol": "TanstackQueryDevtoolsPanel.mount",
+          "lines": [
+            120,
+            184
+          ],
+          "level": "function"
+        }
+      ],
+      "listed": {
+        "file": "packages/query-devtools/src/TanstackQueryDevtools.tsx",
+        "symbol": "TanstackQueryDevtools.mount",
+        "lines": [
+          109,
+          169
+        ],
+        "level": "function"
+      },
+      "listed_at_swept": {
+        "file": "packages/query-devtools/src/TanstackQueryDevtools.tsx",
+        "symbol": "TanstackQueryDevtools.mount",
+        "lines": [
+          109,
+          169
+        ],
+        "level": "function",
+        "place": "packages/query-devtools/src/TanstackQueryDevtools.tsx:TanstackQueryDevtools.mount:109-169"
+      }
+    },
+    {
+      "set": "named",
+      "name": "redis-py sync and async cluster",
+      "project": "redis-py",
+      "copies": [
+        [
+          "redis/cluster.py",
+          "NodesManager.initialize.if@48"
+        ],
+        [
+          "redis/asyncio/cluster.py",
+          "NodesManager.initialize.if@42"
+        ]
+      ],
+      "named_by": "lockstep: 547efc33, 8a8cb8a5 and f9a7a35b changed the error classification in both",
+      "hole": null,
+      "source": "g-copies-6dd60368cc0e0790",
+      "source_members": [
+        {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "NodesManager.initialize.if@42",
+          "lines": [
+            3763,
+            3787
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/cluster.py",
+          "symbol": "NodesManager.initialize.if@48",
+          "lines": [
+            4525,
+            4549
+          ],
+          "level": "block"
+        }
+      ],
+      "listed": {
+        "file": "redis/asyncio/cluster.py",
+        "symbol": "NodesManager.initialize.if@42",
+        "lines": [
+          3763,
+          3787
+        ],
+        "level": "block"
+      },
+      "listed_at_swept": {
+        "file": "redis/asyncio/cluster.py",
+        "symbol": "NodesManager.initialize.if@42",
+        "lines": [
+          3763,
+          3787
+        ],
+        "level": "block",
+        "place": "redis/asyncio/cluster.py:NodesManager.initialize.if@42:3763-3787"
+      }
+    },
+    {
+      "set": "named",
+      "name": "redis-py sync and async connection",
+      "project": "redis-py",
+      "copies": [
+        [
+          "redis/connection.py",
+          "MaintNotificationsAbstractConnectionPool.update_connections_settings.if@4"
+        ],
+        [
+          "redis/asyncio/connection.py",
+          "AsyncMaintNotificationsAbstractConnectionPool._update_connections_settings_without_locking.if@3"
+        ]
+      ],
+      "named_by": "mirrored pair read as one rule (pure logic, the async module imports the sync one); no commit cited",
+      "hole": null,
+      "source": "g-copies-4224fb0f127714fb",
+      "source_members": [
+        {
+          "file": "redis/asyncio/connection.py",
+          "symbol": "AsyncMaintNotificationsAbstractConnectionPool._update_connections_settings_without_locking.if@3",
+          "lines": [
+            2863,
+            2880
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/connection.py",
+          "symbol": "MaintNotificationsAbstractConnectionPool.update_connections_settings.if@4",
+          "lines": [
+            3886,
+            3903
+          ],
+          "level": "block"
+        }
+      ],
+      "listed": {
+        "file": "redis/asyncio/connection.py",
+        "symbol": "AsyncMaintNotificationsAbstractConnectionPool._update_connections_settings_without_locking.if@3",
+        "lines": [
+          2863,
+          2880
+        ],
+        "level": "block"
+      },
+      "listed_at_swept": {
+        "file": "redis/asyncio/connection.py",
+        "symbol": "AsyncMaintNotificationsAbstractConnectionPool._update_connections_settings_without_locking.if@3",
+        "lines": [
+          2863,
+          2880
+        ],
+        "level": "block",
+        "place": "redis/asyncio/connection.py:AsyncMaintNotificationsAbstractConnectionPool._update_connections_settings_without_locking.if@3:2863-2880"
+      }
+    },
+    {
+      "set": "named",
+      "name": "redis-py sync and async client",
+      "project": "redis-py",
+      "copies": [
+        [
+          "redis/client.py",
+          "add_debug_log_for_operation_failure"
+        ],
+        [
+          "redis/asyncio/client.py",
+          "add_debug_log_for_operation_failure"
+        ]
+      ],
+      "named_by": "lockstep: 0ad786ed put the secret-redaction rule into both",
+      "hole": null,
+      "source": "g-copies-ceb182dadc0ac003",
+      "source_members": [
+        {
+          "file": "redis/asyncio/client.py",
+          "symbol": "add_debug_log_for_operation_failure",
+          "lines": [
+            139,
+            154
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/client.py",
+          "symbol": "add_debug_log_for_operation_failure",
+          "lines": [
+            125,
+            140
+          ],
+          "level": "function"
+        }
+      ],
+      "listed": {
+        "file": "redis/asyncio/client.py",
+        "symbol": "add_debug_log_for_operation_failure",
+        "lines": [
+          139,
+          154
+        ],
+        "level": "function"
+      },
+      "listed_at_swept": {
+        "file": "redis/asyncio/client.py",
+        "symbol": "add_debug_log_for_operation_failure",
+        "lines": [
+          139,
+          154
+        ],
+        "level": "function",
+        "place": "redis/asyncio/client.py:add_debug_log_for_operation_failure:139-154"
+      }
+    },
+    {
+      "set": "named",
+      "name": "redis-py sync and async multidb",
+      "project": "redis-py",
+      "copies": [
+        [
+          "redis/multidb/client.py",
+          "MultiDBClient._perform_initial_health_check"
+        ],
+        [
+          "redis/asyncio/multidb/client.py",
+          "MultiDBClient._perform_initial_health_check"
+        ]
+      ],
+      "named_by": "lockstep: 24974fea renamed the policy rule in both",
+      "hole": null,
+      "source": "g-copies-6d27c47e0323387d",
+      "source_members": [
+        {
+          "file": "redis/asyncio/multidb/client.py",
+          "symbol": "MultiDBClient._perform_initial_health_check",
+          "lines": [
+            477,
+            499
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/multidb/client.py",
+          "symbol": "MultiDBClient._perform_initial_health_check",
+          "lines": [
+            517,
+            539
+          ],
+          "level": "function"
+        }
+      ],
+      "listed": {
+        "file": "redis/asyncio/multidb/client.py",
+        "symbol": "MultiDBClient._perform_initial_health_check",
+        "lines": [
+          477,
+          499
+        ],
+        "level": "function"
+      },
+      "listed_at_swept": {
+        "file": "redis/asyncio/multidb/client.py",
+        "symbol": "MultiDBClient._perform_initial_health_check",
+        "lines": [
+          477,
+          499
+        ],
+        "level": "function",
+        "place": "redis/asyncio/multidb/client.py:MultiDBClient._perform_initial_health_check:477-499"
+      }
+    },
+    {
+      "set": "named",
+      "name": "redis-py _parsers/commands.py get_keys",
+      "project": "redis-py",
+      "copies": [
+        [
+          "redis/_parsers/commands.py",
+          "CommandsParser.get_keys.if@11"
+        ],
+        [
+          "redis/_parsers/commands.py",
+          "AsyncCommandsParser.get_keys.if@11"
+        ]
+      ],
+      "named_by": "late commit: sync got subcommand key detection in 883fca71, async only in 2c2860dd",
+      "hole": {
+        "commit": "883fca71",
+        "missed": [
+          [
+            "redis/_parsers/commands.py",
+            "AsyncCommandsParser.get_keys.if@11"
+          ]
+        ]
+      },
+      "source": "g-copies-45013c3fdecce26c",
+      "source_members": [
+        {
+          "file": "redis/_parsers/commands.py",
+          "symbol": "AsyncCommandsParser.get_keys.if@11",
+          "lines": [
+            473,
+            480
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/_parsers/commands.py",
+          "symbol": "CommandsParser.get_keys.if@11",
+          "lines": [
+            289,
+            296
+          ],
+          "level": "block"
+        }
+      ],
+      "listed": {
+        "file": "redis/_parsers/commands.py",
+        "symbol": "CommandsParser.get_keys.if@11",
+        "lines": [
+          289,
+          296
+        ],
+        "level": "block"
+      },
+      "listed_at_swept": {
+        "file": "redis/_parsers/commands.py",
+        "symbol": "CommandsParser.get_keys.if@11",
+        "lines": [
+          289,
+          296
+        ],
+        "level": "block",
+        "place": "redis/_parsers/commands.py:CommandsParser.get_keys.if@11:289-296"
+      }
+    },
+    {
+      "set": "named",
+      "name": "redis-py asyncio/sentinel.py master_for and slave_for",
+      "project": "redis-py",
+      "copies": [
+        [
+          "redis/asyncio/sentinel.py",
+          "Sentinel.master_for"
+        ],
+        [
+          "redis/asyncio/sentinel.py",
+          "Sentinel.slave_for"
+        ]
+      ],
+      "named_by": "lockstep: 19b55c62, 012f7cf7 and 408806c8 each went to both",
+      "hole": null,
+      "source": "g-copies-66e21213c0427984",
+      "source_members": [
+        {
+          "file": "redis/asyncio/sentinel.py",
+          "symbol": "Sentinel.master_for",
+          "lines": [
+            442,
+            491
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/asyncio/sentinel.py",
+          "symbol": "Sentinel.slave_for",
+          "lines": [
+            493,
+            535
+          ],
+          "level": "function"
+        }
+      ],
+      "listed": {
+        "file": "redis/asyncio/sentinel.py",
+        "symbol": "Sentinel.master_for",
+        "lines": [
+          442,
+          491
+        ],
+        "level": "function"
+      },
+      "listed_at_swept": {
+        "file": "redis/asyncio/sentinel.py",
+        "symbol": "Sentinel.master_for",
+        "lines": [
+          442,
+          491
+        ],
+        "level": "function",
+        "place": "redis/asyncio/sentinel.py:Sentinel.master_for:442-491"
+      }
+    },
+    {
+      "set": "named",
+      "name": "redis-py commands/metadata.py resolvers",
+      "project": "redis-py",
+      "copies": [
+        [
+          "redis/commands/metadata.py",
+          "BaseMetadataResolver.__init__"
+        ],
+        [
+          "redis/commands/metadata.py",
+          "AsyncBaseMetadataResolver.__init__"
+        ]
+      ],
+      "named_by": "lockstep: 081923b8, 5b3c8719 and d8da3826 changed both",
+      "hole": null,
+      "source": "g-copies-228546e5d29f680e",
+      "source_members": [
+        {
+          "file": "redis/commands/metadata.py",
+          "symbol": "AsyncBaseMetadataResolver.__init__",
+          "lines": [
+            665,
+            680
+          ],
+          "level": "function"
+        },
+        {
+          "file": "redis/commands/metadata.py",
+          "symbol": "BaseMetadataResolver.__init__",
+          "lines": [
+            511,
+            526
+          ],
+          "level": "function"
+        }
+      ],
+      "listed": {
+        "file": "redis/commands/metadata.py",
+        "symbol": "BaseMetadataResolver.__init__",
+        "lines": [
+          511,
+          526
+        ],
+        "level": "function"
+      },
+      "listed_at_swept": {
+        "file": "redis/commands/metadata.py",
+        "symbol": "BaseMetadataResolver.__init__",
+        "lines": [
+          511,
+          526
+        ],
+        "level": "function",
+        "place": "redis/commands/metadata.py:BaseMetadataResolver.__init__:511-526"
+      }
+    },
+    {
+      "set": "named",
+      "name": "redis-py cluster retry step",
+      "project": "redis-py",
+      "copies": [
+        [
+          "redis/cluster.py",
+          "RedisCluster._internal_execute_command.if@7"
+        ],
+        [
+          "redis/cluster.py",
+          "PipelineStrategy.send_cluster_commands.if@4"
+        ]
+      ],
+      "named_by": "lockstep: 42b3784b and 2669787b fixed the retry-outage rule in both",
+      "hole": null,
+      "source": "g-copies-7551da2729e92e81",
+      "source_members": [
+        {
+          "file": "redis/cluster.py",
+          "symbol": "PipelineStrategy.send_cluster_commands.if@4",
+          "lines": [
+            6761,
+            6770
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/cluster.py",
+          "symbol": "RedisCluster._internal_execute_command.if@7",
+          "lines": [
+            2615,
+            2624
+          ],
+          "level": "block"
+        }
+      ],
+      "listed": {
+        "file": "redis/cluster.py",
+        "symbol": "RedisCluster._internal_execute_command.if@7",
+        "lines": [
+          2615,
+          2624
+        ],
+        "level": "block"
+      },
+      "listed_at_swept": {
+        "file": "redis/cluster.py",
+        "symbol": "RedisCluster._internal_execute_command.if@7",
+        "lines": [
+          2615,
+          2624
+        ],
+        "level": "block",
+        "place": "redis/cluster.py:RedisCluster._internal_execute_command.if@7:2615-2624"
+      }
+    },
+    {
+      "set": "named",
+      "name": "redis-py serializer pack",
+      "project": "redis-py",
+      "copies": [
+        [
+          "redis/connection.py",
+          "PythonRespSerializer.pack.if@4"
+        ],
+        [
+          "redis/asyncio/connection.py",
+          "AbstractConnection._pack_command_python.if@4"
+        ]
+      ],
+      "named_by": "drift seen in the code (an assert only the async copy has); no commit cited",
+      "hole": null,
+      "source": "g-copies-f0f47373efdf5228",
+      "source_members": [
+        {
+          "file": "redis/asyncio/connection.py",
+          "symbol": "AbstractConnection._pack_command_python.if@4",
+          "lines": [
+            1757,
+            1764
+          ],
+          "level": "block"
+        },
+        {
+          "file": "redis/connection.py",
+          "symbol": "PythonRespSerializer.pack.if@4",
+          "lines": [
+            242,
+            249
+          ],
+          "level": "block"
+        }
+      ],
+      "listed": {
+        "file": "redis/asyncio/connection.py",
+        "symbol": "AbstractConnection._pack_command_python.if@4",
+        "lines": [
+          1757,
+          1764
+        ],
+        "level": "block"
+      },
+      "listed_at_swept": {
+        "file": "redis/asyncio/connection.py",
+        "symbol": "AbstractConnection._pack_command_python.if@4",
+        "lines": [
+          1757,
+          1764
+        ],
+        "level": "block",
+        "place": "redis/asyncio/connection.py:AbstractConnection._pack_command_python.if@4:1757-1764"
+      }
+    }
+  ],
+  "siblings": [
+    {
+      "project": "hono",
+      "unit": {
+        "file": "src/router/linear-router/router.ts",
+        "symbol": "LinearRouter.match",
+        "level": "function"
+      },
+      "origin": "ex-040",
+      "at_swept": {
+        "file": "src/router/linear-router/router.ts",
+        "symbol": "LinearRouter.match",
+        "lines": [
+          33,
+          175
+        ],
+        "level": "function",
+        "place": "src/router/linear-router/router.ts:LinearRouter.match:33-175"
+      }
+    },
+    {
+      "project": "hono",
+      "unit": {
+        "file": "src/router/trie-router/node.ts",
+        "symbol": "Node.search",
+        "level": "function"
+      },
+      "origin": "ex-040",
+      "at_swept": {
+        "file": "src/router/trie-router/node.ts",
+        "symbol": "Node.search",
+        "lines": [
+          84,
+          226
+        ],
+        "level": "function",
+        "place": "src/router/trie-router/node.ts:Node.search:84-226"
+      }
+    },
+    {
+      "project": "hono",
+      "unit": {
+        "file": "src/router/pattern-router/router.ts",
+        "symbol": "PatternRouter.match",
+        "level": "function"
+      },
+      "origin": "ex-041",
+      "at_swept": {
+        "file": "src/router/pattern-router/router.ts",
+        "symbol": "PatternRouter.match",
+        "lines": [
+          51,
+          66
+        ],
+        "level": "function",
+        "place": "src/router/pattern-router/router.ts:PatternRouter.match:51-66"
+      }
+    },
+    {
+      "project": "hono",
+      "unit": {
+        "file": "src/router/pattern-router/router.ts",
+        "symbol": "PatternRouter.add",
+        "level": "function"
+      },
+      "origin": "ex-056",
+      "at_swept": {
+        "file": "src/router/pattern-router/router.ts",
+        "symbol": "PatternRouter.add",
+        "lines": [
+          12,
+          49
+        ],
+        "level": "function",
+        "place": "src/router/pattern-router/router.ts:PatternRouter.add:12-49"
+      }
+    },
+    {
+      "project": "hono",
+      "unit": {
+        "file": "src/router/reg-exp-router/router.ts",
+        "symbol": "RegExpRouter.add",
+        "level": "function"
+      },
+      "origin": "ex-056",
+      "at_swept": {
+        "file": "src/router/reg-exp-router/router.ts",
+        "symbol": "RegExpRouter.add",
+        "lines": [
+          59,
+          87
+        ],
+        "level": "function",
+        "place": "src/router/reg-exp-router/router.ts:RegExpRouter.add:59-87"
+      }
+    },
+    {
+      "project": "hono",
+      "unit": {
+        "file": "src/router/reg-exp-router/prepared-router.ts",
+        "symbol": "PreparedRegExpRouter.add",
+        "level": "function"
+      },
+      "origin": "ex-057",
+      "at_swept": {
+        "file": "src/router/reg-exp-router/prepared-router.ts",
+        "symbol": "PreparedRegExpRouter.add",
+        "lines": [
+          47,
+          86
+        ],
+        "level": "function",
+        "place": "src/router/reg-exp-router/prepared-router.ts:PreparedRegExpRouter.add:47-86"
+      }
+    },
+    {
+      "project": "query",
+      "unit": {
+        "file": "packages/solid-query/src/useBaseQuery.ts",
+        "symbol": "useBaseQuery",
+        "level": "function"
+      },
+      "origin": "ex-082",
+      "at_swept": {
+        "file": "packages/solid-query/src/useBaseQuery.ts",
+        "symbol": "useBaseQuery",
+        "lines": [
+          124,
+          419
+        ],
+        "level": "function",
+        "place": "packages/solid-query/src/useBaseQuery.ts:useBaseQuery:124-419"
+      }
+    },
+    {
+      "project": "query",
+      "unit": {
+        "file": "packages/react-query/src/useBaseQuery.ts",
+        "symbol": "useBaseQuery",
+        "level": "function"
+      },
+      "origin": "ex-082",
+      "at_swept": {
+        "file": "packages/react-query/src/useBaseQuery.ts",
+        "symbol": "useBaseQuery",
+        "lines": [
+          38,
+          152
+        ],
+        "level": "function",
+        "place": "packages/react-query/src/useBaseQuery.ts:useBaseQuery:38-152"
+      }
+    },
+    {
+      "project": "query",
+      "unit": {
+        "file": "packages/svelte-query/src/createBaseQuery.svelte.ts",
+        "symbol": "createBaseQuery",
+        "level": "function"
+      },
+      "origin": "ex-083",
+      "at_swept": {
+        "file": "packages/svelte-query/src/createBaseQuery.svelte.ts",
+        "symbol": "createBaseQuery",
+        "lines": [
+          20,
+          135
+        ],
+        "level": "function",
+        "place": "packages/svelte-query/src/createBaseQuery.svelte.ts:createBaseQuery:20-135"
+      }
+    },
+    {
+      "project": "redis-py",
+      "unit": {
+        "file": "redis/_parsers/resp2.py",
+        "symbol": "_AsyncRESP2Parser.read_response.if@2",
+        "level": "block"
+      },
+      "origin": "redis-py-tg009",
+      "at_swept": {
+        "file": "redis/_parsers/resp2.py",
+        "symbol": "_AsyncRESP2Parser.read_response.if@2",
+        "lines": [
+          84,
+          87
+        ],
+        "level": "block",
+        "place": "redis/_parsers/resp2.py:_AsyncRESP2Parser.read_response.if@2:84-87"
+      }
+    },
+    {
+      "project": "redis-py",
+      "unit": {
+        "file": "redis/_parsers/resp3.py",
+        "symbol": "_AsyncRESP3Parser.read_response.if@2",
+        "level": "block"
+      },
+      "origin": "redis-py-tg009",
+      "at_swept": {
+        "file": "redis/_parsers/resp3.py",
+        "symbol": "_AsyncRESP3Parser.read_response.if@2",
+        "lines": [
+          197,
+          200
+        ],
+        "level": "block",
+        "place": "redis/_parsers/resp3.py:_AsyncRESP3Parser.read_response.if@2:197-200"
+      }
+    }
+  ],
+  "hand_read": {
+    "seed": 20261213,
+    "rule": "shown units at the swept commit, shuffled per project in project order; the first 8 drawn, a project's shortfall made up from redis-py's next; the next 8 for the extra draw",
+    "pool_sizes": {
+      "toki": 9,
+      "hono": 6,
+      "query": 17,
+      "redis-py": 11
+    },
+    "not_at_swept": {
+      "toki": [
+        "src/toki/adapters/deliberate.py:deliberate_copies_at:function",
+        "src/toki/model/grouping.py:chunk_by_width:function"
+      ],
+      "hono": [
+        "src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.else@4:block",
+        "src/adapter/aws-lambda/handler.ts:EventProcessor.createResult:function",
+        "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders:function",
+        "src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.if@1:block",
+        "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders:function",
+        "src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block",
+        "src/adapter/lambda-edge/handler.ts:createResult:function",
+        "src/middleware/session-cookie/index.ts:readSessionCookie:function",
+        "src/utils/route-tools.ts:resolveSegment:function",
+        "src/utils/route-tools.ts:restoreGroups:function"
+      ],
+      "query": [
+        "packages/react-query/src/plantedHelpers.ts:mutationMatchesFilters:function",
+        "packages/react-query/src/plantedHelpers.ts:shareStructure:function",
+        "packages/vue-query/src/devtools/devtools.ts:timelineStateText:function"
+      ],
+      "redis-py": [
+        "redis/_parsers/resp3.py:_legacy_score_reply:function",
+        "redis/commands/_trial_utils.py:combine_key_args:function",
+        "redis/commands/_trial_utils.py:ssl_flags_from_query:function"
+      ]
+    },
+    "shortfall_from_redis_py": {
+      "toki": 0,
+      "hono": 2,
+      "query": 0
+    },
+    "draw": {
+      "toki": [
+        {
+          "file": "src/toki/adapters/sweep_file.py",
+          "symbol": "parse_sweep_file",
+          "lines": [
+            50,
+            58
+          ],
+          "level": "function",
+          "place": "src/toki/adapters/sweep_file.py:parse_sweep_file:50-58"
+        },
+        {
+          "file": "src/toki/adapters/sweep_file.py",
+          "symbol": "read_deliberate_copies",
+          "lines": [
+            34,
+            47
+          ],
+          "level": "function",
+          "place": "src/toki/adapters/sweep_file.py:read_deliberate_copies:34-47"
+        },
+        {
+          "file": "src/toki/adapters/home.py",
+          "symbol": "_git_bytes",
+          "lines": [
+            223,
+            240
+          ],
+          "level": "function",
+          "place": "src/toki/adapters/home.py:_git_bytes:223-240"
+        },
+        {
+          "file": "src/toki/adapters/ts_parser.py",
+          "symbol": "_statements.if@1",
+          "lines": [
+            389,
+            392
+          ],
+          "level": "block",
+          "place": "src/toki/adapters/ts_parser.py:_statements.if@1:389-392"
+        },
+        {
+          "file": "src/toki/adapters/py_parser.py",
+          "symbol": "_statements.if@1",
+          "lines": [
+            249,
+            252
+          ],
+          "level": "block",
+          "place": "src/toki/adapters/py_parser.py:_statements.if@1:249-252"
+        },
+        {
+          "file": "src/toki/adapters/tree_sitter_common.py",
+          "symbol": "tokens",
+          "lines": [
+            269,
+            311
+          ],
+          "level": "function",
+          "place": "src/toki/adapters/tree_sitter_common.py:tokens:269-311"
+        },
+        {
+          "file": "src/toki/adapters/tree_sitter_common.py",
+          "symbol": "named_spans",
+          "lines": [
+            347,
+            362
+          ],
+          "level": "function",
+          "place": "src/toki/adapters/tree_sitter_common.py:named_spans:347-362"
+        },
+        {
+          "file": "src/toki/adapters/git_repo.py",
+          "symbol": "GitRepo._git",
+          "lines": [
+            46,
+            61
+          ],
+          "level": "function",
+          "place": "src/toki/adapters/git_repo.py:GitRepo._git:46-61"
+        }
+      ],
+      "hono": [
+        {
+          "file": "src/helper/cookie/index.ts",
+          "symbol": "getSignedCookie",
+          "lines": [
+            50,
+            76
+          ],
+          "level": "function",
+          "place": "src/helper/cookie/index.ts:getSignedCookie:50-76"
+        },
+        {
+          "file": "adapters/lambda-edge/src/handler.ts",
+          "symbol": "createResult",
+          "lines": [
+            149,
+            169
+          ],
+          "level": "function",
+          "place": "adapters/lambda-edge/src/handler.ts:createResult:149-169"
+        },
+        {
+          "file": "src/utils/url.ts",
+          "symbol": "replaceGroupMarks",
+          "lines": [
+            35,
+            48
+          ],
+          "level": "function",
+          "place": "src/utils/url.ts:replaceGroupMarks:35-48"
+        },
+        {
+          "file": "src/utils/cookie.ts",
+          "symbol": "parseSigned",
+          "lines": [
+            157,
+            182
+          ],
+          "level": "function",
+          "place": "src/utils/cookie.ts:parseSigned:157-182"
+        },
+        {
+          "file": "adapters/aws-lambda/src/handler.ts",
+          "symbol": "EventProcessor.createResult",
+          "lines": [
+            348,
+            392
+          ],
+          "level": "function",
+          "place": "adapters/aws-lambda/src/handler.ts:EventProcessor.createResult:348-392"
+        },
+        {
+          "file": "src/utils/url.ts",
+          "symbol": "getPattern",
+          "lines": [
+            51,
+            78
+          ],
+          "level": "function",
+          "place": "src/utils/url.ts:getPattern:51-78"
+        }
+      ],
+      "query": [
+        {
+          "file": "packages/preact-query-devtools/src/PreactQueryDevtools.tsx",
+          "symbol": "PreactQueryDevtools",
+          "lines": [
+            78,
+            147
+          ],
+          "level": "function",
+          "place": "packages/preact-query-devtools/src/PreactQueryDevtools.tsx:PreactQueryDevtools:78-147"
+        },
+        {
+          "file": "packages/preact-query-devtools/src/PreactQueryDevtoolsPanel.tsx",
+          "symbol": "PreactQueryDevtoolsPanel",
+          "lines": [
+            66,
+            134
+          ],
+          "level": "function",
+          "place": "packages/preact-query-devtools/src/PreactQueryDevtoolsPanel.tsx:PreactQueryDevtoolsPanel:66-134"
+        },
+        {
+          "file": "packages/vue-query/src/devtools/utils.ts",
+          "symbol": "getQueryState",
+          "lines": [
+            19,
+            34
+          ],
+          "level": "function",
+          "place": "packages/vue-query/src/devtools/utils.ts:getQueryState:19-34"
+        },
+        {
+          "file": "packages/vue-query/src/devtools/utils.ts",
+          "symbol": "getQueryStateLabel",
+          "lines": [
+            41,
+            58
+          ],
+          "level": "function",
+          "place": "packages/vue-query/src/devtools/utils.ts:getQueryStateLabel:41-58"
+        },
+        {
+          "file": "packages/react-query/src/useMutationState.ts",
+          "symbol": "createSnapshotFactory",
+          "lines": [
+            69,
+            111
+          ],
+          "level": "function",
+          "place": "packages/react-query/src/useMutationState.ts:createSnapshotFactory:69-111"
+        },
+        {
+          "file": "packages/solid-query-devtools/src/devtools.tsx",
+          "symbol": "SolidQueryDevtools",
+          "lines": [
+            72,
+            127
+          ],
+          "level": "function",
+          "place": "packages/solid-query-devtools/src/devtools.tsx:SolidQueryDevtools:72-127"
+        },
+        {
+          "file": "packages/preact-query/src/useBaseQuery.ts",
+          "symbol": "useBaseQuery",
+          "lines": [
+            38,
+            152
+          ],
+          "level": "function",
+          "place": "packages/preact-query/src/useBaseQuery.ts:useBaseQuery:38-152"
+        },
+        {
+          "file": "packages/query-core/src/utils.ts",
+          "symbol": "matchMutation",
+          "lines": [
+            269,
+            296
+          ],
+          "level": "function",
+          "place": "packages/query-core/src/utils.ts:matchMutation:269-296"
+        }
+      ],
+      "redis-py": [
+        {
+          "file": "redis/_parsers/resp3.py",
+          "symbol": "_RESP3Parser.read_response",
+          "lines": [
+            34,
+            59
+          ],
+          "level": "function",
+          "place": "redis/_parsers/resp3.py:_RESP3Parser.read_response:34-59"
+        },
+        {
+          "file": "redis/_parsers/helpers.py",
+          "symbol": "_score_to_resp2_reply",
+          "lines": [
+            460,
+            472
+          ],
+          "level": "function",
+          "place": "redis/_parsers/helpers.py:_score_to_resp2_reply:460-472"
+        },
+        {
+          "file": "redis/_parsers/helpers.py",
+          "symbol": "zset_score_for_rank_resp3_to_resp2_legacy",
+          "lines": [
+            568,
+            585
+          ],
+          "level": "function",
+          "place": "redis/_parsers/helpers.py:zset_score_for_rank_resp3_to_resp2_legacy:568-585"
+        },
+        {
+          "file": "redis/commands/helpers.py",
+          "symbol": "list_or_args",
+          "lines": [
+            18,
+            32
+          ],
+          "level": "function",
+          "place": "redis/commands/helpers.py:list_or_args:18-32"
+        },
+        {
+          "file": "redis/_parsers/helpers.py",
+          "symbol": "_score_to_resp2_bytes",
+          "lines": [
+            445,
+            457
+          ],
+          "level": "function",
+          "place": "redis/_parsers/helpers.py:_score_to_resp2_bytes:445-457"
+        },
+        {
+          "file": "redis/connection.py",
+          "symbol": "parse_ssl_verify_flags",
+          "lines": [
+            3288,
+            3299
+          ],
+          "level": "function",
+          "place": "redis/connection.py:parse_ssl_verify_flags:3288-3299"
+        },
+        {
+          "file": "redis/asyncio/connection.py",
+          "symbol": "parse_ssl_verify_flags",
+          "lines": [
+            2150,
+            2161
+          ],
+          "level": "function",
+          "place": "redis/asyncio/connection.py:parse_ssl_verify_flags:2150-2161"
+        },
+        {
+          "file": "redis/cluster.py",
+          "symbol": "RedisCluster._execute_command",
+          "lines": [
+            2821,
+            3189
+          ],
+          "level": "function",
+          "place": "redis/cluster.py:RedisCluster._execute_command:2821-3189"
+        },
+        {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "RedisCluster._execute_command",
+          "lines": [
+            2057,
+            2340
+          ],
+          "level": "function",
+          "place": "redis/asyncio/cluster.py:RedisCluster._execute_command:2057-2340"
+        },
+        {
+          "file": "redis/_parsers/helpers.py",
+          "symbol": "zpop_score_pairs_resp3_to_resp2_legacy",
+          "lines": [
+            644,
+            668
+          ],
+          "level": "function",
+          "place": "redis/_parsers/helpers.py:zpop_score_pairs_resp3_to_resp2_legacy:644-668"
+        }
+      ]
+    },
+    "extra": {
+      "toki": [
+        {
+          "file": "src/toki/adapters/hf_embedder.py",
+          "symbol": "batches",
+          "lines": [
+            106,
+            123
+          ],
+          "level": "function",
+          "place": "src/toki/adapters/hf_embedder.py:batches:106-123"
+        }
+      ],
+      "hono": [],
+      "query": [
+        {
+          "file": "packages/react-query-devtools/src/ReactQueryDevtoolsPanel.tsx",
+          "symbol": "ReactQueryDevtoolsPanel",
+          "lines": [
+            67,
+            136
+          ],
+          "level": "function",
+          "place": "packages/react-query-devtools/src/ReactQueryDevtoolsPanel.tsx:ReactQueryDevtoolsPanel:67-136"
+        },
+        {
+          "file": "packages/vue-query/src/useBaseQuery.ts",
+          "symbol": "useBaseQuery",
+          "lines": [
+            112,
+            308
+          ],
+          "level": "function",
+          "place": "packages/vue-query/src/useBaseQuery.ts:useBaseQuery:112-308"
+        },
+        {
+          "file": "packages/preact-query/src/errorBoundaryUtils.ts",
+          "symbol": "ensurePreventErrorBoundaryRetry",
+          "lines": [
+            20,
+            52
+          ],
+          "level": "function",
+          "place": "packages/preact-query/src/errorBoundaryUtils.ts:ensurePreventErrorBoundaryRetry:20-52"
+        },
+        {
+          "file": "packages/preact-query/src/useMutationState.ts",
+          "symbol": "createSnapshotFactory",
+          "lines": [
+            69,
+            111
+          ],
+          "level": "function",
+          "place": "packages/preact-query/src/useMutationState.ts:createSnapshotFactory:69-111"
+        },
+        {
+          "file": "packages/react-query-devtools/src/ReactQueryDevtools.tsx",
+          "symbol": "ReactQueryDevtools",
+          "lines": [
+            77,
+            149
+          ],
+          "level": "function",
+          "place": "packages/react-query-devtools/src/ReactQueryDevtools.tsx:ReactQueryDevtools:77-149"
+        },
+        {
+          "file": "packages/solid-query-devtools/src/devtoolsPanel.tsx",
+          "symbol": "SolidQueryDevtoolsPanel",
+          "lines": [
+            67,
+            124
+          ],
+          "level": "function",
+          "place": "packages/solid-query-devtools/src/devtoolsPanel.tsx:SolidQueryDevtoolsPanel:67-124"
+        },
+        {
+          "file": "packages/react-query/src/errorBoundaryUtils.ts",
+          "symbol": "ensurePreventErrorBoundaryRetry",
+          "lines": [
+            21,
+            53
+          ],
+          "level": "function",
+          "place": "packages/react-query/src/errorBoundaryUtils.ts:ensurePreventErrorBoundaryRetry:21-53"
+        },
+        {
+          "file": "packages/react-query/src/useBaseQuery.ts",
+          "symbol": "useBaseQuery",
+          "lines": [
+            38,
+            152
+          ],
+          "level": "function",
+          "place": "packages/react-query/src/useBaseQuery.ts:useBaseQuery:38-152"
+        }
+      ],
+      "redis-py": [
+        {
+          "file": "redis/_parsers/resp2.py",
+          "symbol": "_RESP2Parser.read_response",
+          "lines": [
+            13,
+            27
+          ],
+          "level": "function",
+          "place": "redis/_parsers/resp2.py:_RESP2Parser.read_response:13-27"
+        }
+      ]
+    }
+  }
+}

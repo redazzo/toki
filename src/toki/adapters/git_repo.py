@@ -1,12 +1,13 @@
 """The `Repo` port over a local git repository, through the `git` command line."""
 
+import codecs
 import os
 import re
 import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
-from toki.model import AdapterError, FileDiff, Hunk
+from toki.model import AdapterError, FileDiff, Hunk, LineCommit
 
 # Options that keep `git diff` output machine-readable whatever the user's git config says.
 _DIFF_OPTS = (
@@ -16,6 +17,15 @@ _DIFF_OPTS = (
     "--no-relative",
     "--ignore-submodules",
 )
+
+# Keeps the diff headers of `git log -L` as `a/<path>` and `b/<path>`, unquoted unless the
+# path holds a control character, a quote or a backslash, whatever the user's config says.
+_PATCH_OPTS = ("--src-prefix=a/", "--dst-prefix=b/")
+_UNQUOTED = ("-c", "core.quotePath=false")
+
+# Separates the commits of `git log` output: no commit header or path holds it, and a
+# patch line of source code would not.
+_COMMIT_MARK = "\x01"
 
 _HUNK_HEADER = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
@@ -102,13 +112,13 @@ class GitRepo:
         self.root = root
         self.rename_threshold = rename_threshold
 
-    def _git(self, *args: str, failed: str | None = None) -> bytes:
+    def _git(self, *args: str, failed: str | None = None, options: Sequence[str] = ()) -> bytes:
         # Paths are literal: `routes/[id].ts` must not match `routes/i.ts` as a glob.
         return run_git(
             self.root,
             *args,
             error=_adapter_error,
-            options=("--literal-pathspecs",),
+            options=("--literal-pathspecs", *options),
             failed=failed,
         )
 
@@ -132,6 +142,72 @@ class GitRepo:
             for old, new in self._changed_paths(base, head)
         ]
 
+    def line_history(self, rev: str, path: str, start: int, end: int) -> Sequence[LineCommit]:
+        """`git log -L` for the range, then one `git log --no-walk` for the files each of
+        its commits touched (against the first parent, renames at `rename_threshold`)."""
+        out = self._git(
+            "log",
+            *_DIFF_OPTS,
+            *_PATCH_OPTS,
+            f"--format={_COMMIT_MARK}%H%x00%cI%x00%P",
+            f"-L{start},{end}:{path}",
+            "--end-of-options",
+            rev,
+            options=_UNQUOTED,
+        )
+        commits: list[tuple[str, str, tuple[str, ...], str | None]] = []
+        for chunk in out.decode("utf-8", "replace").split(_COMMIT_MARK)[1:]:
+            header, _, patch = chunk.partition("\n")
+            sha, date, parent_shas = header.split("\0")
+            commits.append((sha, date, tuple(parent_shas.split()), _patched_path(patch)))
+        touched = self._touched([sha for sha, *_ in commits])
+        history: list[LineCommit] = []
+        for sha, date, parents, followed in commits:
+            files, renames = touched.get(sha, ((), ()))
+            # A newer commit's path, else the asked one, when git printed no header.
+            here = followed or (history[-1].path if history else path)
+            history.append(LineCommit(sha, date, parents, here, files, renames))
+        return history
+
+    def _touched(
+        self, shas: Sequence[str]
+    ) -> dict[str, tuple[tuple[str, ...], tuple[tuple[str, str], ...]]]:
+        """Per commit, the files it touched and the renames in it."""
+        if not shas:
+            return {}
+        out = self._git(
+            "log",
+            *_DIFF_OPTS,
+            "--no-walk=unsorted",
+            "--root",
+            "--diff-merges=first-parent",
+            "--name-status",
+            "-z",
+            f"-M{self.rename_threshold}%",
+            f"--format={_COMMIT_MARK}%H",
+            "--end-of-options",
+            *shas,
+        )
+        touched = {}
+        for chunk in out.decode("utf-8", "replace").split(_COMMIT_MARK)[1:]:
+            sha, *fields = chunk.split("\0")
+            changes = parse_name_status([f.lstrip("\n") for f in fields])
+            files = tuple(p for _, old, new in changes if (p := new or old))
+            renames = tuple(
+                (old, new) for status, old, new in changes if status == "R" and old and new
+            )
+            touched[sha.strip()] = (files, renames)
+        return touched
+
+    def is_shallow(self) -> bool:
+        out = self._git("rev-parse", "--is-shallow-repository")
+        return out.decode("utf-8", "replace").strip() == "true"
+
+    def is_ancestor(self, ancestor: str, rev: str) -> bool:
+        # Lists `ancestor` unless `rev` reaches it: empty means it is an ancestor, or `rev`.
+        out = self._git("rev-list", "-n", "1", "--end-of-options", ancestor, f"^{rev}", "--")
+        return not out.strip()
+
     def _changed_paths(self, base: str, head: str) -> list[tuple[str | None, str | None]]:
         out = self._git(
             "diff",
@@ -143,24 +219,10 @@ class GitRepo:
             head,
         )
         fields = out.decode("utf-8", "replace").split("\0")
-        paths: list[tuple[str | None, str | None]] = []
-        i = 0
-        while i < len(fields) and fields[i]:
-            status = fields[i][0]
-            if status in "RC":
-                old, new = fields[i + 1], fields[i + 2]
-                paths.append((None if status == "C" else old, new))
-                i += 3
-                continue
-            path = fields[i + 1]
-            if status == "A":
-                paths.append((None, path))
-            elif status == "D":
-                paths.append((path, None))
-            else:  # M, T (type change), U (unmerged)
-                paths.append((path, path))
-            i += 2
-        return paths
+        # A copy is a new file: its source is unchanged.
+        return [
+            (None if status == "C" else old, new) for status, old, new in parse_name_status(fields)
+        ]
 
     def _hunks(self, base: str, head: str, old: str | None, new: str | None) -> tuple[Hunk, ...]:
         pathspec = sorted({p for p in (old, new) if p is not None})
@@ -193,3 +255,39 @@ def parse_hunks(patch: str) -> tuple[Hunk, ...]:
                 )
             )
     return tuple(hunks)
+
+
+def parse_name_status(fields: Sequence[str]) -> list[tuple[str, str | None, str | None]]:
+    """`(status letter, old path, new path)` per file of `--name-status -z` output split at
+    NUL, up to the first empty field. A path is `None` when absent (an added file's old, a
+    deleted file's new); a copy's old path is its source."""
+    changes: list[tuple[str, str | None, str | None]] = []
+    i = 0
+    while i < len(fields) and fields[i]:
+        status = fields[i][0]
+        if status in "RC":
+            changes.append((status, fields[i + 1], fields[i + 2]))
+            i += 3
+            continue
+        path = fields[i + 1]
+        if status == "A":
+            changes.append((status, None, path))
+        elif status == "D":
+            changes.append((status, path, None))
+        else:  # M, T (type change), U (unmerged)
+            changes.append((status, path, path))
+        i += 2
+    return changes
+
+
+def _patched_path(patch: str) -> str | None:
+    """The new-side path of the first file header (`+++ b/<path>`) in a patch, git's
+    C-style quoting undone; `None` when there is none."""
+    for line in patch.splitlines():
+        if line.startswith("+++ "):
+            # git ends a header whose path holds a space with a tab.
+            name = line[4:].removesuffix("\t")
+            if name.startswith('"'):
+                name = codecs.escape_decode(name[1:-1].encode())[0].decode("utf-8", "replace")
+            return name[2:] if name.startswith("b/") else None
+    return None

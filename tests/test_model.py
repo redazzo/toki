@@ -276,6 +276,12 @@ def test_config_defaults_are_valid_and_frozen() -> None:
         {"hash_max_pairs": 0},
         {"judge_effort": "extreme"},
         {"enabled_verdicts": frozenset({Verdict.INTENTIONAL})},
+        {"cochange_min_commits": 0},
+        {"cochange_bulk_files": 0},
+        {"cochange_max_candidates": -1},
+        {"mirror_roots": (("redis",),)},
+        {"mirror_roots": (("redis", "/redis/"),)},
+        {"mirror_roots": (("redis", ""),)},
     ],
 )
 def test_config_rejects_bad_values(bad: dict[str, object]) -> None:
@@ -345,8 +351,10 @@ def test_config_to_mapping_round_trips_through_json() -> None:
         transform=TransformKind.NONE,
         enabled_verdicts=frozenset(ACTIONABLE_VERDICTS),
         embedding_instruction="Find code that does the same.\nTwo lines.",
+        mirror_roots=(("redis", "redis/asyncio"),),
     )
     data = config_to_mapping(c)
+    assert data["mirror_roots"] == [["redis", "redis/asyncio"]]
     assert data["representation"] == "normalised" and data["exclude_globs"] == ["**/gen/**"]
     assert data["enabled_verdicts"] == sorted(v.value for v in ACTIONABLE_VERDICTS)
     assert config_from_mapping(json.loads(json.dumps(data))) == c

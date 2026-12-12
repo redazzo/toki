@@ -14,6 +14,9 @@ budget (N2) and fails open (N6). See ADR-0001.
   `FailureEvent`, so the review stage proceeds (N6). It builds stage 8's module map first
   (ADR-0012), with each module's public surface; a derived file or surface it cannot read
   logs a `ModuleMapEvent`, and a map that cannot be built gives the F14 fallback and one.
+  After stage 8 it runs the families stage (ADR-0025) in a try of its own, within the time
+  budget: an error, or no time left, keeps the findings, says why there are no families, and
+  logs a `FamiliesEvent`.
 - `sweep` scans one commit's build for copy and near-copy groups, leaves out the deliberate
   copies `.toki/sweep.toml` declares, judges whole groups in queue order within
   `sweep_judge_budget` calls (skipping a group that does not fit), and reports them
@@ -56,6 +59,8 @@ from toki.model import (
     CandidateGroup,
     Config,
     FailureEvent,
+    FamiliesEvent,
+    FamilyFacts,
     FileExports,
     Finding,
     FittedTransform,
@@ -77,6 +82,7 @@ from toki.model import (
     Verdict,
     apply_transform,
     extend_digest,
+    is_shown,
     path_excluded,
     reason_of,
     resolve_public,
@@ -88,6 +94,7 @@ from toki.stages.align import align
 from toki.stages.deliberate import deliberate
 from toki.stages.embed import VectorCache, embed, embed_raw, fit_transform
 from toki.stages.emit_groups import emit_groups
+from toki.stages.families import family_facts
 from toki.stages.group import group
 from toki.stages.judge import check_prompt_version, judge
 from toki.stages.map_units import map_units
@@ -205,6 +212,10 @@ class CheckResult:
     built: IndexResult | None = None
     # True when the base has no unit to index, so nothing was checked (not a failure).
     nothing_to_index: bool = False
+    # The families of the shown findings (ADR-0025), and, when the families stage failed or
+    # ran out of time, why: then `family_facts.not_read` names the findings it did not read.
+    family_facts: FamilyFacts = field(default_factory=FamilyFacts)
+    families_reason: str | None = None
 
     @property
     def failed_open(self) -> bool:
@@ -237,6 +248,10 @@ class CheckResult:
             "head": self.head,
             "module_map": None if self.module_map is None else self.module_map.to_dict(),
             "findings": [f.to_dict() for f in self.findings],
+            "families": [f.to_dict() for f in self.family_facts.families],
+            "families_not_computed": None
+            if self.families_reason is None
+            else {"reason": self.families_reason, "finding_ids": list(self.family_facts.not_read)},
             "failure": failure,
             "latency_s": _rounded(self.latency_s),
             "counts": dict(self.counts),
@@ -429,8 +444,9 @@ def check(
     goes on with the F14 fallback (ADR-0012, N6).
 
     Never raises: any exception (a `TokiError` or a bug) or a budget overrun is logged
-    as a `FailureEvent` through `store`, and the result has no findings (N6). `progress` hears
-    of each batch embedded and each judge call.
+    as a `FailureEvent` through `store`, and the result has no findings (N6). The families
+    stage comes after stage 8 and fails open on its own (`_families`): its error or overrun
+    keeps the findings. `progress` hears of each batch embedded and each judge call.
     """
     now = time.monotonic()
     run = _Run(config, now if started_at is None else started_at, begun=now)
@@ -472,7 +488,56 @@ def check(
             run.counts["findings"] = len(findings)
     except Exception as e:  # fail open on anything (N6); KeyboardInterrupt still stops it
         return run.failed(e, store)
-    return run.result(findings)
+    facts, reason = _families(repo, parser, store, config, run, findings)
+    return replace(run.result(findings), family_facts=facts, families_reason=reason)
+
+
+def _families(
+    repo: Repo,
+    parser: Parser,
+    store: Store,
+    config: Config,
+    run: "_Run",
+    findings: tuple[Finding, ...],
+) -> tuple[FamilyFacts, str | None]:
+    """The families stage on `findings`, in a try of its own (ADR-0025, N6): its facts, and
+    why it gave none, or none for some findings, when it failed or the time budget ran out
+    (N2). It starts only while budget remains and asks again before each line history, so the
+    lowest-ranked findings lose their families first. Either way a `FamiliesEvent` is logged
+    and the findings stand. With no shown finding it reads nothing."""
+    shown = tuple(f.finding_id for f in findings if is_shown(f.verdict))
+    if not shown:
+        return FamilyFacts(), None
+    out_of_time = reason_of(BudgetExceededError("families", config.time_budget_s))
+
+    def log(kind: str, detail: str) -> None:
+        with suppress_errors(Exception):  # a broken store must not drop the findings either
+            store.log_event(FamiliesEvent(kind, detail, config.version))
+
+    if not run.time_left():
+        log("families_not_computed", out_of_time)
+        return FamilyFacts(not_read=shown), out_of_time
+    try:
+        assert run.base is not None and run.head is not None  # resolved by the first stage
+        with _timed(run.latency, "families"):
+            facts = family_facts(
+                findings,
+                repo,
+                parser,
+                config,
+                run.module_map,
+                run.base,
+                run.head,
+                budget_left=run.time_left,
+            )
+    except Exception as e:  # never drop findings for families (N6)
+        reason = reason_of(e)
+        log("families_not_computed", reason)
+        return FamilyFacts(not_read=shown), reason
+    if facts.not_read:
+        log("families_partial", f"{len(facts.not_read)} of {len(shown)} findings: {out_of_time}")
+        return facts, out_of_time
+    return facts, None
 
 
 def _read_module_map(
@@ -648,8 +713,12 @@ class _Run:
         if self.begun > self.started_at:
             self.latency["setup"] = self.begun - self.started_at
 
+    def time_left(self) -> bool:
+        """Whether the check's time budget (`Config.time_budget_s`) has not run out."""
+        return time.monotonic() - self.started_at <= self.config.time_budget_s
+
     def check_budget(self, stage: str) -> None:
-        if time.monotonic() - self.started_at > self.config.time_budget_s:
+        if not self.time_left():
             raise BudgetExceededError(stage, self.config.time_budget_s)
 
     @contextmanager
