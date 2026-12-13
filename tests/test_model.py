@@ -36,6 +36,7 @@ from toki.model import (
     code_fingerprint,
     config_from_mapping,
     config_to_mapping,
+    is_shown,
     merge_ranges,
     module_of,
     overlaps_any,
@@ -209,6 +210,13 @@ def test_module_of_roots(path: str, roots: tuple[str, ...], module: str) -> None
 
 
 # --- verdicts and findings -------------------------------------------------------------
+
+
+def test_every_verdict_but_not_similar_is_shown() -> None:
+    assert [v for v in Verdict if not is_shown(v)] == [Verdict.NOT_SIMILAR]
+    assert not is_shown("not_similar")
+    assert is_shown("intentional")
+    assert is_shown(None)  # a saved finding without a verdict is printed, as before
 
 
 def test_verdict_sets() -> None:

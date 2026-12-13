@@ -80,6 +80,11 @@ the default either. `src/toki/configs/v5.toml` (v4 with build and migrations glo
 longer drop a package named `build` or a framework's migration code;
 [glob check](./experiments/logs/2026-12-10-phase1-v5-globs.md)) is what the guides give Python
 repositories, and this repository runs toki on itself under it.
+toki computes no families of copies: the calling agent finds them in the findings and may
+propose one abstraction for a family, with evidence and the user's yes
+([ADR-0026](./docs/decisions/0026-the-caller-finds-families-in-the-findings.md); the
+[families record](./docs/records/2026/2026-12-13-families-as-facts.md) has the stage that
+was built, measured and removed).
 
 **Docs:** [docs/README.md](./docs/README.md) (index — start here; explains the four kinds of
 doc and which doc owns what) · [docs/principles.md](./docs/principles.md) (the design
@@ -243,12 +248,12 @@ not list stops before any edit and is raised with the user, whoever asked for it
 - **Shared code:** `model/` for the types passed between stages, and beside them the pure
   helpers several stages need: line ranges (`model/ranges.py`), the normalised-code
   fingerprint and the token hashes behind a proof (`code_fingerprint`, `abstract_tokens`,
-  `tokens_fingerprint`, `raw_fingerprint` in `model/fingerprint.py`), the F14 module fallback (`module_of`) and the module map (`model/modules.py`), a unit's statement runs with their tokens (`statement_runs`), a unit's tokens
+  `tokens_fingerprint`, `raw_fingerprint` in `model/fingerprint.py`), the F14 module fallback (`module_of`) and the module map, with whether modules may import a module (`ModuleMap.importable`; `model/modules.py`), a unit's statement runs with their tokens (`statement_runs`), a unit's tokens
   in a span (`tokens_in`, `within`), a unit's function and size (`function_of`, `named_nodes`), a sub-block's symbol and whether it is a callback's body (`block_symbol`, `block_kind`, `is_callback`), the names a unit calls (`callees`), the units that have a
   vector (`with_vectors`), roots
   at any depth (`under_root` in `model/paths.py`), location ids (`location_id`, `finding_id`) and a unit's place (`place_of`),
   the vector transform
-  (`apply_transform` in `model/records.py`), the sweep's groups and connected components (`components` in `model/sweep.py`). Port fakes
+  (`apply_transform` in `model/records.py`), the sweep's groups and connected components (`components` in `model/sweep.py`), and the shown rule (`is_shown` in `model/findings.py`; ADR-0024). Port fakes
   for tests in `tests/fakes/`. The
   [pipeline reference](./docs/reference/diff-check-pipeline.md) lists them.
 - **Patterns:** errors: stages raise typed errors; `pipeline.py` catches them, logs, and lets
@@ -323,10 +328,23 @@ the question is not verified, not that the code never drifted.
   side got and the other needed), what is already shared, that the common part is
   boilerplate that has never drifted (a guard, an error check, a request wrapper, a handler
   skeleton), or what stops sharing. "They are separate parts" is not enough.
-- Judge the pair in the finding. Do not widen it to other copies or propose extracting a
-  smaller part of it.
+- Decide each finding on its pair alone, and do not propose extracting a smaller part of it.
+  Other copies are for **Families** below.
 - A comment in the code is a claim to check, not evidence.
 - Say what you could not verify.
+
+**Families.** Several findings, or a large `company:`, can point at one family of copies:
+one function written once per framework, per client (sync and async), or per adapter. toki
+does not list families; when the findings show you one, look for its other members in the
+repository. After you have decided each finding, you may propose one abstraction for the
+family, but only when both hold, with evidence (file and line), as for a pair: (1) changing
+one member and forgetting another would make the program wrong or inconsistent; name that
+failure; and (2) every member can import the shared code. List the members, and say from
+`git log -L` on each whether one was changed without the others, then or later. In a large
+family you may read only some members: say which you did not read. Members that do one job
+in different ways (another router, an adapter with its own algorithm) are siblings, not
+copies: leave them out. Keeping the copies is the default. Put the proposal in your report
+and ask; make no change for a family in this session unless the user says so.
 
 Record your decision for each finding as soon as you make it:
 

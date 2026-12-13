@@ -1,0 +1,34 @@
+# Stage 4 hand read: classes
+
+- Reader: blind reader (Claude subagent); read only `hand-read-groups.md` and the code at the commits it names.
+- Date: 2026-12-13
+- Rule for mixed groups: a group takes the strongest class that holds among its core members (family > sibling > unrelated), and takes a weaker class only when half or more of its members fall outside that relation (ties go to the weaker class, precision first). Members outside the core are named in the reason.
+- "Kept in step by hand" was judged from the code and, where it helped, `git log` (e.g. query `fd62c9583`, which added `trustedTypesPolicy` to every devtools wrapper and both core classes in one commit).
+- Caller/callee or encoder/decoder pairs inside one module (a function and the helper it calls) are not a shared job: unrelated.
+
+| group | class | reason |
+|---|---|---|
+| h01 | family | Preact/React devtools wrappers forward the same option set to the core class and sync it with the same effects (PreactQueryDevtools.tsx:78-147 vs ReactQueryDevtools.tsx:77-149; the Panel at PreactQueryDevtoolsPanel.tsx:66-134 repeats setClient/setErrorTypes/setTheme); `fd62c9583` edited all three for one option. |
+| h02 | family | preact and react useBaseQuery are a line-for-line port (preact-query/src/useBaseQuery.ts:38-152 = react-query/src/useBaseQuery.ts:38-152 bar imports); preact useQueries repeats the same `_optimisticResults`/suspense-timer/error-boundary steps (useQueries.ts:346, cf. useBaseQuery.ts:85) and has already drifted (no `observer.updateResult()` after subscribe, useQueries.ts:393 vs useBaseQuery.ts:121). |
+| h03 | family | Three RESP3-to-legacy-RESP2 score converters apply one rule: float fast path, else `_wrap_score_cast_func` and re-encode via `_score_to_resp2_reply` (redis/_parsers/helpers.py:538-542, 581-585, 660-668). |
+| h04 | unrelated | The cookie module's parts do different jobs that call each other: key import, signing, verifying, parsing, serializing (src/utils/cookie.ts:40-291); the shared bits (`signedData` 47, `getCryptoKey` 40) are already factored out. |
+| h05 | family | The two `createSnapshotFactory` bodies are identical (preact-query and react-query useMutationState.ts:69-111); a fix to the snapshot cache in one is needed in the other. |
+| h06 | family | h03 plus zmpop_resp3_to_resp2_legacy, which shares the same score re-encoding rule (helpers.py:704 `_score_to_resp2_reply(score, decode)`), so all four keep one RESP2 score encoding in step. |
+| h07 | family | Core of three (preact/react useBaseQuery and preact useQueries, as h02) keeps one rule in step; solid (solid-query/src/useBaseQuery.ts:124-419, resource-based, structuralSharing off at 153) and vue (vue-query/src/useBaseQuery.ts:112-308, reactive state at 178) are siblings, 2 of 5, under the half threshold. |
+| h08 | sibling | Same slot (framework binding of QueryObserver) done differently: only preact/react (useBaseQuery.ts:38-152) are a hand-kept port; solid (createResource, useBaseQuery.ts:267) and vue (cloneDeepUnref/watch, useBaseQuery.ts:148) are separate designs, half the group. |
+| h09 | unrelated | `_template` is a helper `tokens` calls for one node kind, and calls `tokens` back (src/toki/adapters/tree_sitter_common.py:291-292, 327); caller and callee, not one job done twice. |
+| h10 | family | Identical `parse_ssl_verify_flags` in the async and sync connection modules (redis/asyncio/connection.py:2150-2161 vs redis/connection.py:3288-3299); a new flag syntax in one only would make URL parsing differ by client. |
+| h11 | unrelated | Trie `insert` and `search` are the write and read halves of one router (src/router/trie-router/node.ts:28-60, 84-226); `getPattern` is a helper `insert` calls (url.ts:51-78) and `getPathNoStrict` (url.ts:152-157) trims a request path: no shared job. |
+| h12 | unrelated | A contiguous slice of redis/connection.py (3102-3510): SSL context build, UDS connection methods, `to_bool`, URL parsing, abstract pool interface stubs and a mixin init; no shared job. |
+| h13 | family | Async and sync `RedisCluster._execute_command` implement the same MOVED/ASK/TRYAGAIN/ClusterDown retry and reinitialize rules, comment for comment (redis/asyncio/cluster.py:2057-2340 vs redis/cluster.py:2821-3189, e.g. the `reinitialize_steps` counter and 0.25s/0.05s sleeps). |
+| h14 | unrelated | Contiguous span of redis/cluster.py (2518-3536): the retry loop, the per-node executor it calls, a metric recorder, a round-robin index and NodesManager init; different jobs. |
+| h15 | family | Four devtools panel/wrapper components forward the same options and sync the same setters (PreactQueryDevtools.tsx:78-147, PreactQueryDevtoolsPanel.tsx:66-134, ReactQueryDevtoolsPanel.tsx:67-136, solid devtoolsPanel.tsx:67-124); `fd62c9583` edited each for one new option. |
+| h16 | unrelated | `getSignedCookie` reads and `generateSignedCookie` writes (src/helper/cookie/index.ts:50-76, 104-128); both map the `__Host-`/`__Secure-` prefix (65, 118), and `generateSignedCookie` sets what `_serialize` checks (utils/cookie.ts:192-205): caller meeting callee's preconditions, not one job. |
+| h17 | unrelated | `splitRoutingPath` calls `extractGroupsFromPath` then `replaceGroupMarks` (src/utils/url.ts:16-48): one pipeline's steps, an encoder and decoder of the `@index` mark. |
+| h18 | unrelated | Contiguous span of redis/asyncio/cluster.py (1709-2643): node-flag test, target parsing, command execution, ClusterNode init/eq/del/acquire; different jobs. |
+| h19 | unrelated | h12 plus the async `parse_ssl_verify_flags` (redis/asyncio/connection.py:2150): only the two `parse_ssl_verify_flags` are a family pair (2 of 20); the rest share no job. |
+| h20 | unrelated | h18 plus sync `_execute_command` (redis/cluster.py:2821): only it and async `_execute_command` (asyncio/cluster.py:2057) are a family pair (2 of 9). |
+| h21 | unrelated | h14 plus async `_execute_command` (asyncio/cluster.py:2057): only the two `_execute_command` are a family pair (2 of 6); the rest are unrelated parts of cluster.py. |
+| h22 | unrelated | `name` collapses a node's text to one line (tree_sitter_common.py:342-344); `named_spans` walks named nodes for spans (347-362); no shared job. |
+| h23 | family | Both core constructors take and store the same option set (TanstackQueryDevtools.tsx:56-83, TanstackQueryDevtoolsPanel.tsx:61-90) and both Solid wrappers forward it (solid devtools.tsx:72-127, devtoolsPanel.tsx:67-124), all edited together in `fd62c9583`; `mount` (TanstackQueryDevtools.tsx:109-169) renders rather than plumbs, the one outlier. |
+| h24 | family | The mutation-selection rule `select ? select(mutation) : mutation.state` is repeated in all four selectors (preact/react useMutationState.ts:100-101, solid :52-53, vue :132-133); the two `useMutationState` hooks (preact 182-207, react 182-208) are a ported pair that call them, 2 of 6. |

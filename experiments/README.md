@@ -1172,6 +1172,13 @@ uv run python -m experiments.company_size pin ITEMS_OUT
 uv run python -m experiments.company_size run ITEMS CONFIG OUT [--table TABLE_OUT]
 ```
 
+Stage 4 ([its entry](./logs/2026-12-13-abstractions-families.md)) ran
+`experiments/families_found.py`, removed with the families stage it called (ADR-0026). The
+code it ran is in git history at commit `6aeef42`
+(`git show 6aeef42:experiments/families_found.py`, and the stage at
+`src/toki/stages/families.py`). Its log entry, its config
+(`configs/abstractions-families.toml`) and its run outputs stay.
+
 ## Log
 
 [`logs/README.md`](./logs/README.md) indexes every entry: its question, outcome and the

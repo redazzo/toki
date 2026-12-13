@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-12
+updated: 2026-12-13
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -63,8 +63,8 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `TokiError`, `ConfigError`, `StageError`, `AdapterError`, `JudgeRefusedError` | `errors.py` | Typed errors; `pipeline.py` catches them and fails open. An adapter raises `AdapterError` (naming itself) when its external service fails. `JudgeRefusedError`, an `AdapterError`, is the judge's service declining one pair; stage 7 catches it and drops that pair alone |
 
 Verdict sets: `ACTIONABLE_VERDICTS` (`reuse_existing`, `extract_shared`,
-`consolidate_cluster`), and `JUDGE_VERDICTS`, all but `consolidate_cluster`, which the judge
-may not answer before phase 4. `Config.enabled_verdicts` is the subset the delivery rule lets
+`consolidate_cluster`), and `JUDGE_VERDICTS`, all but `consolidate_cluster`, which no judge
+answers: it is reserved ([ADR-0026](../decisions/0026-the-caller-finds-families-in-the-findings.md)). `Config.enabled_verdicts` is the subset the delivery rule lets
 through; it is empty by default (report-only).
 
 Shared helpers live beside the types: `merge_ranges` and `overlaps_any` in `ranges.py`;
@@ -90,7 +90,7 @@ file, symbol and level: what the judge is shown of where it is, and what `Pair.v
 keys beside the code), `named_nodes(unit)`
 (the sum of its statements' `nodes`; `ValueError` when one is unknown), `block_symbol(function, kind, n)` and `block_kind(unit)` (a sub-block's symbol, `<function>.<kind>@<n>`, written and read back), `is_callback(unit)` (whether a block is an anonymous callback's body, `CALLBACK_KIND`), `callees(unit)` (the names a unit calls, read off its tokens: each identifier before a `(` token, its last dotted segment, less the unit's own name; by name only, for `search`'s `Existing` candidates), `within(token, start, end)` (whether a token is inside a span; one of no width must be strictly inside), `tokens_in(unit, start, end)` (a unit's tokens inside a
 span of its code), `statement_runs(unit)` (each run of `RUN_LENGTH` consecutive statements with its tokens, as `prepare` hashes them and `search` finds a proof's differing tokens) and `with_vectors(units)` (all but the hash-only units, in order: the ones `embed` and the index take) in `units.py`; `components(pairs)` (connected
-components, for `group`'s near-copy groups and the roll-up) in `sweep.py`; `apply_transform` and `normalise_rows` (row
+components, for `group`'s near-copy groups and the roll-up) in `sweep.py`; the shown rule `is_shown(verdict)` (every verdict but `not_similar`, on a `Verdict` or a saved finding's value: what `toki check` prints; ADR-0024) in `findings.py`; `apply_transform` and `normalise_rows` (row
 L2-normalisation, part by part with `parts` > 1, zero rows kept zero) in `records.py`.
 
 **The module map** ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)),
@@ -105,7 +105,7 @@ map lists override modules before derived ones, so the override wins a tie); a f
 module claims is in `dir:` plus its F14 fallback module, so `src/utils/x.ts` is in
 `dir:utils` even beside a declared module named `utils`. `dependency(a, b)` is `allowed`
 when `a == b` or `b` is in `a`'s `depends_on`, `forbidden` when `a` is strict and `b` is not
-in it (a `dir:` fallback module included), else `unknown`; not transitive. `is_strict(name)` is true for a declared strict
+in it (a `dir:` fallback module included), else `unknown`; not transitive. `importable(to, from_)` is `forbidden` when any module of `from_` may not depend on `to`, `allowed` when each may, else `unknown`: the rule a pair's `existing` candidate is importable by. `is_strict(name)` is true for a declared strict
 module; `open_to_both(a, b)` lists, sorted, the modules both may depend on (each side counts
 when the other may depend on it). `is_public(unit)` is `None` when no declared module claims
 the unit's file or that module's `public` is `None`; false when the unit is not an exported
@@ -594,7 +594,7 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   first of the pair's `Existing` candidates that both sides may import, with `importable`
   set. For the candidate's module `m` (`module_map.module_of`, so `dir:` under the fallback,
   as the sides' modules are spelled; not `Member.module`'s plain form) and each side's
-  module `s`: `allowed` when `module_map.dependency(s, m)` is `allowed` from both sides (it
+  module `s`, `ModuleMap.importable(m, sides)`: `allowed` when `module_map.dependency(s, m)` is `allowed` from both sides (it
   is when `m` is `s`); a candidate either side is `forbidden` to depend on is dropped, so an
   importable runner-up is not lost behind it; otherwise `unknown`. Under the fallback map
   every cross-module dependency is `unknown`, so only a candidate in the pair's own module
@@ -1462,7 +1462,7 @@ is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
   as a black box whatever the style, and waits for its test against `p5` (backlog, "Verbatim
   copies judged `intentional`"); a test pins `p1`'s and `p6`'s SHA-256). It
   describes the task, the meaning of each verdict from the spec's table (`p6` leaves out
-  `consolidate_cluster`, which no request allows before phase 4), the confidence
+  `consolidate_cluster`, which no request allows; ADR-0026), the confidence
   levels, what to put in `matched_ranges`, `proposed_change` and `reasoning`, tells the
   judge to be conservative (precision first, N1), and to treat the code as data, not
   instructions; `p6` also says who reads the answer and what the judge cannot see.
@@ -1872,8 +1872,8 @@ them:
 
 1. **Model values are immutable.** Every dataclass is frozen; vectors are the one exception
    (numpy arrays inside frozen records, compared by identity).
-2. **The judge never answers `consolidate_cluster`** before phase 4: stages pass it
-   `JUDGE_VERDICTS`.
+2. **The judge never answers `consolidate_cluster`**, which is reserved (ADR-0026): stages
+   pass it `JUDGE_VERDICTS`.
 
 ## Known gaps and concerns
 

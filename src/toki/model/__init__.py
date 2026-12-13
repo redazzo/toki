@@ -53,6 +53,7 @@ from toki.model.findings import (
     Scores,
     Verdict,
     finding_id,
+    is_shown,
 )
 from toki.model.fingerprint import (
     abstract_tokens,
@@ -250,6 +251,7 @@ __all__ = [
     "in_span",
     "is_callback",
     "is_repo_glob",
+    "is_shown",
     "is_source_file",
     "location_id",
     "location_of",

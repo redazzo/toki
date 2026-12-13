@@ -1,0 +1,240 @@
+# Stage 4 of the abstractions design (experiments/logs/2026-12-13-abstractions-families.md):
+# the families stage (`toki.stages.families`) run from each listed unit on the four pinned
+# trial clones at their swept commits, with no judge and no model call. Every repository is
+# public (ADR-0014); the clones are outside this working tree.
+#
+# Each project's `config` is the trial repeat's config of that project
+# (`repeat/configs/<project>.toml` in the repeat's archive: `extends = "v4"` with the trial's
+# `source_roots` and `exclude_globs`), with the mirror roots B5 lists, as a person following
+# ADR-0025 would write them, and a version of its own. Co-change is at B6's values, which v4
+# now holds as defaults: 2 shared commits, more than 30 files is bulk, 20 candidates.
+#
+# The arms are set on each project's config by the `arms` tables, each with its own version
+# suffix: M, mirrored paths alone (no co-change candidate is read); C, co-change alone (no
+# mirror root); MC, both (M∪C). C1 and MC1 are reported, not deciding: C and MC at 1 shared
+# commit (B6).
+
+seed = 20261213
+
+[arms.M]
+cochange_max_candidates = 0
+
+[arms.C]
+mirror_roots = []
+
+[arms.MC]
+
+[arms.C1]
+mirror_roots = []
+cochange_min_commits = 1
+
+[arms.MC1]
+cochange_min_commits = 1
+
+[projects.toki]
+repository = "https://github.com/redazzo/toki"
+clone = "~/Projects/trials/toki"
+commit = "599fad4e24cf46c4bd336c6012d68e919c9b4c4b"
+
+[projects.toki.config]
+extends = "v4"
+version = "abstractions-families-toki"
+prompt_version = "p6"
+source_roots = ["src/toki"]
+mirror_roots = []
+exclude_globs = [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/__tests__/**",
+    "**/__mocks__/**",
+    "**/test/**",
+    "**/tests/**",
+    "**/fixtures/**",
+    "**/*.d.ts",
+    "**/*.d.mts",
+    "**/*.d.cts",
+    "**/node_modules/**",
+    "**/vendor/**",
+    "**/dist/**",
+    "**/*.generated.*",
+    "**/test_*.py",
+    "**/*_test.py",
+    "**/conftest.py",
+    "**/migrations/**/*.py",
+    "**/*_pb2.py",
+    "**/*_pb2_grpc.py",
+    "**/*.pyi",
+    "**/.venv/**/*.py",
+    "**/venv/**/*.py",
+    "**/site-packages/**/*.py",
+    "**/build/**/*.py",
+    "experiments/**",
+]
+
+[projects.hono]
+repository = "https://github.com/honojs/hono"
+clone = "~/Projects/trials/hono"
+commit = "f2d18687692ee6300620f80f392f9eaea2c1ab29"
+
+[projects.hono.config]
+extends = "v4"
+version = "abstractions-families-hono"
+prompt_version = "p6"
+source_roots = ["src", "adapters"]
+mirror_roots = [
+    [
+        "adapters/ant/src",
+        "adapters/aws-lambda/src",
+        "adapters/bun/src",
+        "adapters/cloudflare-workers/src",
+        "adapters/deno/src",
+        "adapters/lambda-edge/src",
+        "adapters/netlify/src",
+        "adapters/service-worker/src",
+        "adapters/vercel/src",
+    ],
+    [
+        "src/router/linear-router",
+        "src/router/pattern-router",
+        "src/router/reg-exp-router",
+        "src/router/smart-router",
+        "src/router/trie-router",
+    ],
+]
+exclude_globs = [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/__tests__/**",
+    "**/__mocks__/**",
+    "**/test/**",
+    "**/tests/**",
+    "**/fixtures/**",
+    "**/*.d.ts",
+    "**/*.d.mts",
+    "**/*.d.cts",
+    "**/node_modules/**",
+    "**/vendor/**",
+    "**/dist/**",
+    "**/*.generated.*",
+    "**/test_*.py",
+    "**/*_test.py",
+    "**/conftest.py",
+    "**/migrations/**/*.py",
+    "**/*_pb2.py",
+    "**/*_pb2_grpc.py",
+    "**/*.pyi",
+    "**/.venv/**/*.py",
+    "**/venv/**/*.py",
+    "**/site-packages/**/*.py",
+    "**/build/**/*.py",
+    "benchmarks/**",
+    "runtime-tests/**",
+    "perf-measures/**",
+    "build/**",
+]
+
+[projects.query]
+repository = "https://github.com/TanStack/query"
+clone = "~/Projects/trials/query"
+commit = "e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881"
+
+[projects.query.config]
+extends = "v4"
+version = "abstractions-families-query"
+prompt_version = "p6"
+module_map = "repository"
+source_roots = [
+    "packages/angular-query-devtools/src",
+    "packages/angular-query-persist-client/src",
+    "packages/angular-query/src",
+    "packages/eslint-plugin-query/src",
+    "packages/lit-query/src",
+    "packages/preact-query-devtools/src",
+    "packages/preact-query-persist-client/src",
+    "packages/preact-query/src",
+    "packages/query-async-storage-persister/src",
+    "packages/query-broadcast-client-experimental/src",
+    "packages/query-codemods/src",
+    "packages/query-core/src",
+    "packages/query-devtools/src",
+    "packages/query-persist-client-core/src",
+    "packages/query-sync-storage-persister/src",
+    "packages/query-test-utils/src",
+    "packages/react-query-devtools/src",
+    "packages/react-query-next-experimental/src",
+    "packages/react-query-persist-client/src",
+    "packages/react-query/src",
+    "packages/solid-query-devtools/src",
+    "packages/solid-query-persist-client/src",
+    "packages/solid-query/src",
+    "packages/svelte-query-devtools/src",
+    "packages/svelte-query-persist-client/src",
+    "packages/svelte-query/src",
+    "packages/vue-query-devtools/src",
+    "packages/vue-query/src",
+]
+mirror_roots = [
+    [
+        "packages/angular-query/src",
+        "packages/preact-query/src",
+        "packages/react-query/src",
+        "packages/solid-query/src",
+        "packages/svelte-query/src",
+        "packages/vue-query/src",
+    ],
+    [
+        "packages/angular-query-devtools/src",
+        "packages/preact-query-devtools/src",
+        "packages/react-query-devtools/src",
+        "packages/solid-query-devtools/src",
+        "packages/svelte-query-devtools/src",
+        "packages/vue-query-devtools/src",
+    ],
+    [
+        "packages/angular-query-persist-client/src",
+        "packages/preact-query-persist-client/src",
+        "packages/react-query-persist-client/src",
+        "packages/solid-query-persist-client/src",
+        "packages/svelte-query-persist-client/src",
+    ],
+]
+exclude_globs = [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/__tests__/**",
+    "**/__mocks__/**",
+    "**/test/**",
+    "**/tests/**",
+    "**/fixtures/**",
+    "**/*.d.ts",
+    "**/*.d.mts",
+    "**/*.d.cts",
+    "**/node_modules/**",
+    "**/vendor/**",
+    "**/dist/**",
+    "**/*.generated.*",
+    "**/test_*.py",
+    "**/*_test.py",
+    "**/conftest.py",
+    "**/migrations/**/*.py",
+    "**/*_pb2.py",
+    "**/*_pb2_grpc.py",
+    "**/*.pyi",
+    "**/.venv/**/*.py",
+    "**/venv/**/*.py",
+    "**/site-packages/**/*.py",
+    "**/build/**/*.py",
+    "examples/**",
+]
+
+[projects.redis-py]
+repository = "https://github.com/redis/redis-py"
+clone = "~/Projects/trials/redis-py"
+commit = "4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec"
+
+[projects.redis-py.config]
+extends = "v4"
+version = "abstractions-families-redis-py"
+prompt_version = "p6"
+source_roots = ["redis"]
+mirror_roots = [["redis", "redis/asyncio"]]

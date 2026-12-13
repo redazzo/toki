@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-12
+updated: 2026-12-13
 owns: [open-work-register]
 ---
 
@@ -65,7 +65,7 @@ in the same way (a helper the new code could have called, a third near-copy, or 
 repeat found no helper outside its plants, so a real one here would be stage 2's first
 unplanted positive. The judge prompt does
 not change on this read: telling the judge the company or `existing` waits for an experiment
-that shows it helps (the design's stage 3; its stage 5 would no longer judge a family: ADR-0025, proposed).
+that shows it helps (the design's stage 3; its stage 5 no longer judges a family: ADR-0026).
 
 ### Pin a trial's snapshot commits with a ref
 
@@ -581,8 +581,10 @@ decided many of them: hono's sanitize fix that V2 got 395 days late, jwt and jwk
 check and realm fixes made twice (`5463db27`, `30277aee`), one BOM fix in four `createResult`
 copies (`64d4cd22`), redis-py's sync and asyncio recorders fixed in lockstep. The judge saw
 none of it. A `drift:` line is the cheapest way to give a session that fact, and
-[ADR-0025](./decisions/0025-families-are-facts-for-the-caller.md) (proposed) uses the same
-fact across a family as its holes.
+[ADR-0025](./decisions/0025-families-are-facts-for-the-caller.md) used the same
+fact across a family as its holes, until
+[ADR-0026](./decisions/0026-the-caller-finds-families-in-the-findings.md) left families to
+the calling agent.
 
 **Worth.** One case, but a costly kind of miss: the one finding that named a drift already
 paid for was answered keep, and only the user's question turned it. Part 2 is a new signal,
@@ -616,8 +618,10 @@ printed 6 findings, all `intentional`, one per parser method that mirrors its tw
 The [trial repeat](../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md) (2026-12-12) adds the shape behind these runs: one new unit paired
 with each sibling in turn (preact's `useBaseQuery` came up as the `existing` candidate 8
 times, Svelte's `createBaseQuery` 8, async RESP3 `read_response` 6). [ADR-0025](./decisions/0025-families-are-facts-for-the-caller.md)
-(proposed) answers this entry with one block per family, its members found from mirrored
-paths, ranked by holes, in place of one finding per member.
+answered this entry with one block per family; its method failed its measurement, and
+[ADR-0026](./decisions/0026-the-caller-finds-families-in-the-findings.md) lets the calling
+agent name the family these findings show instead, so the findings are still printed one
+per member.
 
 ### Say when a change did not reach an intentional twin
 
@@ -823,7 +827,7 @@ findings were labelled `extract_shared` while their proposed change said to leav
 tiny guards it called boilerplate were still tagged `extract_shared`. Ask instead for fields:
 one rule or not; the failure if one side changed and not the other (a sentence, or "none");
 whether the shared part is boilerplate; what differs. `merge_emit` derives the verdict: no
-failure named means keep, the instruction's condition (1) in code. With ADR-0025 the judge's
+failure named means keep, the instruction's condition (1) in code. With ADR-0026 the judge's
 part narrows to the screen (same job or not), which this schema makes explicit. A new
 answer schema and prompt version, so an experiment.
 
@@ -1366,6 +1370,13 @@ lambda-edge's base64 fix, `6217f4b7`, had no pair over the cut.) A commit that w
 replayed, lambda-edge's one-day-late sync of aws-lambda's `isContentTypeBinary`
 (`de310ac0`), is 2 statements, under the floor too. Adapter twins are often that small.
 
+In the 2026-12-13 field re-run ([families
+record](./records/2026/2026-12-13-families-as-facts.md)), a hono session fixing #5719
+re-wrote compress's `selectEncoding` rule (`compress/index.ts` 31–36) nearly word for word
+as 4 statements inside `serveStatic`, a rule whose two copies had already drifted
+(`f0ed2465` gave compress case and wildcard handling, `d54720da` gave serve-static q-values
+without them). toki checked 4 units and judged no pair; the session found the copy itself.
+
 **Worth.** Once the judge's handling changes, floor 4 recovers most of these copies at low
 harm; `experiments/floor_search.py` and `experiments/floor_judged.py` re-run the measurement.
 
@@ -1741,9 +1752,15 @@ unit. A helper has callers; a near-copy usually has the new unit's own callers o
   (d), as the recommendation asks, waits for stage 4.
 - **Revised (2026-12-12):** the design's Use B now finds families from mirrored paths and
   co-change and tells the calling agent, which decides on an abstraction; no judge names one
-  ([ADR-0025](./decisions/0025-families-are-facts-for-the-caller.md), proposed). So (d) is
-  dropped, (e) becomes the first way to find a family beside mirrored paths, and (f) is the
-  goal. Stage 4 waits for the ADR.
+  ([ADR-0025](./decisions/0025-families-are-facts-for-the-caller.md), accepted 2026-12-13).
+  So (d) is dropped, (e) becomes the first way to find a family beside mirrored paths, and
+  (f) is the goal. Stage 4 was built, by [the design's build
+  plan](./backlog/abstractions-design.md#build-plan-for-stages-4-and-5-2026-12-13), and
+  measured on 2026-12-13: no arm passed its rule, and
+  [ADR-0026](./decisions/0026-the-caller-finds-families-in-the-findings.md) removed the
+  stage: the calling agent finds families in the findings, under the instruction's family
+  rule. [The entry below](#families-computed-by-toki-if-agents-miss-the-ones-the-findings-show)
+  says when to look again.
 
 toki judges one pair at a time, so it cannot tell a three-line idiom written twice from a
 pattern written seventy times. On 2026-12-12 the four
@@ -1844,6 +1861,83 @@ the judge a family's size, needs a signal not built on equal run hashes: the cos
 `hits` company already holds (capped at `top_k - 1`), shorter runs counted for families
 only, or the skeleton and holes of the family entry's (c). Check the cause on re-auth and
 `scan_iter` first: it decides which of these could see them.
+
+Stage 4 (2026-12-13, [its log](../experiments/logs/2026-12-13-abstractions-families.md))
+tested path and history on the same four: mirrored paths find the recorder through its
+async twin (1 of its 50 other copies); co-change at 1 shared commit finds the recorder, the
+re-auth listeners and the `scan_iter` loops, at 2 (B6's value) none; nothing finds
+lit-query's controllers. The cause on re-auth and `scan_iter` is still unchecked.
+
+## Families computed by toki, if agents miss the ones the findings show
+
+- **Added:** 2026-12-13
+- **Trigger to act:** a trial's or a user's reading shows a session missing a family of
+  copies that it could not have seen from `toki check`'s findings, more than once.
+
+[ADR-0026](./decisions/0026-the-caller-finds-families-in-the-findings.md) leaves families
+to the calling agent, which reads them from the findings, and removed the families stage
+that ADR-0025 had built. That stage failed its measurement (stage 4 of the [abstractions
+design](./backlog/abstractions-design.md#stage-4--run-families-as-facts),
+[log](../experiments/logs/2026-12-13-abstractions-families.md)): mirrored paths were precise
+where names matched but need roots written per repository; co-change proposed neighbours in
+one file and callers with their callees. The [families
+record](./records/2026/2026-12-13-families-as-facts.md) and the log keep what was learnt,
+with the ways the log names to try (link only members that changed together *and* look
+alike; mirror twins matched by content, not symbol). Any return to it is a new ADR, measured
+on the same frozen sets before anything is shown.
+
+## Trial the family rule on a family, and record family proposals
+
+- **Added:** 2026-12-13
+- **Trigger to act:** the next field trial, or a session that proposes an abstraction for a
+  family.
+
+The family rule ([ADR-0026](./decisions/0026-the-caller-finds-families-in-the-findings.md))
+shipped without a trial of its own case: the three trials in the [families
+record](./records/2026/2026-12-13-families-as-facts.md#the-trials-under-the-family-rule) each
+gave one two-member finding or none. Re-running the redis-py #4739 session (13 findings, 7
+families by the removed stage) under the new text would test it on a family of three or
+more. And `toki answer` records one finding with `reuse|extract|keep`, so a family proposal
+lives only in a session's report: `toki history` cannot count proposals, or the user's yes or
+no to them, and the trigger of the entry above depends on someone reading reports. A way to
+record a proposal (its members' finding ids, the decision, the user's answer) would make it
+countable.
+
+## `toki status` does not say when a repository's instruction section is out of date
+
+- **Added:** 2026-12-13
+- **Trigger to act:** the next release that changes `src/toki/instructions.md`.
+
+`toki status` checks only that a repository has the instruction section (`has_instructions`),
+not that it matches the installed toki's text. A repository set up before ADR-0026 keeps
+"Do not widen it to other copies" until `toki setup` is run again. Until status compares the
+two, a release that changes the text says in its notes to re-run `toki setup`.
+
+## The judge prompts p1 to p5 still describe `consolidate_cluster`
+
+- **Added:** 2026-12-13
+- **Trigger to act:** the next judge prompt version, if it is written from p1 to p5's text
+  rather than `p6`'s.
+
+`src/toki/adapters/claude_judge.py` (lines 73, 128 and 194: `p1`, `p2`, `p3`, and `p4` and
+`p5`, built from `p1`) lists `consolidate_cluster` "only when the request allows it". No
+request allows it (`JUDGE_VERDICTS`), so no verdict changes, but since ADR-0025 (decision 2, kept by ADR-0026)
+the verdict is reserved for no judge, and the line describes a phase that will not come.
+`p6` already leaves it out. The shipped prompts are frozen (a test pins their SHA-256, and
+the verdict cache is keyed by prompt version), so the line goes only in a new version.
+
+## A check that runs out of GPU memory asks for a bug report
+
+- **Added:** 2026-12-13
+- **Trigger to act:** the next change to the check's failure messages, or a user who reports
+  this as a bug.
+
+Three `toki check` runs at once on a 4 GB GPU (about 1.2 GB per embedder) each failed open
+with `toki check: failed while …` and `model.reason_of`'s "a bug in toki stopped it
+(OutOfMemoryError: …); please report it" (`src/toki/model/errors.py`). It is a resource
+limit, not a bug: the message could name it (out of GPU memory) and its fix (run one check
+at a time). Seen in the 2026-12-13 field re-run (the [families
+record](./records/2026/2026-12-13-families-as-facts.md)); one at a time, every run passed.
 
 ## A base with no indexable function is not checked at all
 

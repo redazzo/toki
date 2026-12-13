@@ -1,12 +1,15 @@
 ---
 kind: decision
 date: 2026-12-12
-status: current
+status: superseded
 ---
 
 # ADR-0025: toki tells the calling agent the families of copies it finds, and the agent decides on an abstraction
 
-- **Status:** Proposed
+- **Status:** Superseded by [ADR-0026](./0026-the-caller-finds-families-in-the-findings.md) (2026-12-13), after its stage 4 measurement failed. Accepted (2026-12-13), on the user's approval of the build plan for the
+  abstractions design's stages 4 and 5 (pull request #86, decision B1). Before acceptance,
+  decision 1 and the N2 consequence were reworded from "delivered findings" to "shown
+  findings": under `v5` no finding is delivered, so the old wording would never fire.
 - **Date:** 2026-12-12
 - **Builds on:** [ADR-0024](./0024-intentional-pair-without-ranges-passes-f1-on-its-units.md):
   the judge filters and the invoking LLM decides, with the user's yes. This ADR applies that
@@ -63,7 +66,8 @@ against keeping each pair alone) to achieve family-level advice that rests on th
 and its history, accepting more for the agent to read and a result that is measured by the
 agent's and the user's answers, not by a verdict.
 
-1. **Families are facts.** For the units of a check's delivered findings, toki proposes a
+1. **Families are facts.** For the units of a check's shown findings (every finding whose
+   verdict is not `not_similar`, the findings the check prints; ADR-0024), toki proposes a
    family's members from mirrored paths (one symbol at one relative path under mirror roots)
    and from co-change (the same commits changed the members' lines, read per unit, not per
    file), with hash proofs where they exist, not from a cosine cut or a company. A path
@@ -128,14 +132,14 @@ agent's and the user's answers, not by a verdict.
   method is fixed here on leads that were not pre-registered: if the design's stage 4 finds
   that it misses most named families or shows many sibling groups, the block does not ship
   and the method is revisited in a new ADR. Co-change adds git calls to a check (N2): it is
-  read per unit, for delivered findings only.
+  read per unit, for shown findings only, with a cap on the candidates read for each unit.
 - **Invariants this protects:** no family fact comes from a judge; no change is made for a
   family without the user's yes; each pair is still judged by the pair rules.
 
 ## References
 
 - [Abstractions design](../backlog/abstractions-design.md), 2.3 and stages 4 and 5, revised
-  with this proposal.
+  with this proposal, and its build plan for stages 4 and 5.
 - The instruction text, `src/toki/instructions.md` (the pair rule this replaces when the
   facts ship), and the toki section of `CLAUDE.md`.
 - The [spec](../specifications/toki-diff-driven-similar-function-detection.md): its verdict

@@ -81,6 +81,16 @@ def test_dependency_allowed_forbidden_and_unknown() -> None:
     assert m.dependency("dir:x", "web") is Dependency.UNKNOWN
 
 
+def test_importable_needs_every_module_allowed() -> None:
+    strict = Module("web", ("web/**",), depends_on=frozenset({"ui"}), strict=True)
+    loose = Module("api", ("api/**",), depends_on=frozenset({"ui"}))
+    m = _map(strict, loose, Module("ui", ("ui/**",)))
+    assert m.importable("ui", ("web", "api", "ui")) is Dependency.ALLOWED
+    assert m.importable("api", ("web", "api")) is Dependency.FORBIDDEN
+    assert m.importable("web", ("api", "web")) is Dependency.UNKNOWN
+    assert m.importable("ui", ()) is Dependency.UNKNOWN  # no module says it may
+
+
 def test_modules_open_to_both_count_each_side_and_strictness() -> None:
     web = Module("web", ("web/**",), depends_on=frozenset({"ui", "log"}), strict=True)
     api = Module("api", ("api/**",), depends_on=frozenset({"ui", "log", "web"}))

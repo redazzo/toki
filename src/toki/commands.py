@@ -71,6 +71,7 @@ from toki.model import (
     JudgeBackend,
     TokiError,
     glob_matches,
+    is_shown,
     overrides_id,
     reason_of,
     under_root,
@@ -643,7 +644,7 @@ def _run_facts(run_dir: Path, run: dict[str, Any]) -> tuple[str, str, list[str]]
 
 def _shown(findings: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
     """The findings a run prints and asks about: every one but `not_similar` (ADR-0024)."""
-    return [f for f in findings if f.get("verdict") != "not_similar"]
+    return [f for f in findings if is_shown(f.get("verdict"))]
 
 
 def _user_flags(answers: dict[str, Any]) -> dict[str, dict[str, bool]]:

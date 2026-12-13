@@ -1,17 +1,22 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 
 # Abstractions — one layer of facts for two questions a pair cannot answer
 
 **Date:** 2026-12-12 · **Status:** open; stage 1 built, stage 3 run (arm (i) unseen, so arm (ii)
 not run), stage 2 built (report-only, in the JSON only; read in the trial repeat, its
-unplanted positive still to find), the rest not. Use B (2.3) is revised after the trial
-repeat: families are found from mirrored paths and co-change and told to the calling agent,
-which decides on an abstraction; no judge names one
-([ADR-0025](../decisions/0025-families-are-facts-for-the-caller.md), proposed).
+unplanted positive still to find), stage 4 built and run (no arm passed its rule) and
+then removed, stage 5 not run: since [ADR-0026](../decisions/0026-the-caller-finds-families-in-the-findings.md) (2026-12-13) toki computes no families,
+and the calling agent finds them in the findings under the instruction's family rule. Use B (2.3) is revised
+after the trial repeat: families are found from mirrored paths and co-change and told to the
+calling agent, which decides on an abstraction; no judge names one
+([ADR-0025](../decisions/0025-families-are-facts-for-the-caller.md), accepted 2026-12-13).
+Stages 4 and 5 were planned by a [build plan](#build-plan-for-stages-4-and-5-2026-12-13),
+reviewed in pull request #86 and approved on 2026-12-13 (now in git history); stage 4's measurement failed its
+rule (B5) on 2026-12-13, so stage 5 did not fire, and ADR-0026 superseded ADR-0025.
 **Symptom:** toki judges one pair at a time, so a finding cannot say that a helper already
 does the shared job ([the entry on an abstraction that
 exists](../backlog.md#point-a-finding-at-the-abstraction-that-already-exists)), nor that the
@@ -36,14 +41,13 @@ the next judge prompt revision. They ask different questions:
 
 What they share is one set of facts about a pair's **company**: the other indexed units that
 match the pair's common part. Both entries' cheapest option counts it (entry 1's option (c),
-entry 2's option (a)); the entries say so. The spec already names where it goes: "before
-phase 4 there is no cluster data, so the judge may not answer `consolidate_cluster`"
-(`JUDGE_VERDICTS` in `src/toki/model/findings.py`), and "the schema holds one match;
-`consolidate_cluster` will need a list of matches, to be designed with phase 4" (the spec,
-"Findings and agent loop"). The company is that cluster data. (This framing predates the
-revision of Use B in 2.3: under ADR-0025, proposed, a family comes from mirrored paths and
-co-change, not the company, and `consolidate_cluster` stays reserved. This section is
-rewritten if the ADR is accepted.)
+entry 2's option (a)); the entries say so. Before ADR-0025 the spec and the code named
+where it would go: no judge could answer `consolidate_cluster` before phase 4, for want of
+cluster data (`JUDGE_VERDICTS` in `src/toki/model/findings.py`), and the findings schema
+held one match, a list of matches to be designed with phase 4. The company was to be that
+cluster data. (This framing predates the revision of Use B in 2.3: under ADR-0025, accepted
+on 2026-12-13, a family comes from mirrored paths and co-change, not the company, and
+`consolidate_cluster` stays reserved, given to no judge.)
 
 Most of it is already computed and thrown away:
 
@@ -157,8 +161,8 @@ any importability, counts as noise.
 
 ### 2.3 Use B: the abstraction a family calls for
 
-**Revised (2026-12-12), proposed in
-[ADR-0025](../decisions/0025-families-are-facts-for-the-caller.md).** Stage 3 found that most
+**Revised (2026-12-12), decided in
+[ADR-0025](../decisions/0025-families-are-facts-for-the-caller.md) (accepted 2026-12-13).** Stage 3 found that most
 families have no company, and the [trial
 repeat](../../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md) found them
 instead in paths and history, and the pair judge least reliable on exactly the calls a
@@ -251,7 +255,7 @@ varies); step 4, a judge that names the abstraction, is dropped. The plan was:
 | Family layer in the sweep (the replaced plan; not planned under the revision) | | yes | |
 | Skeleton by anti-unification, to show what varies in a block | | yes | |
 | Mirrored paths, co-change and holes as facts for the caller (revised 2.3) | | yes | |
-| ~~Judging the family under `consolidate_cluster`~~ (dropped if ADR-0025 is accepted) | | | |
+| ~~Judging the family under `consolidate_cluster`~~ (dropped by ADR-0025) | | | |
 | Telling the pair judge | the `existing` unit, once a labelled set exists | the company's size (stage 3) | |
 
 ## 3. Stages
@@ -465,22 +469,45 @@ statement runs, cannot see most families: co-change is not run, and stage 4 does
 on this experiment. Arm (ii) was not run: its decision needs 3 of the 4 families told their
 company, and only one has a company to tell.
 
-### Stage 4 — open: families as facts
+### Stage 4 — run: families as facts
 
-ADR-0025 accepted first. Then mirrored paths and co-change (revised 2.3, steps 1 and 2),
+ADR-0025 accepted first (done, 2026-12-13). Then mirrored paths and co-change (revised 2.3, steps 1 and 2),
 measured before they are shown, in a pre-registered experiment with no model call: on the
 four trial projects, how many of the families the repeat's reviewers named each finds, how
 many sibling groups each wrongly proposes as a family, and how many unrelated groups
 co-change makes from bulk commits.
-**Trigger:** ADR-0025 is accepted.
+**Trigger:** ADR-0025 is accepted (met 2026-12-13).
 
-### Stage 5 — open: the family block and the instruction
+**Result (2026-12-13).** Built (the families stage, in `toki check`'s JSON) and measured by
+B5 ([its log](../../experiments/logs/2026-12-13-abstractions-families.md)): no arm passes.
+M∪C finds 1 of the 4 known families and 9 of the 18 named, counts against 7 of the 11
+sibling units, and 9 of its 17 hand-read groups are unrelated; mirrored paths alone (M)
+find 1 and 4 and co-change alone (C) 0 and 6. So stage 5 does not run. In place of a new
+method, [ADR-0026](../decisions/0026-the-caller-finds-families-in-the-findings.md) removed the stage and ships the family rule alone: the calling agent
+finds families in the findings. [The backlog
+entry](../backlog.md#families-computed-by-toki-if-agents-miss-the-ones-the-findings-show)
+says when to look again.
+
+### Build plan for stages 4 and 5 (2026-12-13)
+
+The plan that built stage 4 (its design, sessions and decisions B1 to B8) was reviewed in
+pull request #86 and removed with the stage. It is in git history:
+`git show 28fe6a7:docs/backlog/abstractions-design.md`. Its stage 4 pre-registration (B5)
+is copied in [the experiment's log](../../experiments/logs/2026-12-13-abstractions-families.md),
+and [the families record](../records/2026/2026-12-13-families-as-facts.md) tells how the
+build went.
+
+### Stage 5 — not run: the family block and the instruction
 
 Holes and the one block per family (revised 2.3, steps 3 and 4), and the instruction text's
 family rule in place of the pair-only one. Report-only. The block's answer shape is
-decided first. **Trigger:** stage 4's measurement finds most named families with few false
-ones. (This stage was "judging the family" under
-`consolidate_cluster`, the spec's phase 4; ADR-0025, proposed, drops that.)
+decided first (the plan's B4). The block takes the place of its members' pair findings in
+`toki check`'s text (the plan's B8), families with a hole first, each with its count, places, mirrored
+members, co-changing commits, holes and importability, and says its members are proposed by
+path or history, not judged. **Trigger:** stage 4's measurement passes its rule (B5); it
+did not on 2026-12-13. The instruction's family rule shipped without the block
+(ADR-0026); the block does not. (This stage was "judging the family" under
+`consolidate_cluster`, the spec's phase 4; ADR-0025 drops that.)
 
 ## 4. How to tell it worked
 
