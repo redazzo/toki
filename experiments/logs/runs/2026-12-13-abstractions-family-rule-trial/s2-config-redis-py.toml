@@ -1,0 +1,5 @@
+# family-rule trial (2026-12-13): v5 with the p6 judge prompt, as the e2e trial (s11).
+extends = "v5"
+version = "v5-p6-redis-fr"
+prompt_version = "p6"
+source_roots = ["redis"]

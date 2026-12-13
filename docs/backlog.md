@@ -1903,6 +1903,59 @@ no to them, and the trigger of the entry above depends on someone reading report
 record a proposal (its members' finding ids, the decision, the user's answer) would make it
 countable.
 
+The [family rule trial](../experiments/logs/2026-12-13-abstractions-family-rule-trial.md)
+(2026-12-13) ran one family, redis-py's five pubsub resubscription blocks, under a trial text
+that allows extraction where one shared function is simpler, not under `main`'s: the session
+proposed the maintainers' helper with all five members. Across its six cases the caller
+matched the maintainers in four, deciding by drift. It had no arm under `main`'s text, so it
+does not show what the trial text changes. Left: the same six cases (E1–E3 planted, as there)
+under `main`'s text and the trial text, paired, before any change to the pair or family rule;
+its run folder holds the trial text, the configs and the planted findings.
+
+## Real consolidations toki misses
+
+- **Added:** 2026-12-13
+- **Trigger to act:** the next judge prompt version, or a change to stage 8's range check or
+  to which units search queries; or a second trial that meets one of these misses.
+
+In the [family rule trial](../experiments/logs/2026-12-13-abstractions-family-rule-trial.md),
+toki showed the copies in one of four cases its maintainers later consolidated. In each, the
+review edited one copy, and toki tied a finding to the changed lines while the copy was the
+code around them:
+
+- **The judge read the fix's drift as a different job** (redis-py, E2): `parse_client_list`
+  and `parse_client_info`, cosine 0.71, judged `not_similar` because one splits on the first
+  `=`, which is the very line the fix added. The judge is not told which lines changed
+  (`request_text` in `src/toki/adapters/claude_judge.py` drops the unit's `changed_lines`).
+  Next, as a session: a `p7`, in no config, that marks the new unit's changed lines in the
+  numbered code (`388 + | …`; nothing marked for an added unit) and adds one rule after step
+  1: a difference only on marked lines is a change that reached one copy, so judge step 1
+  without them and name the change in `proposed_change`, unless it follows from what the new
+  unit alone is for. `proposed_change` names such a change under every verdict. The changed
+  lines must enter the verdict cache's pair key under `p7`. Its test is registered before any
+  run: E2 and the `p6` replay's three known one-sided fixes for recall, K1, K2 and the
+  replay's deliberate mirrors for precision.
+- **A right verdict dropped after judging** (redis-py, E3): `Result.from_resp3` ~
+  `Result.__init__` (0.771) was judged `extract_shared`, medium, with the maintainers' later
+  helper as its proposal, and dropped as `outside_changed_lines`: its matched lines, the
+  Document step, held none of the fix's changed lines. This is [An `intentional` pair whose
+  ranges miss a one-sided fix is dropped](#an-intentional-pair-whose-ranges-miss-a-one-sided-fix-is-dropped)
+  for any verdict, and it pulls against [A small edit flags duplication that was already
+  there](#a-small-edit-flags-duplication-that-was-already-there): E3's copy predates the
+  diff, and the maintainers still shared it once one bug hit both. Showing such a pair as the
+  twin of the changed code, rather than dropping it, changes which findings are emitted (N1):
+  a decision.
+- **Copied sub-blocks of a touched function not searched** (hono, E1): the fix added a
+  one-statement guard at the top of `jsxAttr`, so no sub-block of it held a changed line and
+  none was a query; `jsxAttr.if@1` ~ `JSXNode.toStringToBuffer.if@3` scores 0.984, while the
+  two whole functions score 0.611, under the cut. Searching every sub-block of a touched
+  function brings the most new pairs (N1); a start is a near-verbatim cut (0.95) for
+  untouched blocks, or hash proof on them.
+
+And most consolidations found for the trial merged helpers of one or two statements, below the
+floors ([F4 drops short re-implementations](#f4-drops-short-re-implementations)). Each case is
+in the log with its commits, so a later arm can replay them.
+
 ## `toki status` does not say when a repository's instruction section is out of date
 
 - **Added:** 2026-12-13

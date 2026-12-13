@@ -1,0 +1,16 @@
+toki check: 2 findings
+
+f-b1cc97203a8b0a7b  extract_shared (confidence low)
+  new:   src/jsx/dom/render.ts:263-267 applyProps.catch@36
+  match: src/jsx/dom/render.ts:242-246 applyProps.catch@27
+  lines: new 263-267 = match 242-246
+  proposed: The two catch blocks in applyProps are identical guards: they ignore errors that isIgnorableAttributeError accepts and rethrow the rest. This is boilerplate, and isIgnorableAttributeError already holds the logic. You could leave them as they are. If you want to remove the repetition, add a small helper such as a function that wraps a try body in this guard (for example trySetAttribute(fn)). First check that the try bodies are simple enough to pass as callbacks without a performance cost.
+  reasoning: Both catch blocks are identical: they swallow errors that isIgnorableAttributeError accepts and rethrow the rest. They sit in the same function, applyProps, in the same file. The shared part is only a catch-and-rethrow guard, so it is boilerplate. A helper would need to wrap the try body, which differs between the two.
+
+f-6bb4453db2a62d7a  extract_shared (confidence medium)
+  new:   src/jsx/jsx-runtime.ts:16-49 jsxAttr
+  match: src/jsx/base.ts:172-241 JSXNode.toStringToBuffer
+  reasoning: Both write one JSX attribute as HTML with the same chain of branches: a style object (built with styleObjectForEach, then escaped), a string (escaped), null or undefined (nothing written), a number or an already-escaped value (written as is), a Promise (deferred into the buffer), and anything else (its toString, escaped). JSXNode.toStringToBuffer runs the chain for each prop inside its loop and also handles children, boolean attributes, dangerouslySetInnerHTML and functions; jsxAttr runs it for one attribute and returns the string.
+
+Run saved in <TOKI_HOME>/runs/… (findings.json, run.json)
+Record your decision on each finding with `toki answer <finding> --agent --decision reuse|extract|keep --evidence TEXT`, and only what the user said with `toki answer <finding> right|wrong [--changed|--no-change] [--note TEXT]`.
