@@ -37,6 +37,7 @@ from toki.model import (
     config_from_mapping,
     config_to_mapping,
     is_shown,
+    marked_lines,
     merge_ranges,
     module_of,
     overlaps_any,
@@ -292,11 +293,21 @@ def test_config_rejects_bad_values(bad: dict[str, object]) -> None:
         Config(**kw)  # type: ignore[arg-type]
 
 
+def test_marked_lines_count_a_modified_units_changed_lines_from_its_first() -> None:
+    unit = Unit("a.ts", "f", Level.FUNCTION, LineRange(10, 14), "a\nb\nc\nd\ne")
+    modified = dataclasses.replace(
+        unit, change=Change.MODIFIED, changed_lines=(LineRange(11, 12), LineRange(14, 14))
+    )
+    assert marked_lines(modified) == (1, 2, 4)
+    assert marked_lines(dataclasses.replace(modified, change=Change.ADDED)) == ()
+    assert marked_lines(unit) == ()  # an index unit
+
+
 def test_hash_proof_needs_a_prompt_that_tells_the_proof() -> None:
     """ADR-0017, decision 11: no config version has hash pairs judged by an untold prompt."""
-    assert {"p4", "p5", "p6"} == PROOF_TELLING_PROMPTS  # the pin: a new prompt changes it
+    assert {"p4", "p5", "p6", "p7"} == PROOF_TELLING_PROMPTS  # the pin: a new prompt changes it
     for untold in ("p1", "p2", "p3", "fake-p1"):
-        with pytest.raises(ConfigError, match="needs prompt_version p4, p5, p6"):
+        with pytest.raises(ConfigError, match="needs prompt_version p4, p5, p6, p7"):
             Config("t", hash_min_nodes=30, prompt_version=untold)
         assert Config("t", prompt_version=untold).hash_min_nodes == 0  # off: any prompt
     for told in sorted(PROOF_TELLING_PROMPTS):

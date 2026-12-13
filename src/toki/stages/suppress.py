@@ -8,7 +8,7 @@ attached, so the judge skips it. The suppression list is keyed by `Pair.key`: th
 fingerprint (the two units' normalised-code fingerprints, in either order), or for a proven
 pair of two equal fingerprints the two units' location ids, so its entry covers only those
 two places and not every copy sharing the hash (ADR-0017, decision 10); the verdict cache by
-`Pair.verdict_key` (both units' exact code and places, in the pair's direction), since a
+`Config.verdict_key` (both units' exact code and places, in the pair's direction), since a
 verdict's text and ranges hold only for that code, those places and that direction.
 
 Drift is measured as cosine distance between stage 3's output vectors (transformed, unit
@@ -70,7 +70,7 @@ def suppress(
             # Changed materially: a verdict cached before the change no longer holds.
             kept.append(pair)
             continue
-        cached = store.get_verdict(pair.verdict_key, config.verdict_cache_version)
+        cached = store.get_verdict(config.verdict_key(pair), config.verdict_cache_version)
         kept.append(pair if cached is None else replace(pair, judgement=cached, cached=True))
     return tuple(kept)
 

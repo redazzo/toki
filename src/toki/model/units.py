@@ -313,6 +313,19 @@ def place_of(unit: Unit) -> tuple[str, str, str]:
     return (unit.file, unit.symbol, unit.level.value)
 
 
+def marked_lines(unit: Unit) -> tuple[int, ...]:
+    """The lines of a `modified` unit that the diff added or changed, counted from 0 at the
+    unit's first line: what a judge prompt that marks changes (`CHANGE_MARKING_PROMPTS`)
+    marks in each unit of a pair, and what its verdict-cache key holds
+    (`Pair.marked_verdict_key`). Empty for an `added` unit, whose every line is new, and for
+    an index unit, which the diff did not change. Relative, so the key survives edits
+    elsewhere in the file, as `verdict_key` does."""
+    if unit.change is not Change.MODIFIED:
+        return ()
+    first = unit.lines.start  # `changed_lines` lie within the unit (`map_units`)
+    return tuple(n - first for r in unit.changed_lines for n in range(r.start, r.end + 1))
+
+
 def location_of(unit: Unit, stage: str) -> tuple[str, str, str, str]:
     """The unit's place (`place_of`) and fingerprint: what finding ids and sweep group ids
     hash (`location_id`). Raises like `fingerprint_of`."""

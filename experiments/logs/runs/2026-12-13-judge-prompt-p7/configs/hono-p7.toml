@@ -1,0 +1,39 @@
+# p7 pre-registration (experiments/logs/2026-12-13-judge-prompt-p7.md): the p6 replay's hono-p6.toml, with
+# this arm's prompt_version and version.
+# Trial config: v4 with benchmarks, runtime tests, perf measures and build scripts kept out
+# (exclude_globs replaces v4's list), and the adapters/ workspace packages as a source root.
+extends = "v4"
+source_roots = ["src", "adapters"]
+exclude_globs = [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/__tests__/**",
+    "**/__mocks__/**",
+    "**/test/**",
+    "**/tests/**",
+    "**/fixtures/**",
+    "**/*.d.ts",
+    "**/*.d.mts",
+    "**/*.d.cts",
+    "**/node_modules/**",
+    "**/vendor/**",
+    "**/dist/**",
+    "**/*.generated.*",
+    "**/test_*.py",
+    "**/*_test.py",
+    "**/conftest.py",
+    "**/migrations/**/*.py",
+    "**/*_pb2.py",
+    "**/*_pb2_grpc.py",
+    "**/*.pyi",
+    "**/.venv/**/*.py",
+    "**/venv/**/*.py",
+    "**/site-packages/**/*.py",
+    "**/build/**/*.py",
+    "benchmarks/**",
+    "runtime-tests/**",
+    "perf-measures/**",
+    "build/**",
+]
+version = "p7pre-hono-p7"
+prompt_version = "p7"

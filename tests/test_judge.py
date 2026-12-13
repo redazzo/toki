@@ -13,6 +13,7 @@ from fixtures import mr
 from toki.model import (
     JUDGE_VERDICTS,
     RANGE_IMPOSSIBLE,
+    Change,
     Confidence,
     Config,
     Judgement,
@@ -293,6 +294,35 @@ def test_a_proven_pairs_verdict_is_cached_apart_from_the_same_units_unproven(
     assert store.get_verdict(verbatim.verdict_key, CACHED_AS) is not None
     assert store.get_verdict(VKEY, CACHED_AS) is None
     assert store.get_verdict(renamed.verdict_key, CACHED_AS) is None
+
+
+def test_under_a_change_marking_prompt_the_cache_key_holds_the_marked_lines(
+    store: Store,
+) -> None:
+    """p7 is shown each unit's changed lines, so the same code with other lines changed is
+    another question; the key counts them from the unit's first line, so it survives a move
+    within the file. Under any other prompt the key is `Pair.verdict_key`, as before."""
+    marking = replace(OFF, prompt_version="p7")
+    modified = replace(NEW, change=Change.MODIFIED, changed_lines=(LineRange(12, 13),))
+    other = replace(modified, changed_lines=(LineRange(15, 15),))
+    added = replace(NEW, change=Change.ADDED, changed_lines=(NEW.lines,))
+    assert OFF.verdict_key(_pair(modified)) == OFF.verdict_key(_pair(other)) == VKEY
+    keys = {marking.verdict_key(_pair(u)) for u in (modified, other, added)}
+    assert len(keys) == 3 and VKEY not in keys
+    moved = replace(modified, lines=LineRange(30, 40), changed_lines=(LineRange(32, 33),))
+    assert marking.verdict_key(_pair(moved)) == marking.verdict_key(_pair(modified))
+    pair = _pair(modified)
+    match_changed = replace(
+        pair.match,
+        change=Change.MODIFIED,
+        changed_lines=(LineRange(pair.match.lines.start, pair.match.lines.start),),
+    )
+    assert marking.verdict_key(replace(pair, match=match_changed)) != marking.verdict_key(pair)
+    says = FakeJudge(_says(mr((12, 15), (104, 107))).decide, prompt_version="p7")
+    judge([_pair(modified)], says, store, marking)
+    cached_as = marking.verdict_cache_version
+    assert store.get_verdict(marking.verdict_key(_pair(modified)), cached_as) is not None
+    assert store.get_verdict(marking.verdict_key(_pair(other)), cached_as) is None
 
 
 def test_a_cached_verdict_out_of_range_is_dropped(store: Store) -> None:

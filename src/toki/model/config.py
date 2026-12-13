@@ -9,7 +9,7 @@ from enum import Enum, StrEnum
 from typing import Any, get_args, get_origin, get_type_hints
 
 from toki.model.errors import ConfigError
-from toki.model.findings import ACTIONABLE_VERDICTS, Verdict
+from toki.model.findings import ACTIONABLE_VERDICTS, Pair, Verdict
 from toki.model.paths import path_excluded
 from toki.model.records import TransformKind
 from toki.model.units import Level, Unit, is_callback
@@ -84,7 +84,10 @@ VOYAGE_MODEL = "voyage-code-3"
 JUDGE_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 # The judge prompt versions that tell a proven pair its proof (ADR-0017, decision 8). Hash
 # proof needs one of them: no config version has hash pairs judged untold (decision 11).
-PROOF_TELLING_PROMPTS = frozenset({"p4", "p5", "p6"})
+PROOF_TELLING_PROMPTS = frozenset({"p4", "p5", "p6", "p7"})
+# The judge prompt versions that mark each unit's changed lines (`marked_lines`) and
+# key the verdict cache on them (`Config.verdict_key`).
+CHANGE_MARKING_PROMPTS = frozenset({"p7"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -226,6 +229,14 @@ class Config:
         ranges = "aligned" if self.alignment_enabled else "judge-ranges"
         judge = [self.prompt_version, self.judge_backend.value, self.judge_model, self.judge_effort]
         return json.dumps([self.version, *judge, ranges])  # no field's text can fake a split
+
+    def verdict_key(self, pair: Pair) -> str:
+        """The key the verdict cache holds `pair`'s verdict under, beside
+        `verdict_cache_version`: `Pair.marked_verdict_key` under a prompt that marks each
+        unit's changed lines (`CHANGE_MARKING_PROMPTS`), else `Pair.verdict_key`."""
+        if self.prompt_version in CHANGE_MARKING_PROMPTS:
+            return pair.marked_verdict_key
+        return pair.verdict_key
 
 
 def config_from_mapping(data: Mapping[str, object]) -> Config:

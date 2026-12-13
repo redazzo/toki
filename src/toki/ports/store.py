@@ -62,7 +62,7 @@ class Store(Protocol):
     def get_suppression(self, pair_fingerprint: str) -> Suppression | None: ...
 
     def put_verdict(self, verdict_key: str, cache_version: str, judgement: Judgement) -> None:
-        """Cache a verdict under `Pair.verdict_key` and `Config.verdict_cache_version`, the
+        """Cache a verdict under `Config.verdict_key` and `Config.verdict_cache_version`, the
         config version and the judge's identity (N4)."""
         ...
 
