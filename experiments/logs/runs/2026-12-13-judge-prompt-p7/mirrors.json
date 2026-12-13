@@ -1,0 +1,1158 @@
+{
+ "entry": "experiments/logs/2026-12-13-judge-prompt-p7.md",
+ "archive": "experiments/logs/runs/2026-12-12-judge-prompt-p6-trial-replay/replay.tar.gz",
+ "rule": "same file name and symbol, different paths; kept when the check's diff modified one of the two units (changes some of its lines, and the base commit holds it)",
+ "checks": [
+  {
+   "project": "hono",
+   "check": "check-16321afd4",
+   "clone": "/home/redazzo/Projects/trials/hono",
+   "config": "hono",
+   "base": "bf37828d6df56618bb90649c65c1c4deb2f9bcd6",
+   "head": "16321afd47e1bf8f48d06d9d8a2eae6b607c73ef",
+   "pairs": [
+    {
+     "finding_id": "f-11d83d87d94d6c42",
+     "source": "saved",
+     "p6_verdict": "not_similar",
+     "new_unit": {
+      "file": "src/adapter/aws-lambda/conninfo.ts",
+      "symbol": "getConnInfo",
+      "lines": [
+       45,
+       72
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "src/adapter/bun/conninfo.ts",
+      "symbol": "getConnInfo",
+      "lines": [
+       10,
+       43
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        45,
+        72
+       ]
+      ],
+      "stage1_change": "added",
+      "base_holds": false,
+      "modified": false
+     },
+     "match_test": {
+      "in_diff": false,
+      "changed_lines": [],
+      "stage1_change": null,
+      "base_holds": true,
+      "modified": false
+     },
+     "kept": false,
+     "reason": "new in the diff but not in the base commit (added); match not in the diff"
+    }
+   ],
+   "in_m": false
+  },
+  {
+   "project": "hono",
+   "check": "check-64d4cd223",
+   "clone": "/home/redazzo/Projects/trials/hono",
+   "config": "hono",
+   "base": "01b43fbb1b61147f9965fa14f32e2c2326610166",
+   "head": "64d4cd2234af8d6fffec31f94d67720017ce386b",
+   "pairs": [
+    {
+     "finding_id": "f-107b53ed3b8d9992",
+     "source": "shown",
+     "p6_verdict": "reuse_existing",
+     "new_unit": {
+      "file": "adapters/aws-lambda/src/handler.ts",
+      "symbol": "EventProcessor.createResult",
+      "lines": [
+       348,
+       392
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "src/adapter/aws-lambda/handler.ts",
+      "symbol": "EventProcessor.createResult",
+      "lines": [
+       373,
+       417
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        363,
+        365
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": true,
+      "modified": true
+     },
+     "match_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        388,
+        390
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": true,
+      "modified": true
+     },
+     "kept": true,
+     "reason": "new modified; match modified"
+    },
+    {
+     "finding_id": "f-f2dad8a854539a4b",
+     "source": "shown",
+     "p6_verdict": "reuse_existing",
+     "new_unit": {
+      "file": "adapters/lambda-edge/src/handler.ts",
+      "symbol": "createResult",
+      "lines": [
+       149,
+       169
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "src/adapter/lambda-edge/handler.ts",
+      "symbol": "createResult",
+      "lines": [
+       167,
+       187
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        159,
+        161
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": true,
+      "modified": true
+     },
+     "match_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        177,
+        179
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": true,
+      "modified": true
+     },
+     "kept": true,
+     "reason": "new modified; match modified"
+    }
+   ],
+   "in_m": true
+  },
+  {
+   "project": "redis-py",
+   "check": "check-0f3a2ebd6",
+   "clone": "/home/redazzo/Projects/trials/redis-py",
+   "config": "redis-py-v4",
+   "base": "6edf0f886411e0ad2a777ae8b917c516eb325381",
+   "head": "0f3a2ebd6e8325be2fe3f5d235cdd743431b65e7",
+   "pairs": [
+    {
+     "finding_id": "f-c1a19dd2d5163348",
+     "source": "shown",
+     "p6_verdict": "reuse_existing",
+     "new_unit": {
+      "file": "redis/asyncio/connection.py",
+      "symbol": "parse_retry_on_error",
+      "lines": [
+       1753,
+       1765
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "redis/connection.py",
+      "symbol": "parse_retry_on_error",
+      "lines": [
+       2338,
+       2350
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        1753,
+        1765
+       ]
+      ],
+      "stage1_change": "added",
+      "base_holds": false,
+      "modified": false
+     },
+     "match_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        2338,
+        2350
+       ]
+      ],
+      "stage1_change": "added",
+      "base_holds": false,
+      "modified": false
+     },
+     "kept": false,
+     "reason": "new in the diff but not in the base commit (added); match in the diff but not in the base commit (added)"
+    }
+   ],
+   "in_m": false
+  },
+  {
+   "project": "redis-py",
+   "check": "check-2669787b7",
+   "clone": "/home/redazzo/Projects/trials/redis-py",
+   "config": "redis-py-v4",
+   "base": "07b5485c16efc8173091e4fa23770fc0e0249bb2",
+   "head": "2669787b7c4634314579493d6a762fb7f18426a2",
+   "pairs": [
+    {
+     "finding_id": "f-81ad45e57baea47a",
+     "source": "shown",
+     "p6_verdict": "intentional",
+     "new_unit": {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "NodesManager.__init__",
+      "lines": [
+       3099,
+       3157
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "redis/cluster.py",
+      "symbol": "NodesManager.__init__",
+      "lines": [
+       3386,
+       3511
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        3123,
+        3127
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": true,
+      "modified": true
+     },
+     "match_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        3495,
+        3500
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": true,
+      "modified": true
+     },
+     "kept": true,
+     "reason": "new modified; match modified"
+    },
+    {
+     "finding_id": "f-78b90b017144ce19",
+     "source": "shown",
+     "p6_verdict": "intentional",
+     "new_unit": {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "NodesManager._wait_for_running_refresh",
+      "lines": [
+       3399,
+       3420
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "redis/cluster.py",
+      "symbol": "NodesManager._wait_for_running_refresh",
+      "lines": [
+       3980,
+       3996
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        3399,
+        3420
+       ]
+      ],
+      "stage1_change": "added",
+      "base_holds": false,
+      "modified": false
+     },
+     "match_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        3980,
+        3996
+       ]
+      ],
+      "stage1_change": "added",
+      "base_holds": false,
+      "modified": false
+     },
+     "kept": false,
+     "reason": "new in the diff but not in the base commit (added); match in the diff but not in the base commit (added)"
+    }
+   ],
+   "in_m": true
+  },
+  {
+   "project": "redis-py",
+   "check": "check-30bd3cf67",
+   "clone": "/home/redazzo/Projects/trials/redis-py",
+   "config": "redis-py-v4",
+   "base": "be1af1d14a9594853adccc9948befdcb8a646762",
+   "head": "30bd3cf671ae53170a21466fcb4b52f2064d6448",
+   "pairs": [
+    {
+     "finding_id": "f-23643a0a65df8227",
+     "source": "shown",
+     "p6_verdict": "intentional",
+     "new_unit": {
+      "file": "redis/asyncio/client.py",
+      "symbol": "Pipeline.reset",
+      "lines": [
+       1969,
+       2002
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "redis/client.py",
+      "symbol": "Pipeline.reset",
+      "lines": [
+       1980,
+       2002
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        1998,
+        1999
+       ],
+       [
+        2002,
+        2002
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": true,
+      "modified": true
+     },
+     "match_test": {
+      "in_diff": false,
+      "changed_lines": [],
+      "stage1_change": null,
+      "base_holds": true,
+      "modified": false
+     },
+     "kept": true,
+     "reason": "new modified; match not in the diff"
+    },
+    {
+     "finding_id": "f-ad0fca391d3457f0",
+     "source": "shown",
+     "p6_verdict": "intentional",
+     "new_unit": {
+      "file": "redis/asyncio/connection.py",
+      "symbol": "ConnectionPool.release",
+      "lines": [
+       3268,
+       3304
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "redis/connection.py",
+      "symbol": "ConnectionPool.release",
+      "lines": [
+       4314,
+       4369
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        3270,
+        3302
+       ],
+       [
+        3304,
+        3304
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": true,
+      "modified": true
+     },
+     "match_test": {
+      "in_diff": false,
+      "changed_lines": [],
+      "stage1_change": null,
+      "base_holds": true,
+      "modified": false
+     },
+     "kept": true,
+     "reason": "new modified; match not in the diff"
+    },
+    {
+     "finding_id": "f-6fa024e462262946",
+     "source": "saved",
+     "p6_verdict": "not_similar",
+     "new_unit": {
+      "file": "redis/asyncio/connection.py",
+      "symbol": "BlockingConnectionPool.release",
+      "lines": [
+       3592,
+       3605
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "redis/connection.py",
+      "symbol": "BlockingConnectionPool.release",
+      "lines": [
+       4782,
+       4846
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        3594,
+        3605
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": true,
+      "modified": true
+     },
+     "match_test": {
+      "in_diff": false,
+      "changed_lines": [],
+      "stage1_change": null,
+      "base_holds": true,
+      "modified": false
+     },
+     "kept": true,
+     "reason": "new modified; match not in the diff"
+    }
+   ],
+   "in_m": true
+  },
+  {
+   "project": "redis-py",
+   "check": "check-d6e066912",
+   "clone": "/home/redazzo/Projects/trials/redis-py",
+   "config": "redis-py-v4",
+   "base": "31369a41ab9f5ca219916d557fa126ed01c38bdb",
+   "head": "d6e0669120f878a851b4c68caa9ccc51e9416a9b",
+   "pairs": [
+    {
+     "finding_id": "f-78f5d2da96edc551",
+     "source": "shown",
+     "p6_verdict": "intentional",
+     "new_unit": {
+      "file": "redis/connection.py",
+      "symbol": "AbstractConnection.on_connect_check_health",
+      "lines": [
+       1221,
+       1354
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "redis/asyncio/connection.py",
+      "symbol": "AbstractConnection.on_connect_check_health",
+      "lines": [
+       1031,
+       1153
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        1290,
+        1312
+       ],
+       [
+        1316,
+        1325
+       ],
+       [
+        1328,
+        1330
+       ],
+       [
+        1333,
+        1333
+       ],
+       [
+        1335,
+        1343
+       ],
+       [
+        1348,
+        1354
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": true,
+      "modified": true
+     },
+     "match_test": {
+      "in_diff": false,
+      "changed_lines": [],
+      "stage1_change": null,
+      "base_holds": true,
+      "modified": false
+     },
+     "kept": true,
+     "reason": "new modified; match not in the diff"
+    },
+    {
+     "finding_id": "f-044503f315c8fd75",
+     "source": "saved",
+     "p6_verdict": "not_similar",
+     "new_unit": {
+      "file": "redis/connection.py",
+      "symbol": "AbstractConnection.on_connect_check_health.if@14",
+      "lines": [
+       1335,
+       1343
+      ],
+      "level": "block"
+     },
+     "match_unit": {
+      "file": "redis/asyncio/connection.py",
+      "symbol": "AbstractConnection.on_connect_check_health.if@14",
+      "lines": [
+       1120,
+       1128
+      ],
+      "level": "block"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        1335,
+        1343
+       ]
+      ],
+      "stage1_change": "added",
+      "base_holds": false,
+      "modified": false
+     },
+     "match_test": {
+      "in_diff": false,
+      "changed_lines": [],
+      "stage1_change": null,
+      "base_holds": true,
+      "modified": false
+     },
+     "kept": false,
+     "reason": "new in the diff but not in the base commit (added); match not in the diff"
+    }
+   ],
+   "in_m": true
+  },
+  {
+   "project": "tanstack-query",
+   "check": "check-1f8d134ea",
+   "clone": "/home/redazzo/Projects/trials/query",
+   "config": "query",
+   "base": "959f65e2dd32421bf2d0eb6b98b3afcb60727e13",
+   "head": "1f8d134ea3fa356072b40c69d5cd0227886b89bd",
+   "pairs": [
+    {
+     "finding_id": "f-4e5c8c94e9c0f02a",
+     "source": "shown",
+     "p6_verdict": "extract_shared",
+     "new_unit": {
+      "file": "packages/preact-query/src/useMutationState.ts",
+      "symbol": "createSnapshotFactory",
+      "lines": [
+       70,
+       112
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "packages/react-query/src/useMutationState.ts",
+      "symbol": "createSnapshotFactory",
+      "lines": [
+       70,
+       112
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        70,
+        70
+       ],
+       [
+        74,
+        111
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": false,
+      "modified": false
+     },
+     "match_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        70,
+        70
+       ],
+       [
+        74,
+        111
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": false,
+      "modified": false
+     },
+     "kept": false,
+     "reason": "new in the diff but not in the base commit (added); match in the diff but not in the base commit (added)"
+    }
+   ],
+   "in_m": false
+  },
+  {
+   "project": "tanstack-query",
+   "check": "check-2ce51902d",
+   "clone": "/home/redazzo/Projects/trials/query",
+   "config": "query",
+   "base": "a636462b853438903567c9907c188a068021c633",
+   "head": "2ce51902de300c9639b0594a2e64b53c7bf1fce9",
+   "pairs": [
+    {
+     "finding_id": "f-f3d3c9fbfff8598d",
+     "source": "shown",
+     "p6_verdict": "extract_shared",
+     "new_unit": {
+      "file": "packages/preact-query/src/useBaseQuery.ts",
+      "symbol": "useBaseQuery",
+      "lines": [
+       39,
+       153
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "packages/react-query/src/useBaseQuery.ts",
+      "symbol": "useBaseQuery",
+      "lines": [
+       39,
+       153
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        83,
+        84
+       ],
+       [
+        88,
+        90
+       ],
+       [
+        108,
+        108
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": true,
+      "modified": true
+     },
+     "match_test": {
+      "in_diff": false,
+      "changed_lines": [],
+      "stage1_change": null,
+      "base_holds": true,
+      "modified": false
+     },
+     "kept": true,
+     "reason": "new modified; match not in the diff"
+    },
+    {
+     "finding_id": "f-622a7043583c5403",
+     "source": "saved",
+     "p6_verdict": "not_similar",
+     "new_unit": {
+      "file": "packages/preact-query/src/useBaseQuery.ts",
+      "symbol": "useBaseQuery",
+      "lines": [
+       39,
+       153
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "packages/vue-query/src/useBaseQuery.ts",
+      "symbol": "useBaseQuery",
+      "lines": [
+       73,
+       248
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        83,
+        84
+       ],
+       [
+        88,
+        90
+       ],
+       [
+        108,
+        108
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": true,
+      "modified": true
+     },
+     "match_test": {
+      "in_diff": false,
+      "changed_lines": [],
+      "stage1_change": null,
+      "base_holds": true,
+      "modified": false
+     },
+     "kept": true,
+     "reason": "new modified; match not in the diff"
+    },
+    {
+     "finding_id": "f-402cb32bbdc8b6a0",
+     "source": "saved",
+     "p6_verdict": "not_similar",
+     "new_unit": {
+      "file": "packages/preact-query/src/useBaseQuery.ts",
+      "symbol": "useBaseQuery",
+      "lines": [
+       39,
+       153
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "packages/solid-query/src/useBaseQuery.ts",
+      "symbol": "useBaseQuery",
+      "lines": [
+       124,
+       419
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        83,
+        84
+       ],
+       [
+        88,
+        90
+       ],
+       [
+        108,
+        108
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": true,
+      "modified": true
+     },
+     "match_test": {
+      "in_diff": false,
+      "changed_lines": [],
+      "stage1_change": null,
+      "base_holds": true,
+      "modified": false
+     },
+     "kept": true,
+     "reason": "new modified; match not in the diff"
+    }
+   ],
+   "in_m": true
+  },
+  {
+   "project": "tanstack-query",
+   "check": "check-7ea027855",
+   "clone": "/home/redazzo/Projects/trials/query",
+   "config": "query",
+   "base": "fce89ddf7a35b14252096ff64a1217efd81b415c",
+   "head": "7ea027855826fb196f2379d94c703ac8e7f13419",
+   "pairs": [
+    {
+     "finding_id": "f-9ccebc9a353f8461",
+     "source": "saved",
+     "p6_verdict": "not_similar",
+     "new_unit": {
+      "file": "packages/solid-query/src/useBaseQuery.ts",
+      "symbol": "useBaseQuery",
+      "lines": [
+       124,
+       419
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "packages/react-query/src/useBaseQuery.ts",
+      "symbol": "useBaseQuery",
+      "lines": [
+       39,
+       153
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        356,
+        356
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": true,
+      "modified": true
+     },
+     "match_test": {
+      "in_diff": false,
+      "changed_lines": [],
+      "stage1_change": null,
+      "base_holds": true,
+      "modified": false
+     },
+     "kept": true,
+     "reason": "new modified; match not in the diff"
+    },
+    {
+     "finding_id": "f-1df02aa68527082f",
+     "source": "saved",
+     "p6_verdict": "not_similar",
+     "new_unit": {
+      "file": "packages/solid-query/src/useBaseQuery.ts",
+      "symbol": "useBaseQuery",
+      "lines": [
+       124,
+       419
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "packages/preact-query/src/useBaseQuery.ts",
+      "symbol": "useBaseQuery",
+      "lines": [
+       39,
+       153
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        356,
+        356
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": true,
+      "modified": true
+     },
+     "match_test": {
+      "in_diff": false,
+      "changed_lines": [],
+      "stage1_change": null,
+      "base_holds": true,
+      "modified": false
+     },
+     "kept": true,
+     "reason": "new modified; match not in the diff"
+    },
+    {
+     "finding_id": "f-13bf958df1c31755",
+     "source": "saved",
+     "p6_verdict": "not_similar",
+     "new_unit": {
+      "file": "packages/solid-query/src/useBaseQuery.ts",
+      "symbol": "useBaseQuery",
+      "lines": [
+       124,
+       419
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "packages/vue-query/src/useBaseQuery.ts",
+      "symbol": "useBaseQuery",
+      "lines": [
+       73,
+       248
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        356,
+        356
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": true,
+      "modified": true
+     },
+     "match_test": {
+      "in_diff": false,
+      "changed_lines": [],
+      "stage1_change": null,
+      "base_holds": true,
+      "modified": false
+     },
+     "kept": true,
+     "reason": "new modified; match not in the diff"
+    }
+   ],
+   "in_m": true
+  },
+  {
+   "project": "tanstack-query",
+   "check": "check-c20886163",
+   "clone": "/home/redazzo/Projects/trials/query",
+   "config": "query",
+   "base": "0addcd2a9ae7371dbb7a860277b08ad4c2444975",
+   "head": "c20886163a3759725cceafb421e864e7d213ec26",
+   "pairs": [
+    {
+     "finding_id": "f-f0473012485353fc",
+     "source": "shown",
+     "p6_verdict": "intentional",
+     "new_unit": {
+      "file": "packages/react-query/src/errorBoundaryUtils.ts",
+      "symbol": "ensurePreventErrorBoundaryRetry",
+      "lines": [
+       21,
+       53
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "packages/preact-query/src/errorBoundaryUtils.ts",
+      "symbol": "ensurePreventErrorBoundaryRetry",
+      "lines": [
+       21,
+       53
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        39,
+        44
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": true,
+      "modified": true
+     },
+     "match_test": {
+      "in_diff": false,
+      "changed_lines": [],
+      "stage1_change": null,
+      "base_holds": true,
+      "modified": false
+     },
+     "kept": true,
+     "reason": "new modified; match not in the diff"
+    }
+   ],
+   "in_m": true
+  },
+  {
+   "project": "tanstack-query",
+   "check": "check-ed20b6d75",
+   "clone": "/home/redazzo/Projects/trials/query",
+   "config": "query",
+   "base": "3f10705579e82ad59c24b3da87c3b3094d510a97",
+   "head": "ed20b6d7541c908033acfcad92b0cd112930d1c3",
+   "pairs": [
+    {
+     "finding_id": "f-f2ead38a34448d2a",
+     "source": "shown",
+     "p6_verdict": "intentional",
+     "new_unit": {
+      "file": "packages/react-query/src/useBaseQuery.ts",
+      "symbol": "useBaseQuery",
+      "lines": [
+       27,
+       174
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "packages/preact-query/src/useBaseQuery.ts",
+      "symbol": "useBaseQuery",
+      "lines": [
+       27,
+       169
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        77,
+        78
+       ],
+       [
+        82,
+        84
+       ],
+       [
+        106,
+        106
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": true,
+      "modified": true
+     },
+     "match_test": {
+      "in_diff": false,
+      "changed_lines": [],
+      "stage1_change": null,
+      "base_holds": true,
+      "modified": false
+     },
+     "kept": true,
+     "reason": "new modified; match not in the diff"
+    },
+    {
+     "finding_id": "f-346b68419ada969d",
+     "source": "saved",
+     "p6_verdict": "not_similar",
+     "new_unit": {
+      "file": "packages/react-query/src/useBaseQuery.ts",
+      "symbol": "useBaseQuery",
+      "lines": [
+       27,
+       174
+      ],
+      "level": "function"
+     },
+     "match_unit": {
+      "file": "packages/solid-query/src/useBaseQuery.ts",
+      "symbol": "useBaseQuery",
+      "lines": [
+       103,
+       389
+      ],
+      "level": "function"
+     },
+     "new_test": {
+      "in_diff": true,
+      "changed_lines": [
+       [
+        77,
+        78
+       ],
+       [
+        82,
+        84
+       ],
+       [
+        106,
+        106
+       ]
+      ],
+      "stage1_change": "modified",
+      "base_holds": true,
+      "modified": true
+     },
+     "match_test": {
+      "in_diff": false,
+      "changed_lines": [],
+      "stage1_change": null,
+      "base_holds": true,
+      "modified": false
+     },
+     "kept": true,
+     "reason": "new modified; match not in the diff"
+    }
+   ],
+   "in_m": true
+  }
+ ]
+}

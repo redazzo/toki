@@ -1193,7 +1193,9 @@ judge prompt; `sweep` for the full-repo sweep (`docs/backlog/sweep-design.md`);
 `logs/runs/<entry name>/<arm>.json`, or `<arm>-<dataset>.json` when the entry runs its
 arms on more than one dataset, or under the tool's own name when one run writes every arm
 (E3's `grid.json` and `rows.json`). An output too large to commit
-as it stands may be gzipped (`<arm>.json.gz`); the entry says so. An entry is never edited: a correction is a new entry
+as it stands may be gzipped (`<arm>.json.gz`); the entry says so. A one-off driver that
+ran only that entry (its job runner, its scoring) may sit in the run folder's `driver/`,
+kept as it ran, rather than as a runner in `experiments/`. An entry is never edited: a correction is a new entry
 that names the one it corrects. One exception: a link whose target is later renamed or
 deleted is pointed at its new place (the record that closed a deleted backlog entry, say),
 with its text and the prose unchanged. A setting in a committed config cites the entry that chose

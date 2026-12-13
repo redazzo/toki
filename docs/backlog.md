@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-13
+updated: 2026-12-14
 owns: [open-work-register]
 ---
 
@@ -806,8 +806,13 @@ inconsistently (9 redis-py sync/async groups of pure logic changed in lockstep k
 
 ### Build the held-out labelled set before `p7`
 
-- **Added:** 2026-12-12 (the trial repeat)
-- **Trigger to act:** before a `p7` is drafted, or before any prompt goes into a config.
+- **Added:** 2026-12-12 (the trial repeat; updated 2026-12-14)
+- **Trigger to act:** before the next prompt after `p7` is drafted, or before any prompt goes
+  into a config.
+
+`p7` was drafted and tested before this set was built (the user's choice, 2026-12-14). It
+failed its own test ([the entry](../experiments/logs/2026-12-13-judge-prompt-p7.md)), so the
+set is not needed for `p7`; it is still needed before any prompt goes into a config.
 
 The four 2026-12-09 trial projects are now development data for `p6` twice over (the field
 replay and the [trial repeat](../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md)), and two field runs gave leads but no decision. Freeze a
@@ -820,7 +825,7 @@ entry on small and low-confidence findings.
 ### Ask the judge for facts, and derive the verdict in code
 
 - **Added:** 2026-12-12 (the trial repeat)
-- **Trigger to act:** the held-out set exists and a `p7` is drafted.
+- **Trigger to act:** the held-out set exists and the next prompt after `p7` is drafted.
 
 Most of `p6`'s errors in the repeat were in choosing the label, not in what it saw: some
 findings were labelled `extract_shared` while their proposed change said to leave the code;
@@ -1914,7 +1919,7 @@ its run folder holds the trial text, the configs and the planted findings.
 
 ## Real consolidations toki misses
 
-- **Added:** 2026-12-13
+- **Added:** 2026-12-13 (updated 2026-12-14, after the `p7` test)
 - **Trigger to act:** the next judge prompt version, or a change to stage 8's range check or
   to which units search queries; or a second trial that meets one of these misses.
 
@@ -1926,11 +1931,16 @@ code around them:
 - **The judge read the fix's drift as a different job** (redis-py, E2): `parse_client_list`
   and `parse_client_info`, cosine 0.71, judged `not_similar` because one splits on the first
   `=`, which is the very line the fix added. Under `p6` the judge is not told which lines
-  changed. `p7`, in no config, marks them (in either unit) and reads a difference only on them as a change
-  that reached one copy; its test against `p6` is pre-registered and not yet run
-  ([the entry](../experiments/logs/2026-12-13-judge-prompt-p7.md)). Next: run it as the
-  entry says; its recall set includes the RESP2 guard, through the check of
-  `2a493975..5f4ded82` that the trial repeat ran.
+  changed. `p7` marks them (in either unit) and reads a difference only on them as a change
+  that reached one copy. Its test against `p6` ([the
+  entry](../experiments/logs/2026-12-13-judge-prompt-p7.md), 2026-12-14) failed: both arms
+  caught E2 and the other three known one-sided fixes in 3 of 3 runs, so `p6`'s miss in the
+  trial was one call, but `p7` made 26 false lacks to `p6`'s 8 (a blind second read: 15 to
+  8), so it stays in no config ([Marked lines make the judge name fixes that were never
+  missed](#marked-lines-make-the-judge-name-fixes-that-were-never-missed)). What remains: how
+  often `p6` reads a fix's drift as a difference of job, measured over repeats (see [Measure
+  verdict noise before blaming the prompt](#measure-verdict-noise-before-blaming-the-prompt)),
+  before another prompt is written for it.
 - **A right verdict dropped after judging** (redis-py, E3): `Result.from_resp3` ~
   `Result.__init__` (0.771) was judged `extract_shared`, medium, with the maintainers' later
   helper as its proposal, and dropped as `outside_changed_lines`: its matched lines, the
@@ -1951,6 +1961,50 @@ code around them:
 And most consolidations found for the trial merged helpers of one or two statements, below the
 floors ([F4 drops short re-implementations](#f4-drops-short-re-implementations)). Each case is
 in the log with its commits, so a later arm can replay them.
+
+## Marked lines make the judge name fixes that were never missed
+
+- **Added:** 2026-12-14
+- **Trigger to act:** the next prompt or request change that tells the judge which lines
+  changed, or that asks it for a change one copy lacks; or a session that answers a finding's
+  "X lacks Y" as wrong in phase 1.
+
+`p7` marked each unit's changed lines and told the judge that a difference only on them is a
+change that reached one copy ([the
+entry](../experiments/logs/2026-12-13-judge-prompt-p7.md)). On mirrored copies it then named
+as missing what is different on purpose: redis-py's transactions, which by design do not wait
+for a running refresh (`docs/clustering.rst:139` at `2669787b7`), and its pipelines, which
+always do; TanStack Query's `subscribed`, an option only the react and preact adapters have;
+and changes the other side has elsewhere (its key lookup, retry loop or class docstring).
+Nearly every such claim hedges its remedy ("check whether ..., and port it only if so") while
+stating the lack as fact. `p6` makes the same kind of claim, less often (8 against `p7`'s 26
+on the same pairs). The judge sees two units, and nothing in them tells "not ported yet" from
+"not meant to be here"; the docs, the history or the rest of the other side can. Options, each
+an experiment: ask for a lack only as a question with the evidence that would settle it; give
+the judge the other side's file, not just the unit; or leave the claim to the calling session,
+which reads the repository ([Ask the judge for facts, and derive the verdict in
+code](#ask-the-judge-for-facts-and-derive-the-verdict-in-code)). The claims about code
+outside the unit are [Scope "X lacks Y" claims to the code
+shown](#scope-x-lacks-y-claims-to-the-code-shown).
+
+## A run does not save its dropped pairs or what it marked
+
+- **Added:** 2026-12-14
+- **Trigger to act:** the next experiment that scores stage 8's drops or a prompt's marked
+  lines, or the first measurement [An `intentional` pair whose ranges miss a one-sided fix is
+  dropped](#an-intentional-pair-whose-ranges-miss-a-one-sided-fix-is-dropped) asks for.
+
+A run's saved `findings.json` holds every judged pair stage 8 kept, but not the ones it
+dropped, nor each unit's `change` and marked lines as the judge saw them. The [p7
+test](../experiments/logs/2026-12-13-judge-prompt-p7.md)'s scripts got them back the hard
+way: `driver/run_p7.py` copied each home's sqlite `events` and `verdicts` tables,
+`driver/score.py` rebuilt each dropped pair's verdict-cache key and parsed its units out of
+the `dropped_by_guardrail` event's text, and both re-ran stage 1 to recover what was marked
+(in the run folder `experiments/logs/runs/2026-12-13-judge-prompt-p7/`). That ties a driver
+to the store's schema and to a label's wording, and a dropped proven pair would be keyed
+without its proof and come back with no verdict, silently. Option: save each dropped pair in
+`findings.json` with its judgement and the rule that dropped it, and give `new_unit` and
+`match_unit` their `change` and marked lines; a field or two in the saved run, no ADR.
 
 ## `toki status` does not say when a repository's instruction section is out of date
 
