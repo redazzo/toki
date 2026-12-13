@@ -8,12 +8,13 @@ of its project at the commit given and sort it into exactly one class (B5):
 - *unrelated*: no shared job.
 
 Read a file with `git -C <clone> show <commit>:<file>`. Lines are at that commit.
+(`<trials>` stands for the folder that held the clones on the machine that ran this.)
 
 Units drawn: draw. Groups: 24.
 
 ## h01
 
-- project: query; clone `/home/redazzo/Projects/trials/query`; commit `e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881`
+- project: query; clone `<trials>/query`; commit `e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881`
 - members:
   - `packages/preact-query-devtools/src/PreactQueryDevtools.tsx:PreactQueryDevtools:78-147`
   - `packages/preact-query-devtools/src/PreactQueryDevtoolsPanel.tsx:PreactQueryDevtoolsPanel:66-134`
@@ -21,7 +22,7 @@ Units drawn: draw. Groups: 24.
 
 ## h02
 
-- project: query; clone `/home/redazzo/Projects/trials/query`; commit `e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881`
+- project: query; clone `<trials>/query`; commit `e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881`
 - members:
   - `packages/preact-query/src/useBaseQuery.ts:useBaseQuery:38-152`
   - `packages/preact-query/src/useQueries.ts:useQueries:303-440`
@@ -29,7 +30,7 @@ Units drawn: draw. Groups: 24.
 
 ## h03
 
-- project: redis-py; clone `/home/redazzo/Projects/trials/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
+- project: redis-py; clone `<trials>/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
 - members:
   - `redis/_parsers/helpers.py:zset_score_pairs_resp3_to_resp2_legacy:526-544`
   - `redis/_parsers/helpers.py:zset_score_for_rank_resp3_to_resp2_legacy:568-585`
@@ -37,7 +38,7 @@ Units drawn: draw. Groups: 24.
 
 ## h04
 
-- project: hono; clone `/home/redazzo/Projects/trials/hono`; commit `f2d18687692ee6300620f80f392f9eaea2c1ab29`
+- project: hono; clone `<trials>/hono`; commit `f2d18687692ee6300620f80f392f9eaea2c1ab29`
 - members:
   - `src/utils/cookie.ts:getCryptoKey:40-43`
   - `src/utils/cookie.ts:signedData:47-48`
@@ -50,14 +51,14 @@ Units drawn: draw. Groups: 24.
 
 ## h05
 
-- project: query; clone `/home/redazzo/Projects/trials/query`; commit `e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881`
+- project: query; clone `<trials>/query`; commit `e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881`
 - members:
   - `packages/preact-query/src/useMutationState.ts:createSnapshotFactory:69-111`
   - `packages/react-query/src/useMutationState.ts:createSnapshotFactory:69-111`
 
 ## h06
 
-- project: redis-py; clone `/home/redazzo/Projects/trials/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
+- project: redis-py; clone `<trials>/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
 - members:
   - `redis/_parsers/helpers.py:zset_score_pairs_resp3_to_resp2_legacy:526-544`
   - `redis/_parsers/helpers.py:zset_score_for_rank_resp3_to_resp2_legacy:568-585`
@@ -66,7 +67,7 @@ Units drawn: draw. Groups: 24.
 
 ## h07
 
-- project: query; clone `/home/redazzo/Projects/trials/query`; commit `e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881`
+- project: query; clone `<trials>/query`; commit `e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881`
 - members:
   - `packages/preact-query/src/useBaseQuery.ts:useBaseQuery:38-152`
   - `packages/preact-query/src/useQueries.ts:useQueries:303-440`
@@ -76,7 +77,7 @@ Units drawn: draw. Groups: 24.
 
 ## h08
 
-- project: query; clone `/home/redazzo/Projects/trials/query`; commit `e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881`
+- project: query; clone `<trials>/query`; commit `e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881`
 - members:
   - `packages/preact-query/src/useBaseQuery.ts:useBaseQuery:38-152`
   - `packages/react-query/src/useBaseQuery.ts:useBaseQuery:38-152`
@@ -85,21 +86,21 @@ Units drawn: draw. Groups: 24.
 
 ## h09
 
-- project: toki; clone `/home/redazzo/Projects/trials/toki`; commit `599fad4e24cf46c4bd336c6012d68e919c9b4c4b`
+- project: toki; clone `<trials>/toki`; commit `599fad4e24cf46c4bd336c6012d68e919c9b4c4b`
 - members:
   - `src/toki/adapters/tree_sitter_common.py:tokens:269-311`
   - `src/toki/adapters/tree_sitter_common.py:_template:318-330`
 
 ## h10
 
-- project: redis-py; clone `/home/redazzo/Projects/trials/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
+- project: redis-py; clone `<trials>/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
 - members:
   - `redis/asyncio/connection.py:parse_ssl_verify_flags:2150-2161`
   - `redis/connection.py:parse_ssl_verify_flags:3288-3299`
 
 ## h11
 
-- project: hono; clone `/home/redazzo/Projects/trials/hono`; commit `f2d18687692ee6300620f80f392f9eaea2c1ab29`
+- project: hono; clone `<trials>/hono`; commit `f2d18687692ee6300620f80f392f9eaea2c1ab29`
 - members:
   - `src/router/trie-router/node.ts:Node.insert:28-60`
   - `src/router/trie-router/node.ts:Node.search:84-226`
@@ -108,7 +109,7 @@ Units drawn: draw. Groups: 24.
 
 ## h12
 
-- project: redis-py; clone `/home/redazzo/Projects/trials/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
+- project: redis-py; clone `<trials>/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
 - members:
   - `redis/connection.py:SSLConnection._build_ssl_context:3102-3136`
   - `redis/connection.py:SSLConnection._wrap_socket_with_ssl:3138-3239`
@@ -132,14 +133,14 @@ Units drawn: draw. Groups: 24.
 
 ## h13
 
-- project: redis-py; clone `/home/redazzo/Projects/trials/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
+- project: redis-py; clone `<trials>/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
 - members:
   - `redis/asyncio/cluster.py:RedisCluster._execute_command:2057-2340`
   - `redis/cluster.py:RedisCluster._execute_command:2821-3189`
 
 ## h14
 
-- project: redis-py; clone `/home/redazzo/Projects/trials/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
+- project: redis-py; clone `<trials>/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
 - members:
   - `redis/cluster.py:RedisCluster._internal_execute_command:2518-2780`
   - `redis/cluster.py:RedisCluster._execute_command:2821-3189`
@@ -149,7 +150,7 @@ Units drawn: draw. Groups: 24.
 
 ## h15
 
-- project: query; clone `/home/redazzo/Projects/trials/query`; commit `e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881`
+- project: query; clone `<trials>/query`; commit `e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881`
 - members:
   - `packages/preact-query-devtools/src/PreactQueryDevtools.tsx:PreactQueryDevtools:78-147`
   - `packages/preact-query-devtools/src/PreactQueryDevtoolsPanel.tsx:PreactQueryDevtoolsPanel:66-134`
@@ -158,7 +159,7 @@ Units drawn: draw. Groups: 24.
 
 ## h16
 
-- project: hono; clone `/home/redazzo/Projects/trials/hono`; commit `f2d18687692ee6300620f80f392f9eaea2c1ab29`
+- project: hono; clone `<trials>/hono`; commit `f2d18687692ee6300620f80f392f9eaea2c1ab29`
 - members:
   - `src/helper/cookie/index.ts:getSignedCookie:50-76`
   - `src/helper/cookie/index.ts:generateSignedCookie:104-128`
@@ -166,7 +167,7 @@ Units drawn: draw. Groups: 24.
 
 ## h17
 
-- project: hono; clone `/home/redazzo/Projects/trials/hono`; commit `f2d18687692ee6300620f80f392f9eaea2c1ab29`
+- project: hono; clone `<trials>/hono`; commit `f2d18687692ee6300620f80f392f9eaea2c1ab29`
 - members:
   - `src/utils/url.ts:splitRoutingPath:16-21`
   - `src/utils/url.ts:extractGroupsFromPath:23-33`
@@ -174,7 +175,7 @@ Units drawn: draw. Groups: 24.
 
 ## h18
 
-- project: redis-py; clone `/home/redazzo/Projects/trials/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
+- project: redis-py; clone `<trials>/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
 - members:
   - `redis/asyncio/cluster.py:RedisCluster._is_node_flag:1709-1710`
   - `redis/asyncio/cluster.py:RedisCluster._parse_target_nodes:1712-1730`
@@ -187,7 +188,7 @@ Units drawn: draw. Groups: 24.
 
 ## h19
 
-- project: redis-py; clone `/home/redazzo/Projects/trials/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
+- project: redis-py; clone `<trials>/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
 - members:
   - `redis/asyncio/connection.py:parse_ssl_verify_flags:2150-2161`
   - `redis/connection.py:SSLConnection._build_ssl_context:3102-3136`
@@ -212,7 +213,7 @@ Units drawn: draw. Groups: 24.
 
 ## h20
 
-- project: redis-py; clone `/home/redazzo/Projects/trials/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
+- project: redis-py; clone `<trials>/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
 - members:
   - `redis/asyncio/cluster.py:RedisCluster._is_node_flag:1709-1710`
   - `redis/asyncio/cluster.py:RedisCluster._parse_target_nodes:1712-1730`
@@ -226,7 +227,7 @@ Units drawn: draw. Groups: 24.
 
 ## h21
 
-- project: redis-py; clone `/home/redazzo/Projects/trials/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
+- project: redis-py; clone `<trials>/redis-py`; commit `4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec`
 - members:
   - `redis/asyncio/cluster.py:RedisCluster._execute_command:2057-2340`
   - `redis/cluster.py:RedisCluster._internal_execute_command:2518-2780`
@@ -237,14 +238,14 @@ Units drawn: draw. Groups: 24.
 
 ## h22
 
-- project: toki; clone `/home/redazzo/Projects/trials/toki`; commit `599fad4e24cf46c4bd336c6012d68e919c9b4c4b`
+- project: toki; clone `<trials>/toki`; commit `599fad4e24cf46c4bd336c6012d68e919c9b4c4b`
 - members:
   - `src/toki/adapters/tree_sitter_common.py:name:342-344`
   - `src/toki/adapters/tree_sitter_common.py:named_spans:347-362`
 
 ## h23
 
-- project: query; clone `/home/redazzo/Projects/trials/query`; commit `e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881`
+- project: query; clone `<trials>/query`; commit `e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881`
 - members:
   - `packages/query-devtools/src/TanstackQueryDevtools.tsx:TanstackQueryDevtools.constructor:56-83`
   - `packages/query-devtools/src/TanstackQueryDevtools.tsx:TanstackQueryDevtools.mount:109-169`
@@ -254,7 +255,7 @@ Units drawn: draw. Groups: 24.
 
 ## h24
 
-- project: query; clone `/home/redazzo/Projects/trials/query`; commit `e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881`
+- project: query; clone `<trials>/query`; commit `e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881`
 - members:
   - `packages/preact-query/src/useMutationState.ts:createSnapshotFactory:69-111`
   - `packages/preact-query/src/useMutationState.ts:useMutationState:182-207`

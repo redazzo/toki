@@ -31,7 +31,8 @@ class Verdict(StrEnum):
     @property
     def claims_region(self) -> bool:
         """Whether the verdict claims a similar region: every verdict but `not_similar`.
-        Stage 8 range-checks and merges only pairs that do."""
+        Stage 8 range-checks and merges only pairs that do. `is_shown` agrees today but
+        is a different rule."""
         return self is not Verdict.NOT_SIMILAR
 
 
@@ -47,7 +48,8 @@ JUDGE_VERDICTS = frozenset(Verdict) - {Verdict.CONSOLIDATE_CLUSTER}
 def is_shown(verdict: object) -> bool:
     """Whether a check prints a finding of this verdict and asks about it: every verdict but
     `not_similar` (ADR-0024), whether delivered or not. Takes a `Verdict`, its value, or
-    `None` (a saved run's finding without a verdict, which is shown)."""
+    `None` (a saved run's finding without a verdict, which is shown). The same predicate
+    as `Verdict.claims_region` today, but a different rule: change either on purpose."""
     return verdict != Verdict.NOT_SIMILAR
 
 

@@ -271,7 +271,6 @@ not list stops before any edit and is raised with the user, whoever asked for it
 - **Decisions:** accepted ADRs in [docs/decisions/](./docs/decisions/README.md) are part of
   the design. A change that needs a different one gets a new ADR first.
 
-
 ## Duplicate check (toki)
 
 toki looks in a session's work for code that copies or re-writes code already in the
@@ -338,13 +337,14 @@ the question is not verified, not that the code never drifted.
 one function written once per framework, per client (sync and async), or per adapter. toki
 does not list families; when the findings show you one, look for its other members in the
 repository. After you have decided each finding, you may propose one abstraction for the
-family, with evidence (file and line): its members; from `git log -L` on each, whether one
-was changed without the others, then or later; the failure that changing one member and
-forgetting another would cause; and whether every member can import the shared code.
-Members that do one job in different ways (another router, an adapter with its own
-algorithm) are siblings, not copies: leave them out. Keeping the copies is the default. Put
-the proposal in your report and ask; make no change for a family in this session unless the
-user says so.
+family, but only when both hold, with evidence (file and line), as for a pair: (1) changing
+one member and forgetting another would make the program wrong or inconsistent; name that
+failure; and (2) every member can import the shared code. List the members, and say from
+`git log -L` on each whether one was changed without the others, then or later. In a large
+family you may read only some members: say which you did not read. Members that do one job
+in different ways (another router, an adapter with its own algorithm) are siblings, not
+copies: leave them out. Keeping the copies is the default. Put the proposal in your report
+and ask; make no change for a family in this session unless the user says so.
 
 Record your decision for each finding as soon as you make it:
 

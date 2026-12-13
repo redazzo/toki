@@ -1886,6 +1886,33 @@ with the ways the log names to try (link only members that changed together *and
 alike; mirror twins matched by content, not symbol). Any return to it is a new ADR, measured
 on the same frozen sets before anything is shown.
 
+## Trial the family rule on a family, and record family proposals
+
+- **Added:** 2026-12-13
+- **Trigger to act:** the next field trial, or a session that proposes an abstraction for a
+  family.
+
+The family rule ([ADR-0026](./decisions/0026-the-caller-finds-families-in-the-findings.md))
+shipped without a trial of its own case: the three trials in the [families
+record](./records/2026/2026-12-13-families-as-facts.md#the-trials-under-the-family-rule) each
+gave one two-member finding or none. Re-running the redis-py #4739 session (13 findings, 7
+families by the removed stage) under the new text would test it on a family of three or
+more. And `toki answer` records one finding with `reuse|extract|keep`, so a family proposal
+lives only in a session's report: `toki history` cannot count proposals, or the user's yes or
+no to them, and the trigger of the entry above depends on someone reading reports. A way to
+record a proposal (its members' finding ids, the decision, the user's answer) would make it
+countable.
+
+## `toki status` does not say when a repository's instruction section is out of date
+
+- **Added:** 2026-12-13
+- **Trigger to act:** the next release that changes `src/toki/instructions.md`.
+
+`toki status` checks only that a repository has the instruction section (`has_instructions`),
+not that it matches the installed toki's text. A repository set up before ADR-0026 keeps
+"Do not widen it to other copies" until `toki setup` is run again. Until status compares the
+two, a release that changes the text says in its notes to re-run `toki setup`.
+
 ## The judge prompts p1 to p5 still describe `consolidate_cluster`
 
 - **Added:** 2026-12-13

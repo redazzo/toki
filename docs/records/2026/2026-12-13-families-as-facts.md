@@ -6,8 +6,8 @@ status: current
 
 # Families of copies as facts in `toki check`: built, measured, removed; the family rule ships alone
 
-**Date:** 2026-12-13 · **Status:** open (on `feat/families-build`, uncommitted, not yet
-merged)
+**Date:** 2026-12-13 · **Status:** done (pull request #87, merged with a merge commit so
+that `6aeef42` and `28fe6a7` stay in `main`'s history)
 **Design:** [the abstractions design](../../backlog/abstractions-design.md), its build plan
 for stages 4 and 5, reviewed in pull request #86 and approved on 2026-12-13. **Before it:**
 [Abstractions stages 3 and 2](./2026-12-12-abstractions-stages-3-and-2.md).
@@ -32,7 +32,7 @@ what was built, in what order, what was decided on the way, and what was removed
 
 ## What was built
 
-All on `feat/families-build`, uncommitted until the merge question.
+All on `feat/families-build`, merged through pull request #87.
 
 | Step | What |
 |---|---|
@@ -109,9 +109,11 @@ After the morning read, on the user's yes ([ADR-0026](../../decisions/0026-the-c
   judge (ADR-0025's decision 2, restated in ADR-0026).
 - **The family rule.** The instruction text's "Judge the pair in the finding. Do not widen it
   to other copies" became: decide each finding on its pair alone; then, under **Families**,
-  the agent may propose one abstraction for a family the findings show, with its members,
-  `git log -L` on each, the forget-one failure and importability, siblings left out, keeping
-  the copies the default, and no change without the user's yes. This repository's
+  the agent may propose one abstraction for a family the findings show only when, as for
+  a pair, it names the forget-one failure and every member can import the shared code, with
+  its members, `git log -L` on each and the members it did not read, siblings left out,
+  keeping the copies the default, and no change without the user's yes (tightened in
+  answer to #87's review). This repository's
   `CLAUDE.md` section carries the same text.
 
 ## The trials under the family rule
@@ -138,9 +140,12 @@ time; the prompt did not mention families.
   (the one earlier change touched both), named where a shared helper could live
   (`query-core`, at the cost of a public export), and said the family has no third member.
 
-Both findings wait for the user's right or wrong. In each session the agent read the pair's
-family itself, kept the copies by default where sharing could not work, and proposed sharing
-only with the failure named, as the rule asks.
+The user answered both: redis-py's right / keep, TanStack Query's right / extract. In each
+session the agent read the pair's family itself, kept the copies by default where sharing
+could not work, and proposed sharing only with the failure named, as the rule asks. Each
+finding was a two-member pair, and the sessions said so, so the trials show the rule does no
+harm on a single pair; none tested a family of three or more, the case the rule is for (the
+redis-py #4739 diff, with its 13 findings, would).
 
 ## Decisions taken along the way
 

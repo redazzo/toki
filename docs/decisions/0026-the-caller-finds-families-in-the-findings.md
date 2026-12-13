@@ -35,9 +35,11 @@ Two observations point away from a better detector:
 
 - **The calling model already sees families in the report.** In earlier sessions, the
   agent reading `toki check`'s findings spotted likely abstractions from the findings
-  themselves (the user's experience). The 18 named families of stage 4's set are the ones
-  reviewers named while reading toki's reports, with no family facts: a reader of the
-  report found every one, and told siblings from copies, which co-change cannot.
+  themselves (the user's experience). Stage 4's 18 named families were named by review
+  passes over toki's sweep and check reports, with no family facts, and those passes told
+  siblings from copies, which co-change cannot. That set is defined by what readers named,
+  so it shows that readers can find families, not what they miss; and the readers were
+  review passes, not a coding session reading its own check.
 - **The agent already reads the history.** In the field re-run, the redis-py session, with
   no family facts, ran `git log -L` on both sides of each of its 13 findings, as the
   instruction text asks, and grounded each decision in it.
@@ -65,10 +67,12 @@ unnoticed.
 3. **The caller decides, under a guard** (ADR-0025's decision 3, now on its own). The
    instruction text replaces "do not widen it" with a family rule: after deciding each
    finding on its pair, the agent may propose one abstraction for a family the findings
-   show, looking for its other members in the repository, with evidence: the members, from
-   `git log -L` on each whether one was changed without the others, the failure that
-   changing one and forgetting another would cause, and whether every member can import the
-   shared code. Siblings that do one job in different ways are left out. Keeping the copies
+   show, looking for its other members in the repository, but only when, as for a pair,
+   it names the failure that changing one member and forgetting another would cause and
+   every member can import the shared code, with evidence (file and line). It lists the
+   members, says from `git log -L` on each whether one was changed without the others, and
+   in a large family says which members it did not read. Siblings that do one job in
+   different ways are left out. Keeping the copies
    is the default. The agent reports and asks, and makes no change for a family in the
    session that found it unless the user says so. Each finding is still decided by the pair
    rules, and the agent still proposes no smaller part of a pair.
@@ -89,8 +93,12 @@ unnoticed.
 - **Negative / accepted trade-offs:** a family whose other members no finding points at is
   found only if the agent looks. Holes are no longer listed: the agent finds drift by
   running `git log -L` on each member, as the pair rules already ask. The agent may lean to
-  tidy-up proposals; the evidence rules and the user's yes are the check. How well agents
-  use the rule is measured from their reports and `toki answer`, in field trials.
+  tidy-up proposals; the evidence rules and the user's yes are the check. The rule ships
+  without a trial of its own case: the three field trials on 2026-12-13 each gave one
+  two-member finding or none, so they show the rule does no harm on a single pair, not that
+  agents use it well on a family of three or more. How well agents use it is read from
+  their reports in field trials: `toki answer` records one finding at a time, so no family
+  proposal is recorded where `toki history` can count it (a backlog entry).
 - **Invariants this protects:** no family fact or abstraction comes from a judge; no change
   is made for a family without the user's yes; each pair is still decided by the pair rules.
 
