@@ -42,7 +42,7 @@ def stored_verdict(
     store: Store, pair: Pair, config: Config, *, placeless: bool = False
 ) -> Judgement | None:
     """A pair's cached verdict in a store judged under `config`: under the key stage 7 writes
-    (`Pair.verdict_key`, `Config.verdict_cache_version`), else under the plain version, used
+    (`Config.verdict_key`, `Config.verdict_cache_version`), else under the plain version, used
     before the judge's identity joined the cache version. The fallback is safe only for a
     store known to be judged under `config` (`runner.data_dir`, which hashes every setting,
     or a `logged_dir` check).
@@ -52,7 +52,8 @@ def stored_verdict(
     runs logged from such stores. Its text may be another pair's of the same code, and a
     store judged both before and after places joined the key answers through it for a pair
     the new code never judged, so a new run leaves it off and judges such pairs afresh."""
-    keys = (pair.verdict_key, pair.placeless_verdict_key) if placeless else (pair.verdict_key,)
+    key = config.verdict_key(pair)
+    keys = (key, pair.placeless_verdict_key) if placeless else (key,)
     for key in keys:
         for version in (config.verdict_cache_version, config.version):
             found = store.get_verdict(key, version)

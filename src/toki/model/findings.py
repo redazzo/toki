@@ -12,7 +12,7 @@ from toki.model.fingerprint import (
 )
 from toki.model.modules import Dependency
 from toki.model.ranges import LineRange
-from toki.model.units import Unit, UnitRef, fingerprint_of, location_of, place_of
+from toki.model.units import Unit, UnitRef, fingerprint_of, location_of, marked_lines, place_of
 
 
 class Verdict(StrEnum):
@@ -404,8 +404,19 @@ class Pair:
     def verdict_key(self) -> str:
         """The verdict-cache key: both units' exact code and places (file, symbol, level), in
         this pair's direction (N4), and for a proven pair the proof's form (`verdict_key`)."""
+        return self._verdict_key(None)
+
+    @property
+    def marked_verdict_key(self) -> str:
+        """`verdict_key` with the new unit's marked lines (`marked_lines`) in it: the key under
+        a prompt that marks them (`Config.verdict_key`)."""
+        return self._verdict_key(marked_lines(self.new))
+
+    def _verdict_key(self, marked: tuple[int, ...] | None) -> str:
         places = (place_of(self.new), place_of(self.match))
-        return verdict_key(self.new.code, self.match.code, places, proof=self._proof_form)
+        return verdict_key(
+            self.new.code, self.match.code, places, proof=self._proof_form, marked=marked
+        )
 
     @property
     def placeless_verdict_key(self) -> str:

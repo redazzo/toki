@@ -243,7 +243,7 @@ def seed_verdicts(pairs: Iterable[Pair], logged: Store, mem: Store, config: Conf
     for p in pairs:
         j = stored_verdict(logged, p, config, placeless=True)
         if j is not None:
-            mem.put_verdict(p.verdict_key, config.verdict_cache_version, j)
+            mem.put_verdict(config.verdict_key(p), config.verdict_cache_version, j)
 
 
 def attach(pairs: Sequence[Pair], verdicts: Store, config: Config) -> list[Pair]:
@@ -251,7 +251,7 @@ def attach(pairs: Sequence[Pair], verdicts: Store, config: Config) -> list[Pair]
     stage 5 attaches it: under `Config.verdict_cache_version`."""
     out = []
     for p in pairs:
-        j = verdicts.get_verdict(p.verdict_key, config.verdict_cache_version)
+        j = verdicts.get_verdict(config.verdict_key(p), config.verdict_cache_version)
         out.append(p if j is None else replace(p, judgement=j, cached=True))
     return out
 
@@ -298,7 +298,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                      if p_.scores.cosine >= CUT]  # fmt: skip
             seed_verdicts(above, logged, mem, config)
         key = config.verdict_cache_version
-        missing = {p_.verdict_key for p_ in above if mem.get_verdict(p_.verdict_key, key) is None}
+        missing = {
+            config.verdict_key(p_)
+            for p_ in above
+            if mem.get_verdict(config.verdict_key(p_), key) is None
+        }
         need += len(missing)
     if need > args.max_calls:
         sys.exit(f"cached_judged_check: {need} pairs need a fresh verdict, over {args.max_calls}")

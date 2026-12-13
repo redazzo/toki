@@ -9,7 +9,8 @@ alignment on, stage 6's ranges stay and the judge's are ignored. A proven pair (
 keeps its proof's ranges either way: the judge is not asked for any.
 
 New judgements go into the verdict cache under `Config.verdict_cache_version` (N4), keyed by
-`Pair.verdict_key`: both units' exact code and places in `new`, `match` order, so a cached
+`Config.verdict_key`: both units' exact code and places in `new`, `match` order (and under a
+prompt that marks changes, the new unit's marked lines), so a cached
 verdict's direction, places and line layout fit the pair it is reused for. Their ranges are
 cached relative to each unit's first line, so they still point at the right lines after the
 units move within their files; line numbers quoted in its text do not move. A judgement a
@@ -89,7 +90,7 @@ def judge(pairs: Sequence[Pair], judge: Judge, store: Store, config: Config) -> 
                 entry = _to_cache(judgement, pair)
             elif judgement.matched_ranges:  # they do not fit; keep why, not the ranges
                 entry = replace(judgement, matched_ranges=(), failed_guardrail=failed)
-            store.put_verdict(pair.verdict_key, config.verdict_cache_version, entry)
+            store.put_verdict(config.verdict_key(pair), config.verdict_cache_version, entry)
         if failed is not None:
             _log_drop(store, config, key, pair, failed)
             continue

@@ -1,0 +1,6 @@
+# p7 pre-registration (experiments/logs/2026-12-13-judge-prompt-p7.md): the family rule trial's s2-config-redis-py.toml, with
+# this arm's prompt_version and version.
+extends = "v5"
+version = "p7pre-redis-py-p6"
+prompt_version = "p6"
+source_roots = ["redis"]

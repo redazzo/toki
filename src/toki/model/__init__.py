@@ -7,6 +7,7 @@ check).
 """
 
 from toki.model.config import (
+    CHANGE_MARKING_PROMPTS,
     DEFAULT_EXCLUDE_GLOBS,
     JUDGE_EFFORTS,
     OVERRIDABLE_KEYS,
@@ -141,6 +142,7 @@ from toki.model.units import (
     in_span,
     is_callback,
     location_of,
+    marked_lines,
     module_of,
     named_nodes,
     place_of,
@@ -154,6 +156,7 @@ from toki.model.units import (
 __all__ = [
     "ACTIONABLE_VERDICTS",
     "CALLBACK_KIND",
+    "CHANGE_MARKING_PROMPTS",
     "COMPANY_SHOWN",
     "CONFIRMED_VERDICTS",
     "DEFAULT_EXCLUDE_GLOBS",
@@ -255,6 +258,7 @@ __all__ = [
     "is_source_file",
     "location_id",
     "location_of",
+    "marked_lines",
     "merge_ranges",
     "module_of",
     "named_nodes",

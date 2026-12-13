@@ -1925,16 +1925,12 @@ code around them:
 
 - **The judge read the fix's drift as a different job** (redis-py, E2): `parse_client_list`
   and `parse_client_info`, cosine 0.71, judged `not_similar` because one splits on the first
-  `=`, which is the very line the fix added. The judge is not told which lines changed
-  (`request_text` in `src/toki/adapters/claude_judge.py` drops the unit's `changed_lines`).
-  Next, as a session: a `p7`, in no config, that marks the new unit's changed lines in the
-  numbered code (`388 + | …`; nothing marked for an added unit) and adds one rule after step
-  1: a difference only on marked lines is a change that reached one copy, so judge step 1
-  without them and name the change in `proposed_change`, unless it follows from what the new
-  unit alone is for. `proposed_change` names such a change under every verdict. The changed
-  lines must enter the verdict cache's pair key under `p7`. Its test is registered before any
-  run: E2 and the `p6` replay's three known one-sided fixes for recall, K1, K2 and the
-  replay's deliberate mirrors for precision.
+  `=`, which is the very line the fix added. Under `p6` the judge is not told which lines
+  changed. `p7`, in no config, marks them and reads a difference only on them as a change
+  that reached one copy; its test against `p6` is pre-registered and not yet run
+  ([the entry](../experiments/logs/2026-12-13-judge-prompt-p7.md)). Next: run it as the
+  entry says. The replay's RESP2 fix is a sweep group, where `p7` marks nothing, so the run
+  leaves it out.
 - **A right verdict dropped after judging** (redis-py, E3): `Result.from_resp3` ~
   `Result.__init__` (0.771) was judged `extract_shared`, medium, with the maintainers' later
   helper as its proposal, and dropped as `outside_changed_lines`: its matched lines, the
