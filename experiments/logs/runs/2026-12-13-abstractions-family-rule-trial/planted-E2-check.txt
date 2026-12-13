@@ -1,0 +1,9 @@
+toki check: 1 finding
+
+f-7c816d81e7fe6a4a  extract_shared (confidence medium)
+  new:   redis/_parsers/helpers.py:382-401 parse_client_list
+  match: redis/_parsers/helpers.py:685-714 parse_client_info
+  reasoning: Both turn Redis client-info text, space-separated key=value tokens, into a dict of fields. parse_client_list does it for each line of a CLIENT LIST reply, splitting each token on its first '=' and appending a token without '=' to the previous value; parse_client_info does it for one line, splitting each token on every '=', then converts a fixed set of fields to int.
+
+Run saved in <TOKI_HOME>/runs/… (findings.json, run.json)
+Record your decision on each finding with `toki answer <finding> --agent --decision reuse|extract|keep --evidence TEXT`, and only what the user said with `toki answer <finding> right|wrong [--changed|--no-change] [--note TEXT]`.

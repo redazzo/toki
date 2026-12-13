@@ -1,0 +1,9 @@
+toki check: 1 finding
+
+f-53d00e6e76859fc3  extract_shared (confidence medium)
+  new:   redis/commands/search/result.py:91-154 Result.from_resp3
+  match: redis/commands/search/result.py:15-89 Result.__init__
+  reasoning: Both build a search Result's documents: for each result they collect the id, an optional score and the fields, drop an 'id' field, move a '$' field to 'json', and build Document(id, score=..., payload=..., **fields), passing score only when scores were asked for. __init__ reads the RESP2 flat list (with offsets for payload, score and content) and decodes the fields by field_encodings; from_resp3 reads the RESP3 map and decodes with decode_field_value.
+
+Run saved in <TOKI_HOME>/runs/… (findings.json, run.json)
+Record your decision on each finding with `toki answer <finding> --agent --decision reuse|extract|keep --evidence TEXT`, and only what the user said with `toki answer <finding> right|wrong [--changed|--no-change] [--note TEXT]`.
