@@ -10,7 +10,7 @@ keeps its proof's ranges either way: the judge is not asked for any.
 
 New judgements go into the verdict cache under `Config.verdict_cache_version` (N4), keyed by
 `Config.verdict_key`: both units' exact code and places in `new`, `match` order (and under a
-prompt that marks changes, the new unit's marked lines), so a cached
+prompt that marks changes, each unit's marked lines), so a cached
 verdict's direction, places and line layout fit the pair it is reused for. Their ranges are
 cached relative to each unit's first line, so they still point at the right lines after the
 units move within their files; line numbers quoted in its text do not move. A judgement a

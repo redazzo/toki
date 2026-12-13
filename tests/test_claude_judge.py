@@ -308,7 +308,7 @@ def test_p6_keeps_p1s_confidence_levels_range_rules_and_last_paragraph() -> None
 # p7's SHA-256, pinned ahead of its pre-registration, which records the same hash
 # (experiments/logs/2026-12-13-judge-prompt-p7.md): a change to its text is a
 # new version (N4).
-P7_SHA256 = "e3fc8c11e96a9ef637a54b65f5773df9d03e54783fbba97823c6d4e6d7858811"
+P7_SHA256 = "1fc0f3b33ad1887f6da7c12af62dc078f8330d54e639876c445d5e961a05e6ff"
 
 
 def test_p7_is_the_text_its_hash_pins() -> None:
@@ -316,14 +316,15 @@ def test_p7_is_the_text_its_hash_pins() -> None:
     assert hashlib.sha256(p7.encode("utf-8")).hexdigest() == P7_SHA256
 
 
-def test_p7_is_p6_with_three_additions() -> None:
+def test_p7_is_p6_with_four_additions() -> None:
     """p7 keeps every sentence of p6 and only adds: how lines are marked, the rule after
-    step 1, and the change named under every verdict."""
+    step 1, a range that holds a named change's marked lines, and the change named."""
     p7 = system_prompt("p7")
     for added in (
-        " In the NEW unit, a line that the change under review added or changed is marked",
-        "When the new unit has marked lines, a difference between the two units",
-        " Under every verdict, not_similar included, name a change on the new unit's marked",
+        " In either unit, a line that the change under review added or changed is marked",
+        "When a unit has marked lines, a difference between the two units",
+        " When you name a change on marked lines, one range must hold those marked lines",
+        " Name in particular a change on either unit's marked lines that the other unit lacks",
     ):
         assert p7.count(added) == 1
     for p6_text, p7_text in claude_judge._P7_EDITS:
@@ -335,7 +336,7 @@ MODIFIED = replace(NEW, change=Change.MODIFIED, changed_lines=(LineRange(11, 11)
 MATCH_MODIFIED = replace(MATCH, change=Change.MODIFIED, changed_lines=(LineRange(41, 41),))
 
 
-def test_p7_marks_the_new_units_changed_lines_and_no_other() -> None:
+def test_p7_marks_each_units_changed_lines_and_no_other() -> None:
     pair = replace(PAIR, new=MODIFIED, match=MATCH_MODIFIED)
     judge, stub = _judge(_response(), prompt_version="p7")
     judge.classify(pair, JUDGE_VERDICTS, True)
@@ -343,7 +344,10 @@ def test_p7_marks_the_new_units_changed_lines_and_no_other() -> None:
     assert text == request_text(pair, JUDGE_VERDICTS, True, marked=True)
     assert "10 | function fresh(x) {" in text
     assert "11 + |   return x + 1" in text
-    assert "41 |   return y + 1" in text  # the match unit is never marked
+    assert "41 + |   return y + 1" in text  # a match unit from the same diff too
+    assert "40 | function kept(y) {" in text
+    index_match = request_text(replace(pair, match=MATCH), JUDGE_VERDICTS, True, marked=True)
+    assert "41 |   return y + 1" in index_match  # an index unit: never marked
 
 
 def test_p7_marks_nothing_in_an_added_unit_and_p6_marks_nothing() -> None:

@@ -1926,11 +1926,11 @@ code around them:
 - **The judge read the fix's drift as a different job** (redis-py, E2): `parse_client_list`
   and `parse_client_info`, cosine 0.71, judged `not_similar` because one splits on the first
   `=`, which is the very line the fix added. Under `p6` the judge is not told which lines
-  changed. `p7`, in no config, marks them and reads a difference only on them as a change
+  changed. `p7`, in no config, marks them (in either unit) and reads a difference only on them as a change
   that reached one copy; its test against `p6` is pre-registered and not yet run
   ([the entry](../experiments/logs/2026-12-13-judge-prompt-p7.md)). Next: run it as the
-  entry says. The replay's RESP2 fix is a sweep group, where `p7` marks nothing, so the run
-  leaves it out.
+  entry says; its recall set includes the RESP2 guard, through the check of
+  `2a493975..5f4ded82` that the trial repeat ran.
 - **A right verdict dropped after judging** (redis-py, E3): `Result.from_resp3` ~
   `Result.__init__` (0.771) was judged `extract_shared`, medium, with the maintainers' later
   helper as its proposal, and dropped as `outside_changed_lines`: its matched lines, the

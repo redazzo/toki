@@ -22,7 +22,8 @@ field, and a changed value needs a new `version` (N4). The version keys what is 
 - the **vector transform**, fitted once per version on the first index build and reused by
   every later build under that version (refitting would move every vector and threshold);
 - the **verdict cache**, keyed by the pair's verdict key (both units' exact code, file,
-  symbol and level, in direction) and `Config.verdict_cache_version`: a JSON list of the
+  symbol and level, in direction, and under a prompt that marks changes each unit's marked
+  lines: `Config.verdict_key`) and `Config.verdict_cache_version`: a JSON list of the
   version and the judge's identity (`prompt_version`, `judge_backend`, `judge_model`,
   `judge_effort`, and whether `alignment_enabled` supplies the ranges). A judge setting changed under one version is
   against the rule, but it misses the cache rather than reusing another judge's verdicts.
@@ -230,7 +231,7 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `alignment_threshold` | `0.0` | stage 8 delivery rule | Minimum alignment score when alignment is enabled |
 | `judge_backend` | `"api"` | `pipeline` (builds the judge) | How the judge reaches Claude: `api`, the Anthropic API with a key (`ClaudeJudge`), or `cli`, the `claude` CLI on the user's subscription (`ClaudeCliJudge`, D18), clearance in the [architecture reference](./architecture.md#where-code-can-leave-the-machine) |
 | `judge_model` | `"claude-sonnet-5-5"` | `pipeline` (builds the judge) | The LLM judge's model (D5); the CLI takes the same full name |
-| `prompt_version` | `"p1"` | stage 7 `judge`; `pipeline` (builds the judge) | The judge prompt's version; must equal the judge's own. `p4` (`v2`) is `p1` with a proven pair told its proof; `p5` (`v3`) is `p4` with no language named; `p6` and `p7` (`p6` with the new unit's changed lines marked) are in no shipped config ([pipeline reference](./diff-check-pipeline.md), Claude judge) |
+| `prompt_version` | `"p1"` | stage 7 `judge`; `pipeline` (builds the judge) | The judge prompt's version; must equal the judge's own. `p4` (`v2`) is `p1` with a proven pair told its proof; `p5` (`v3`) is `p4` with no language named; `p6` and `p7` (`p6` with each unit's changed lines marked) are in no shipped config ([pipeline reference](./diff-check-pipeline.md), Claude judge) |
 | `judge_effort` | `"medium"` | `pipeline` (builds the judge) | How hard the judge thinks: `low`, `medium`, `high`, `xhigh` or `max` (`JUDGE_EFFORTS`) |
 | `enabled_verdicts` | `[]` | stage 8 delivery rule | Verdicts the delivery rule lets through; only actionable ones (`reuse_existing`, `extract_shared`, `consolidate_cluster`). Empty: report-only, nothing delivered |
 | `module_map` | `"fallback"` | `pipeline.check` (reads the map and the modules' public surfaces, or not); stage 8 scope and `public_api` | Where stage 8's module map comes from ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)): `fallback`, the first directory under a source root; or `repository`, the target repository's workspace manifests ([derived](./diff-check-pipeline.md#modules-derived-from-workspace-manifests)) and `.toki/modules.toml` ([format](./diff-check-pipeline.md#the-module-map-override-file)), falling back when the override is broken; a module with entry files gets a public surface that `public_api` reads. It changes scope, `public_api` and delivery, so a new value needs a new version |

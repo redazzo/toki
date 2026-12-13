@@ -64,13 +64,13 @@ def verdict_key(
     places: Sequence[tuple[str, str, str]],
     *,
     proof: str | None = None,
-    marked: Sequence[int] | None = None,
+    marked: tuple[Sequence[int], Sequence[int]] | None = None,
 ) -> str:
     """The verdict-cache key of a pair: its two units' exact code and `places` (each unit's
     file, symbol and level, `place_of`), in `new`, `match` order, for a proven pair its
-    proof's form (ADR-0017), and under a prompt that marks changes the new unit's `marked`
-    lines (`marked_lines`), since the same code with other lines marked is asked another
-    question. `None` leaves them out, so keys made before they joined still match.
+    proof's form (ADR-0017), and under a prompt that marks changes each unit's `marked`
+    lines (`marked_lines`; new, then match), since the same code with other lines marked is
+    asked another question. `None` leaves them out, so keys made before they joined still match.
 
     Unlike `pair_fingerprint` it depends on direction and layout, because a cached verdict's
     text names which unit to change and its ranges count lines (relative to each unit). The
@@ -85,7 +85,7 @@ def verdict_key(
     """
     places_part = b"places:" + json.dumps(list(places)).encode("utf-8")
     if marked is not None:
-        places_part += b"marked:" + json.dumps(list(marked)).encode("utf-8")
+        places_part += b"marked:" + json.dumps([list(m) for m in marked]).encode("utf-8")
     return "v:" + hashlib.sha256(_code_part(new_code, match_code, proof) + places_part).hexdigest()
 
 

@@ -1,0 +1,8 @@
+# p7 pre-registration (experiments/logs/2026-12-13-judge-prompt-p7.md): the p6 replay's
+# redis-py-p6.toml, for redis-py's checks taken from the replay and the trial repeat (R4
+# and M), with this arm's prompt_version and version, and without sweep_judge_budget
+# (nothing here sweeps).
+extends = "v4"
+source_roots = ["redis"]
+version = "p7pre-redis-py-v4-p7"
+prompt_version = "p7"

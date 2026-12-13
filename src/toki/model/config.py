@@ -85,7 +85,7 @@ JUDGE_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 # The judge prompt versions that tell a proven pair its proof (ADR-0017, decision 8). Hash
 # proof needs one of them: no config version has hash pairs judged untold (decision 11).
 PROOF_TELLING_PROMPTS = frozenset({"p4", "p5", "p6", "p7"})
-# The judge prompt versions that mark the new unit's changed lines (`marked_lines`) and
+# The judge prompt versions that mark each unit's changed lines (`marked_lines`) and
 # key the verdict cache on them (`Config.verdict_key`).
 CHANGE_MARKING_PROMPTS = frozenset({"p7"})
 
@@ -232,7 +232,7 @@ class Config:
 
     def verdict_key(self, pair: Pair) -> str:
         """The key the verdict cache holds `pair`'s verdict under, beside
-        `verdict_cache_version`: `Pair.marked_verdict_key` under a prompt that marks the new
+        `verdict_cache_version`: `Pair.marked_verdict_key` under a prompt that marks each
         unit's changed lines (`CHANGE_MARKING_PROMPTS`), else `Pair.verdict_key`."""
         if self.prompt_version in CHANGE_MARKING_PROMPTS:
             return pair.marked_verdict_key
