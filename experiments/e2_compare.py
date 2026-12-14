@@ -175,7 +175,9 @@ def check_runs(ds: Dataset, run_a: Mapping[str, Any], run_b: Mapping[str, Any]) 
     ca, cb = run_a["config"], run_b["config"]
     if ca["alignment_enabled"] or not cb["alignment_enabled"]:
         raise ValueError("want alignment off in A_RUN and on in B_RUN")
-    if cb["alignment_threshold"] != 0:
+    # `Config` has no `alignment_threshold` since ADR-0027: a run made since keeps every
+    # flag's score, as a threshold of 0 did.
+    if cb.get("alignment_threshold", 0) != 0:
         raise ValueError("want alignment_threshold 0 in B_RUN, so every flag keeps its score")
     if differ := sorted(
         k for k in ca.keys() | cb.keys() if ca.get(k) != cb.get(k) and k not in ARM_KEYS

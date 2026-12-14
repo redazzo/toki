@@ -144,6 +144,13 @@ def test_compare_wants_every_flag_of_arm_b_to_keep_its_score(tmp_path: Path) -> 
         )
 
 
+def test_compare_reads_a_run_made_since_alignment_threshold_was_removed(tmp_path: Path) -> None:
+    a, b = _run(False, []), _run(True, [])
+    for r in (a, b):
+        del r["config"]["alignment_threshold"]
+    e2_compare.compare(_dataset(tmp_path), a, b)  # no KeyError
+
+
 def test_compare_refuses_configs_that_differ_beyond_alignment(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="differ in top_k"):
         e2_compare.compare(_dataset(tmp_path), _run(False, []), _run(True, [], top_k=5))

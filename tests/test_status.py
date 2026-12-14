@@ -210,6 +210,22 @@ def test_a_repositorys_own_config_is_named_with_what_it_sets(
     )
 
 
+def test_a_judge_key_in_the_repositorys_config_is_a_problem_in_status_and_setup(
+    repo: Repo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """ADR-0027, decision 7: the warning reaches `status --json` and `setup`, not only stderr."""
+    repo.fx.write(".toki/config.toml", 'extends = "v6"\njudge_backend = "api"\n')
+    where = ["-C", str(repo.fx.root), "--home", str(repo.home)]
+    cli.main(["status", "--json", *where])
+    out = capsys.readouterr()
+    problem = json.loads(out.out)["items"]["config"]["problem"]
+    assert "sets judge_backend, ignored" in problem and problem.endswith("delete the line")
+    assert "judge_backend" not in out.err  # said once, in the item
+    cli.main(["setup", "--json", "--yes", *where])
+    checks = json.loads(capsys.readouterr().out)["checks"]
+    assert "sets judge_backend, ignored" in checks["items"]["config"]["problem"]
+
+
 def test_it_counts_the_files_toki_parses_and_says_when_none_is_under_the_roots(
     repo: Repo, capsys: pytest.CaptureFixture[str]
 ) -> None:

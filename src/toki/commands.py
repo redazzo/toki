@@ -962,7 +962,12 @@ def _config_item(root: Path, loaded: LoadedConfig | ConfigError) -> StatusItem:
         found += "; it sets " + ", ".join(
             f"{k} = {json.dumps(v)}" for k, v in loaded.overrides.items()
         )
-    return StatusItem("config", found)
+    # Ignored judge keys (ADR-0027, decision 7): a file's are a problem with a fix, deleting
+    # the lines; a shipped config's are only said.
+    warning = ignored_keys_warning(loaded)
+    if loaded.kind == "shipped":
+        return StatusItem("config", f"{found}; {warning}" if warning else found)
+    return StatusItem("config", found, warning)
 
 
 def _index_item(data_dir: Path, config: Config | None, base: str | None) -> StatusItem:

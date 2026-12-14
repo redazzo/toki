@@ -849,7 +849,7 @@ git through one function, `git_repo.run_git`, which says that git cannot be run 
 Its caller picks `--out`: a report from a non-public repository never goes inside this
 working tree (ADR-0027, decision 13). `toki` with no command prints a start guide
 (`cli.START_GUIDE`: the everyday commands, that the first run builds an index, and that
-neither `check` nor `sweep` sends code to a model) on stdout and exits 0; with
+neither `check` nor `sweep` sends code to a model but the embedder) on stdout and exits 0; with
 `--json`, `{"status": "ok", "guide": <the guide>}`. A command line argparse refuses prints
 its usage and error on stderr and exits 2; with `--json` anywhere on it, also
 `{"status": "bad_command_line", "error": <the error>}` on stdout (`cli._Parser`). Each

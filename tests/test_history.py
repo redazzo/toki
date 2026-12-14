@@ -93,6 +93,17 @@ def test_runs_of_other_configs_are_named_not_counted(tmp_path: Path) -> None:
     )
 
 
+def test_a_run_that_recorded_a_judge_key_override_counts_under_its_config(tmp_path: Path) -> None:
+    """ADR-0027, decision 7: a judge key is dropped from the config, so a run saved before
+    with it among its overrides is grouped without it, and still counts."""
+    run = save(tmp_path, "1", {"f-a": {"right": True}})
+    data = json.loads((run / "run.json").read_text())
+    data["config_overrides"] = {"judge_backend": "api", "source_roots": ["lib"]}
+    (run / "run.json").write_text(json.dumps(data))
+    result = commands.tally(tmp_path, ("v2", commands.overrides_id({"source_roots": ["lib"]})))
+    assert result.to_dict()["other_configs"] == []
+
+
 def test_a_detached_head_is_a_session_of_its_commit(tmp_path: Path) -> None:
     save(tmp_path, "1", branch="")
     save(tmp_path, "2", branch="")
