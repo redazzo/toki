@@ -1,0 +1,95 @@
+{
+ "rule_4": {
+  "hono|src/middleware/session-cookie/index.ts:readSessionCookie:function~src/utils/cookie.ts:parseSigned:function": {
+   "copy": true
+  },
+  "redis-py|redis/_parsers/helpers.py:zpop_score_pairs_resp3_to_resp2_legacy:function~redis/_parsers/resp3.py:_legacy_score_reply:function": {
+   "copy": false
+  },
+  "redis-py|redis/_parsers/helpers.py:zset_score_for_rank_resp3_to_resp2_legacy:function~redis/_parsers/resp3.py:_legacy_score_reply:function": {
+   "copy": false
+  },
+  "redis-py|redis/asyncio/client.py:Pipeline._execute_pipeline.except@5:block~redis/asyncio/client.py:Pipeline.reset.except@6:block": {
+   "copy": false
+  },
+  "redis-py|redis/asyncio/client.py:Pipeline._execute_pipeline.except@5:block~redis/asyncio/cluster.py:TransactionStrategy.reset.except@7:block": {
+   "copy": false
+  },
+  "redis-py|redis/asyncio/client.py:Pipeline._execute_pipeline.except@5:block~redis/asyncio/cluster.py:_ClusterNodePoolAdapter.get_connection.except@2:block": {
+   "copy": false
+  },
+  "redis-py|redis/asyncio/client.py:Pipeline._execute_pipeline.except@5:block~redis/asyncio/connection.py:AbstractConnection.read_response.except@20:block": {
+   "copy": false
+  },
+  "redis-py|redis/asyncio/client.py:Pipeline._execute_pipeline.for@2:block~redis/cluster.py:NodeCommands.read.if@2:block": {
+   "copy": false
+  },
+  "redis-py|redis/asyncio/client.py:Pipeline._execute_pipeline.try@1:block~redis/cluster.py:NodeCommands.read.for@1:block": {
+   "copy": false
+  },
+  "redis-py|redis/asyncio/client.py:Pipeline.reset.except@6:block~redis/client.py:Pipeline._execute_pipeline.except@5:block": {
+   "copy": false
+  },
+  "redis-py|redis/asyncio/cluster.py:PipelineStrategy.execute.if@6:block~redis/asyncio/cluster.py:TransactionStrategy._raise_instead_of_retry.if@1:block": {
+   "copy": false
+  },
+  "redis-py|redis/asyncio/cluster.py:RedisCluster._determine_slot.else@5:block~redis/asyncio/cluster.py:RedisCluster._execute_command.while@1:block": {
+   "copy": false
+  },
+  "redis-py|redis/asyncio/cluster.py:RedisCluster._determine_slot.if@8:block~redis/cluster.py:PipelineStrategy._send_cluster_commands.for@65:block": {
+   "copy": true
+  },
+  "redis-py|redis/asyncio/cluster.py:_ClusterNodePoolAdapter.get_connection.except@2:block~redis/client.py:Pipeline._execute_pipeline.except@5:block": {
+   "copy": false
+  },
+  "redis-py|redis/client.py:Pipeline._execute_pipeline.for@2:block~redis/cluster.py:NodeCommands.read.for@1:block": {
+   "copy": false
+  },
+  "toki|experiments/company_size.py:boilerplate_ids.for@1:block~experiments/company_size.py:boilerplate_ids.for@3:block": {
+   "copy": true
+  },
+  "toki|experiments/company_size.py:resolve:function~experiments/families_found.py:source_members:function": {
+   "copy": true
+  },
+  "toki|src/toki/adapters/py_parser.py:_statements:function~src/toki/adapters/ts_parser.py:_FileParse.block:function": {
+   "copy": false
+  }
+ },
+ "rule_5_sample": {
+  "redis-py|benchmarks/client_side_caching.py:create_client:function~redis/cluster.py:RedisCluster.__init__:function": {
+   "copy": false
+  },
+  "redis-py|redis/asyncio/cluster.py:RedisCluster._determine_slot.else@5:block~redis/asyncio/cluster.py:RedisCluster.execute_command.for@6:block": {
+   "copy": false
+  },
+  "redis-py|redis/asyncio/cluster.py:TransactionStrategy._get_connection_and_send_command.try@4:block~redis/cluster.py:RedisCluster._execute_command.else@7:block": {
+   "copy": false
+  },
+  "query|packages/query-broadcast-client-experimental/src/index.ts:broadcastQueryClient.channel.onmessage.if@2:block~packages/react-query/src/HydrationBoundary.tsx:HydrationBoundary.if@1:block": {
+   "copy": false
+  },
+  "hono|src/router/linear-router/router.ts:LinearRouter.match.for@1:block~src/router/reg-exp-router/prepared-router.ts:PreparedRegExpRouter.add.for@8:block": {
+   "copy": false
+  },
+  "redis-py|redis/asyncio/cluster.py:NodesManager.__init__:function~redis/cluster.py:NodesManager._request_refresh:function": {
+   "copy": false
+  },
+  "redis-py|redis/asyncio/client.py:Pipeline._execute_pipeline.try@1:block~redis/asyncio/client.py:Pipeline._execute_transaction.if@13:block": {
+   "copy": false
+  },
+  "toki|src/toki/adapters/claude_cli_judge.py:ClaudeCliJudge.__init__:function~src/toki/pipeline.py:make_judge:function": {
+   "copy": false
+  },
+  "query|packages/query-core/src/utils.ts:matchQuery:function~packages/react-query/src/plantedHelpers.ts:mutationMatchesFilters:function": {
+   "copy": false
+  },
+  "redis-py|redis/asyncio/cluster.py:PipelineStrategy.execute:function~redis/asyncio/cluster.py:TransactionStrategy._execute_transaction:function": {
+   "copy": false
+  }
+ },
+ "planted": [
+  "hono|src/utils/route-tools.ts:restoreGroups:function~src/utils/url.ts:replaceGroupMarks:function",
+  "hono|src/middleware/session-cookie/index.ts:readSessionCookie:function~src/utils/cookie.ts:parseSigned:function",
+  "redis-py|redis/commands/_trial_utils.py:combine_key_args:function~redis/commands/helpers.py:list_or_args:function"
+ ]
+}

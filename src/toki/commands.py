@@ -11,8 +11,8 @@ checks it against the merge base with the main branch (`--main`, else the branch
 `origin/HEAD` points at, else `main`, else `master`; the local branch, unless `origin`'s is
 nearer HEAD); with `--commits A..B` it checks commit B against commit A instead, and records no
 branch. `pipeline.run_check` builds
-the base's index when it has none (ADR-0022). It prints every finding but `not_similar`
-(ADR-0024), or "not checked" when the base has no unit to index, and saves the run.
+the base's index when it has none (ADR-0022). It prints every finding
+(ADR-0027), or "not checked" when the base has no unit to index, and saves the run.
 Report-only: it changes no ref, index or working file of the repository, and raises nothing
 but `HomeError` (a refused home is a bad command line), so `cli.py` exits 0 after a valid
 command line (N6; ADR-0021, decisions 2 and 7).
@@ -39,8 +39,8 @@ them in `run.json` and the findings document, and `history` groups runs by both.
 finding, or of the run named, so that `history` counts it (D8).
 
 `status` checks nothing and writes nothing: it looks at what a check or sweep would meet (the
-repository, its main branch, the config and its source, the home and its builds, the judge
-and that it sends code to Anthropic, the embedding model's weights, the source folders) and
+repository, its main branch, the config and its source, the home and its builds, the
+embedding model's weights, the source folders) and
 returns each with any problem and its fix (`Status`). It makes no network or model call: the
 pipeline functions it asks look at files, the PATH and the environment only (ADR-0021,
 decision 10).
@@ -68,7 +68,6 @@ from toki.adapters.home import HomeError, StepError
 from toki.model import (
     Config,
     ConfigError,
-    JudgeBackend,
     TokiError,
     glob_matches,
     is_shown,
@@ -98,14 +97,16 @@ class CheckRequest:
 
 @dataclass(frozen=True, slots=True)
 class CheckOutcome:
-    """What `toki check` found: the findings it shows (the findings document's, but
-    `not_similar`), the step it failed at and why, the command that rebuilds a damaged base
-    index, its warnings, where the run was saved (None when it failed before a run folder was
-    made) with the files saved there, and whether the base had nothing to index. Its `status`
-    follows from those."""
+    """What `toki check` found: the base and head commits and the config version it ran
+    under (None when it failed before the config was read), the findings it shows (every one
+    in the findings document; ADR-0027), the step it failed at and why, the command that
+    rebuilds a damaged base index, its warnings, where the run was saved (None when it failed
+    before a run folder was made) with the files saved there, and whether the base had
+    nothing to index. Its `status` follows from those."""
 
     base: str | None = None
     head: str | None = None
+    config_version: str | None = None
     findings: tuple[dict[str, Any], ...] = ()
     failure: tuple[str, str] | None = None  # (step, message)
     rebuild: str | None = None  # the command line, quoted for a shell
@@ -128,6 +129,7 @@ class CheckOutcome:
             "status": self.status,
             "base": self.base,
             "head": self.head,
+            "config_version": self.config_version,
             "findings": list(self.findings),
             "failure": None
             if self.failure is None
@@ -223,6 +225,7 @@ def _check(
         config = loaded.config
         from toki import pipeline  # imported here: it loads the adapters' heavy modules
 
+        warnings += [w for w in [ignored_keys_warning(loaded)] if w]
         warnings += _source_warnings(config, home.files_at(root, head))
 
         result = pipeline.run_check(
@@ -266,6 +269,7 @@ def _check(
     outcome = CheckOutcome(
         base,
         head,
+        None if isinstance(loaded, ConfigError) else loaded.config.version,
         tuple(findings),
         None if failure is None else (failure.stage, str(failure)),
         rebuild,
@@ -301,6 +305,21 @@ def _no_main(main: str | None) -> str:
 
 # The end of every message about a config that cannot be built.
 FIX_CONFIG = "fix it, or name another with --config"
+
+
+def ignored_keys_warning(loaded: LoadedConfig) -> str | None:
+    """The one warning for the judge keys `loaded` set and toki ignored (ADR-0027,
+    decision 7), or None when it set none. A file's are its own to delete; a shipped
+    config's stay, read by an older toki."""
+    if not loaded.ignored:
+        return None
+    said = (
+        f"{'config ' if loaded.kind == 'shipped' else ''}{loaded.source} sets"
+        f" {', '.join(loaded.ignored)}, ignored: toki has no judge or delivery rule now (ADR-0027)"
+    )
+    if loaded.kind == "shipped":
+        return said
+    return f"{said}; delete the line{'s' if len(loaded.ignored) > 1 else ''}"
 
 
 def not_pruned(error: str) -> str:
@@ -420,7 +439,7 @@ def _none_under(roots: Sequence[str], any_under: bool) -> str:
 _MODULE_FALLBACK = "a file's module, unless a module map names it, is its whole top-level directory"
 _NAME_ROOTS = (
     f"name this repository's source directories in source_roots, in its {REPOSITORY_CONFIG}"
-    ' (with extends naming the config it builds on, such as extends = "v2")'
+    ' (with extends naming the config it builds on, such as extends = "v6")'
 )
 
 
@@ -643,7 +662,8 @@ def _run_facts(run_dir: Path, run: dict[str, Any]) -> tuple[str, str, list[str]]
 
 
 def _shown(findings: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The findings a run prints and asks about: every one but `not_similar` (ADR-0024)."""
+    """The findings a run prints and asks about: every one (ADR-0027), but in a run saved
+    before it, every one but the judge's `not_similar` (`is_shown`)."""
     return [f for f in findings if is_shown(f.get("verdict"))]
 
 
@@ -796,14 +816,6 @@ def _answer(request: AnswerRequest, own: Path) -> AnswerOutcome:
     return AnswerOutcome(finding_id, run_dir, request.who, side)
 
 
-# What `toki status` and the judge's other notices say of where the code goes (ADR-0021,
-# decision 10; ADR-0020, decision 3).
-SENDS_CODE = (
-    "check and sweep send the code they compare to Anthropic, whose Claude model judges each"
-    " pair: run them only on code you may send there"
-)
-
-
 @dataclass(frozen=True, slots=True)
 class StatusItem:
     """One thing `toki status` looked at (`name`): what it found, and the problem it saw, if
@@ -839,7 +851,6 @@ class Status:
             "status": self.status,
             "repository": str(self.root),
             "items": {i.name: {"found": i.found, "problem": i.problem} for i in self.items},
-            "judge_sends_code_to": "Anthropic",
         }
 
 
@@ -859,10 +870,9 @@ class StatusRequest:
 def status(request: StatusRequest, loaded: LoadedConfig | ConfigError) -> Status:
     """What a check or sweep in the repository would meet: the repository, its main branch,
     the config and where it came from, the home and its index builds (a store of another
-    schema included), the judge and that it sends code to Anthropic, the embedding model's
-    weights, and whether `source_roots` matches the code. Writes nothing, and makes no network
-    or model call (ADR-0021, decision 10). Raises `StepError` only when there is no
-    repository to look at."""
+    schema included), the embedding model's weights, and whether `source_roots` matches the
+    code. Writes nothing, and makes no network or model call (ADR-0021, decision 10). Raises
+    `StepError` only when there is no repository to look at."""
     root = request.root if request.root is not None else home.repo_root(request.repo)
     config = None if isinstance(loaded, ConfigError) else loaded.config
     head = _looked(lambda: home.commit_of(root, "HEAD"))
@@ -886,7 +896,7 @@ def status(request: StatusRequest, loaded: LoadedConfig | ConfigError) -> Status
     if own is not None:
         items.append(_index_item(own / "data", config, base))
     if config is not None:
-        items += [_judge_item(config), _model_item(config)]
+        items.append(_model_item(config))
         if isinstance(head, str):
             items.append(_source_roots_item(root, config, head))
     bad = isinstance(loaded, ConfigError) or own is None
@@ -980,18 +990,6 @@ def _index_item(data_dir: Path, config: Config | None, base: str | None) -> Stat
         f"{found}; none yet of {base[:12]} under this config, so the next check builds it,"
         " which takes a few minutes",
     )
-
-
-def _judge_item(config: Config) -> StatusItem:
-    from toki import pipeline  # imported here: it loads the adapters' modules
-
-    through = (
-        "Claude Code's `claude` command"
-        if config.judge_backend is JudgeBackend.CLI
-        else "the Anthropic API"
-    )
-    found = f"{config.judge_model} through {through}; {SENDS_CODE}"
-    return StatusItem("judge", found, pipeline.judge_problem(config))
 
 
 def _model_item(config: Config) -> StatusItem:
@@ -1215,6 +1213,5 @@ class SetupOutcome:
                 }
                 for f in p.files
             ],
-            "judge_sends_code_to": "Anthropic",
             "checks": self.checks.to_dict(),
         }

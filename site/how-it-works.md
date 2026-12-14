@@ -1,9 +1,10 @@
 # How it works
 
 toki turns each changed function and block into a vector, finds the nearest existing
-ones, and asks a language model whether each close pair is a real duplicate. Each part does
-what it is good at: embeddings are cheap, so they search everything; the judge is slow but
-can reason about intent, so it reads only a shortlist; and fixed rules handle the rest.
+ones, and checks whether their statements are a proven copy. Each part does what it is good
+at: embeddings are cheap, so they search everything; hashes prove a copy whatever the
+vectors say; and the coding agent, which can read the whole repository, decides what each
+match means. toki itself judges nothing.
 
 ## The steps
 
@@ -14,8 +15,7 @@ can reason about intent, so it reads only a shortlist; and fixed rules handle th
   <li><b>3</b> embed</li>
   <li><b>4</b> search</li>
   <li><b>5</b> suppress</li>
-  <li><b>6</b> judge</li>
-  <li><b>7</b> merge</li>
+  <li><b>6</b> merge</li>
   <li class="tk-flow-end">findings</li>
 </ol>
 
@@ -29,43 +29,37 @@ can reason about intent, so it reads only a shortlist; and fixed rules handle th
    vectors. Nothing leaves your machine in this step.
 4. **Search.** The vectors are compared with an index of the main branch (FAISS),
    functions against functions and blocks against blocks. Each unit keeps its ten closest
-   matches above a similarity cut. The diff is also searched against itself, so two new
-   copies in one change find each other.
-5. **Suppress.** Pairs already settled are skipped: those on the suppression list, and
-   those the judge has already answered for exactly this code.
-6. **Judge.** Each remaining pair goes to Claude with both units' code and line numbers.
-   The answer must fit a fixed shape: a verdict, a confidence, the matching line ranges,
-   a proposed change and the reasoning. An answer whose line ranges don't fit both units
-   is dropped.
-7. **Merge and emit.** A function and its blocks often match the same target several
-   times; those pairs merge into one finding. Fixed rules then mark each finding `deliver`
-   (for the agent), `escalate` (for a person) or `log`. In the shipped configs no verdict
-   is enabled for delivery yet, so every finding is marked `log`. `toki check` prints
-   every finding but `not_similar` whatever its mark.
+   matches above a similarity cut (a cosine of 0.70 in the default config, `v6`). The diff
+   is also searched against itself, so two new copies in one change find each other.
+5. **Suppress.** Pairs on the suppression list are skipped.
+6. **Merge and emit.** A function and its blocks often match the same target several
+   times; those pairs merge into one finding. Each finding names both units, whole, and
+   how it was found: the cosine and the embedding model, or a proof. Every finding is
+   shown, and the coding agent decides each one.
 
 ## Proven copies
 
-Before the judge, toki also compares hashes of each unit's statements with names, literals
-and layout set aside. Equal hashes prove a copy even when the vectors are not close enough
-to pair the two. The judge is told about the proof, and the finding shows a `proof:` line.
-This is on in the default config, `v2`.
+toki also compares hashes of each unit's statements with names, literals and layout set
+aside. Equal hashes prove a copy even when the vectors are not close enough to pair the
+two, and the finding shows a `proof:` line and the lines of the proven run. A proof is a
+fact: it says the code was copied, not that sharing it is right.
 
-## Scope is computed, not judged
+## Who decides
 
-The judge doesn't decide whether a change is safe to make. Code does, from where the files
-are and what they export. A finding is "contained" when both units sit in the same module
-and the suggested change would not alter the public API. Once delivery is enabled, a
-finding strong enough to deliver goes to the agent only when it is contained; otherwise
-it is marked for a person.
+A cosine says that two pieces look alike, not that one copies the other, and most pairs
+over the cut are not copies. So toki leaves the decision to the agent that asked: the
+section `toki setup` adds tells it to read both sides, check their history with
+`git log -L`, and choose `reuse`, `extract` or `keep` with evidence, keeping both unless
+changing one and forgetting the other would make the program wrong. It changes nothing
+without your yes.
 
 ## Built to stay out of the way
 
 - **The index is built once per commit and reused.** Vectors are cached by text, so a
   re-index embeds only code that changed. An index is published whole, so a check never
   reads a half-built one.
-- **A check has a time budget** (30 minutes in the shipped configs, almost all of it for
-  judge calls). Verdicts reached before the time runs out are cached, so the next check is
-  quicker.
+- **A check has a time budget** (30 minutes in the shipped configs). Once the index is
+  built, a check makes no model call but the local embedder's.
 - **Any error or timeout fails open.** The check prints what it was doing, the reason and
   the fix, and exits 0.
 
@@ -78,10 +72,12 @@ is real code to compare, and the check can run every time.
 ## Further reading
 
 The [toki white paper](https://redazzo.github.io/toki/white-paper.html), still a draft,
-tells the whole story: why toki works this way, the sweep that lists the copies a codebase
-already has, the evidence so far, and its limits. The
+tells the whole story: why toki works this way, the sweep that lists the
+copies a codebase already has, the evidence so far, and its limits. The
 [experiments report](https://redazzo.github.io/toki/experiments-report.html) covers the 37
 experiments behind the shipped configs: what was tried, what worked, and what each result
-changed. The design as built is in the
+changed. Both were written while toki still asked a language model to judge each pair; the
+[decision to remove the judge](https://github.com/redazzo/toki/blob/main/docs/decisions/0027-findings-are-facts-and-the-caller-decides.md)
+says why it went. The design as built is in the
 [architecture reference](https://github.com/redazzo/toki/blob/main/docs/reference/architecture.md) and the
 [pipeline reference](https://github.com/redazzo/toki/blob/main/docs/reference/diff-check-pipeline.md).

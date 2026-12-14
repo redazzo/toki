@@ -13,11 +13,13 @@ alignment grid".
 import argparse
 import itertools
 import sys
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 from statistics import median
 from typing import NotRequired, TypedDict
+from unittest.mock import patch
 
 import numpy as np
 
@@ -25,7 +27,6 @@ from experiments.common import config_arg, emit, existing_store
 from experiments.runner import (
     Case,
     Dataset,
-    FlagAllJudge,
     check_target,
     coverage,
     data_dir,
@@ -36,23 +37,24 @@ from experiments.runner import (
     run,
     scratch_clone,
 )
+from experiments.target import TARGETS
 from toki import pipeline
 from toki.model import (
     Config,
     ConfigError,
+    Finding,
     FittedTransform,
-    Judgement,
     LineRange,
+    ModuleMap,
     Pair,
     Representation,
     Unit,
-    UnitRef,
     Vector,
-    Verdict,
     config_to_mapping,
 )
-from toki.ports import Embedder
+from toki.ports import Embedder, Store
 from toki.stages.align import _lines, align
+from toki.stages.merge_emit import merge_emit
 
 TAUS = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9)
 GAP_OPENS = (0.1, 0.25, 0.5, 1.0, 2.0)
@@ -62,23 +64,22 @@ WHOLE = 0.9  # a wrong pair whose alignment covers this share of a unit spans it
 Loc = tuple[float | None, float]  # (line precision, line recall); precision None: no range
 
 
-class CaptureJudge(FlagAllJudge):
-    """`FlagAllJudge` that also keeps the pairs it classified, one tuple per case: `take`,
-    which the runner calls after each case, moves them to `cases`."""
+@contextmanager
+def capturing_pairs() -> Iterator[list[tuple[Pair, ...]]]:
+    """While open, the pairs each `pipeline.check` hands stage 8 (`merge_emit`), one tuple per
+    check: what search, suppression and alignment (when on) left, the pairs the judge was
+    handed before ADR-0027 removed it (its code is at the tag `judge-final`). It patches the
+    pipeline's `merge_emit` and puts it back on exit."""
+    captured: list[tuple[Pair, ...]] = []
 
-    def __init__(self, prompt_version: str) -> None:
-        super().__init__(prompt_version)
-        self._pairs: list[Pair] = []
-        self.cases: list[tuple[Pair, ...]] = []
+    def capture(
+        pairs: Sequence[Pair], store: Store, config: Config, module_map: ModuleMap
+    ) -> tuple[Finding, ...]:
+        captured.append(tuple(pairs))
+        return merge_emit(pairs, store, config, module_map)
 
-    def classify(self, pair: Pair, verdicts: frozenset[Verdict], want_ranges: bool) -> Judgement:
-        self._pairs.append(pair)
-        return super().classify(pair, verdicts, want_ranges)
-
-    def take(self) -> dict[tuple[UnitRef, UnitRef], float]:
-        self.cases.append(tuple(self._pairs))
-        self._pairs = []
-        return super().take()
+    with patch.object(pipeline, "merge_emit", capture):
+        yield captured
 
 
 class CachingEmbedder:
@@ -254,17 +255,29 @@ class FailedOpenError(RuntimeError):
 def captured_run(
     dataset: Dataset, config: Config, root: Path, embedder: Embedder, data: Path | None = None
 ) -> tuple[dict[str, object], list[tuple[Pair, ...]]]:  # fmt: skip
-    """`config`'s run of `dataset` with `CaptureJudge`, and the pairs it was handed, one
-    tuple per case, with the index and store in `data` (default: `data_dir`). Raises
-    `FailedOpenError` when any case failed open."""
-    judge = CaptureJudge(config.prompt_version)
+    """`config`'s run of `dataset`, and the pairs each case handed stage 8
+    (`capturing_pairs`), one tuple per case, with the index and store in `data` (default:
+    `data_dir`). Raises `FailedOpenError` when any case failed open."""
     data = data_dir(dataset, config) if data is None else data
-    with open_ports(root, data, config, judge, embedder) as ports:
+    with capturing_pairs() as captured, open_ports(root, data, config, embedder) as ports:
         doc = run(dataset, ports, config, root)
     failed = [c["id"] for c in doc["cases"] if c["status"] != "ok"]  # type: ignore[attr-defined]
     if failed:
         raise FailedOpenError(f"{dataset.name}: {len(failed)} case(s) failed open: {failed[:5]}")
-    return doc, judge.cases
+    if len(captured) != len(dataset.cases):
+        raise FailedOpenError(
+            f"{dataset.name}: {len(captured)} case(s) reached stage 8 of {len(dataset.cases)}"
+        )
+    return doc, captured
+
+
+def captured_on(ds: Dataset, config: Config, embedder: Embedder) -> list[tuple[Case, Pair]]:
+    """Every pair `ds`'s cases hand stage 8 under `config`'s retrieval run
+    (`captured_run`), each with its case, in case order. The cases' target must be one of
+    `experiments/target.py`'s."""
+    with scratch_clone(check_target(ds, TARGETS.values())) as root:
+        _, captured = captured_run(ds, retrieval_config(config), root, embedder)
+    return [(c, p) for c, ps in zip(ds.cases, captured, strict=True) for p in ps]
 
 
 def shortlist(

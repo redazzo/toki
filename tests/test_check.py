@@ -1,4 +1,5 @@
-"""`toki check` (A1, A3): real git, index and store; fake parser, embedder and judge.
+"""`toki check` (A1, A3): real git, index and store; fake parser and embedder; no judge
+(ADR-0027).
 
 Also `toki review`, hidden: what replaced it; and `toki history` over the runs `check` saves."""
 
@@ -7,6 +8,7 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -18,9 +20,9 @@ from typing import Any
 
 import pytest
 from conftest import CountedBuilds
-from fakes import FakeJudge, FakeParser
+from fakes import FakeParser
 from fixtures import GitFixture, mr
-from test_pipeline import SUM_PRICES, reuse_sum_prices
+from test_pipeline import SUM_PRICES
 
 from toki import cli, commands, pipeline
 from toki.adapters import files, home
@@ -30,7 +32,6 @@ from toki.model import (
     AdapterError,
     Company,
     CompanyBasis,
-    Config,
     Level,
     LineRange,
     Member,
@@ -40,7 +41,7 @@ from toki.model import (
     overrides_id,
 )
 
-CONFIG = 'version = "t1"\nembedding_model = "fake-bag-of-tokens"\nprompt_version = "fake-p1"\n'
+CONFIG = 'version = "t1"\nembedding_model = "fake-bag-of-tokens"\n'
 COPY = SUM_PRICES.replace("sumPrices", "orderTotal")
 
 
@@ -75,7 +76,6 @@ class Setup:
 @pytest.fixture
 def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_embedder: None) -> Setup:
     monkeypatch.setattr(pipeline, "make_parser", FakeParser)
-    monkeypatch.setattr(pipeline, "make_judge", lambda config: FakeJudge(reuse_sum_prices))
     return Setup(tmp_path)
 
 
@@ -102,7 +102,9 @@ def test_checks_uncommitted_work_and_changes_nothing(
     assert setup.run() == 0
     assert state(setup) == before
     out = capsys.readouterr().out
-    assert "reuse_existing" in out and "src/orders/sum.ts" in out and "Call sumPrices." in out
+    assert "src/orders/sum.ts" in out and "  match: src/cart/total.ts:1-10 sumPrices" in out
+    assert re.search(r"\nf-[0-9a-f]{16}  cosine [01]\.\d{3} \(fake-bag-of-tokens\)\n", out)
+    assert f"  compared with {setup.base[:12]} under config " in out
     patch = (setup.runs()[-1] / "snapshot.patch").read_text()
     assert "src/orders/sum.ts" in patch and "// edited" in patch
 
@@ -133,16 +135,19 @@ def test_prints_none(setup: Setup, capsys: pytest.CaptureFixture[str]) -> None:
     assert setup.saved("answers.json") == {"findings": []}
 
 
-def test_not_similar_is_not_printed(
-    setup: Setup, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+def test_every_finding_is_printed_with_no_judge(
+    setup: Setup, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setattr(pipeline, "make_judge", lambda config: FakeJudge())  # all not_similar
+    """A1, ADR-0027: the pipeline has no judge to make, and every finding saved is printed,
+    with no verdict."""
+    assert not hasattr(pipeline, "make_judge")
     setup.fx.write("src/orders/sum.ts", COPY)
     setup.run()
     out = capsys.readouterr().out
     findings = setup.saved("findings.json")["findings"]
-    assert findings and {f["verdict"] for f in findings} == {"not_similar"}
-    assert "toki check: none" in out and findings[0]["finding_id"] not in out
+    assert findings and all("verdict" not in f for f in findings)
+    assert all(f["finding_id"] in out for f in findings)
+    assert "reasoning:" not in out and "proposed:" not in out
 
 
 @pytest.mark.parametrize(
@@ -163,16 +168,15 @@ def test_prints_a_proven_pairs_form(proof: Proof | None, expected: list[str]) ->
     unit = {"file": "src/a.ts", "lines": [1, 9], "symbol": "f"}
     finding = {
         "finding_id": "f-1",
-        "verdict": "reuse_existing",
-        "confidence": 0.9,
+        "kind": "cosine",
         "new_unit": unit,
         "match_unit": unit,
         "matched_ranges": [],
+        "scores": {"embedding_cosine": 0.9, "alignment": None},
+        "embedding_model": "m",
         "proof": None if proof is None else proof.to_dict(),
-        "proposed_change": "",
-        "reasoning": "same",
     }
-    proof_lines = [line for line in cli._findings([finding]).splitlines() if "proof:" in line]
+    proof_lines = [line for line in cli._findings([finding], "").splitlines() if "proof:" in line]
     assert proof_lines == expected
 
 
@@ -210,27 +214,26 @@ def test_prints_a_findings_company(company: Company | None, expected: list[str])
     unit = {"file": "src/a.ts", "lines": [1, 9], "symbol": "f"}
     finding = {
         "finding_id": "f-1",
-        "verdict": "reuse_existing",
-        "confidence": 0.9,
+        "kind": "cosine",
         "new_unit": unit,
         "match_unit": unit,
         "matched_ranges": [],
         "proof": None,
+        "scores": {"embedding_cosine": 0.9, "alignment": None},
+        "embedding_model": "m",
         "company": None if company is None else company.to_dict(),
-        "proposed_change": "",
-        "reasoning": "same",
     }
-    lines = [line for line in cli._findings([finding]).splitlines() if "company:" in line]
+    lines = [line for line in cli._findings([finding], "").splitlines() if "company:" in line]
     assert lines == expected
 
 
 def test_says_when_the_check_fails_open(
     setup: Setup, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def broken(config: Config) -> None:
-        raise AdapterError("claude_cli", "logged out")
+    def broken(root: Path) -> None:
+        raise AdapterError("git", "logged out")
 
-    monkeypatch.setattr(pipeline, "make_judge", broken)
+    monkeypatch.setattr(pipeline, "make_repo", broken)
     assert setup.run() == 0
     out = capsys.readouterr().out
     run = setup.saved("run.json")
@@ -390,7 +393,7 @@ def test_a_repository_config_is_recorded_and_history_groups_runs_by_its_override
     setup.fx.write("src/orders/sum.ts", COPY)
     where = ["-C", str(setup.fx.root), "--home", str(setup.home)]
     assert cli.main(["check", *where]) == 0
-    assert "reuse_existing" in capsys.readouterr().out
+    assert "  cosine " in capsys.readouterr().out
     overrides = {"source_roots": ["src", "lib"]}
     run, document = setup.saved("run.json"), setup.saved("findings.json")
     assert run["config"] == str(setup.fx.root / ".toki" / "config.toml")
@@ -526,13 +529,11 @@ def test_two_runs_at_once_both_finish(setup: Setup, tmp_path: Path) -> None:
     tests = Path(__file__).parent
     code = (
         "import sys\n"
-        "from fakes import FakeEmbedder, FakeJudge, FakeParser\n"
-        "from test_pipeline import reuse_sum_prices\n"
+        "from fakes import FakeEmbedder, FakeParser\n"
         "from toki import cli, pipeline\n"
         "pipeline.make_parser = FakeParser\n"
         "pipeline.make_embedder = lambda c, **_: FakeEmbedder()\n"
         "pipeline.embedder_identity = lambda c: FakeEmbedder().identity\n"
-        "pipeline.make_judge = lambda c: FakeJudge(reuse_sum_prices)\n"
         "cli.main(['check', *sys.argv[1:]])\n"
     )
     args = ["-C", str(setup.fx.root), "--home", str(setup.home), "--config", str(setup.config)]
@@ -548,7 +549,7 @@ def test_two_runs_at_once_both_finish(setup: Setup, tmp_path: Path) -> None:
         for _ in range(2)
     ]
     results = [p.communicate(timeout=60) for p in procs]
-    if not all("reuse_existing" in out for out, _ in results):
+    if not all("  cosine " in out for out, _ in results):
         # Spelled out, as pytest would cut the middle.
         pytest.fail("\n---\n".join(f"stdout:\n{out}\nstderr:\n{err}" for out, err in results))
     statuses = [json.loads((r / "run.json").read_text())["status"] for r in setup.runs()]
@@ -648,7 +649,7 @@ def test_commits_checks_one_commit_against_another(
     head = setup.fx.commit("copy")
     setup.fx.write("src/later.ts", "export const x = 1;\n")  # uncommitted: not checked
     assert setup.run("--commits", f"{setup.base[:10]}..HEAD") == 0
-    assert "reuse_existing" in capsys.readouterr().out
+    assert "  cosine " in capsys.readouterr().out
     run = setup.saved("run.json")
     assert (run["base"], run["head"], run["snapshot"], run["main_ref"]) == (
         setup.base,
@@ -849,7 +850,7 @@ def test_config_takes_a_shipped_name(setup: Setup, capsys: pytest.CaptureFixture
     assert cli.main(["history", *where, "--config", "v1"]) == 0
     assert "toki history: config v1, " in capsys.readouterr().out
     assert cli.main(["history", *where]) == 0  # the default
-    assert "toki history: config v2, " in capsys.readouterr().out
+    assert "toki history: config v6, " in capsys.readouterr().out
 
 
 def test_config_keeps_a_file_whose_path_shortens_to_a_shipped_name(

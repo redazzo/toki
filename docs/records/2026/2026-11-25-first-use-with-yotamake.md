@@ -17,7 +17,7 @@ approves ([ADR-0010](../../decisions/0010-judge-filters-invoking-llm-decides.md)
 
 How it works now: the guide's
 [one-command check](../../guides/checking-a-diff.md#check-uncommitted-work-in-one-command),
-the pipeline reference's [stage 7](../../reference/diff-check-pipeline.md#7-judgepairs-judge-store-config---tuplepair-) and
+the pipeline reference's [stage 7](../../reference/diff-check-pipeline.md#7-the-judge-removed) and
 [stage 8](../../reference/diff-check-pipeline.md#8-merge_emitpairs-store-config-module_map---tuplefinding-),
 and the spec's delivery rule. This record holds what was built, what the trial showed, and
 what was decided on the way.

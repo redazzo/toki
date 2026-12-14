@@ -1,13 +1,13 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-06
+updated: 2026-12-14
 ---
 
 # Add an adapter or an embedding model
 
 This guide adds a new implementation behind an existing port (a parser for another language,
-another vector index, judge or embedder), or a new local embedding model to the Hugging Face
+another vector index or embedder), or a new local embedding model to the Hugging Face
 embedder. Use it when a stage needs a service done another way. The layer rules and where
 code may leave the machine are in the [architecture reference](../reference/architecture.md);
 the ports' methods and the existing adapters are in the
@@ -19,7 +19,7 @@ steps.
 - A branch cut from `main` (CLAUDE.md, Branching and releases).
 - Decide whether the adapter sends source code off the machine (an API, a hosted model).
   If it does, it needs an ADR clearing that service before any code is written (N5;
-  ADR-0003, ADR-0005 and ADR-0007 are the examples). Raise it with the project owner first.
+  ADR-0005, which clears the Voyage API for public targets, is the example). Raise it with the project owner first.
 - Decide whether an existing port fits. A service no port covers needs a new port, which
   changes the architecture: raise it before writing code (CLAUDE.md, Architecture).
 
@@ -51,7 +51,7 @@ The Hugging Face embedder takes any model with a `ModelSpec` in `MODELS`
 2. **Wire it in a factory.** Add a branch to the matching `make_*` function in
    `src/toki/pipeline.py`, importing the module inside the function so `--help` stays
    light. If a config must choose it, add a `Config` field in `src/toki/model/config.py`
-   (like `judge_backend`); a new field changes every config digest, so old experiment data
+   (as `embedding_model` chooses the embedder); a new field changes every config digest, so old experiment data
    directories are rebuilt. A parser for a new language is not a branch: add its suffixes
    and a function that builds it to `LANGUAGES` in `src/toki/adapters/multi_parser.py`,
    which `make_parser` serves, and to the test that holds `LANGUAGES` equal to each parser's

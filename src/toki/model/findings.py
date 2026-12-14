@@ -1,86 +1,34 @@
-"""Candidate pairs, the judge's verdict, and findings (stages 4-8, F7-F9)."""
+"""Candidate pairs and findings (stages 4-8, F8, F9). A finding states facts only (ADR-0027)."""
 
-from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from enum import StrEnum
-from typing import Any
 
-from toki.model.fingerprint import (
-    location_id,
-    pair_fingerprint,
-    placeless_verdict_key,
-    verdict_key,
-)
+from toki.model.fingerprint import location_id, pair_fingerprint
 from toki.model.modules import Dependency
 from toki.model.ranges import LineRange
-from toki.model.units import Unit, UnitRef, fingerprint_of, location_of, marked_lines, place_of
-
-
-class Verdict(StrEnum):
-    """The fixed verdict set (spec, "Findings and agent loop")."""
-
-    REUSE_EXISTING = "reuse_existing"
-    EXTRACT_SHARED = "extract_shared"
-    CONSOLIDATE_CLUSTER = "consolidate_cluster"
-    INTENTIONAL = "intentional"
-    NOT_SIMILAR = "not_similar"
-
-    @property
-    def actionable(self) -> bool:
-        return self in ACTIONABLE_VERDICTS
-
-    @property
-    def claims_region(self) -> bool:
-        """Whether the verdict claims a similar region: every verdict but `not_similar`.
-        Stage 8 range-checks and merges only pairs that do. `is_shown` agrees today but
-        is a different rule."""
-        return self is not Verdict.NOT_SIMILAR
-
-
-ACTIONABLE_VERDICTS = frozenset(
-    {Verdict.REUSE_EXISTING, Verdict.EXTRACT_SHARED, Verdict.CONSOLIDATE_CLUSTER}
-)
-
-# consolidate_cluster is reserved: no judge answers it; the calling agent proposes any
-# family-level change (ADR-0026).
-JUDGE_VERDICTS = frozenset(Verdict) - {Verdict.CONSOLIDATE_CLUSTER}
+from toki.model.units import Unit, UnitRef, fingerprint_of, location_of
 
 
 def is_shown(verdict: object) -> bool:
-    """Whether a check prints a finding of this verdict and asks about it: every verdict but
-    `not_similar` (ADR-0024), whether delivered or not. Takes a `Verdict`, its value, or
-    `None` (a saved run's finding without a verdict, which is shown). The same predicate
-    as `Verdict.claims_region` today, but a different rule: change either on purpose."""
-    return verdict != Verdict.NOT_SIMILAR
-
-
-class Confidence(StrEnum):
-    LOW = "low"
-    MEDIUM = "medium"
-    HIGH = "high"
+    """Whether a saved run's finding with this `verdict` value was shown and asked about.
+    A finding has no verdict since ADR-0027 (`None`: shown, as every finding is); a run saved
+    before it holds the judge's, and showed every finding but `not_similar` (ADR-0024)."""
+    return verdict != "not_similar"
 
 
 class RangeSource(StrEnum):
     """Who supplied the matched ranges (N3)."""
 
     ALIGNMENT = "alignment"
-    JUDGE = "judge"
     PROOF = "proof"  # a proven pair's equal runs (ADR-0017)
+    UNITS = "units"  # both units' whole ranges: a cosine pair with alignment off (ADR-0027)
 
 
-class Scope(StrEnum):
-    """Computed from the module map or its fallback (F14), never by the judge."""
+class FindingKind(StrEnum):
+    """How a finding's pair was found (ADR-0027, decision 2)."""
 
-    SAME_MODULE = "same_module"
-    CROSS_MODULE = "cross_module"
-
-
-class Delivery(StrEnum):
-    """What the delivery rule decided for a finding."""
-
-    DELIVER = "deliver"  # passes every condition: goes to the agent
-    ESCALATE = "escalate"  # fails only the scope condition: goes to a human
-    LOG = "log"  # anything else: logged only
+    PROOF = "proof"  # equal statement-run hashes (ADR-0017)
+    COSINE = "cosine"  # an embedding cosine at or above the cut
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,8 +70,8 @@ class ProofForm(StrEnum):
 class Proof:
     """Why a hash pair exists: equal statement-run hashes (ADR-0017, the spec's "Proven copy").
 
-    The proof names one region, what the judge is told (the spec's "Telling the judge the
-    proof"): the pair's largest run with every equal run between the two units at the same
+    The proof names one region, the region a proven finding points at (ADR-0017, decision 9):
+    the pair's largest run with every equal run between the two units at the same
     line offset. `region` spans them on each side, first start line to last end line; `form`
     is `verbatim` only when every one of them is; `differs` holds the identifier and literal
     token texts that differ across them, in order, each pair once, as (new, match). `bucket`
@@ -180,7 +128,7 @@ class Company:
     nearest first (the match among them, found by its `UnitRef`; a diff function marked
     `in_diff`), and `run` is the
     run they share, on the new unit and on the match: the largest bucket's run, which need
-    not be the run the proof tells the judge. For a cosine pair (`basis` `hits`) they are the
+    not be the run the proof names. For a cosine pair (`basis` `hits`) they are the
     new unit's other search hits at or above the cut, less the match, best first; `search`
     keeps only `Config.top_k` hits, so when they filled it `at_least` is set and the count is
     a floor, not the family's size. `new` is the pair's new unit as a member, kept so that
@@ -290,64 +238,14 @@ class Scores:
         return {"embedding_cosine": self.embedding_cosine, "alignment": self.alignment}
 
 
-# The guardrail a `Judge` adapter reports when the model gave a range that cannot exist.
-RANGE_IMPOSSIBLE = "judge_range_impossible"
-
-
-@dataclass(frozen=True, slots=True)
-class Judgement:
-    """The judge's answer for one pair, as the `Judge` port returns it and the cache stores it.
-
-    `matched_ranges` is filled only when alignment is off (F6). `failed_guardrail` names the
-    range guardrail that failed when ranges the judge gave were removed for it, so a
-    judgement whose ranges were bad is not mistaken for one that had none.
-    """
-
-    verdict: Verdict
-    confidence: Confidence
-    proposed_change: str
-    reasoning: str
-    matched_ranges: tuple[MatchedRange, ...] = ()
-    failed_guardrail: str | None = None
-
-    def to_dict(self) -> dict[str, object]:
-        """The JSON form: enum values, ranges as `{"new": [s, e], "match": [s, e]}`.
-
-        `failed_guardrail` is a key only when there is one.
-        """
-        guardrail = self.failed_guardrail
-        failed = {} if guardrail is None else {"failed_guardrail": guardrail}
-        return {
-            "verdict": self.verdict.value,
-            "confidence": self.confidence.value,
-            "proposed_change": self.proposed_change,
-            "reasoning": self.reasoning,
-            "matched_ranges": [r.to_dict() for r in self.matched_ranges],
-            **failed,
-        }
-
-    @classmethod
-    def from_dict(cls, d: dict[str, Any]) -> "Judgement":
-        """The inverse of `to_dict`."""
-        return cls(
-            verdict=Verdict(d["verdict"]),
-            confidence=Confidence(d["confidence"]),
-            proposed_change=d["proposed_change"],
-            reasoning=d["reasoning"],
-            matched_ranges=tuple(MatchedRange.from_dict(r) for r in d["matched_ranges"]),
-            failed_guardrail=d.get("failed_guardrail"),
-        )
-
-
 @dataclass(frozen=True, slots=True)
 class Pair:
     """A new unit and a candidate match, enriched stage by stage with `dataclasses.replace`.
 
     `search` sets the units, the cosine, the company and the `Existing` candidates, and for a
     proven pair its `proof` and the equal runs' lines as its ranges (`ranges_source`
-    `proof`); `suppress` may attach a cached
-    judgement; `align` sets the alignment score and ranges; `judge` sets the judgement, and
-    the ranges when alignment is off.
+    `proof`); `align` sets the alignment score and ranges; `merge_emit` gives a pair with
+    neither its units' whole ranges (`ranges_source` `units`; ADR-0027, decision 3).
     """
 
     new: Unit
@@ -355,8 +253,6 @@ class Pair:
     scores: Scores
     matched_ranges: tuple[MatchedRange, ...] = ()
     ranges_source: RangeSource | None = None
-    judgement: Judgement | None = None
-    cached: bool = False  # the judgement came from the verdict cache
     proof: Proof | None = None  # set by `search` for a proven pair (ADR-0017)
     company: Company | None = None  # set by `search`; None for a sweep pair
     # Set by `search`: at most `EXISTING_KEPT` candidates, nearest the new unit first; None
@@ -365,8 +261,8 @@ class Pair:
 
     @property
     def ranges_fixed(self) -> bool:
-        """Whether the pair's ranges are a proof's (`ranges_source` `proof`), which neither
-        alignment nor the judge replaces (ADR-0017, decision 9)."""
+        """Whether the pair's ranges are a proof's (`ranges_source` `proof`), which alignment
+        does not replace (ADR-0017, decision 9)."""
         return self.ranges_source is RangeSource.PROOF
 
     @property
@@ -401,85 +297,43 @@ class Pair:
             return pair_fingerprint(*self.locations(stage))
         return pair_fingerprint(*fingerprints)
 
-    @property
-    def verdict_key(self) -> str:
-        """The verdict-cache key: both units' exact code and places (file, symbol, level), in
-        this pair's direction (N4), and for a proven pair the proof's form (`verdict_key`)."""
-        return self._verdict_key(None)
-
-    @property
-    def marked_verdict_key(self) -> str:
-        """`verdict_key` with each unit's marked lines (`marked_lines`) in it: the key under a
-        prompt that marks them (`Config.verdict_key`)."""
-        return self._verdict_key((marked_lines(self.new), marked_lines(self.match)))
-
-    def _verdict_key(self, marked: tuple[Sequence[int], Sequence[int]] | None) -> str:
-        places = (place_of(self.new), place_of(self.match))
-        return verdict_key(
-            self.new.code, self.match.code, places, proof=self._proof_form, marked=marked
-        )
-
-    @property
-    def placeless_verdict_key(self) -> str:
-        """The key stores written before the units' places joined it hold this pair's verdict
-        under (`placeless_verdict_key`); for reading those stores only."""
-        return placeless_verdict_key(self.new.code, self.match.code, self._proof_form)
-
-    @property
-    def _proof_form(self) -> str | None:
-        return None if self.proof is None else self.proof.form.value
-
 
 @dataclass(frozen=True, slots=True)
 class Finding:
-    """One finding, as written to the findings JSON (F8, N3)."""
+    """One finding, as written to the findings JSON (F8, N3): facts only, no opinion
+    (ADR-0027, decision 2). The run names its base commit and config version once."""
 
     finding_id: str
     new_unit: UnitRef
     match_unit: UnitRef
+    # Alignment's when it ran, the proof's for a proven pair, else both units' whole ranges
     matched_ranges: tuple[MatchedRange, ...]
-    matched_ranges_source: RangeSource
     scores: Scores
-    verdict: Verdict
-    confidence: Confidence
-    proposed_change: str
-    reasoning: str
-    scope: Scope
-    public_api: bool  # the change would touch an exported symbol
-    delivery: Delivery
-    config_version: str
-    # Whether acting needs a dependency the module map allows; None when same_module or the
-    # verdict needs none (ADR-0012)
-    dependency: Dependency | None = None
-    # extract_shared with dependency allowed: modules both may depend on (sorted, at most 3)
-    shared_home: tuple[str, ...] = ()
+    # The model behind `scores.embedding_cosine`; None when the pair has no cosine
+    embedding_model: str | None
     proof: Proof | None = None  # a proven pair's proof (ADR-0017); None for a cosine pair
     company: Company | None = None  # the pair's company, report-only (`Company`)
     # The pair's first `Existing` candidate that both sides may import, report-only, with
     # `importable` set; None when there is none or none was searched for
     existing: Existing | None = None
 
+    @property
+    def kind(self) -> FindingKind:
+        """`proof` for a proven pair, else `cosine`."""
+        return FindingKind.COSINE if self.proof is None else FindingKind.PROOF
+
     def to_dict(self) -> dict[str, object]:
         return {
             "finding_id": self.finding_id,
+            "kind": self.kind.value,
             "new_unit": self.new_unit.to_dict(),
             "match_unit": self.match_unit.to_dict(),
             "matched_ranges": [r.to_dict() for r in self.matched_ranges],
-            "matched_ranges_source": self.matched_ranges_source.value,
             "scores": self.scores.to_dict(),
+            "embedding_model": self.embedding_model,
             "proof": None if self.proof is None else self.proof.to_dict(),
             "company": None if self.company is None else self.company.to_dict(),
             "existing": None if self.existing is None else self.existing.to_dict(),
-            "verdict": self.verdict.value,
-            "confidence": self.confidence.value,
-            "proposed_change": self.proposed_change,
-            "reasoning": self.reasoning,
-            "scope": self.scope.value,
-            "public_api": self.public_api,
-            "dependency": None if self.dependency is None else self.dependency.value,
-            "shared_home": list(self.shared_home),
-            "delivery": self.delivery.value,
-            "config_version": self.config_version,
         }
 
 

@@ -1,8 +1,8 @@
 """`toki index`, `toki check` and `toki sweep` end to end (A1, A2, A6), and what every command
 shares: the global options, the home, exit codes and help (A3, A10, A15).
 
-Real git, FAISS index and SQLite store in a temp dir; the parser, embedder and judge are
-fakes swapped in for `pipeline`'s factories.
+Real git, FAISS index and SQLite store in a temp dir; the parser and embedder are fakes
+swapped in for `pipeline`'s factories.
 """
 
 import dataclasses
@@ -18,9 +18,9 @@ from unittest.mock import ANY
 
 import pytest
 from conftest import CountedBuilds, Terminal
-from fakes import FakeEmbedder, FakeJudge, FakeParser
+from fakes import FakeEmbedder, FakeParser
 from fixtures import GitFixture
-from test_pipeline import SUM_PRICES, reuse_sum_prices
+from test_pipeline import SUM_PRICES
 
 from toki import cli, pipeline
 from toki.adapters import files, home
@@ -32,7 +32,6 @@ CONFIGS = Path(__file__).resolve().parents[1] / "src" / "toki" / "configs"
 FAKE_CONFIG = """
 version = "t1"
 embedding_model = "fake-bag-of-tokens"
-prompt_version = "fake-p1"
 """
 
 
@@ -47,7 +46,6 @@ def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_embedder: None) 
     config = tmp_path / "t1.toml"
     config.write_text(FAKE_CONFIG)
     monkeypatch.setattr(pipeline, "make_parser", FakeParser)
-    monkeypatch.setattr(pipeline, "make_judge", lambda config: FakeJudge(reuse_sum_prices))
     return {
         "repo": str(fx.root),
         "home": str(tmp_path / "home"),
@@ -181,8 +179,8 @@ def test_check_saves_findings_json(setup: dict[str, str]) -> None:
     assert check(setup) == 0
     doc = findings(setup)
     assert doc["status"] == "ok"
-    verdicts = {(f["new_unit"]["symbol"], f["verdict"]) for f in doc["findings"]}
-    assert ("orderTotal", "reuse_existing") in verdicts
+    found = {(f["new_unit"]["symbol"], f["kind"]) for f in doc["findings"]}
+    assert ("orderTotal", "cosine") in found
     assert doc["base"] == setup["base"] and doc["config_version"] == "t1"
 
 
@@ -193,7 +191,7 @@ def test_check_prints_readable_findings(
     assert check(setup) == 0
     out = capsys.readouterr().out
     assert out.startswith("toki check: 1 finding\n")
-    assert "reuse_existing" in out and "src/orders/sum.ts" in out and "Run saved in" in out
+    assert "  cosine " in out and "src/orders/sum.ts" in out and "Run saved in" in out
 
 
 def test_a_failing_adapter_exits_0_with_no_findings_and_a_failure_event(
@@ -201,19 +199,19 @@ def test_a_failing_adapter_exits_0_with_no_findings_and_a_failure_event(
 ) -> None:
     assert index(setup) == 0
 
-    def no_key(config: Config) -> FakeJudge:
-        raise AdapterError("claude_judge", "ANTHROPIC_API_KEY is not set")
+    def no_model(config: Config, **kwargs: object) -> FakeEmbedder:
+        raise AdapterError("hf_embedder", "the model cannot load")
 
-    monkeypatch.setattr(pipeline, "make_judge", no_key)
+    monkeypatch.setattr(pipeline, "make_embedder", no_model)
     assert check(setup) == 0
     doc = findings(setup)
     assert doc["status"] == "failed_open" and doc["findings"] == []
     assert doc["failure"]["stage"] == "setup"
     out = capsys.readouterr().out
     assert "toki check: failed while starting up, so your work was not checked\n" in out
-    assert "\n  ANTHROPIC_API_KEY is not set\n" in out
+    assert "\n  the model cannot load\n" in out
     (event,) = failures(setup["data"])
-    assert event.error_type == "AdapterError" and "ANTHROPIC_API_KEY" in event.message
+    assert event.error_type == "AdapterError" and "cannot load" in event.message
 
 
 def test_a_tiny_budget_exits_0_with_no_findings_and_a_failure_event(
@@ -322,7 +320,7 @@ def test_a_bad_config_exits_2_but_fails_a_check_open(
 def test_a_bare_config_name_loads_the_shipped_config(tmp_path: Path) -> None:
     from toki.adapters.files import load_config, read_config, shipped_config_versions
 
-    assert shipped_config_versions() == ["v0", "v1", "v2", "v3", "v4", "v5"]
+    assert shipped_config_versions() == ["v0", "v1", "v2", "v3", "v4", "v5", "v6"]
     assert read_config("v2").config == load_config(CONFIGS / "v2.toml")
     # A path still loads that file, whatever it is called.
     own = tmp_path / "v2.toml"
@@ -349,7 +347,7 @@ def test_without_config_or_a_repository_config_the_commands_run_under_the_shippe
             args = cli._parser().parse_args(["-C", str(where), command])
             assert args.config is None
             loaded = cli._config_of(args.config, cli._repo_root(args.repo))
-            assert loaded.source == cli.DEFAULT_CONFIG == "v2"
+            assert loaded.source == cli.DEFAULT_CONFIG == "v6"
 
 
 def test_shipped_v0_config_equals_the_built_in_defaults() -> None:
@@ -360,7 +358,7 @@ def test_shipped_v0_config_equals_the_built_in_defaults() -> None:
 
 def test_shipped_v1_config_pins_every_phase_0_choice() -> None:
     from toki.adapters.files import load_config
-    from toki.model import JudgeBackend, Representation, TransformKind
+    from toki.model import Representation, TransformKind
 
     # A changed value needs a new version (N4), so the whole config is pinned here.
     assert load_config(CONFIGS / "v1.toml") == Config(
@@ -371,9 +369,6 @@ def test_shipped_v1_config_pins_every_phase_0_choice() -> None:
         embedding_threshold=0.65,
         alignment_enabled=False,
         alignment_tau=0.7,
-        judge_backend=JudgeBackend.CLI,
-        judge_model="claude-sonnet-5-5",
-        enabled_verdicts=frozenset(),
         time_budget_s=1800.0,
     )
 
@@ -381,22 +376,21 @@ def test_shipped_v1_config_pins_every_phase_0_choice() -> None:
 def test_shipped_v2_config_is_v1_with_hash_proof_and_p4() -> None:
     from toki.adapters.files import load_config
 
-    # ADR-0017, decision 11: the hash setting, the cap and p4 together, nothing else changed.
+    # ADR-0017, decision 11: the hash setting, the cap and p4 together, nothing else changed
+    # (p4 is a judge key, ignored since ADR-0027).
     v1 = load_config(CONFIGS / "v1.toml")
     assert load_config(CONFIGS / "v2.toml") == dataclasses.replace(
-        v1, version="v2", hash_min_nodes=30, hash_max_pairs=3, prompt_version="p4"
+        v1, version="v2", hash_min_nodes=30, hash_max_pairs=3
     )
 
 
 def test_shipped_v3_config_is_v2_with_python_globs_and_p5() -> None:
-    # v3 appends Python globs to v2's exclude_globs and changes the prompt, nothing else.
+    # v3 appends Python globs to v2's exclude_globs and changes the prompt (a judge key,
+    # ignored since ADR-0027), nothing else.
     v2 = load_config(CONFIGS / "v2.toml")
     v3 = load_config(CONFIGS / "v3.toml")
     assert v3.exclude_globs[: len(v2.exclude_globs)] == v2.exclude_globs
-    assert (
-        dataclasses.replace(v3, version="v2", prompt_version="p4", exclude_globs=v2.exclude_globs)
-        == v2
-    )
+    assert dataclasses.replace(v3, version="v2", exclude_globs=v2.exclude_globs) == v2
     # A glob matches a path in full, so one ending in .py or .pyi drops no TypeScript file.
     added = v3.exclude_globs[len(v2.exclude_globs) :]
     assert all(g.endswith((".py", ".pyi")) for g in added)
@@ -454,6 +448,21 @@ def test_shipped_v5_config_is_v4_with_narrower_build_and_migrations_globs() -> N
     assert dataclasses.replace(v5, version="v4", exclude_globs=v4.exclude_globs) == v4
 
 
+def test_shipped_v6_config_is_v5_without_its_judge_keys() -> None:
+    """ADR-0027, decision 7; the cut stays 0.70 (2026-12-14-phase1-v6-cut)."""
+    import tomllib
+
+    from toki.model import JUDGE_KEYS
+
+    v5_text = tomllib.loads((CONFIGS / "v5.toml").read_text(encoding="utf-8"))
+    v6_text = tomllib.loads((CONFIGS / "v6.toml").read_text(encoding="utf-8"))
+    assert set(v5_text) - set(v6_text) == JUDGE_KEYS - {"sweep_judge_budget"}  # v5 left it out
+    assert not JUDGE_KEYS & set(v6_text)
+    v6 = load_config(CONFIGS / "v6.toml")
+    assert v6.embedding_threshold == 0.70
+    assert dataclasses.replace(v6, version="v5") == load_config(CONFIGS / "v5.toml")
+
+
 def test_v5_keeps_a_build_package_and_migration_code_and_drops_their_output() -> None:
     from toki.model import path_excluded
 
@@ -483,8 +492,11 @@ def test_instructions_prints_the_shipped_text(capsys: pytest.CaptureFixture[str]
     assert out.startswith("\n## ") and out.endswith("\n")
     for needed in ("toki check\n", "--main", "Decide each finding", "toki answer", "--agent"):
         assert needed in out
-    # ADR-0020, decision 3: a run by hand elsewhere is the user's own to clear.
-    assert "Anthropic" in out and "by hand" in out
+    # ADR-0027: findings are facts (decision 2), and no command sends code to a model (20).
+    for fact in ("compared with", "proof", "cosine <score> (<model>)", "company:"):
+        assert fact in out
+    for barred in ("the judge", "judge's", "verdict", "scope", "Anthropic"):
+        assert barred not in out
 
 
 def test_the_instruction_text_names_no_checkout_and_no_harness(
@@ -510,12 +522,12 @@ def test_the_sweep_report_records_the_config_overrides(
     """ADR-0021 d8: a file that extends a shipped config (here t1, standing in for v2)."""
     t1 = load_config(Path(setup["config"]))
     monkeypatch.setattr(files, "load_shipped_config", lambda name: t1)
-    Path(setup["config"]).write_text('extends = "v2"\nsweep_judge_budget = 7\n')
+    Path(setup["config"]).write_text('extends = "v2"\ntime_budget_s = 60\n')
     assert sweep(setup, setup["head"]) == 0
     report = json.loads(Path(setup["sweep_out"]).read_text())
     keys = list(report)
     assert report["config_version"] == "t1"
-    assert report["config_overrides"] == {"sweep_judge_budget": 7}
+    assert report["config_overrides"] == {"time_budget_s": 60}
     assert keys.index("config_overrides") == keys.index("config_version") + 1
 
 
@@ -554,7 +566,7 @@ def test_sweep_of_a_commit_with_nothing_to_index_reports_no_group(
     rev = empty.commit("docs")
     assert sweep({**setup, "repo": str(empty.root)}, rev) == 0
     report = json.loads(Path(setup["sweep_out"]).read_text())
-    assert (report["built"], report["queue"]) == ({"function": 0, "block": 0}, 0)
+    assert (report["built"], report["groups"]) == ({"function": 0, "block": 0}, [])
     out, err = capsys.readouterr()
     assert out.startswith(f"toki sweep: nothing to sweep: {rev[:12]} has no function large enough")
     assert err == build_line("sweep", rev[:12])  # the first line says it, once
@@ -573,7 +585,7 @@ def test_a_sweep_report_that_cannot_be_written_says_it_failed(
     assert doc["status"] == "failed" and doc["error"] == err.strip().splitlines()[-1]
     assert doc["error"].startswith(f"toki sweep: cannot write {blocker / 'sweep.json'} (")
     assert doc["error"].endswith("; give --out a path you can write")
-    assert "delivered" in doc
+    assert "groups" in doc
     assert sweep(s, setup["head"]) == 1
     assert capsys.readouterr().out.startswith("toki sweep: cannot write ")
 
@@ -661,13 +673,13 @@ def test_a_home_inside_the_repository_is_a_bad_command_line(
 
 
 def test_toki_alone_prints_a_start_guide_and_exits_0(capsys: pytest.CaptureFixture[str]) -> None:
-    """A15: what to run first, and that the judge sends code to Anthropic."""
+    """A15: what to run first, and that no command sends code to a model (ADR-0027)."""
     assert cli.main([]) == 0
     out, err = capsys.readouterr()
     assert out == cli.START_GUIDE and err == ""
     for needed in ("toki check", "toki sweep", "toki history", "-C PATH", "--help"):
         assert needed in out
-    assert "send the code they compare to Anthropic" in out
+    assert "Neither check\nnor sweep sends code to a model" in out
     assert "ADR" not in out
 
 
@@ -718,7 +730,8 @@ def test_each_command_prints_text_or_one_json_document(
     assert check(setup, "--json") == 0
     doc = json.loads(capsys.readouterr().out)
     assert (doc["status"], doc["base"], doc["failure"]) == ("ok", setup["base"], None)
-    assert doc["findings"][0]["verdict"] == "reuse_existing" and "findings.json" in doc["saved"]
+    assert doc["config_version"] == "t1"
+    assert doc["findings"][0]["kind"] == "cosine" and "findings.json" in doc["saved"]
 
     assert cli.main(["history", *where]) == 0
     assert capsys.readouterr().out.startswith("toki history: config t1, ")
@@ -791,7 +804,6 @@ def test_progress_shows_on_a_terminal_and_a_first_build_says_so_anywhere(
     if terminal and not as_json:
         assert said.count(line) == 1 and said.endswith("\r\033[K")
         steps = ["loading the embedding model", "parsing files 1 of 2", "embedding code"]
-        steps += ["asking the judge: pair 1 of "]
         assert all(f"\r\033[Ktoki check: {step}" in said for step in steps)
         assert said.index(steps[0]) < said.index(line) < said.index(steps[1])
     else:

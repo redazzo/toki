@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-12-12
-status: current
+status: superseded
 ---
 
 # ADR-0024: The judge filters, the invoking LLM decides, and an `intentional` pair without ranges is checked on its whole units
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0027](./0027-findings-are-facts-and-the-caller-decides.md) (2026-12-14). Accepted 2026-12-12.
 - **Date:** 2026-12-12
 - **Work record:** [An `intentional` pair with no ranges is checked on the whole of both
   units](../records/2026/2026-12-12-intentional-pair-without-ranges.md)

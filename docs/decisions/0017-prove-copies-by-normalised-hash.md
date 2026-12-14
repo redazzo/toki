@@ -12,7 +12,7 @@ status: current
   ([pipeline reference](../reference/diff-check-pipeline.md), stage 7) made under autopilot.
   Sessions S4 to S8 built it, off by default; `config/v2.toml` turns it on and is the
   configuration `scripts/review.py` runs. The text accepted is the one revised at PR #43's
-  review (decisions 6, 8, 10 and 11), before the ADR reached `main`.
+  review (decisions 6, 8, 10 and 11), before the ADR reached `main`. Amended 2026-12-14.
 - **Date:** 2026-12-03
 - **Amends:** [ADR-0016](./0016-no-statement-windows.md), decision 2: a proven pair meets the
   delivery rule's embedding condition without a cosine. Decision 4, which left exact
@@ -207,3 +207,22 @@ judge calls, accepting that a proven copy is still judged and may still be set a
 - [The spec](../specifications/toki-diff-driven-similar-function-detection.md): F2, F4,
   F10, stages 2, 4, 5, 7 and 8, the delivery rule and the finding object.
 - Backlog, "Prove copies by normalised hash before the judge".
+
+## Amendment, 2026-12-14
+
+[ADR-0027](./0027-findings-are-facts-and-the-caller-decides.md) removes the judge. Decisions 1 to 7 and 10 stand: runs are hashed and paired as they
+say, and a proven pair is still found whatever its cosine. What changes:
+
+- **Decision 8 lapses.** No judge is told the proof; `p4`'s templates are no longer sent.
+- **Decision 9 loses the delivery rule.** A finding still carries `proof` (its form and
+  bucket), `scores.embedding_cosine` is still `null` for a pair with a hash-only unit, and
+  a proven finding's lines are still its proof's; when findings merge, a proven pair still
+  comes first. There is no delivery rule for the proof to stand in for.
+- **Decision 11 loses its refusal.** `Config` no longer refuses hash proof under a prompt
+  that does not tell the proof, as there is no prompt.
+- **The judge-free path is taken.** This ADR rejected it because a proof shows copying, not
+  that the copy is worth acting on (39 of the 97 proven pairs were not). That still holds;
+  whether a proven copy is worth acting on is now the caller's decision, made with the
+  repository at hand and the user's yes.
+- **Invariants.** "Every pair is judged" lapses. The cap of 3 hash pairs made for each diff
+  function now bounds findings, not judge calls.

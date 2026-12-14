@@ -1,5 +1,5 @@
-"""Stage 5, `suppress`: suppressed pairs dropped unless a unit drifted, cached verdicts
-attached (A7, F10, N4). Each case runs against the fake store and the SQLite adapter."""
+"""Stage 5, `suppress`: suppressed pairs dropped unless a unit drifted (A7, F10). It reads
+no verdict cache (ADR-0027). Each case runs against the fake store and the SQLite adapter."""
 
 from dataclasses import replace
 
@@ -10,10 +10,7 @@ from fakes import FakeVectorIndex
 from fixtures import mr, vec
 
 from toki.model import (
-    Confidence,
     Config,
-    JudgeBackend,
-    Judgement,
     Level,
     LineRange,
     Outcome,
@@ -26,7 +23,6 @@ from toki.model import (
     Suppression,
     Unit,
     Vector,
-    Verdict,
     pair_fingerprint,
 )
 from toki.ports import Store
@@ -34,7 +30,6 @@ from toki.stages.suppress import cosine_distance, suppress
 
 DIM = 8  # `vec`'s default width
 CONFIG = Config("v1", drift_threshold=0.1)
-JUDGED = Judgement(Verdict.INTENTIONAL, Confidence.HIGH, "", "kept apart on purpose")
 
 
 def _unit(file: str, symbol: str, fp: str | None) -> Unit:
@@ -56,10 +51,6 @@ A, B = vec(1), vec(0, 1)  # the stored vectors of NEW and MATCH
 
 def _pair(new: Unit = NEW, match: Unit = MATCH) -> Pair:
     return Pair(new=new, match=match, scores=Scores(embedding_cosine=0.9))
-
-
-VKEY = _pair().verdict_key  # the verdict-cache key
-CACHED_AS = CONFIG.verdict_cache_version  # the cache version CONFIG's verdicts are kept under
 
 
 def _entry(version: str = "v1") -> Suppression:
@@ -96,10 +87,8 @@ def test_the_new_unit_drifting_past_the_threshold_raises_the_pair_again(
     store: Store, index: FakeVectorIndex
 ) -> None:
     store.add_suppression(_entry())
-    store.put_verdict(VKEY, CACHED_AS, JUDGED)
     (pair,) = suppress([_pair()], {NEW.id: _at_distance(0.11)}, index, store, CONFIG)
-    # Changed materially: the verdict cached before the change is not reused.
-    assert pair.judgement is None and not pair.cached
+    assert pair == _pair()  # changed materially: raised again, as it was
     assert events(store) == []
 
 
@@ -179,62 +168,6 @@ def test_a_proven_pair_of_unequal_functions_keeps_the_fingerprint_key(store: Sto
         proven, new=_unit("src/new.ts", "fresh", "fp"), match=_unit("src/old.ts", "kept", "fp")
     )
     assert copies.key("t") == pair_fingerprint(*copies.locations("t"))
-
-
-def test_a_pair_judged_under_this_config_version_reuses_the_verdict(
-    store: Store, index: FakeVectorIndex
-) -> None:
-    store.put_verdict(VKEY, CACHED_AS, JUDGED)
-    (pair,) = suppress([_pair()], {}, index, store, CONFIG)
-    assert pair.judgement == JUDGED and pair.cached
-    assert (pair.new, pair.match) == (NEW, MATCH)
-
-
-def test_a_verdict_cached_for_the_same_code_elsewhere_is_not_reused(
-    store: Store, index: FakeVectorIndex
-) -> None:
-    # The 2026-12-09 trials: a pair of the same code in another file was given this pair's
-    # verdict, its text naming files neither unit is in.
-    store.put_verdict(VKEY, CACHED_AS, JUDGED)
-    copy = replace(MATCH, file="src/copy.ts")
-    (same, elsewhere) = suppress([_pair(), _pair(NEW, copy)], {}, index, store, CONFIG)
-    assert same.judgement == JUDGED and same.cached
-    assert elsewhere.judgement is None and not elsewhere.cached
-
-
-def test_a_verdict_cached_the_other_way_round_is_not_reused(
-    store: Store, index: FakeVectorIndex
-) -> None:
-    store.put_verdict(VKEY, CACHED_AS, JUDGED)
-    (pair,) = suppress([_pair(MATCH, NEW)], {}, index, store, CONFIG)
-    assert pair.judgement is None and not pair.cached
-
-
-def test_a_verdict_from_another_config_version_is_not_reused(
-    store: Store, index: FakeVectorIndex
-) -> None:
-    store.put_verdict(VKEY, replace(CONFIG, version="v0").verdict_cache_version, JUDGED)
-    (pair,) = suppress([_pair()], {}, index, store, CONFIG)
-    assert pair.judgement is None and not pair.cached
-
-
-@pytest.mark.parametrize(
-    "change",
-    [
-        {"prompt_version": "p2"},
-        {"judge_model": "another-model"},
-        {"judge_effort": "high"},
-        {"judge_backend": JudgeBackend.CLI},
-        {"alignment_enabled": True},
-    ],
-)
-def test_a_verdict_from_another_judge_under_this_config_version_is_not_reused(
-    store: Store, index: FakeVectorIndex, change: dict[str, object]
-) -> None:
-    store.put_verdict(VKEY, CACHED_AS, JUDGED)
-    other_judge = replace(CONFIG, **change)  # type: ignore[arg-type]
-    (pair,) = suppress([_pair()], {}, index, store, other_judge)
-    assert pair.judgement is None and not pair.cached
 
 
 def test_other_pairs_pass_unchanged_in_order(store: Store, index: FakeVectorIndex) -> None:

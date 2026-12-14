@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-11
+updated: 2026-12-14
 ---
 
 # Run an experiment and log it
@@ -16,13 +16,13 @@ guide gives only the order of the steps.
 
 - This repository with its dependencies installed: `uv sync` (the embedding models'
   packages are among them).
-- The `claude` CLI logged in, for judged runs on the subscription (`judge_backend = "cli"`).
-  The API judge (`"api"`) needs `ANTHROPIC_API_KEY` and costs money per call.
-- A GPU helps: phase 0's judged 30-case runs took 73–88 minutes per set, almost all of it
-  sequential judge calls, and two Qwen3 processes do not fit a 4 GB GPU. Run one experiment
-  process at a time.
-- Only public target code may go to a model, except that `experiments/llm.py` and the judges
-  may also send code from a repository cleared under ADR-0007 (ADR-0014). The pinned hono
+- A GPU helps: embedding a target's index is most of a run, and two Qwen3 processes do not
+  fit a 4 GB GPU. Run one experiment process at a time.
+- For an experiment that sends code to a model (only through `experiments/llm.py`), the
+  `claude` CLI logged in, or `ANTHROPIC_API_KEY` for its API backend, which costs money per
+  call. The runner itself calls no model but the embedder.
+- Only public target code may go to a model, except that `experiments/llm.py` may also send
+  code from a repository cleared under ADR-0027, decision 21 (ADR-0014). The pinned hono
   commit qualifies for all routes, Voyage included (ADR-0005). Data built from a non-public
   repository never goes inside toki's working tree, and its log quotes no code
   (ADR-0014, decisions 4 and 5).
@@ -42,9 +42,9 @@ are in [experiments/README.md](../../experiments/README.md#log).
 
 Copy the base config into `experiments/configs/<experiment>-<arm>.toml` and change only the
 setting under test. Give each arm its own `version`. Arms that differ in any setting get
-separate data directories by default, so they never share an index or verdict cache.
+separate data directories by default, so they never share an index.
 
-### 3. Screen every arm retrieval-only
+### 3. Run every arm
 
 ```bash
 uv run python -m experiments.runner experiments/datasets/reimpl-v2/dataset.json \
@@ -52,30 +52,23 @@ uv run python -m experiments.runner experiments/datasets/reimpl-v2/dataset.json 
     --out experiments/logs/runs/<entry name>/<arm>-retrieval-reimpl-v2.json
 ```
 
-The first run clones hono at the pinned commit into `.cache/targets/hono`. `--retrieval`
-calls no judge, so it costs only embedding time. Run it on every arm and
-dataset that bears on the question, and drop the arms that lose here.
+The first run clones hono at the pinned commit into `.cache/targets/hono`. The runner calls
+no model but the embedder, so a run costs only embedding time; `--retrieval` only gives the
+run its own config version. Run it on every arm and dataset that bears on the question;
+`--sample N --seed S` runs a stratified sample, the same one for every arm with the same
+seed. A run gives recall and ranking; nothing judges its findings, so precision comes from
+the calling agent's decisions, which a trial measures
+([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md), decision 6). An
+entry that judged is re-run from the tag `judge-final`
+([experiments/README.md](../../experiments/README.md#entries-that-judged)).
 
-### 4. Judge the arms that survive, on a sample
-
-```bash
-uv run python -m experiments.runner experiments/datasets/reimpl-v2/dataset.json \
-    --config experiments/configs/<experiment>-<arm>.toml --sample 30 --seed 20261121 \
-    --out experiments/logs/runs/<entry name>/<arm>-reimpl-v2.json
-```
-
-Use the same `--sample` and `--seed` as the runs you compare against, so the arms judge the
-same cases; the earlier judged runs used 30 cases and the default seed. Judged runs are where precision and
-localisation come from. To measure the judge again rather than its cache, use a fresh
-`--data`.
-
-### 5. Fill in the entry and decide
+### 4. Fill in the entry and decide
 
 Complete **Arms**, **Dataset snapshot**, **Config** and **Metrics** from the run outputs,
 then **Decision** by the rule from step 1. Say so when a margin is within noise. Commit the entry, the run outputs and the arm
 configs together.
 
-### 6. Carry the decision into the config
+### 5. Carry the decision into the config
 
 If the decision changes a production setting, cut a new config version that cites the
 entry ([Changing the configuration](./changing-the-configuration.md)).
@@ -97,15 +90,6 @@ that names the one it corrects. Before commit, delete the files.
 
 The directory was made under another config: adding a `Config` field changes every config's
 hash. Leave `--data` out to use the default directory for this config, or give a new one.
-
-### A run makes almost no judge calls
-
-The verdict cache in that `--data` already holds the pairs. That is right for a rerun, but it
-does not measure the judge. Use a fresh `--data` to measure it.
-
-A store judged before 2026-12-11 is the exception: its verdicts are keyed without the units'
-places, so a run into it judges every pair again
-([experiments/README.md](../../experiments/README.md)).
 
 ### CUDA out of memory
 

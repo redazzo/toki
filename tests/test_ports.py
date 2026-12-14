@@ -2,21 +2,16 @@
 
 import numpy as np
 import pytest
-from fakes import FakeEmbedder, FakeJudge, FakeParser, FakeRepo, FakeStore, FakeVectorIndex
+from fakes import FakeEmbedder, FakeParser, FakeRepo, FakeStore, FakeVectorIndex
 
 from toki.model import (
     AdapterError,
-    Confidence,
     FileDiff,
-    Judgement,
     Level,
     LineRange,
-    Pair,
-    Scores,
     Unit,
-    Verdict,
 )
-from toki.ports import Embedder, Judge, Parser, Repo, Store, VectorIndex
+from toki.ports import Embedder, Parser, Repo, Store, VectorIndex
 
 
 def _unit(symbol: str = "f") -> Unit:
@@ -30,7 +25,6 @@ def _unit(symbol: str = "f") -> Unit:
         (FakeParser(lambda p, s: ()), Parser),
         (FakeEmbedder(), Embedder),
         (FakeVectorIndex(), VectorIndex),
-        (FakeJudge(), Judge),
         (FakeStore(), Store),
     ],
 )
@@ -88,14 +82,6 @@ def test_fake_index_save_and_load() -> None:
     idx.load()
     q = FakeEmbedder().embed(["b"])
     assert [h.unit_id for h in idx.search(Level.FUNCTION, q, 5, frozenset())[0]] == ["a"]
-
-
-def test_fake_judge_records_calls() -> None:
-    pair = Pair(_unit("f"), _unit("g"), Scores(0.9))
-    j = FakeJudge(lambda p: Judgement(Verdict.REUSE_EXISTING, Confidence.HIGH, "call g", "same"))
-    assert j.classify(pair, frozenset(Verdict), want_ranges=True).verdict is Verdict.REUSE_EXISTING
-    assert j.calls == [pair]
-    assert FakeJudge().classify(pair, frozenset(), False).verdict is Verdict.NOT_SIMILAR
 
 
 def test_fake_index_returns_stored_vectors() -> None:

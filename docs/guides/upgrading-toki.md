@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-12
+updated: 2026-12-14
 ---
 
 # Upgrade toki on a repository in use
@@ -17,7 +17,7 @@ This guide gives only the steps.
 What carries across an upgrade, and what does not:
 
 - **A store of another schema is refused, never migrated.** Delete it when `toki status`
-  says so (step 2); the next runs rebuild the index and judge again
+  says so (step 2); the next runs rebuild the index
   ([the SQLite store](../reference/diff-check-pipeline.md#the-sqlite-store)).
 - **An index rebuilds by itself when it must.** An upgrade that changes what an index holds
   makes the first `check` or `sweep` build again, which takes a few minutes; nothing to do
@@ -81,14 +81,9 @@ toki check
 ```
 
 When the store was deleted, or the build key changed, it first builds the base's index
-again, which takes a few minutes. The verdict cache starts empty in a new store, so the
-first checks make every judge call afresh, and a check that used to be mostly cached may run
-out of `time_budget_s`; verdicts judged before that are kept, so a check or two recovers.
-The same holds once after an upgrade to a toki whose verdict key changed, as it did in
-0.5.0 when each unit's file and symbol joined it: the old verdicts stay in the store but
-are not found. Since then a verdict is also judged afresh after a unit moves to another
-file or is renamed, or after a block is added or removed above a sub-block in its function
-([pipeline reference](../reference/diff-check-pipeline.md), stage 5).
+again, which takes a few minutes. A `toki check: warning:` line that names keys "ignored:
+toki has no judge or delivery rule now" comes from a config made for an older toki
+([below](#across-the-removal-of-the-judge)).
 
 ## Check it worked
 
@@ -101,8 +96,30 @@ Reinstall the old toki
 (`uv tool install --reinstall git+https://github.com/redazzo/toki@<old tag or commit>`; in a
 checkout, `git checkout <old commit>`, then `uv sync`). The store the new toki made has its
 schema, so the old one refuses it: delete it, as `toki status` says, and move back the files
-you moved aside in step 2. Checks run since the upgrade lose their cached verdicts and
-events.
+you moved aside in step 2. Checks run since the upgrade lose their events.
+
+## Across the removal of the judge
+
+On 2026-12-14 the LLM judge was removed: a finding states facts and the coding session
+decides it ([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)).
+Coming from a toki before it:
+
+- **Findings have no verdict.** `toki check` prints each finding's id with `proof` or
+  `cosine <score> (<model>)`, a `compared with` line names the base commit and config, and
+  every finding is printed; `--json` findings lose `verdict`, `confidence`,
+  `proposed_change`, `reasoning`, `scope` and `delivery`. Run `toki setup` in each
+  repository (step 3), so that its sessions read the new findings.
+- **`v6` is the default.** It is `v5` without the judge's keys, with `v5`'s cut and
+  embedder. A repository whose `.toki/config.toml` extends `v2` to `v5` keeps working; move
+  it to `v6` by changing `extends`, and its next check builds a `v6` index. A judge key in any config
+  (`judge_backend`, `judge_model`, `prompt_version`, `judge_effort`, `enabled_verdicts`,
+  `sweep_judge_budget`, `alignment_threshold`) is ignored, and one warning names it; delete
+  the lines a repository's own file sets
+  ([judge keys](../reference/configuration.md#judge-keys)).
+- **No `claude` CLI or API key is needed**, and `toki status` reports no judge. No command
+  sends code to a model.
+- **The store keeps its schema.** Its cached verdicts stay unread; nothing to delete.
+  Saved runs stay readable: `toki history` counts their answers as before.
 
 ## Across the command-line redesign
 
@@ -137,7 +154,7 @@ On 2026-12-05 toki became a tool of its own
 
 - **The config files moved** from `config/vN.toml` into the package. Pass `--config vN`
   instead of a path to them, or leave `--config` out: the default is the repository's
-  `.toki/config.toml`, else `v2`. The experiment logs keep the old paths as they were run.
+  `.toki/config.toml`, else the default shipped config (`v6` now). The experiment logs keep the old paths as they were run.
 - **`scripts/review.py` is gone.** Replace a repository's instruction that names it with
   `toki setup` (step 3).
 

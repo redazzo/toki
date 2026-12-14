@@ -17,15 +17,12 @@ from toki.model import (
     AdapterError,
     BuildKey,
     Change,
-    Confidence,
     Event,
     FailureEvent,
     FittedTransform,
     IndexInfo,
-    Judgement,
     Level,
     LineRange,
-    MatchedRange,
     ModuleMapEvent,
     Outcome,
     OutcomeEvent,
@@ -36,7 +33,6 @@ from toki.model import (
     TokenKind,
     TransformKind,
     Unit,
-    Verdict,
     pair_fingerprint,
 )
 from toki.ports import Store
@@ -87,9 +83,6 @@ def test_it_implements_the_port(store: Store) -> None:
     assert isinstance(store, Store)
 
 
-JUDGEMENT = Judgement(Verdict.NOT_SIMILAR, Confidence.LOW, "", "unrelated")
-
-
 KEY = BuildKey("v0", "e")
 
 
@@ -111,7 +104,6 @@ def test_removed_builds_take_their_records_and_units_and_nothing_else(store: Sto
         store.publish_build(_info(build), [UNIT])
     entry = _suppression()
     store.add_suppression(entry)
-    store.put_verdict("pair", "v0", JUDGEMENT)
     store.put_vectors("e", {"h": np.ones(2, np.float32)})
     store.put_transform(KEY, FittedTransform(TransformKind.NONE, np.zeros(2, np.float32)))
     event = FailureEvent("embed", "X", "m", "v0")
@@ -125,7 +117,6 @@ def test_removed_builds_take_their_records_and_units_and_nothing_else(store: Sto
     with pytest.raises(AdapterError, match="b1 is not in the store"):
         store.get_units([])
     assert store.get_suppression(entry.pair_fingerprint) is not None
-    assert store.get_verdict("pair", "v0") == JUDGEMENT
     assert set(store.get_vectors("e", ["h"])) == {"h"} and store.get_transform(KEY) is not None
     assert store.events == [event]  # type: ignore[attr-defined]
 
@@ -290,24 +281,6 @@ def test_a_proven_pairs_suppression_is_keyed_by_its_locations(store: Store) -> N
     assert store.get_suppression(pair_fingerprint("fp", "fp")) is None
 
 
-def test_verdict_cache_is_keyed_by_pair_and_config_version(store: Store) -> None:
-    jd = Judgement(
-        Verdict.EXTRACT_SHARED,
-        Confidence.MEDIUM,
-        "extract the loop",
-        "same loop",
-        (MatchedRange(LineRange(2, 4), LineRange(10, 12)),),
-    )
-    store.put_verdict("fp", "v0", jd)
-    assert store.get_verdict("fp", "v0") == jd
-    assert store.get_verdict("fp", "v1") is None
-    assert store.get_verdict("other", "v0") is None
-    later = Judgement(Verdict.INTENTIONAL, Confidence.HIGH, "", "diverges")
-    store.put_verdict("fp", "v1", later)
-    assert store.get_verdict("fp", "v0") == jd
-    assert store.get_verdict("fp", "v1") == later
-
-
 @pytest.mark.parametrize("kind", list(TransformKind))
 def test_transform_round_trips_per_build_key(store: Store, kind: TransformKind) -> None:
     mean = np.linspace(0, 1, 4, dtype=np.float32)
@@ -366,14 +339,12 @@ def test_everything_survives_reopening(tmp_path: Path) -> None:
     with SqliteStore(path) as s:
         s.publish_build(_info("b1"), [UNIT])
         s.add_suppression(_suppression())
-        s.put_verdict("fp", "v0", Judgement(Verdict.NOT_SIMILAR, Confidence.LOW, "", "no"))
         s.put_transform(KEY, FittedTransform(TransformKind.MEAN_CENTRE, np.ones(2, np.float32)))
-        s.log_event(FailureEvent("judge", "AdapterError", "timeout", "v0"))
+        s.log_event(FailureEvent("embed", "AdapterError", "timeout", "v0"))
     with SqliteStore(path) as s:
         s.use_build("b1")
         assert s.get_units([UNIT.id]) == {UNIT.id: UNIT}
         assert s.get_suppression(_suppression().pair_fingerprint) is not None
-        assert s.get_verdict("fp", "v0") is not None
         assert s.get_transform(KEY) is not None
         assert len(s.events) == 1
         assert s.schema_version() == SCHEMA_VERSION
@@ -388,8 +359,7 @@ def test_events_are_stored_as_json_with_a_timestamp(tmp_path: Path) -> None:
     assert kind == "outcome" and logged_at.endswith("+00:00")
     assert data == (
         '{"finding_id": "f-1", "outcome": "suppressed", "config_version": "v0", "detail": null, '
-        '"new_module": null, "match_module": null, "scope_fallback": null, '
-        '"dependency": null}'
+        '"new_module": null, "match_module": null}'
     )
 
 
@@ -401,7 +371,7 @@ def test_a_store_of_another_schema_is_refused_and_left_as_it_was(
     loses, and the command that deletes it."""
     path = tmp_path / "my data" / "store.sqlite"
     with SqliteStore(path) as s:
-        s.put_verdict("fp", "v0", JUDGEMENT)
+        s.add_suppression(_suppression())
     with sqlite3.connect(path) as conn:
         conn.execute("UPDATE schema_version SET version = ?", (version,))
     conn.close()
@@ -410,11 +380,11 @@ def test_a_store_of_another_schema_is_refused_and_left_as_it_was(
     message = str(refused.value)
     assert f"{path} is a toki store of schema {version}" in message
     assert f"reads only schema {SCHEMA_VERSION}" in message
-    assert "cached verdicts, vectors, transforms, event log and index builds" in message
+    assert "cached vectors, transforms, event log and index builds" in message
     assert f"rm -f '{path}' '{path}-wal' '{path}-shm'" in message
     with sqlite3.connect(path) as conn:
         assert conn.execute("SELECT version FROM schema_version").fetchall() == [(version,)]
-        assert conn.execute("SELECT count(*) FROM verdicts").fetchone() == (1,)
+        assert conn.execute("SELECT count(*) FROM suppressions").fetchone() == (1,)
     conn.close()
 
 
@@ -422,13 +392,13 @@ def test_making_the_schema_again_changes_nothing(tmp_path: Path) -> None:
     """A second process making the same new file at once finds the tables there."""
     path = tmp_path / "store.db"
     with SqliteStore(path) as s:
-        s.put_verdict("fp", "v0", JUDGEMENT)
+        s.add_suppression(_suppression())
         s._conn.executescript(sqlite_store._SCHEMA)
         assert s._conn.execute("SELECT version FROM schema_version").fetchall() == [
             (SCHEMA_VERSION,)
         ]
     with SqliteStore(path) as s:
-        assert s.get_verdict("fp", "v0") == JUDGEMENT
+        assert s.get_suppression(_suppression().pair_fingerprint) is not None
 
 
 def test_a_foreign_database_is_refused(tmp_path: Path) -> None:

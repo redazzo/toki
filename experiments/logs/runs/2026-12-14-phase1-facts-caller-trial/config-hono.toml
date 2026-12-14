@@ -1,0 +1,40 @@
+# Caller trial on factual findings (2026-12-14): v6 (no judge), adapters/ as a source root, and
+# benchmarks, runtime tests, perf measures and build scripts kept out, as the family rule
+# trial's s2-config-hono.toml with v6 in place of v5 and p6.
+extends = "v6"
+version = "v6-hono-fr6"
+source_roots = ["src", "adapters"]
+exclude_globs = [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/__tests__/**",
+    "**/__mocks__/**",
+    "**/test/**",
+    "**/tests/**",
+    "**/fixtures/**",
+    "**/*.d.ts",
+    "**/*.d.mts",
+    "**/*.d.cts",
+    "**/node_modules/**",
+    "**/vendor/**",
+    "**/dist/**",
+    "**/*.generated.*",
+    "**/test_*.py",
+    "**/*_test.py",
+    "**/conftest.py",
+    "**/migrations/0*.py",
+    "**/migrations/versions/**/*.py",
+    "**/*_pb2.py",
+    "**/*_pb2_grpc.py",
+    "**/*.pyi",
+    "**/.venv/**/*.py",
+    "**/venv/**/*.py",
+    "**/site-packages/**/*.py",
+    "**/build/lib/**/*.py",
+    "**/build/lib.*/**/*.py",
+    "**/build/bdist.*/**/*.py",
+    "benchmarks/**",
+    "runtime-tests/**",
+    "perf-measures/**",
+    "build/**",
+]

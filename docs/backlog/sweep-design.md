@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-11
+updated: 2026-12-14
 ---
 
 # The full-repo sweep — how to find duplication that is already there, and at what size
@@ -9,7 +9,10 @@ updated: 2026-12-11
 **Status:** open; step 1, the experiment, is done and failed its rule (section 3); a smaller
 step 2, a report-only sweep of copies and near-copies, is built
 ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md);
-[record](../records/2026/2026-11-30-sweep-step2.md)) and has run once on hono.
+[record](../records/2026/2026-11-30-sweep-step2.md)) and has run once on hono. This design
+was written for a sweep whose groups a judge read; since [ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md) (decisions 8 to 13)
+nothing judges a group, and the sweep reports every group left after deliberate copies and
+the suppression list. Its judge parts below are history.
 **Symptom:** toki checks a diff. Duplication already in a repository, and equivalent
 abstractions larger than one function, stay unseen (spec F11).
 
@@ -103,11 +106,9 @@ statement windows stay out of the first version.
 
 1. **Copies.** Group units with equal fingerprints, with no model. The fingerprint abstracts
    identifiers and literals, so members of a group can still call different functions, and a
-   group is judged like any candidate group (below), not by one call. Whether the judge can be
-   trusted on copies under `p1` is open: see
-   [Verbatim copies judged `intentional`](../backlog.md#verbatim-copies-judged-intentional) and
-   [Prove copies by normalised hash before the judge](../backlog.md#prove-copies-by-normalised-hash-before-the-judge),
-   which this layer inherits.
+   group is judged like any candidate group (below), not by one call. (Since ADR-0027 no
+   group is judged; see [Prove copies by normalised hash](../backlog.md#prove-copies-by-normalised-hash),
+   which this layer inherits.)
 2. **Near-copies.** Pairs in each other's top 10 above a high cut, about 0.85.
 3. **Containers.** Classes, files and directories whose parts pair off. This is stage 6's
    alignment one level up, and it repeats: five of the 18 pairs lie between one client package

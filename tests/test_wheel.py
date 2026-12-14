@@ -65,11 +65,11 @@ def test_the_installed_tool_prints_its_instruction_text(installed: Path, tmp_pat
 
 
 def test_the_installed_history_finds_its_default_config(installed: Path, tmp_path: Path) -> None:
-    """`toki history` loads the default config, `v2`, from the wheel's own files."""
+    """`toki history` loads the default config, `v6`, from the wheel's own files."""
     repo = tmp_path / "repo"
     repo.mkdir()
     _run(["git", "init", "-q", str(repo)], tmp_path)
     home = tmp_path / "home"
     out = _run([str(installed / "toki"), "history", "-C", str(repo), "--home", str(home)], tmp_path)
-    assert out.startswith("toki history: config v2, ")
+    assert out.startswith("toki history: config v6, ")
     assert "runs: 0 " in out and not home.exists()

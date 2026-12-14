@@ -5,10 +5,11 @@
 
 Each case is a patch applied at the dataset's pinned commit, committed (with git plumbing,
 in a scratch clone that shares the cached target's objects), and checked against the index
-of that commit, which is built once per config and kept in `--data`. It calls the judge
-through `pipeline.make_judge`: the API (a key, and money) or, with `judge_backend = "cli"`,
-the `claude` CLI on the subscription. With `--retrieval` it calls no judge: `FlagAllJudge`
-flags every candidate, so the run measures what search hands the judge (D21).
+of that commit, which is built once per config and kept in `--data`. Since ADR-0027 the
+check calls no judge, so every finding is a flag and every run measures what search finds,
+as `--retrieval` runs did (D21); `--retrieval` now only gives the run its own config version
+(`retrieval_config`). Entries that judged, and `--retrieval` entries' rank metrics (they
+ranked by the best cosine of each merge group), re-run at the tag `judge-final`.
 
 Datasets, scoring and the output are described in `experiments/README.md`.
 """
@@ -28,33 +29,27 @@ from contextlib import AbstractContextManager, closing, contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 from statistics import mean
-from typing import Any, cast
+from typing import cast
 
 from experiments.common import SEED, config_arg, emit
 from experiments.target import HONO, REPO_ROOT, TARGETS, Target, fetch
 from toki import pipeline
 from toki.adapters.files import write_json
 from toki.model import (
-    Confidence,
     Config,
     FailureEvent,
     Finding,
     Hit,
     IndexInfo,
-    Judgement,
     Level,
     LineRange,
-    MatchedRange,
-    Pair,
     UnitRef,
     Vector,
-    Verdict,
     config_to_mapping,
     merge_ranges,
 )
 from toki.pipeline import CheckResult
-from toki.ports import Embedder, Judge, Parser, Repo, Store, VectorIndex
-from toki.stages.merge_emit import target_of
+from toki.ports import Embedder, Parser, Repo, Store, VectorIndex
 
 # The old name stays: the author is part of the commit hashes the committed datasets pin
 # (`fragments-real-v1` records each synthetic base commit in `dataset.json`).
@@ -115,7 +110,6 @@ class Ports:
     embedder: Embedder
     index: VectorIndex
     store: Store
-    judge: Judge
 
 
 def load_dataset(path: Path) -> Dataset:
@@ -193,14 +187,13 @@ class Flag:
     right: bool
     match_coverage: float | None = None  # only for a right flag
     new_coverage: float | None = None  # only for a right flag in a case with `planted`
-    # The cosine `rank` sorts by: in a retrieval run, the best of the flag's merge group
-    # (`FlagAllJudge.take`); otherwise the finding's own.
+    # The cosine `rank` sorts by: the finding's own
     rank_cosine: float = 0.0
 
     @classmethod
-    def score(cls, case: Case, f: Finding, rank_cosine: float | None = None) -> "Flag":
+    def score(cls, case: Case, f: Finding) -> "Flag":
         # A proven finding whose units are hash-only has no cosine: it ranks last.
-        cosine = (f.scores.embedding_cosine or 0.0) if rank_cosine is None else rank_cosine
+        cosine = f.scores.embedding_cosine or 0.0
         o, p = case.original, case.planted
         if not is_right(case, f.new_unit, f.match_unit):
             return cls(f, False, rank_cosine=cosine)
@@ -227,20 +220,8 @@ class CaseResult:
     similarity: float | None = None  # the case's similarity
 
     @classmethod
-    def score(
-        cls,
-        case: Case,
-        check: CheckResult,
-        group_cosine: Mapping[tuple[UnitRef, UnitRef], float] | None = None,
-    ) -> "CaseResult":
-        """`group_cosine` maps a finding's (new unit, match unit) to the cosine to rank it by
-        (`FlagAllJudge.take`); a finding not in it ranks by its own."""
-        cos = group_cosine or {}
-        flags = tuple(
-            Flag.score(case, f, cos.get((f.new_unit, f.match_unit)))
-            for f in check.findings
-            if f.verdict.actionable
-        )
+    def score(cls, case: Case, check: CheckResult) -> "CaseResult":
+        flags = tuple(Flag.score(case, f) for f in check.findings)
         return cls(case.id, check, flags, case.similarity)
 
     @property
@@ -360,11 +341,6 @@ def run(dataset: Dataset, ports: Ports, config: Config, root: Path) -> dict[str,
     pipeline.load_build(ports.index, ports.store, info)
     index_load_s = time.perf_counter() - started
     index = _LoadedOnce(ports.index)
-    judge = ports.judge
-    flag_all = judge if isinstance(judge, FlagAllJudge) else None
-    # A retrieval run hands every pair to `FlagAllJudge`, cached or not, so it can record
-    # each pair's cosine, and a rerun on one `--data` ranks as the first run did.
-    store = ports.store if flag_all is None else _NoVerdictCache(ports.store)
     results = []
     for case in dataset.cases:
         try:
@@ -373,10 +349,9 @@ def run(dataset: Dataset, ports: Ports, config: Config, root: Path) -> dict[str,
             check = _patch_failed(config, base, e)
         else:
             check = pipeline.check(
-                ports.repo, ports.parser, ports.embedder, index, store, judge, config, base, head
+                ports.repo, ports.parser, ports.embedder, index, ports.store, config, base, head
             )  # fmt: skip
-        group_cosine = None if flag_all is None else flag_all.take()
-        results.append(CaseResult.score(case, check, group_cosine))
+        results.append(CaseResult.score(case, check))
     return {
         "dataset": {"name": dataset.name, "version": dataset.version, "commit": base},
         "config": config_to_mapping(config),
@@ -385,59 +360,6 @@ def run(dataset: Dataset, ports: Ports, config: Config, root: Path) -> dict[str,
         "metrics_by_band": metrics_by_band(results),
         "cases": [r.to_dict() for r in results],
     }
-
-
-class FlagAllJudge:
-    """A `Judge` that calls no model and flags every pair `reuse_existing`, the whole of both
-    units as the matched range: a retrieval-only run (D21). Its recall is search's recall,
-    its precision and coverage mean nothing.
-
-    It also records the best cosine of each merge group (`merge_emit.target_of`). Stage 8
-    gives a group the scores of its widest pair, here always the function-level one, so a
-    finding's own cosine can be lower than a block pair's in its group; `take` gives the
-    runner the group's best, which `CaseResult.rank` sorts by.
-    """
-
-    def __init__(self, prompt_version: str) -> None:
-        self._prompt_version = prompt_version
-        self._best: dict[tuple[str, str], float] = {}  # merge key -> best cosine
-        self._keys: dict[tuple[UnitRef, UnitRef], tuple[str, str]] = {}
-
-    @property
-    def prompt_version(self) -> str:
-        return self._prompt_version
-
-    def classify(self, pair: Pair, verdicts: frozenset[Verdict], want_ranges: bool) -> Judgement:
-        ranges = (MatchedRange(pair.new.lines, pair.match.lines),) if want_ranges else ()
-        judgement = Judgement(Verdict.REUSE_EXISTING, Confidence.HIGH, "", "retrieval only", ranges)
-        key = target_of(replace(pair, judgement=judgement))
-        assert key is not None  # reuse_existing pairs always merge
-        cosine = pair.scores.embedding_cosine  # None for a proven pair of a hash-only unit
-        if cosine is not None:
-            self._best[key] = max(self._best.get(key, cosine), cosine)
-        self._keys[(pair.new.ref, pair.match.ref)] = key
-        return judgement
-
-    def take(self) -> dict[tuple[UnitRef, UnitRef], float]:
-        """The best cosine of each classified pair's merge group, by the pair's (new unit,
-        match unit), since the last `take`; then forgets them. A group with no cosine (every
-        pair proven, of a hash-only unit) is left out."""
-        out = {refs: self._best[key] for refs, key in self._keys.items() if key in self._best}
-        self._best, self._keys = {}, {}
-        return out
-
-
-class _NoVerdictCache:
-    """A `Store` that never returns a cached verdict; everything else goes to `inner`."""
-
-    def __init__(self, inner: Store) -> None:
-        self._inner = inner
-
-    def __getattr__(self, name: str) -> Any:
-        return getattr(self._inner, name)
-
-    def get_verdict(self, verdict_key: str, cache_version: str) -> Judgement | None:
-        return None
 
 
 class _LoadedOnce:
@@ -475,17 +397,14 @@ class _LoadedOnce:
 
 
 def retrieval_config(config: Config) -> Config:
-    """`config` for a retrieval-only run: its own `version` and `prompt_version`
-    (`FlagAllJudge`'s), so its data dir, its store claim and its cached verdicts are never a
-    judged run's. Under hash proof the prompt version stays the config's, since hash proof
-    needs one that tells the proof (`Config`); the version alone keeps the run apart."""
-    prompt = config.prompt_version if config.hash_min_nodes else "flag-all"
-    return replace(config, version=f"{config.version}-retrieval", prompt_version=prompt)
+    """`config` for a retrieval-only run: its own `version`, so its data dir and its store
+    claim are never those of a run under `config` itself."""
+    return replace(config, version=f"{config.version}-retrieval")
 
 
 def data_dir(dataset: Dataset, config: Config) -> Path:
     """The default `--data`: one directory per dataset version and per full config, so two
-    arms that differ in any setting never share an index, transform or verdict cache, even
+    arms that differ in any setting never share an index or transform, even
     under one `version`."""
     canonical = json.dumps(config_to_mapping(config), sort_keys=True)
     digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
@@ -537,7 +456,7 @@ def scratch_clone(target: Target = HONO) -> Iterator[Path]:
 
 @contextmanager
 def open_ports(
-    root: Path, data: Path, config: Config, judge: Judge, embedder: Embedder | None = None
+    root: Path, data: Path, config: Config, embedder: Embedder | None = None
 ) -> Iterator[Ports]:
     """The real adapters for a run on the clone at `root`, with index and store in `data`
     (the store closed on exit), and `config`'s embedder unless one is given."""
@@ -548,7 +467,6 @@ def open_ports(
             embedder if embedder is not None else pipeline.make_embedder(config),
             pipeline.make_index(data),
             store,
-            judge,
         )
 
 
@@ -560,7 +478,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     a.add_argument("--out", type=Path, help="write the run's JSON here (default: stdout)")
     a.add_argument("--sample", type=int, help="run N cases, stratified by similarity band")
     a.add_argument("--seed", type=int, default=SEED, help="the sample's seed")
-    a.add_argument("--retrieval", action="store_true", help="no judge: flag every candidate")
+    a.add_argument("--retrieval", action="store_true", help="give the run its own config version")
     args = a.parse_args(argv)
     if args.sample is not None and args.sample < 1:
         a.error("--sample must be at least 1")
@@ -575,11 +493,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         claim_data_dir(data, config)
     except ValueError as e:
         sys.exit(f"runner: {e}")
-    judge = FlagAllJudge(config.prompt_version) if args.retrieval else pipeline.make_judge(config)
-    with scratch_clone(target) as root, open_ports(root, data, config, judge) as ports:
+    with scratch_clone(target) as root, open_ports(root, data, config) as ports:
         doc = run(dataset, ports, config, root)
-    if args.retrieval:
-        doc["judge"] = "flag-all"
     if args.sample is not None:
         doc["sample"] = {"n": len(dataset.cases), "of": len(full.cases), "seed": args.seed}
     emit(doc, args.out)

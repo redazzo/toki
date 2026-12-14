@@ -1,0 +1,831 @@
+{
+ "entry": "experiments/logs/2026-12-14-phase1-v6-cut.md",
+ "rule": "highest cut in [0.7, 0.71, 0.72, 0.73, 0.74, 0.75] losing at most 2 distinct real copies",
+ "chosen_cut": 0.71,
+ "pooled": [
+  {
+   "cut": 0.7,
+   "distinct": 1124,
+   "dropped": 0,
+   "hits_lost": 0,
+   "real_copies_lost": 0,
+   "real_copies_lost_without_planted": 0,
+   "unlabelled_hits_lost": 0,
+   "lost_copies": []
+  },
+  {
+   "cut": 0.71,
+   "distinct": 1124,
+   "dropped": 103,
+   "hits_lost": 2,
+   "real_copies_lost": 2,
+   "real_copies_lost_without_planted": 1,
+   "unlabelled_hits_lost": 0,
+   "lost_copies": [
+    "hono|src/utils/route-tools.ts:restoreGroups:function~src/utils/url.ts:replaceGroupMarks:function",
+    "redis-py|redis/_parsers/helpers.py:parse_client_info:function~redis/_parsers/helpers.py:parse_client_list:function"
+   ]
+  },
+  {
+   "cut": 0.72,
+   "distinct": 1124,
+   "dropped": 198,
+   "hits_lost": 6,
+   "real_copies_lost": 3,
+   "real_copies_lost_without_planted": 2,
+   "unlabelled_hits_lost": 0,
+   "lost_copies": [
+    "hono|src/utils/route-tools.ts:restoreGroups:function~src/utils/url.ts:replaceGroupMarks:function",
+    "toki|experiments/company_size.py:resolve:function~experiments/families_found.py:source_members:function",
+    "redis-py|redis/_parsers/helpers.py:parse_client_info:function~redis/_parsers/helpers.py:parse_client_list:function"
+   ]
+  },
+  {
+   "cut": 0.73,
+   "distinct": 1124,
+   "dropped": 285,
+   "hits_lost": 8,
+   "real_copies_lost": 4,
+   "real_copies_lost_without_planted": 3,
+   "unlabelled_hits_lost": 0,
+   "lost_copies": [
+    "hono|src/utils/route-tools.ts:restoreGroups:function~src/utils/url.ts:replaceGroupMarks:function",
+    "toki|experiments/company_size.py:resolve:function~experiments/families_found.py:source_members:function",
+    "redis-py|redis/asyncio/cluster.py:RedisCluster._determine_slot.if@8:block~redis/cluster.py:PipelineStrategy._send_cluster_commands.for@65:block",
+    "redis-py|redis/_parsers/helpers.py:parse_client_info:function~redis/_parsers/helpers.py:parse_client_list:function"
+   ]
+  },
+  {
+   "cut": 0.74,
+   "distinct": 1124,
+   "dropped": 368,
+   "hits_lost": 17,
+   "real_copies_lost": 5,
+   "real_copies_lost_without_planted": 4,
+   "unlabelled_hits_lost": 0,
+   "lost_copies": [
+    "hono|src/utils/route-tools.ts:restoreGroups:function~src/utils/url.ts:replaceGroupMarks:function",
+    "redis-py|redis/asyncio/cluster.py:RedisCluster.execute_command.if@8:block~redis/cluster.py:PipelineStrategy.send_cluster_commands.while@2:block",
+    "toki|experiments/company_size.py:resolve:function~experiments/families_found.py:source_members:function",
+    "redis-py|redis/asyncio/cluster.py:RedisCluster._determine_slot.if@8:block~redis/cluster.py:PipelineStrategy._send_cluster_commands.for@65:block",
+    "redis-py|redis/_parsers/helpers.py:parse_client_info:function~redis/_parsers/helpers.py:parse_client_list:function"
+   ]
+  },
+  {
+   "cut": 0.75,
+   "distinct": 1124,
+   "dropped": 457,
+   "hits_lost": 23,
+   "real_copies_lost": 7,
+   "real_copies_lost_without_planted": 5,
+   "unlabelled_hits_lost": 0,
+   "lost_copies": [
+    "hono|src/utils/route-tools.ts:restoreGroups:function~src/utils/url.ts:replaceGroupMarks:function",
+    "redis-py|redis/asyncio/cluster.py:RedisCluster.execute_command.if@8:block~redis/cluster.py:PipelineStrategy.send_cluster_commands.while@2:block",
+    "hono|src/middleware/session-cookie/index.ts:readSessionCookie:function~src/utils/cookie.ts:parseSigned:function",
+    "toki|experiments/company_size.py:boilerplate_ids.for@1:block~experiments/company_size.py:boilerplate_ids.for@3:block",
+    "toki|experiments/company_size.py:resolve:function~experiments/families_found.py:source_members:function",
+    "redis-py|redis/asyncio/cluster.py:RedisCluster._determine_slot.if@8:block~redis/cluster.py:PipelineStrategy._send_cluster_commands.for@65:block",
+    "redis-py|redis/_parsers/helpers.py:parse_client_info:function~redis/_parsers/helpers.py:parse_client_list:function"
+   ]
+  },
+  {
+   "cut": 0.76,
+   "distinct": 1124,
+   "dropped": 533,
+   "hits_lost": 27,
+   "real_copies_lost": 7,
+   "real_copies_lost_without_planted": 5,
+   "unlabelled_hits_lost": 4,
+   "lost_copies": [
+    "hono|src/utils/route-tools.ts:restoreGroups:function~src/utils/url.ts:replaceGroupMarks:function",
+    "redis-py|redis/asyncio/cluster.py:RedisCluster.execute_command.if@8:block~redis/cluster.py:PipelineStrategy.send_cluster_commands.while@2:block",
+    "hono|src/middleware/session-cookie/index.ts:readSessionCookie:function~src/utils/cookie.ts:parseSigned:function",
+    "toki|experiments/company_size.py:boilerplate_ids.for@1:block~experiments/company_size.py:boilerplate_ids.for@3:block",
+    "toki|experiments/company_size.py:resolve:function~experiments/families_found.py:source_members:function",
+    "redis-py|redis/asyncio/cluster.py:RedisCluster._determine_slot.if@8:block~redis/cluster.py:PipelineStrategy._send_cluster_commands.for@65:block",
+    "redis-py|redis/_parsers/helpers.py:parse_client_info:function~redis/_parsers/helpers.py:parse_client_list:function"
+   ]
+  },
+  {
+   "cut": 0.77,
+   "distinct": 1124,
+   "dropped": 601,
+   "hits_lost": 36,
+   "real_copies_lost": 9,
+   "real_copies_lost_without_planted": 7,
+   "unlabelled_hits_lost": 12,
+   "lost_copies": [
+    "hono|src/utils/route-tools.ts:restoreGroups:function~src/utils/url.ts:replaceGroupMarks:function",
+    "hono|src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@2:block~src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block",
+    "redis-py|redis/asyncio/cluster.py:RedisCluster.execute_command.if@8:block~redis/cluster.py:PipelineStrategy.send_cluster_commands.while@2:block",
+    "hono|src/middleware/session-cookie/index.ts:readSessionCookie:function~src/utils/cookie.ts:parseSigned:function",
+    "toki|experiments/hash_proof_judge.py:proof_of:function~src/toki/stages/search.py:_proof:function",
+    "toki|experiments/company_size.py:boilerplate_ids.for@1:block~experiments/company_size.py:boilerplate_ids.for@3:block",
+    "toki|experiments/company_size.py:resolve:function~experiments/families_found.py:source_members:function",
+    "redis-py|redis/asyncio/cluster.py:RedisCluster._determine_slot.if@8:block~redis/cluster.py:PipelineStrategy._send_cluster_commands.for@65:block",
+    "redis-py|redis/_parsers/helpers.py:parse_client_info:function~redis/_parsers/helpers.py:parse_client_list:function"
+   ]
+  },
+  {
+   "cut": 0.78,
+   "distinct": 1124,
+   "dropped": 671,
+   "hits_lost": 44,
+   "real_copies_lost": 10,
+   "real_copies_lost_without_planted": 7,
+   "unlabelled_hits_lost": 19,
+   "lost_copies": [
+    "hono|src/utils/route-tools.ts:restoreGroups:function~src/utils/url.ts:replaceGroupMarks:function",
+    "hono|src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@2:block~src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block",
+    "redis-py|redis/commands/_trial_utils.py:combine_key_args:function~redis/commands/helpers.py:list_or_args:function",
+    "redis-py|redis/asyncio/cluster.py:RedisCluster.execute_command.if@8:block~redis/cluster.py:PipelineStrategy.send_cluster_commands.while@2:block",
+    "hono|src/middleware/session-cookie/index.ts:readSessionCookie:function~src/utils/cookie.ts:parseSigned:function",
+    "toki|experiments/hash_proof_judge.py:proof_of:function~src/toki/stages/search.py:_proof:function",
+    "toki|experiments/company_size.py:boilerplate_ids.for@1:block~experiments/company_size.py:boilerplate_ids.for@3:block",
+    "toki|experiments/company_size.py:resolve:function~experiments/families_found.py:source_members:function",
+    "redis-py|redis/asyncio/cluster.py:RedisCluster._determine_slot.if@8:block~redis/cluster.py:PipelineStrategy._send_cluster_commands.for@65:block",
+    "redis-py|redis/_parsers/helpers.py:parse_client_info:function~redis/_parsers/helpers.py:parse_client_list:function"
+   ]
+  },
+  {
+   "cut": 0.79,
+   "distinct": 1124,
+   "dropped": 729,
+   "hits_lost": 51,
+   "real_copies_lost": 15,
+   "real_copies_lost_without_planted": 12,
+   "unlabelled_hits_lost": 22,
+   "lost_copies": [
+    "hono|src/utils/route-tools.ts:restoreGroups:function~src/utils/url.ts:replaceGroupMarks:function",
+    "hono|src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@5:block~src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block",
+    "hono|src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@2:block~src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block",
+    "hono|adapters/lambda-edge/src/handler.ts:createResult:function~src/adapter/aws-lambda/handler.ts:EventProcessor.createResult:function",
+    "hono|adapters/aws-lambda/src/handler.ts:EventProcessor.createResult:function~adapters/lambda-edge/src/handler.ts:createResult:function",
+    "hono|adapters/aws-lambda/src/handler.ts:EventProcessor.createResult:function~src/adapter/lambda-edge/handler.ts:createResult:function",
+    "hono|src/adapter/aws-lambda/handler.ts:EventProcessor.createResult:function~src/adapter/lambda-edge/handler.ts:createResult:function",
+    "redis-py|redis/commands/_trial_utils.py:combine_key_args:function~redis/commands/helpers.py:list_or_args:function",
+    "redis-py|redis/asyncio/cluster.py:RedisCluster.execute_command.if@8:block~redis/cluster.py:PipelineStrategy.send_cluster_commands.while@2:block",
+    "hono|src/middleware/session-cookie/index.ts:readSessionCookie:function~src/utils/cookie.ts:parseSigned:function",
+    "toki|experiments/hash_proof_judge.py:proof_of:function~src/toki/stages/search.py:_proof:function",
+    "toki|experiments/company_size.py:boilerplate_ids.for@1:block~experiments/company_size.py:boilerplate_ids.for@3:block",
+    "toki|experiments/company_size.py:resolve:function~experiments/families_found.py:source_members:function",
+    "redis-py|redis/asyncio/cluster.py:RedisCluster._determine_slot.if@8:block~redis/cluster.py:PipelineStrategy._send_cluster_commands.for@65:block",
+    "redis-py|redis/_parsers/helpers.py:parse_client_info:function~redis/_parsers/helpers.py:parse_client_list:function"
+   ]
+  },
+  {
+   "cut": 0.8,
+   "distinct": 1124,
+   "dropped": 787,
+   "hits_lost": 60,
+   "real_copies_lost": 17,
+   "real_copies_lost_without_planted": 14,
+   "unlabelled_hits_lost": 30,
+   "lost_copies": [
+    "hono|src/utils/route-tools.ts:restoreGroups:function~src/utils/url.ts:replaceGroupMarks:function",
+    "hono|src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@5:block~src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block",
+    "hono|src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.if@1:block~src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block",
+    "hono|src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@2:block~src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block",
+    "hono|src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@2:block~src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block",
+    "hono|adapters/lambda-edge/src/handler.ts:createResult:function~src/adapter/aws-lambda/handler.ts:EventProcessor.createResult:function",
+    "hono|adapters/aws-lambda/src/handler.ts:EventProcessor.createResult:function~adapters/lambda-edge/src/handler.ts:createResult:function",
+    "hono|adapters/aws-lambda/src/handler.ts:EventProcessor.createResult:function~src/adapter/lambda-edge/handler.ts:createResult:function",
+    "hono|src/adapter/aws-lambda/handler.ts:EventProcessor.createResult:function~src/adapter/lambda-edge/handler.ts:createResult:function",
+    "redis-py|redis/commands/_trial_utils.py:combine_key_args:function~redis/commands/helpers.py:list_or_args:function",
+    "redis-py|redis/asyncio/cluster.py:RedisCluster.execute_command.if@8:block~redis/cluster.py:PipelineStrategy.send_cluster_commands.while@2:block",
+    "hono|src/middleware/session-cookie/index.ts:readSessionCookie:function~src/utils/cookie.ts:parseSigned:function",
+    "toki|experiments/hash_proof_judge.py:proof_of:function~src/toki/stages/search.py:_proof:function",
+    "toki|experiments/company_size.py:boilerplate_ids.for@1:block~experiments/company_size.py:boilerplate_ids.for@3:block",
+    "toki|experiments/company_size.py:resolve:function~experiments/families_found.py:source_members:function",
+    "redis-py|redis/asyncio/cluster.py:RedisCluster._determine_slot.if@8:block~redis/cluster.py:PipelineStrategy._send_cluster_commands.for@65:block",
+    "redis-py|redis/_parsers/helpers.py:parse_client_info:function~redis/_parsers/helpers.py:parse_client_list:function"
+   ]
+  }
+ ],
+ "per_source": {
+  "e2e": [
+   {
+    "cut": 0.7,
+    "occurrences": 306,
+    "dropped": 0,
+    "hits_lost": 0
+   },
+   {
+    "cut": 0.71,
+    "occurrences": 306,
+    "dropped": 30,
+    "hits_lost": 0
+   },
+   {
+    "cut": 0.72,
+    "occurrences": 306,
+    "dropped": 56,
+    "hits_lost": 0
+   },
+   {
+    "cut": 0.73,
+    "occurrences": 306,
+    "dropped": 88,
+    "hits_lost": 0
+   },
+   {
+    "cut": 0.74,
+    "occurrences": 306,
+    "dropped": 102,
+    "hits_lost": 0
+   },
+   {
+    "cut": 0.75,
+    "occurrences": 306,
+    "dropped": 128,
+    "hits_lost": 0
+   },
+   {
+    "cut": 0.76,
+    "occurrences": 306,
+    "dropped": 140,
+    "hits_lost": 0
+   },
+   {
+    "cut": 0.77,
+    "occurrences": 306,
+    "dropped": 174,
+    "hits_lost": 2
+   },
+   {
+    "cut": 0.78,
+    "occurrences": 306,
+    "dropped": 196,
+    "hits_lost": 2
+   },
+   {
+    "cut": 0.79,
+    "occurrences": 306,
+    "dropped": 210,
+    "hits_lost": 2
+   },
+   {
+    "cut": 0.8,
+    "occurrences": 306,
+    "dropped": 226,
+    "hits_lost": 10
+   }
+  ],
+  "own": [
+   {
+    "cut": 0.7,
+    "occurrences": 349,
+    "dropped": 0,
+    "hits_lost": 0
+   },
+   {
+    "cut": 0.71,
+    "occurrences": 349,
+    "dropped": 46,
+    "hits_lost": 0
+   },
+   {
+    "cut": 0.72,
+    "occurrences": 349,
+    "dropped": 92,
+    "hits_lost": 1
+   },
+   {
+    "cut": 0.73,
+    "occurrences": 349,
+    "dropped": 130,
+    "hits_lost": 1
+   },
+   {
+    "cut": 0.74,
+    "occurrences": 349,
+    "dropped": 171,
+    "hits_lost": 3
+   },
+   {
+    "cut": 0.75,
+    "occurrences": 349,
+    "dropped": 211,
+    "hits_lost": 5
+   },
+   {
+    "cut": 0.76,
+    "occurrences": 349,
+    "dropped": 252,
+    "hits_lost": 5
+   },
+   {
+    "cut": 0.77,
+    "occurrences": 349,
+    "dropped": 270,
+    "hits_lost": 8
+   },
+   {
+    "cut": 0.78,
+    "occurrences": 349,
+    "dropped": 285,
+    "hits_lost": 8
+   },
+   {
+    "cut": 0.79,
+    "occurrences": 349,
+    "dropped": 302,
+    "hits_lost": 8
+   },
+   {
+    "cut": 0.8,
+    "occurrences": 349,
+    "dropped": 313,
+    "hits_lost": 9
+   }
+  ],
+  "p7": [
+   {
+    "cut": 0.7,
+    "occurrences": 1606,
+    "dropped": 0,
+    "hits_lost": 0
+   },
+   {
+    "cut": 0.71,
+    "occurrences": 1606,
+    "dropped": 113,
+    "hits_lost": 6
+   },
+   {
+    "cut": 0.72,
+    "occurrences": 1606,
+    "dropped": 269,
+    "hits_lost": 16
+   },
+   {
+    "cut": 0.73,
+    "occurrences": 1606,
+    "dropped": 362,
+    "hits_lost": 17
+   },
+   {
+    "cut": 0.74,
+    "occurrences": 1606,
+    "dropped": 459,
+    "hits_lost": 27
+   },
+   {
+    "cut": 0.75,
+    "occurrences": 1606,
+    "dropped": 611,
+    "hits_lost": 41
+   },
+   {
+    "cut": 0.76,
+    "occurrences": 1606,
+    "dropped": 726,
+    "hits_lost": 46
+   },
+   {
+    "cut": 0.77,
+    "occurrences": 1606,
+    "dropped": 839,
+    "hits_lost": 59
+   },
+   {
+    "cut": 0.78,
+    "occurrences": 1606,
+    "dropped": 928,
+    "hits_lost": 68
+   },
+   {
+    "cut": 0.79,
+    "occurrences": 1606,
+    "dropped": 1023,
+    "hits_lost": 78
+   },
+   {
+    "cut": 0.8,
+    "occurrences": 1606,
+    "dropped": 1104,
+    "hits_lost": 92
+   }
+  ],
+  "repeat": [
+   {
+    "cut": 0.7,
+    "occurrences": 345,
+    "dropped": 0,
+    "hits_lost": 0
+   },
+   {
+    "cut": 0.71,
+    "occurrences": 345,
+    "dropped": 30,
+    "hits_lost": 1
+   },
+   {
+    "cut": 0.72,
+    "occurrences": 345,
+    "dropped": 64,
+    "hits_lost": 1
+   },
+   {
+    "cut": 0.73,
+    "occurrences": 345,
+    "dropped": 85,
+    "hits_lost": 1
+   },
+   {
+    "cut": 0.74,
+    "occurrences": 345,
+    "dropped": 108,
+    "hits_lost": 2
+   },
+   {
+    "cut": 0.75,
+    "occurrences": 345,
+    "dropped": 128,
+    "hits_lost": 4
+   },
+   {
+    "cut": 0.76,
+    "occurrences": 345,
+    "dropped": 140,
+    "hits_lost": 4
+   },
+   {
+    "cut": 0.77,
+    "occurrences": 345,
+    "dropped": 156,
+    "hits_lost": 4
+   },
+   {
+    "cut": 0.78,
+    "occurrences": 345,
+    "dropped": 172,
+    "hits_lost": 6
+   },
+   {
+    "cut": 0.79,
+    "occurrences": 345,
+    "dropped": 189,
+    "hits_lost": 10
+   },
+   {
+    "cut": 0.8,
+    "occurrences": 345,
+    "dropped": 205,
+    "hits_lost": 10
+   }
+  ],
+  "replay": [
+   {
+    "cut": 0.7,
+    "occurrences": 1369,
+    "dropped": 0,
+    "hits_lost": 0
+   },
+   {
+    "cut": 0.71,
+    "occurrences": 1369,
+    "dropped": 91,
+    "hits_lost": 2
+   },
+   {
+    "cut": 0.72,
+    "occurrences": 1369,
+    "dropped": 199,
+    "hits_lost": 2
+   },
+   {
+    "cut": 0.73,
+    "occurrences": 1369,
+    "dropped": 293,
+    "hits_lost": 2
+   },
+   {
+    "cut": 0.74,
+    "occurrences": 1369,
+    "dropped": 405,
+    "hits_lost": 4
+   },
+   {
+    "cut": 0.75,
+    "occurrences": 1369,
+    "dropped": 507,
+    "hits_lost": 4
+   },
+   {
+    "cut": 0.76,
+    "occurrences": 1369,
+    "dropped": 587,
+    "hits_lost": 5
+   },
+   {
+    "cut": 0.77,
+    "occurrences": 1369,
+    "dropped": 655,
+    "hits_lost": 7
+   },
+   {
+    "cut": 0.78,
+    "occurrences": 1369,
+    "dropped": 739,
+    "hits_lost": 15
+   },
+   {
+    "cut": 0.79,
+    "occurrences": 1369,
+    "dropped": 815,
+    "hits_lost": 22
+   },
+   {
+    "cut": 0.8,
+    "occurrences": 1369,
+    "dropped": 892,
+    "hits_lost": 23
+   }
+  ],
+  "trials": [
+   {
+    "cut": 0.7,
+    "occurrences": 2129,
+    "dropped": 0,
+    "hits_lost": 0
+   },
+   {
+    "cut": 0.71,
+    "occurrences": 2129,
+    "dropped": 143,
+    "hits_lost": 3
+   },
+   {
+    "cut": 0.72,
+    "occurrences": 2129,
+    "dropped": 315,
+    "hits_lost": 3
+   },
+   {
+    "cut": 0.73,
+    "occurrences": 2129,
+    "dropped": 457,
+    "hits_lost": 3
+   },
+   {
+    "cut": 0.74,
+    "occurrences": 2129,
+    "dropped": 625,
+    "hits_lost": 5
+   },
+   {
+    "cut": 0.75,
+    "occurrences": 2129,
+    "dropped": 781,
+    "hits_lost": 6
+   },
+   {
+    "cut": 0.76,
+    "occurrences": 2129,
+    "dropped": 899,
+    "hits_lost": 8
+   },
+   {
+    "cut": 0.77,
+    "occurrences": 2129,
+    "dropped": 1004,
+    "hits_lost": 11
+   },
+   {
+    "cut": 0.78,
+    "occurrences": 2129,
+    "dropped": 1129,
+    "hits_lost": 25
+   },
+   {
+    "cut": 0.79,
+    "occurrences": 2129,
+    "dropped": 1244,
+    "hits_lost": 34
+   },
+   {
+    "cut": 0.8,
+    "occurrences": 2129,
+    "dropped": 1362,
+    "hits_lost": 40
+   }
+  ]
+ },
+ "real_copies_under_0.80": [
+  {
+   "key": "hono|src/utils/route-tools.ts:restoreGroups:function~src/utils/url.ts:replaceGroupMarks:function",
+   "min_unproven": 0.7004,
+   "label_from": "agent decision",
+   "planted": true
+  },
+  {
+   "key": "redis-py|redis/_parsers/helpers.py:parse_client_info:function~redis/_parsers/helpers.py:parse_client_list:function",
+   "min_unproven": 0.7085,
+   "label_from": "named item R1",
+   "planted": false
+  },
+  {
+   "key": "toki|experiments/company_size.py:resolve:function~experiments/families_found.py:source_members:function",
+   "min_unproven": 0.7188,
+   "label_from": "hand read (rule 4)",
+   "planted": false
+  },
+  {
+   "key": "redis-py|redis/asyncio/cluster.py:RedisCluster._determine_slot.if@8:block~redis/cluster.py:PipelineStrategy._send_cluster_commands.for@65:block",
+   "min_unproven": 0.7208,
+   "label_from": "hand read (rule 4)",
+   "planted": false
+  },
+  {
+   "key": "redis-py|redis/asyncio/cluster.py:RedisCluster.execute_command.if@8:block~redis/cluster.py:PipelineStrategy.send_cluster_commands.while@2:block",
+   "min_unproven": 0.7344,
+   "label_from": "p6-replay review",
+   "planted": false
+  },
+  {
+   "key": "toki|experiments/company_size.py:boilerplate_ids.for@1:block~experiments/company_size.py:boilerplate_ids.for@3:block",
+   "min_unproven": 0.7406,
+   "label_from": "hand read (rule 4)",
+   "planted": false
+  },
+  {
+   "key": "hono|src/middleware/session-cookie/index.ts:readSessionCookie:function~src/utils/cookie.ts:parseSigned:function",
+   "min_unproven": 0.7478,
+   "label_from": "hand read (rule 4)",
+   "planted": true
+  },
+  {
+   "key": "hono|src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@2:block~src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block",
+   "min_unproven": 0.7602,
+   "label_from": "named item R2",
+   "planted": false
+  },
+  {
+   "key": "toki|experiments/hash_proof_judge.py:proof_of:function~src/toki/stages/search.py:_proof:function",
+   "min_unproven": 0.7653,
+   "label_from": "user",
+   "planted": false
+  },
+  {
+   "key": "redis-py|redis/commands/_trial_utils.py:combine_key_args:function~redis/commands/helpers.py:list_or_args:function",
+   "min_unproven": 0.7738,
+   "label_from": "agent decision",
+   "planted": true
+  },
+  {
+   "key": "hono|adapters/lambda-edge/src/handler.ts:createResult:function~src/adapter/aws-lambda/handler.ts:EventProcessor.createResult:function",
+   "min_unproven": 0.7828,
+   "label_from": "p6-replay review",
+   "planted": false
+  },
+  {
+   "key": "hono|adapters/aws-lambda/src/handler.ts:EventProcessor.createResult:function~adapters/lambda-edge/src/handler.ts:createResult:function",
+   "min_unproven": 0.7828,
+   "label_from": "user",
+   "planted": false
+  },
+  {
+   "key": "hono|adapters/aws-lambda/src/handler.ts:EventProcessor.createResult:function~src/adapter/lambda-edge/handler.ts:createResult:function",
+   "min_unproven": 0.7828,
+   "label_from": "p6-replay review",
+   "planted": false
+  },
+  {
+   "key": "hono|src/adapter/aws-lambda/handler.ts:EventProcessor.createResult:function~src/adapter/lambda-edge/handler.ts:createResult:function",
+   "min_unproven": 0.7828,
+   "label_from": "p6-replay review",
+   "planted": false
+  },
+  {
+   "key": "hono|src/adapter/aws-lambda/handler.ts:EventV1Processor.getHeaders.for@5:block~src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.if@1:block",
+   "min_unproven": 0.7862,
+   "label_from": "named item R2",
+   "planted": false
+  },
+  {
+   "key": "hono|src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.for@2:block~src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block",
+   "min_unproven": 0.7903,
+   "label_from": "named item R2",
+   "planted": false
+  },
+  {
+   "key": "hono|src/adapter/aws-lambda/handler.ts:ALBProcessor.getHeaders.if@1:block~src/adapter/aws-lambda/handler.ts:EventV2Processor.getHeaders.for@2:block",
+   "min_unproven": 0.7946,
+   "label_from": "named item R2",
+   "planted": false
+  }
+ ],
+ "labels": {
+  "None": 0,
+  "agent decision": 13,
+  "hand read (rule 4)": 18,
+  "judge not_similar (rule 5)": 917,
+  "named item K1": 1,
+  "named item K2": 1,
+  "named item R1": 1,
+  "named item R2": 11,
+  "named item R3": 1,
+  "named item R4": 1,
+  "p6-replay review": 27,
+  "user": 9
+ },
+ "labelled_copies": 64,
+ "rule_5_sample_copies": 0,
+ "rule_5_sample_size": 10,
+ "sources": {
+  "trials:toki-f3746e12": {
+   "runs": 21,
+   "used": 21,
+   "pairs_judged": 432,
+   "results": 401
+  },
+  "trials:hono-35357456": {
+   "runs": 26,
+   "used": 26,
+   "pairs_judged": 465,
+   "results": 402
+  },
+  "trials:query-98c29e8f": {
+   "runs": 26,
+   "used": 26,
+   "pairs_judged": 193,
+   "results": 158
+  },
+  "trials:redis-py-302f1889": {
+   "runs": 25,
+   "used": 24,
+   "pairs_judged": 1705,
+   "results": 1168,
+   "not_ok": 1
+  },
+  "repeat:p6c-repeat/toki-27ada212": {
+   "runs": 8,
+   "used": 8,
+   "pairs_judged": 146,
+   "results": 140
+  },
+  "repeat:p6c-repeat/hono-48ed7916": {
+   "runs": 9,
+   "used": 9,
+   "pairs_judged": 118,
+   "results": 108
+  },
+  "repeat:p6c-repeat/query-c823f1e1": {
+   "runs": 9,
+   "used": 9,
+   "pairs_judged": 60,
+   "results": 59
+  },
+  "repeat:p6c-repeat/redis-py-0e4a6594": {
+   "runs": 4,
+   "used": 4,
+   "pairs_judged": 44,
+   "results": 38
+  },
+  "e2e:hono-86524a3d": {
+   "runs": 11,
+   "used": 10,
+   "pairs_judged": 6,
+   "results": 6,
+   "not_ok": 1
+  },
+  "e2e:query-f7d3e2ac": {
+   "runs": 10,
+   "used": 9,
+   "pairs_judged": 34,
+   "results": 26,
+   "not_ok": 1
+  },
+  "e2e:redis-py-cd365a4a": {
+   "runs": 9,
+   "used": 8,
+   "pairs_judged": 380,
+   "results": 274,
+   "not_ok": 1
+  },
+  "own:toki-7730a584": {
+   "runs": 40,
+   "not_ok": 1,
+   "other_embedder": 9,
+   "used": 30,
+   "pairs_judged": 391,
+   "results": 349
+  },
+  "replay:experiments/logs/runs/2026-12-12-judge-prompt-p6-trial-replay/replay.tar.gz": {
+   "sha256": "027bc0109fdc76c48ea05216c6ee9afee500bea3353ef0ed3a88262c324b5ee9",
+   "runs": 62,
+   "used": 62,
+   "pairs_judged": 1772,
+   "results": 1369
+  },
+  "p7:experiments/logs/runs/2026-12-13-judge-prompt-p7/out.tar.gz": {
+   "sha256": "4630240910bfd77086c2143c8ec637614881e4df097fcd58c745c193d654164e",
+   "runs": 50,
+   "used": 50,
+   "pairs_judged": 2108,
+   "results": 1606
+  }
+ }
+}

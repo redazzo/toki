@@ -13,19 +13,14 @@ minutes, plus the download.
   the embedding model runs on torch and transformers, and torch's Linux build bundles CUDA.
   The first check then downloads the model weights, about 1.2 GB, into
   `~/.cache/huggingface`.
-- **The `claude` CLI, signed in** (`claude --version`). The default config asks Claude to
-  judge each candidate pair through it, on your Claude subscription, so no API key is
-  needed. Run `claude` once to sign in.
 - **A TypeScript or Python repository.** toki reads `.ts`, `.mts`, `.cts`, `.tsx`, `.py` and
   `.pyi` files.
 
 A GPU is optional. The model uses one when torch sees CUDA, and the CPU otherwise, more
 slowly.
 
-!!! note "The judge sends code to Anthropic"
-    A check sends the pairs of code it compares to Anthropic, whose Claude model judges
-    them. Before you run toki on a repository, make sure its code may go there. See
-    [Where your code goes](privacy.md).
+Under the shipped configs, toki sends no code off your machine: see
+[Where your code goes](privacy.md).
 
 ## 1. Install
 
@@ -56,10 +51,7 @@ things, showing each and asking first:
   repository's coding sessions to run `toki check` after writing code, how to weigh each
   finding, to change nothing without your yes, and how to record their answers.
 
-For a Python repository, run `toki setup --config v5` instead: the default config was made
-for TypeScript, and `v5` adds Python's exclusions, a judge prompt that names no language, and
-an instruction for the embedding model that leaves the judge fewer pairs. It is not the
-default, and it needs toki 0.4.0 or later.
+The config it writes extends the default, `v6`, which serves TypeScript and Python alike.
 
 It never commits; review the two files and commit them yourself. It ends by running
 `toki status`, whose first line is `ready`, or the number of problems to fix, each with

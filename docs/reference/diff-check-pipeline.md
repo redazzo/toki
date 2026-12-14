@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-13
+updated: 2026-12-14
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -12,25 +12,28 @@ in `src/toki/ports/`, the stage chain, and the findings JSON. What each stage sh
 and why, is in the [spec](../specifications/toki-diff-driven-similar-function-detection.md); this doc
 does not restate it. Why it is built as pipes and filters with ports is
 [ADR-0001](../decisions/0001-pipes-and-filters-with-hexagonal-edges.md). It also owns the
-sweep, `toki sweep`: a second chain over a whole build that reuses stages 5 and 7 between
+sweep, `toki sweep`: a second chain over a whole build that reuses stage 5 between
 filters of its own
-([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md); its
-[composition](#composition-pipelinepy-and-clipy) and [report](#the-sweep-report)).
+([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md), decisions 8 to
+13, which restate [ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md)'s;
+its [composition](#composition-pipelinepy-and-clipy) and [report](#the-sweep-report)).
 
 ## The pipeline in one paragraph
 
-Eight stages, one filter module each in `src/toki/stages/`, pass typed values from
-`toki.model` along a chain. Every service a stage needs (git, the parser, the embedding
-model, the vector index, the LLM judge, the store) reaches it as a port, a `typing.Protocol`
+Seven stages, one filter module each in `src/toki/stages/`, pass typed values from
+`toki.model` along a chain; stage 7, the LLM judge, is removed
+([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md); its code is at
+the tag `judge-final`), and the stages keep their numbers. Every service a stage needs
+(git, the parser, the embedding model, the vector index, the store) reaches it as a port, a `typing.Protocol`
 from `toki.ports`, passed in as an argument. Adapters in `src/toki/adapters/`
 implement the ports, and only `pipeline.py` and `cli.py` wire them in (ADR-0001). Each port
 also has an in-memory fake in `tests/fakes/`, so a stage is tested without models, git or
 network.
 
 ```
- Repo, Parser ─► map_units ─► prepare ─► embed ─► search ─► suppress ─► align ─► judge ─► merge_emit ─► findings JSON
-                 DiffUnits    Unit       Vector   Pair      Pair        Pair     Pair      Finding
-                             (Embedder) (VectorIndex) (Store,     (Embedder) (Judge)
+ Repo, Parser ─► map_units ─► prepare ─► embed ─► search ─► suppress ─► align ─► merge_emit ─► findings JSON
+                 DiffUnits    Unit       Vector   Pair      Pair        Pair     Finding
+                             (Embedder) (VectorIndex) (Store,     (Embedder)
                                                       VectorIndex)
 ```
 
@@ -49,9 +52,8 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `Hunk`, `FileDiff` | `units.py` | A diff in git's terms; a path is `None` for an added or deleted file |
 | `DiffUnits` | `units.py` | Stage 1's output: units to check, and the `excluded` index ids (F3) |
 | `Hit` | `findings.py` | One vector-index result: unit id and score |
-| `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine, `None` for a proven pair with a hash-only unit, and the alignment score; `Scores.cosine` gives the cosine where it must exist, raising `ValueError` on `None`: the sweep and the experiments read it), `MatchedRange`s, their `RangeSource` (`alignment`, `judge`, or `proof` for a proven pair's equal runs), the `Judgement` (`cached` when it came from the verdict cache), and for a proven pair its `Proof` (`form`, a `ProofForm`: `verbatim` or `renamed`; `bucket`, the functions other than the new unit's that share the hash; `region` and `differs`, what the judge is told, stage 4; `reversed()` swaps the sides; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), and from stage 4 its `Company` (`basis`, a `CompanyBasis`: `run` or `hits`; `members`, `Member`s: a `UnitRef`, its module and whether it is in the diff; `at_least`; `run`; `count`, `files` and `modules`; `new`, the new unit as a member, left out of the JSON; `reversed(match)` swaps the sides; [the findings schema](#findings-schema)), `None` for a sweep pair, and from stage 4 its `existing`: a tuple of at most `EXISTING_KEPT` (3) `Existing` candidates (`unit`, a `UnitRef`; `score_new` and `score_match`; `in_company`; `importable`, a `Dependency` that stage 8 sets, `None` until then), `()` when searched and none found, `None` when not searched (a block pair, a pair with a hash-only side, or a sweep pair). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints, `locations(stage)` their location ids (`location_id` with prefix `l-` over each unit's file, symbol, level and fingerprint), and `key(stage)` the `pair_fingerprint` of the fingerprints, or of the location ids for a proven pair whose two fingerprints are equal, each raising `StageError` for `stage` when `prepare` has not run; `verdict_key` is the verdict-cache key (with the proof's form for a proven pair), `marked_verdict_key` the same with each unit's `marked_lines`, `Config.verdict_key(pair)` choosing between them (the marked one under a prompt in `CHANGE_MARKING_PROMPTS`, `p7`), and `placeless_verdict_key` the older key without the units' places, which only the experiments read old stores by |
-| `Judgement` | `findings.py` | The judge's `Verdict`, `Confidence`, proposed change, reasoning, ranges when alignment is off, and `failed_guardrail` when bad ranges were removed; `to_dict()`/`from_dict()` give the JSON form the verdict cache stores |
-| `Finding` | `findings.py` | One finding; `to_dict()` gives the JSON below |
+| `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine, `None` for a proven pair with a hash-only unit, and the alignment score; `Scores.cosine` gives the cosine where it must exist, raising `ValueError` on `None`: the sweep and the experiments read it), `MatchedRange`s, their `RangeSource` (`alignment`; `proof` for a proven pair's equal runs; `units`, both units' whole ranges, which stage 8 gives a pair with neither), and for a proven pair its `Proof` (`form`, a `ProofForm`: `verbatim` or `renamed`; `bucket`, the functions other than the new unit's that share the hash; `region`, the region a proven finding points at, and `differs`, the tokens that differ there, stage 4; `reversed()` swaps the sides; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), and from stage 4 its `Company` (`basis`, a `CompanyBasis`: `run` or `hits`; `members`, `Member`s: a `UnitRef`, its module and whether it is in the diff; `at_least`; `run`; `count`, `files` and `modules`; `new`, the new unit as a member, left out of the JSON; `reversed(match)` swaps the sides; [the findings schema](#findings-schema)), `None` for a sweep pair, and from stage 4 its `existing`: a tuple of at most `EXISTING_KEPT` (3) `Existing` candidates (`unit`, a `UnitRef`; `score_new` and `score_match`; `in_company`; `importable`, a `Dependency` that stage 8 sets, `None` until then), `()` when searched and none found, `None` when not searched (a block pair, a pair with a hash-only side, or a sweep pair). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints, `locations(stage)` their location ids (`location_id` with prefix `l-` over each unit's file, symbol, level and fingerprint), and `key(stage)` the `pair_fingerprint` of the fingerprints, or of the location ids for a proven pair whose two fingerprints are equal, each raising `StageError` for `stage` when `prepare` has not run. `Verdict`, `Judgement`, `Confidence` and the verdict-cache keys went with the judge (ADR-0027) |
+| `Finding` | `findings.py` | One finding, facts only (ADR-0027): its `kind` (`FindingKind`: `proof` or `cosine`, from `proof`), units, ranges, scores, `embedding_model`, proof, company and `existing`; `to_dict()` gives the JSON below |
 | `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints, their stage 3 vectors (both, or neither for a proven pair's entry), the reason, the `config_version` those vectors come from, and for the entry of a proven pair whose two fingerprints are equal both units' location ids (`new_location`, `match_location`; both or neither; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)). `pair_fingerprint` is its order-free key, as `Pair.key` gives it: over the location ids when it has them, else the fingerprints; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new`, or `None` for an entry without them |
 | `FittedTransform` | `records.py` | The transform fitted for one config version (N4). Vectors are `Vector`, a float32 numpy array. `apply_transform(raw, transform, parts=...)` applies it (stages 3 and 6); `width` is the width of its output |
 | `OutcomeEvent`, `FailureEvent` | `records.py` | Structured events (F12, N6). `OutcomeEvent.for_pair(key, outcome, version, label, reason)` builds the event of a pair that never became a finding: detail `"<reason>: <label>"`, or the label alone |
@@ -59,13 +61,11 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `BuildKey` | `records.py` | What a build and its fitted transform are keyed by besides the commit ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 4): the config version, the embedder's `identity` (so a build made on a GPU is not reused on a CPU), and the index format number `INDEX_FORMAT`, bumped by any toki change that alters units, vectors or index records under an unchanged config version; toki's own version is not in it |
 | `Config` | `config.py` | The one versioned configuration (N4); invalid values raise `ConfigError`. Its fields, defaults, the stage that reads each one, and the TOML file format are in the [configuration reference](./configuration.md). `config_from_mapping(data)` builds one from plain TOML values, `config_to_mapping(config)` gives them back |
 | `Representation` | `config.py` | `original`, `normalised` or `both` (F5, set by E1); `texts(unit)` gives the unit's code in that representation, original first, and raises `ValueError` for a normalised text on a unit `prepare` has not passed; `parts` is how many vectors sit side by side in a unit's row (2 for `both`) |
-| `CandidateGroup`, `GroupReport`, `SweepResult`, `DeliberateCopy` | `sweep.py` | The sweep's types ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md); [`group`](#the-sweeps-groupunits-vectors-config---groups-scope) builds the `CandidateGroup`s and [`deliberate`](#the-sweeps-deliberategroups-entries) leaves out declared copies, [`emit_groups`](#the-sweeps-emit_groupsgroups-judged-store-config---tuplegroupreport-) makes the `GroupReport`s and [`sweep`](#composition-pipelinepy-and-clipy) chains them). A `CandidateGroup` is a copy or near-copy group (`GroupLayer`) of one level: members by id, the centre, the pairs to judge, its size in named nodes and best cosine; `without(pairs)` drops pairs with their far members; `rank` is its queue order (copies by size, then near-copies by best cosine) and `group_id` is `g-<layer>-` and 16 hex digits made like a `finding_id`. A `GroupReport` holds its pairs after judging; `status` (`GroupStatus`) is `delivered` when a pair is `reuse_existing` or `extract_shared` (`CONFIRMED_VERDICTS`), else `unjudged` when a pair has no judgement, else `left_out` when every pair is `not_similar`, else `intentional` (a pair judged `intentional`, near-copy or copy group alike). A `DeliberateCopy` is one entry of the target's `.toki/sweep.toml`; `covers(a, b)` is true when the two files match two different of its globs; a `DeliberateCount` is what one entry left out. `SweepResult.to_dict()` is the sweep's report, with its `roll_up` of the delivered groups ([the sweep report](#the-sweep-report)) |
-| `TokiError`, `ConfigError`, `StageError`, `AdapterError`, `JudgeRefusedError` | `errors.py` | Typed errors; `pipeline.py` catches them and fails open. An adapter raises `AdapterError` (naming itself) when its external service fails. `JudgeRefusedError`, an `AdapterError`, is the judge's service declining one pair; stage 7 catches it and drops that pair alone |
+| `CandidateGroup`, `SweepResult`, `DeliberateCopy` | `sweep.py` | The sweep's types ([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md), decisions 8 to 13; [`group`](#the-sweeps-groupunits-vectors-config---groups-scope) builds the `CandidateGroup`s and [`deliberate`](#the-sweeps-deliberategroups-entries) leaves out declared copies, [`emit_groups`](#the-sweeps-emit_groupsgroups-store-config---tuplecandidategroup-) logs each group and [`sweep`](#composition-pipelinepy-and-clipy) chains them). A `CandidateGroup` is a copy or near-copy group (`GroupLayer`) of one level: members by id, the centre, its pairs (the centre with each other member outside its function), its size in named nodes and best cosine; `without(pairs)` drops pairs with their far members; `rank` is its queue order (copies by size, then near-copies by best cosine); `group_id` is `g-<layer>-` and 16 hex digits made like a `finding_id`; `to_dict()` is its form in the report, with no verdict. A `DeliberateCopy` is one entry of the target's `.toki/sweep.toml`; `covers(a, b)` is true when the two files match two different of its globs; a `DeliberateCount` is what one entry left out. `SweepResult.to_dict()` is the sweep's report, every group listed, with its `roll_up` ([the sweep report](#the-sweep-report)) |
+| `TokiError`, `ConfigError`, `StageError`, `AdapterError` | `errors.py` | Typed errors; `pipeline.py` catches them and fails open. An adapter raises `AdapterError` (naming itself) when its external service fails |
 
-Verdict sets: `ACTIONABLE_VERDICTS` (`reuse_existing`, `extract_shared`,
-`consolidate_cluster`), and `JUDGE_VERDICTS`, all but `consolidate_cluster`, which no judge
-answers: it is reserved ([ADR-0026](../decisions/0026-the-caller-finds-families-in-the-findings.md)). `Config.enabled_verdicts` is the subset the delivery rule lets
-through; it is empty by default (report-only).
+No verdict type is left: a run saved before ADR-0027 holds the judge's verdicts as strings,
+and only `is_shown` reads them.
 
 Shared helpers live beside the types: `merge_ranges` and `overlaps_any` in `ranges.py`;
 `path_excluded(path, globs)` (the F4 path-glob match), `glob_matches(path, glob)` (one
@@ -76,9 +76,7 @@ depth, or `None`: the sweep's scope, where `module_of` matches a root from the t
 by type), `tokens_fingerprint` (`code_fingerprint` of those texts joined by spaces: a unit's
 fingerprint, and a statement run's), `raw_fingerprint` (SHA-256 of the token texts as written:
 equal on both sides of a verbatim copy) and
-`pair_fingerprint` (order-free) and `verdict_key` (both units' exact code and places, in `new`, `match` order, and a proven
-pair's proof form, and, given `marked`, each unit's marked lines; `placeless_verdict_key` is the older key without places, which the
-experiments read old stores by) and `location_id(prefix, located)` (a prefix and 16 hex digits over units' file, symbol,
+`pair_fingerprint` (order-free) and `location_id(prefix, located)` (a prefix and 16 hex digits over units' file, symbol,
 level and fingerprint) in `fingerprint.py`; `finding_id(pair, stage)` (stage 8's id, a
 `location_id`) in `findings.py`; `module_of` (the F14 fallback: the first
 directory under a source root matched from the top of the path; a root may have several
@@ -86,13 +84,10 @@ segments, such as `src/toki`, and the longest root that matches is skipped), `fu
 function's own), `fingerprint_of(unit, stage)` and `location_of(unit, stage)` (a unit's
 fingerprint, and its file, symbol, level and fingerprint for `location_id`; `StageError` for
 `stage` when it has none: finding ids and sweep group ids both use them), `place_of(unit)` (its
-file, symbol and level: what the judge is shown of where it is, and what `Pair.verdict_key`
-keys beside the code), `marked_lines(unit)` (a `modified` unit's changed lines, counted from 0 at its first
-line, empty for an `added` or index unit: what a prompt in `CHANGE_MARKING_PROMPTS` is shown marked, and what
-`Pair.marked_verdict_key` adds), `named_nodes(unit)`
+file, symbol and level), `named_nodes(unit)`
 (the sum of its statements' `nodes`; `ValueError` when one is unknown), `block_symbol(function, kind, n)` and `block_kind(unit)` (a sub-block's symbol, `<function>.<kind>@<n>`, written and read back), `is_callback(unit)` (whether a block is an anonymous callback's body, `CALLBACK_KIND`), `callees(unit)` (the names a unit calls, read off its tokens: each identifier before a `(` token, its last dotted segment, less the unit's own name; by name only, for `search`'s `Existing` candidates), `within(token, start, end)` (whether a token is inside a span; one of no width must be strictly inside), `tokens_in(unit, start, end)` (a unit's tokens inside a
 span of its code), `statement_runs(unit)` (each run of `RUN_LENGTH` consecutive statements with its tokens, as `prepare` hashes them and `search` finds a proof's differing tokens) and `with_vectors(units)` (all but the hash-only units, in order: the ones `embed` and the index take) in `units.py`; `components(pairs)` (connected
-components, for `group`'s near-copy groups and the roll-up) in `sweep.py`; the shown rule `is_shown(verdict)` (every verdict but `not_similar`, on a `Verdict` or a saved finding's value: what `toki check` prints; ADR-0024) in `findings.py`; `apply_transform` and `normalise_rows` (row
+components, for `group`'s near-copy groups and the roll-up) in `sweep.py`; `is_shown(verdict)` (whether a saved run showed a finding with that verdict value: every finding since ADR-0027, which has none, and in a run saved before it every one but `not_similar`; what `toki history` and `toki answer` count) in `findings.py`; `apply_transform` and `normalise_rows` (row
 L2-normalisation, part by part with `parts` > 1, zero rows kept zero) in `records.py`.
 
 **The module map** ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)),
@@ -107,9 +102,7 @@ map lists override modules before derived ones, so the override wins a tie); a f
 module claims is in `dir:` plus its F14 fallback module, so `src/utils/x.ts` is in
 `dir:utils` even beside a declared module named `utils`. `dependency(a, b)` is `allowed`
 when `a == b` or `b` is in `a`'s `depends_on`, `forbidden` when `a` is strict and `b` is not
-in it (a `dir:` fallback module included), else `unknown`; not transitive. `importable(to, from_)` is `forbidden` when any module of `from_` may not depend on `to`, `allowed` when each may, else `unknown`: the rule a pair's `existing` candidate is importable by. `is_strict(name)` is true for a declared strict
-module; `open_to_both(a, b)` lists, sorted, the modules both may depend on (each side counts
-when the other may depend on it). `is_public(unit)` is `None` when no declared module claims
+in it (a `dir:` fallback module included), else `unknown`; not transitive. `importable(to, from_)` is `forbidden` when any module of `from_` may not depend on `to`, `allowed` when each may, else `unknown`: the rule a pair's `existing` candidate is importable by. `is_public(unit)` is `None` when no declared module claims
 the unit's file or that module's `public` is `None`; false when the unit is not an exported
 function; true when its top-level symbol (`C` for a method `C.m`) is in `public` with its
 file; otherwise false, or `None` when the module is `partial`. A missed name must not read
@@ -149,8 +142,7 @@ directory of that name; then the path with `.ts`, `.tsx`, `/index.ts` or `/index
 | `Parser` | `supports(path)`, `parse(path, source)`: functions, then their sub-blocks; `exports(path, source)`: the file's own exported names and its `export ... from` re-exports (`FileExports`) |
 | `Embedder` | `name`, `identity` (names everything that can change a text's vector: the key of the vector cache), `max_tokens`, `count_tokens`, `embed(texts)`, `embed_nodes(text, spans)` (raw vectors; `embed_nodes` takes a text of any length) |
 | `VectorIndex` | `add(level, ids, vectors)`, `search(level, queries, k, exclude)` (exclusions before ranking), `vectors(level, ids)` (stored vectors by id, unknown ids left out), `ids(level)` (every id held at a level, in the order added: a loaded build's units, for the sweep), `save(build)`, `load(build)` (each build kept beside the others), `writing()` (held from before `save` until the build is published), `prune(published)` (removes what was saved for builds not published, unless a `writing` is held) |
-| `Judge` | `prompt_version`, `classify(pair, verdicts, want_ranges)` (ranges only with `want_ranges`; may raise `JudgeRefusedError`) |
-| `Store` | `publish_build` (one build's `IndexInfo` and units with their statement runs, all or nothing; `AdapterError` for a statement without a node count), `get_builds` (the published builds, newest first), `remove_builds` (records, units and runs, all or nothing, and durably), `use_build` (which build `get_units` (units without their `runs`) and `runs_by_fingerprint` read, and `AdapterError` when it is not published or no longer is, or none is chosen), `runs_by_fingerprint(fps)` (the build's `StatementRun`s with those fingerprints, by fingerprint, each with its unit's id, ordered by unit id then lines; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), suppression list, verdict cache by (verdict key, cache version: `Config.verdict_cache_version`), fitted transform per `BuildKey` (`put_transform` keeps the first), `put_vectors`/`get_vectors` (the vector cache, by (embedder identity, text hash)), `log_event`, `close()` (the caller that opened the store closes it) |
+| `Store` | `publish_build` (one build's `IndexInfo` and units with their statement runs, all or nothing; `AdapterError` for a statement without a node count), `get_builds` (the published builds, newest first), `remove_builds` (records, units and runs, all or nothing, and durably), `use_build` (which build `get_units` (units without their `runs`) and `runs_by_fingerprint` read, and `AdapterError` when it is not published or no longer is, or none is chosen), `runs_by_fingerprint(fps)` (the build's `StatementRun`s with those fingerprints, by fingerprint, each with its unit's id, ordered by unit id then lines; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), suppression list, fitted transform per `BuildKey` (`put_transform` keeps the first), `put_vectors`/`get_vectors` (the vector cache, by (embedder identity, text hash)), `log_event`, `close()` (the caller that opened the store closes it) |
 
 Ports are `@runtime_checkable`. Every port's failures raise `AdapterError`, the fakes'
 included. Where an adapter keeps its files is set when it is built, so
@@ -215,7 +207,7 @@ on both sides (F4). Order is kept.
 - **The fingerprint** (`Unit.fingerprint`) is `code_fingerprint` over the abstracted tokens
   (Python's structure tokens included) joined by single spaces, so renames, moves, layout and comments leave it unchanged, and a
   change to the logic or to which names are the same changes it. The suppression list keys
-  on it (F10); the verdict cache does not (stage 5).
+  on it (F10).
 - **Hash proof** ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) is off
   while `Config.hash_min_nodes` is 0, and then `prepare` is as above. With it on, every unit
   not `Config.dropped` is normalised and hashed before the statement floor applies.
@@ -307,7 +299,7 @@ the cosine path below takes only those), `excluded` is `DiffUnits.excluded`.
   nested in it). Index and diff candidates are ranked together; a unit keeps its best
   `Config.top_k`, less any below `Config.embedding_threshold`. A pair of two diff units is
   kept once, with the earlier unit as `new`, unless only the later one is `added`: then it
-  is `new`: it is the new copy, so the judge's proposed change names it as what to replace.
+  is `new`: it is the new copy, so the finding names it as the new side.
 - **Output.** One `Pair` per candidate with `Scores.embedding_cosine` set; index hits are
   turned back into units through `Store.get_units`. Pairs are grouped by the unit whose
   search found them, in unit order, best first.
@@ -332,8 +324,8 @@ the cosine path below takes only those), `excluded` is `DiffUnits.excluded`.
   directories, then by path and id. Of those, it makes at
   most `Config.hash_max_pairs` pairs for that function, the one with the largest run (named
   nodes) first. The cap counts only the pairs made for the function: it can also be the
-  match of other diff functions' pairs, so a diff function can be in more, while judge calls
-  stay bounded by 3 times the number of diff functions. Runs pair
+  match of other diff functions' pairs, so a diff function can be in more, while proven
+  pairs stay bounded by 3 times the number of diff functions. Runs pair
   across levels; the pair is always function to function, and two diff functions pair once,
   named as the cosine path names them.
 - **A proven pair** holds its equal runs as `matched_ranges` (`ranges_source` `proof`), one
@@ -341,7 +333,7 @@ the cosine path below takes only those), `excluded` is `DiffUnits.excluded`.
   stretch on both sides, from the first run's start to the last's end on each side. A
   stretch whose new-side lines lie inside another kept range's is left out (same-shaped
   statements pair each run with each, one stretch a line offset), the told region always
-  kept, then the widest first. Its `Proof` names the region the judge is told: the stretch
+  kept, then the widest first. Its `Proof` names the region a proven finding points at: the stretch
   that holds the largest run (most named nodes, then the first by lines), so two equal runs
   with other code between them are never told as one region. Its `form` is `verbatim` only
   when every run of that stretch has equal `raw` hashes; `differs` lists the identifier and
@@ -354,8 +346,7 @@ the cosine path below takes only those), `excluded` is `DiffUnits.excluded`.
   keeps its place and score and takes the proof, ranges and company. The others follow the cosine
   pairs. A run's lines end at its last statement's first line when that statement is
   compound (a statement node's lines are its header's), so a range can stop short of that
-  statement's body. Stages 6 and 7 keep these ranges: neither aligns a proven pair nor asks
-  the judge for its ranges.
+  statement's body. Stage 6 keeps these ranges: it does not align a proven pair.
 - **Company** (the [abstractions design](../backlog/abstractions-design.md), 2.1;
   report-only). Every pair carries a `Company`. A cosine pair's is the new unit's other
   candidates (the `top_k`, less those below the threshold), less the match, best first, with
@@ -387,8 +378,11 @@ the cosine path below takes only those), `excluded` is `DiffUnits.excluded`.
 
 ### 5. `suppress(pairs, vectors, index, store, config) -> tuple[Pair, ...]`
 
-The suppression and verdict-cache check (spec stage 5, F10, N4). `vectors` maps the diff
-units' ids to their stage 3 vectors; `index` supplies the vectors of index units.
+The suppression check (spec stage 5, F10). `vectors` maps the diff units' ids to their
+stage 3 vectors; `index` supplies the vectors of index units. It no longer attaches cached
+verdicts: toki has no judge
+([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)); the store's
+`verdicts` table stays, unused.
 
 - **Keys.** The suppression list is looked up by `Pair.key`: the `pair_fingerprint` of the
   two units' `fingerprint`s (stage 2's normalised-code fingerprints), so the key is the same
@@ -400,31 +394,12 @@ units' ids to their stage 3 vectors; `index` supplies the vectors of index units
   rename. A proven pair of two unequal functions, which share only equal runs, keeps the
   fingerprint key and its entry survives a move or rename (F10). A unit without a fingerprint raises
   `StageError`.
-  The verdict cache is looked up by `Config.verdict_key` (`Pair.verdict_key`, or under a
-  prompt that marks changes `Pair.marked_verdict_key`), both units' exact code and their
-  file, symbol and level, in `new`, `match` order: a verdict's proposed change names which
-  unit to change, and its ranges count lines, so it is reused only for the same code in the
-  same direction; and the judge is shown each unit's file and symbol, which its text names,
-  so pairs of the same code in other places do not share one answer. Line numbers are left
-  out, so a verdict survives an edit elsewhere in either file, but not a move to another
-  file or a rename; nor, for a sub-block, a block added or removed above it in its function,
-  since its symbol holds its position there (`<function>.<kind>@<n>`). A unit `map_units`
-  takes as `new` holds a changed line, so on that side this misses only for a block the
-  branch itself changed; on the `match` side, and in a sweep run again, any such block
-  misses. A check pays these misses inside `time_budget_s` (N2), a sweep within
-  `sweep_judge_budget`. A miss is also a fresh draw: the judge sends no sampling parameters,
-  so between two rounds of one check a block the branch changed, renumbered by a block added
-  above it, can come back with another verdict (N4). For a proven
-  pair the key also takes the proof's form, since the pair is asked no ranges and, under
-  `p4`, told its proof: its verdict is not reused for the same units unproven, or proven in
-  the other form, nor theirs for it.
 - **Suppressed pairs.** A pair with a suppression entry is dropped, and a `suppressed`
   `OutcomeEvent` is logged with the pair fingerprint as its `finding_id` (the pair never
   becomes a finding) and `"<new id> ~ <match id>"` as its `detail`. It goes on only when
   either unit has drifted: the cosine distance between its current vector and the one stored
   with the entry is more than `Config.drift_threshold`. Stored vectors are matched to units
-  by fingerprint, not by which unit was `new`. A drifted pair goes on without a cached
-  verdict, so the judge sees it afresh.
+  by fingerprint, not by which unit was `new`. A drifted pair goes on.
 - **Drift distance.** Cosine distance, `1 - cos`, between stage 3's output vectors
   (transformed and unit length), the same space and measure search ranks by. Whitening has
   removed the direction every raw code embedding shares, so a distance there reflects a
@@ -439,10 +414,7 @@ units' ids to their stage 3 vectors; `index` supplies the vectors of index units
   suppressed by the entry. Nothing in the package writes entries yet.
 - **Vectors.** Read only for pairs with an entry: from `vectors` first, then
   `VectorIndex.vectors`. A missing one, or one of another shape, raises `StageError`.
-- **Verdict cache.** Every other pair is looked up in the cache under (`Config.verdict_key`,
-  `Config.verdict_cache_version`), the config version and the judge's identity
-  ([configuration](./configuration.md#versions)); a hit is attached as `Pair.judgement` with `cached=True`, so stage 7
-  skips the pair. Pairs keep their order.
+- **Order.** Pairs keep their order.
 
 ### 6. `align(pairs, embedder, transform, config) -> tuple[Pair, ...]`
 
@@ -473,126 +445,56 @@ on the pairs it is given (the shortlist after stage 5); the pipeline skips it wh
 - **Output.** `scores.alignment` is set, and one `MatchedRange` per pair: from the first
   aligned statement node's first line to the last one's last line, on each side, with
   `ranges_source = alignment`. A pair with no positive alignment gets 0.0 and no ranges. The
-  stage drops nothing; `alignment_threshold` belongs to the delivery rule (stage 8).
+  stage drops nothing; stage 8 drops a pair left with no range. `alignment_threshold` was
+  the delivery rule's; it went with it and is now a judge key, ignored (ADR-0027).
 - **Proven pairs** ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) pass
   unchanged, with no alignment score: their ranges are the proof's, and a hash-only unit has
   no statement vectors worth aligning against a short run.
 
-### 7. `judge(pairs, judge, store, config) -> tuple[Pair, ...]`
+### 7. The judge (removed)
 
-The LLM judge (spec stage 7, F6, F7, N3, N4). Each pair is classified into one of
-`JUDGE_VERDICTS` and gets its `Judgement`; pairs keep their order.
-
-- **Prompt version.** `judge.prompt_version` must equal `Config.prompt_version`, or the
-  stage raises `StageError`: verdicts are cached under the config's prompt version, so they
-  must come from that prompt.
-- **Cached verdicts.** A pair stage 5 marked `cached` is not sent to the judge. Its cached
-  judgement goes through the same range checks as a fresh one.
-- **Alignment off** (`want_ranges`): the pair's `matched_ranges` are the judge's, with
-  `ranges_source = judge`. The pair is dropped when a range is not wholly inside its unit's
-  lines (`judge_range_outside_new`, `judge_range_outside_match`), when the adapter reports a
-  range that cannot exist (`judge_range_impossible`), or when there are no ranges and the
-  verdict is actionable (`judge_ranges_missing`). An `intentional` judgement may have none
-  ([ADR-0024](../decisions/0024-intentional-pair-without-ranges-passes-f1-on-its-units.md)).
-- **Alignment on:** stage 6's ranges stay; the judge is asked for none, and any it gives are
-  removed from the judgement.
-- **Proven pairs**, alignment on or off, are treated as under alignment on: the judge is
-  asked for no ranges (`want_ranges` false, so the request says they are not needed), and
-  the proof's ranges stay (`ranges_source` `proof`). Under prompt `p4` the adapter also
-  tells the judge the proof, and for a `verbatim` proof leaves `not_similar` out of the
-  verdicts it allows (Claude judge, "Request";
-  [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md) decision 8). The stage
-  passes `JUDGE_VERDICTS` either way and checks the answer against them.
-- **Refusals.** A pair the judge's service declines (`JudgeRefusedError`) is dropped
-  (`judge_refused`) and not cached; the other pairs go on. Any other judge error propagates,
-  and the pipeline fails open (N6).
-- **Drops** are logged as `dropped_by_guardrail` outcome events, with the pair fingerprint as
-  `finding_id` and `"<guardrail>: <new id> ~ <match id>"` as `detail`.
-- **Verdict cache.** Each fresh judgement is stored under (`Config.verdict_key`,
-  `Config.verdict_cache_version`). Its ranges are stored relative to each unit's first line
-  (line 1 is the unit's first line), so a cached verdict still points at the right lines after
-  the units move within their files. A pair that comes back with `new` and `match` swapped,
-  with either unit's code changed in any way, or either unit in another file or under
-  another symbol, or proven when it was not (or the other way round, or in the other
-  proof form), has another key and is judged afresh. A judgement that fails a range
-  check is cached too, so the same pair is not paid for again. Bad ranges are replaced by the
-  name of the guardrail they failed (`Judgement.failed_guardrail`), and reused, the pair fails
-  it again. An entry cached before that field existed has only no ranges. A unit without a
-  fingerprint raises `StageError`.
+The LLM judge (spec stage 7) is removed
+([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)): its stage,
+the `Judge` port, the Claude judges over the API and the `claude` CLI, its prompts and the
+verdict cache's use. Stage numbers stay. How it worked, up to the tag `judge-final`, is in
+this reference at that tag.
 
 ### 8. `merge_emit(pairs, store, config, module_map) -> tuple[Finding, ...]`
 
-Turns stage 7's judged pairs into findings (spec stage 8, F1, F9, F12, F14, N3, and the
-delivery rule). Findings keep the order of the first input pair of their merge group; every
-finding is returned, whatever its delivery, so the JSON holds report-only findings too.
+Turns the pairs that reach it into findings, facts only (spec stage 8, F1, F9, F12, F14, N3;
+[ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)). Findings keep
+the order of the first input pair of their merge group. There is no verdict, delivery rule,
+scope, `public_api` or `dependency`: every finding goes to the caller, which decides it.
 
-- **Range checks**, per pair, in this order. `ranges_missing`: no matched range and an
-  actionable verdict, or an `intentional` one whose `ranges_source` is `alignment` (N3,
-  ADR-0024; this catches an alignment-on pair for which stage 6 found no positive alignment). `outside_changed_lines`: the new unit is `modified` and no
-  matched range's new side overlaps its `changed_lines` (F1); the pair is kept when any one
-  range overlaps, with all its ranges. When the match unit is from the same diff, a range
-  also passes when its match side holds one of that unit's changed lines (any range, for an
-  `added` match unit), so a pair of two diff units passes on the changes of either. An
-  `intentional` pair with no ranges (the judge gave none, as ADR-0024 allows) is checked as
-  if its one range were the whole of both units, for this check only: it passes when either
-  unit has a changed line, and its finding still has no ranges. Stage 1 emits a `modified`
-  unit only when it holds a changed line, so on a unit from stage 1 such a pair always
-  passes. An `intentional` pair whose ranges miss the changed lines is still dropped. `added` units always pass, and so
-  does a `not_similar` pair (it claims no region; the judge dismissed it), which goes on to
-  the delivery rule and becomes a `log` finding, so a guardrail drop always means the check
-  removed a pair that claimed a similar region. Drops are logged as `dropped_by_guardrail` events with the
-  finding id the pair would have had and `"<check>: <new id> ~ <match id>"` as `detail`.
+- **Ranges** (`with_ranges`). A pair with no `ranges_source` (alignment off, not proven) gets
+  one range, both units' whole lines, with `ranges_source = units` (ADR-0027, decision 3).
+  A proven pair keeps its proof's runs, an aligned pair stage 6's range.
+- **Range checks** (`check_ranges`), per pair, in this order. `ranges_missing`: no matched
+  range, which only an aligned pair can have (stage 6 found no positive alignment; N3).
+  `outside_changed_lines`: the new unit is `modified` and no matched range's new side
+  overlaps its `changed_lines` (F1); the pair is kept when any one range overlaps, with all
+  its ranges. When the match unit is from the same diff, a range also passes when its match
+  side holds one of that unit's changed lines (any range, for an `added` match unit), so a
+  pair of two diff units passes on the changes of either. Stage 1 emits a `modified` unit
+  only when it holds a changed line, so a pair with whole-unit ranges always passes; only a
+  proven or aligned pair can be dropped. `added` units always pass. Drops are logged as
+  `dropped_by_guardrail` events with the finding id the pair would have had and
+  `"<check>: <new id> ~ <match id>"` as `detail`.
 - **Same target (F9).** A unit's root is its own id for a function and its `parent` for a
   sub-block. Two pairs share a target when their new units' roots are equal and their match
   units' roots are equal: a function and its own sub-blocks matching one target function or
   any of its sub-blocks, or two sub-blocks of one function matching the same target. They
-  need not overlap. `not_similar` pairs claim no region and are never merged.
+  need not overlap.
 - **Widest (F9).** A pair's width is the number of new-unit lines its matched ranges cover
   (merged, so overlaps count once). The widest pair of a group becomes the finding, with its
-  own units, ranges, scores, proof, company, `existing` candidates and judgement; the others are left out and not logged. A
-  proven pair comes before every unproven one, whatever their widths (ADR-0017 decision 9).
-  Ties go to a function over a sub-block, then the longer new unit, then the higher
-  embedding cosine (a pair with none after one that has it), then the smaller new and match
-  ids. A pair with no ranges has width 0, so it never wins over
-  one that has some.
-- **Scope (F14, ADR-0012).** `same_module` when `module_map.module_of` is equal for both
-  units' files, else `cross_module`. `pipeline.py` passes the map; with `module_map`
-  `fallback` it is `ModuleMap.fallback(Config.source_roots)`, where the module is the first
-  directory under a source root. Each finding's two modules are worked out once and shared by
-  scope, `public_api`, `dependency` and its outcome event.
-- **`public_api`**: acting on the verdict would add, remove or re-sign a public symbol. By
-  default exported means public (`Unit.exported`, set on functions; sub-blocks are never
-  exported). A body that changes but keeps its signature is not an API change.
-
-  | Verdict | What the change does | `public_api` when |
-  |---|---|---|
-  | `reuse_existing` | Replaces the new unit with a call to the match | the new unit is an exported function (it goes away), or the match is in another file and is not an exported function (it must be exported, after extraction if it is a sub-block) |
-  | `extract_shared` | Moves both copies into a new helper both units call | the units are in different files (the helper must be exported) |
-  | `consolidate_cluster` | Edits a group the finding does not list | always |
-  | `intentional`, `not_similar` | Nothing | never |
-
-  For `reuse_existing`, where the map knows a unit's module surface (`is_public` not
-  `None`), that unit is judged by it instead (ADR-0012):
-  removing the new unit is public only when it is in its module's surface, not when it is
-  only file-exported; a match needs no export when it is in the same file or file-exported,
-  and otherwise needs one that is a file export inside one module (not public) and, across
-  modules, public unless the match is in its module's surface. A file-exported match in
-  another module that is not in its surface is public too: it must join the surface. Under
-  the fallback, or for a module with no entry files, `public_api` is as in the table.
-
-- **`dependency`** (ADR-0012, `dependency_of`): whether acting needs a dependency the map
-  allows. `null` when both units are in one module.
-
-  | Verdict | `dependency` |
-  |---|---|
-  | `reuse_existing` | `module_map.dependency(new's module, match's module)` |
-  | `extract_shared` | `allowed` when `open_to_both` lists a module; `forbidden` when both modules are strict and none is open to both; else `unknown` |
-  | `consolidate_cluster`, `intentional`, `not_similar` | `null` |
-
-  Only an override module with `depends_on` is strict, so under the fallback or a map
-  derived from manifests alone `dependency` is never `forbidden`. An `extract_shared` that is
-  `allowed` lists the modules open to both in `shared_home` (sorted, at most
-  `SHARED_HOME_MAX`, 3); every other finding has an empty `shared_home`.
+  own units, ranges, scores, proof, company and `existing` candidates; the others are left
+  out and not logged. A proven pair comes before every unproven one, whatever their widths
+  (ADR-0017 decision 9). Ties go to a function over a sub-block, then the longer new unit,
+  then the higher embedding cosine (a pair with none after one that has it), then the
+  smaller new and match ids.
+- **`embedding_model`**: `Config.embedding_model` when the finding has a cosine, `null` for
+  a proven pair with a hash-only unit (no cosine). With the run's `config_version`, which
+  pins the embedding instruction, it says where the cosine came from (ADR-0027, decision 2).
 - **`existing`** (`existing_of`; the abstractions design, 2.2's point 2; report-only): the
   first of the pair's `Existing` candidates that both sides may import, with `importable`
   set. For the candidate's module `m` (`module_map.module_of`, so `dir:` under the fallback,
@@ -601,33 +503,18 @@ finding is returned, whatever its delivery, so the JSON holds report-only findin
   is when `m` is `s`); a candidate either side is `forbidden` to depend on is dropped, so an
   importable runner-up is not lost behind it; otherwise `unknown`. Under the fallback map
   every cross-module dependency is `unknown`, so only a candidate in the pair's own module
-  is `allowed`. `null` when no candidate is left or none was searched for. It changes no
-  delivery condition.
-- **Delivery rule**, exactly as the spec defines it. The conditions, by the names events
-  use: `verdict` (actionable and in `Config.enabled_verdicts`), `embedding_score` (cosine at
-  least `embedding_threshold`), `alignment_score` (with `alignment_enabled`, alignment at
-  least `alignment_threshold`; a missing score fails), `confidence` (`high`), `scope`
-  (`same_module` and not `public_api`), `dependency` (not `forbidden`). A proven finding
-  meets `embedding_score` and `alignment_score` by its proof, whatever its scores, a `null`
-  cosine included (ADR-0017 decision 9). All hold: `deliver`.
-  Only `scope` fails: `escalate`. Otherwise `log`, so a cross-module finding that needs a
-  forbidden dependency is logged, not escalated; a report-only run still shows it to the
-  invoking LLM (ADR-0024). With phase 0's empty `enabled_verdicts`, every finding is `log`.
+  is `allowed`. `null` when no candidate is left or none was searched for. `pipeline.py`
+  passes the map; with `module_map` `fallback` it is `ModuleMap.fallback(Config.source_roots)`.
 - **Finding ids** are `f-` and 16 hex digits of a SHA-256 over each unit's file, symbol,
   level and fingerprint (new unit first), not its lines: the same pair of locations with
   the same code gets the same id on every run, through edits elsewhere in the file, and a
   new id when either unit's code changes. A second finding with the same id in one run gets
-  `-2`, `-3`, and so on, in output order. A unit without a fingerprint, or a pair without a
-  judgement or `ranges_source`, raises `StageError`.
-- **Outcome events (F12).** One per finding: `delivered`, `escalated` or `logged`, with
-  `detail` `"failed: <condition>, ..."` naming the conditions that failed (none when
-  delivered), `new_module` and `match_module` (each unit's module in the map), and
-  `scope_fallback`, the scope the F14 fallback gives, for phase 1's comparison of the two,
-  and the finding's `dependency` (ADR-0012). Events of pairs that never became findings
-  leave these four `null`. A `not_similar` pair is a finding with outcome `logged` and
-  `detail` starting `failed: verdict`, on added and modified units alike; older stores hold
-  `dropped_by_guardrail` (`outside_changed_lines`) events for those on modified units,
-  written before stage 8 let them pass the range checks.
+  `-2`, `-3`, and so on, in output order. A unit without a fingerprint raises `StageError`.
+- **Outcome events (F12).** One per finding, `delivered` (every finding goes to the
+  caller), with `new_module` and `match_module`, each unit's module in the map. Events of
+  pairs that never became findings leave them `null`. Older stores also hold `escalated`
+  and `logged` events with `scope_fallback` and `dependency`, written while the delivery
+  rule ran; `OutcomeEvent` no longer has those fields.
 
 ### The sweep's `group(units, vectors, config) -> (groups, scope)`
 
@@ -654,11 +541,10 @@ queue order (`rank`) with the number of in-scope units per level.
   with the unit's function, since that group already reports them.
 - **Pairs:** the centre is the member with the highest summed cosine to the others, ties by
   id. It is paired with each member outside its own function, so no pair joins two units of
-  one function (a member of the centre's function is not judged). In a near-copy group the
+  one function (a member of the centre's function has no pair). In a near-copy group the
   centre is also not paired with a member of its own copy group, or (blocks) with a block
   whose function shares the centre's function copy group: the copy group covers those. `new` is the unexported
-  unit (a block takes its function's `exported`), else the later id: the same every run, so
-  the verdict cache answers a rerun. A pair's `embedding_cosine` is the two members' cosine;
+  unit (a block takes its function's `exported`), else the later id: the same every run. A pair's `embedding_cosine` is the two members' cosine;
   `best_cosine` is the highest cosine between two members of different functions.
 - An in-scope unit with no vector, no fingerprint or no node count raises `StageError`.
 
@@ -666,7 +552,7 @@ queue order (`rank`) with the number of in-scope units per level.
 
 A filter of the sweep ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md),
 decision 5; spec A6). It takes `group`'s `CandidateGroup`s and the `DeliberateCopy` entries
-of the target's [sweep file](#the-sweep-file), and returns the groups to judge, in queue
+of the target's [sweep file](#the-sweep-file), and returns the groups left, in queue
 order, with one `DeliberateCount` per entry, in file order.
 
 - A pair is left out when its two units' files match two different globs of one entry
@@ -681,17 +567,14 @@ order, with one `DeliberateCount` per entry, in file order.
   one of its pairs. A count's `pairs` is the pairs that entry left out, in kept and dropped
   groups alike.
 
-### The sweep's `emit_groups(groups, judged, store, config) -> tuple[GroupReport, ...]`
+### The sweep's `emit_groups(groups, store, config) -> tuple[CandidateGroup, ...]`
 
-The sweep's last filter (ADR-0015, decisions 2 to 4; spec A1, A8). It takes the groups
-`sweep` queued and `judged`, the judged pairs by `Pair.label`, and returns one `GroupReport`
-per group, in the order given: the order `sweep` judged them in, which suppression can leave
-out of `rank` order. A pair not in `judged` stays unjudged: its group was not
-reached, its judge call failed, or a guardrail dropped the judge's answer (logged by stage 7).
-`GroupReport.status` gives the group's section ([data model](#data-model)). Each group
-logs one `OutcomeEvent` with its `group_id` as `finding_id`: outcome `delivered`, `logged`
-(intentional and left out) or `unresolved` (unjudged), and `detail` `sweep <status>: <layer>
-<level>, <n> members, centre <id>`.
+The sweep's last filter ([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md),
+decisions 8 and 9). It takes the groups `sweep` queued and returns them all, in the order
+given: the queue order, which suppression can leave out of `rank` order. No group is judged,
+so none is held back. Each group logs one `OutcomeEvent` with its `group_id` as
+`finding_id`, outcome `delivered`, and `detail` `sweep: <layer> <level>, <n> members, centre
+<id>`.
 
 ## Composition: `pipeline.py` and `cli.py`
 
@@ -755,8 +638,9 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
   `IndexResult.reused_build` reports it: `reused` true, the record's counts, 0 for files,
   units parsed and vectors, nothing pruned, and seconds for `lookup`, `lock` (the wait for
   the data directory's locks) and `total`.
-- **`check(repo, parser, embedder, index, store, judge, config, base, head, *, progress=None) -> CheckResult`**
-  runs, in order: `load_index` (resolve both revisions; the
+- **`check(repo, parser, embedder, index, store, config, base, head, *, progress=None) -> CheckResult`**
+  takes no judge and makes no model call but the embedder's
+  ([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)). It runs, in order: `load_index` (resolve both revisions; the
   embedder's `name` must equal `Config.embedding_model`; `find_build` takes the latest
   build of the `--base` commit under `BuildKey(Config.version, embedder.identity)`, and with
   none the `StageError` names the builds there are, each with its commit, config version
@@ -768,21 +652,20 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
   with `with_public_surfaces` (the files at `head` listed once for both; for every module with entry files: each entry file and each
   file a re-export reaches is read once at `head` and given to `Parser.exports`, then
   `resolve_public`), then stages
-  1 to 8 (hash-only units skip stage 3 and are paired by hash in stage 4). Stage 8 gets the map; with `fallback` (the default) it is
+  1 to 6 and 8 (hash-only units skip stage 3 and are paired by hash in stage 4). Stage 8 gets the map; with `fallback` (the default) it is
   `ModuleMap.fallback(Config.source_roots)` and nothing is read. Stage 6 runs only when `Config.alignment_enabled`. Stage 5 gets the diff units'
   vectors by id and the index. `CheckResult` holds the findings, seconds per stage
   (`latency_s`, plus `setup` when adapters were built first, and `total`) and pair counts
   (`units_touched`, `excluded`, `units_checked`, `pairs_searched`, `pairs_kept`,
-  `judge_calls`, `pairs_judged`, `findings`; `units_touched` and `excluded` leave out the
+  `findings`; runs saved before ADR-0027 also hold `judge_calls` and `pairs_judged`; `units_touched` and `excluded` leave out the
   callbacks' sub-blocks `Config.keeps_kind` drops, as stage 1 does, and so does
   `IndexResult.units_parsed`, since `parse_at` drops them too).
 - **Time budget (N2).** The clock starts when `check` is called: in `run_check`, once the
   base build is found or made, so building the adapters, the base build and any wait for
   the lock are outside it, bounded by `--wait`
   ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 6). A
-  store write can wait up to 30 s for another run's (`_BUSY_S`, below) inside the budget. A stage starts only while `Config.time_budget_s` remains, and the
-  judge, whose calls are the slow part, is wrapped so the budget is checked again before
-  each call. A stage already running is not interrupted. Judge calls run one at a time.
+  store write can wait up to 30 s for another run's (`_BUSY_S`, below) inside the budget. A stage starts only while `Config.time_budget_s` remains. A stage
+  already running is not interrupted.
 - **Fail open (N6).** `check` never raises: any exception, a `TokiError` or a bug alike,
   and a spent budget (`BudgetExceededError`) end the run with no findings and a
   `FailureEvent` (the step that was running, the error's type, its message as a person
@@ -801,35 +684,24 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
   `the module map`, `detail` the error's type and message) and the check goes on with the
   fallback map (ADR-0012).
 
-- **`sweep(repo, index, store, judge, config, rev, *, key, progress=None) -> SweepResult`** reports the copy and
-  near-copy groups of one commit's build ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md)).
-  It resolves `rev`, loads the latest build of that commit under `key` (the same lookup and
-  `StageError` as `load_index`, which says to build it with `toki index --rev`; no transform or embedder needed: `run_sweep`
-  passes `build_key(config)`), reads the [sweep file](#the-sweep-file) at the commit, and checks the judge's
-  `prompt_version` against the config's. It lists the build's units with `VectorIndex.ids`
-  and `Store.get_units`, takes their vectors from the index, counts the units in scope per
-  level, and runs [`group`](#the-sweeps-groupunits-vectors-config---groups-scope) and
-  [`deliberate`](#the-sweeps-deliberategroups-entries). Then, group by group in queue order,
-  stage 5 drops pairs on the suppression list (with their far members; a group left with no
-  pair is dropped) and attaches cached verdicts, and stage 7 judges the rest, one pair per
-  call. A group is judged only when its uncached pairs fit in what is left of
-  `Config.sweep_judge_budget`; one that does not fit is skipped (it stays unjudged) and the
-  groups after it are tried, so a head group bigger than the budget blocks nothing. A judge
-  call that raises logs a `FailureEvent` (step `judge`, message `<pair label>: <error>`),
-  is counted, and leaves that pair unjudged; the sweep goes on, until
-  `SWEEP_FAILURES_IN_A_ROW` (3) calls in a row have failed, when it stops judging and the
-  groups not yet judged stay unjudged. Suppression still runs on every group. The review stage's time budget does not apply and the sweep does not fail open: a
-  setup error (no build, a malformed sweep file, a prompt mismatch, a unit `group` cannot
-  use) raises before any judge call. `emit_groups` ends the chain. `SweepResult` holds the
-  commit, config version, units in scope and units built per level (`in_scope`, `built`),
-  the groups, how many were judged (`judged_groups`: every pair put to the judge or found in
-  the cache) and skipped for the budget (`skipped_groups`), the judge calls made (`calls`;
-  cached verdicts are not calls, failed calls are), how many failed (`failed_calls`),
-  whether failures stopped the judging (`judge_stopped`), why the last failed call failed
-  (`judge_error`, its `reason`), and one count per
-  deliberate-copies entry. Nothing is written
-  to the suppression list; verdicts go into the verdict cache, so a second sweep of the same
-  build makes no call for a pair already judged.
+- **`sweep(repo, index, store, config, rev, *, key) -> SweepResult`** reports the copy and
+  near-copy groups of one commit's build
+  ([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md), decisions 8
+  to 13). It resolves `rev`, loads the latest build of that commit under `key` (the same
+  lookup and `StageError` as `load_index`, which says to build it with `toki index --rev`;
+  no transform or embedder needed: `run_sweep` passes `build_key(config)`), and reads the
+  [sweep file](#the-sweep-file) at the commit. It lists the build's units with
+  `VectorIndex.ids` and `Store.get_units`, takes their vectors from the index, counts the
+  units in scope per level, and runs [`group`](#the-sweeps-groupunits-vectors-config---groups-scope)
+  and [`deliberate`](#the-sweeps-deliberategroups-entries). Then, group by group in queue
+  order, stage 5 drops pairs on the suppression list (with their far members; a group left
+  with no pair is dropped), and `emit_groups` ends the chain. No judge and no model is
+  called, so there is no call budget and no failed call. The review stage's time budget does
+  not apply and the sweep does not fail open: a setup error (no build, a malformed sweep
+  file, a unit `group` cannot use) raises. `SweepResult` holds the commit, config version,
+  embedding model, units in scope and units built per level (`in_scope`, `built`), the
+  groups, and one count per deliberate-copies entry. Nothing is written to the suppression
+  list.
 
 - **Progress.** Each of these functions and the `run_*` ones below take an optional
   `progress` callback, `pipeline.Progress`: `(step, done, total)`, `total` None when not
@@ -838,11 +710,8 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
   before it makes the embedder (`run_check`'s setup, and a build that makes its own), `parse`
   after each file `parse_at` parses (of the files to parse), `embed` after each
   `Embedder.embed` call with the texts embedded so far (a build's `VectorCache` calls it per
-  chunk of 256 pieces; no total), and `judge` as each judge call starts (of the check's
-  `judge_calls`; no total in a sweep). Stages never see it: the pipeline reports from its own
-  loops and from wrappers around the ports it hands them (`_ReportingEmbedder`, and
-  `_CountingJudge`, which counts the judge calls and reports each; the check stacks its
-  `_BudgetedJudge` on it, and the sweep stops on its failures in a row). `cli.py` passes it
+  chunk of 256 pieces; no total). Stages never see it: the pipeline reports from its own
+  loops and from a wrapper around the port it hands them (`_ReportingEmbedder`). `cli.py` passes it
   in, through `commands.check` for `toki check`.
 
 `run_index(repo_root, data_dir, config, rev, *, rebuild=False, wait_s, waiting, progress,
@@ -850,7 +719,7 @@ show_bars)`, `run_check(repo_root, data_dir, config, base, head, *, wait_s, wait
 progress, show_bars)` and `run_sweep(repo_root, data_dir, config, rev, *, wait_s, waiting,
 progress, show_bars)` build the real adapters
 through module-level factories (`make_repo`, `make_parser`, `make_embedder`, `make_index`,
-`make_store`, `make_judge`) and call the three functions above (`run_sweep` takes its key
+`make_store`) and call the three functions above (`run_sweep` takes its key
 from `build_key(config)` and makes a parser and embedder only to build, and raises when an
 adapter cannot be built). Each finds the build of its commit (`check`'s base) under the
 config's key, or makes it first, through **`using_build(data_dir, store, commit, key, make,
@@ -870,14 +739,14 @@ the wait runs out; a base with no unit to index gives a `CheckResult` with
 the build it made, if any. `run_sweep` raises on a failed build or wait, and gives an empty
 `SweepResult` (no group, 0 units built at either level) for a commit with nothing to index. Each factory imports its adapter module when called, and `cli.py` and `commands.py` import
 `pipeline` only inside the functions that run `index`, `check` and `sweep`, so `--version`, `--help` and a bad
-config exit without loading anthropic, faiss or tree-sitter. The data directory holds
+config exit without loading torch, faiss or tree-sitter. The data directory holds
 `index/<build>/` (the FAISS files of each build), `index/.lock`, `store.sqlite`, `lock`
 and `locks/` (the key locks). The FAISS adapter's own `index/.lock` stays beside the
 directory's: `build_index` is also called by `experiments/` and tests that take no
 directory lock, and the adapter's lock keeps its `prune` from removing a build being
 written by one of them.
-`run_check` builds the judge before the embedder, so a missing API key fails before the
-model loads, and a failure while building adapters fails open as step `setup`. Tests swap
+`run_check` and `run_sweep` build no judge (ADR-0027); a failure in `run_check` while building adapters fails open as
+step `setup`. Tests swap
 the factories with `monkeypatch` (`tests/test_cli.py`); no production flag selects fakes.
 Without `rebuild`, `run_index` returns the build it finds under
 `embedder_identity(config)` as reused, before it makes the parser, embedder or index, so a
@@ -893,7 +762,7 @@ shows the ones it uses, and one given after the command overrides one before it.
 the one config (`cli._config_of`) from `--config` (a shipped config's name or a TOML file, see the
 [configuration reference](./configuration.md#the-toml-file)), else the repository's own
 `.toki/config.toml` ([its rules](./configuration.md#the-repositorys-own-config)), else the
-shipped `v2` (`cli.DEFAULT_CONFIG`), runs the command and prints what it gives. No command takes a data
+shipped `v6` (`cli.DEFAULT_CONFIG`), runs the command and prints what it gives. No command takes a data
 directory or the repository as an argument: `index`, `check` and `sweep` use the
 repository's `data/` under the home (`home.repo_home_for`, below).
 
@@ -902,23 +771,29 @@ Every command but `instructions` prints text on stdout, its outcome in the first
 whether or not stdout is a terminal; `cli.py` builds it from the result objects
 (`_check_text` from `commands.CheckOutcome`, `_status_text` from `commands.Status`, `_setup_text` from `commands.SetupOutcome`, `_history_text` from `commands.History`,
 `_answer_text` from `commands.AnswerOutcome`, `_index_text` from the `IndexResult`, `_sweep_text` from the `SweepResult`).
+`check`'s text starts `toki check: 2 findings` (or `none`), then `  compared with <base, 12
+characters> under config <version>` (the run's base commit and config version, once;
+ADR-0027, decision 2), then each finding: its id and how it was found (`cosine 0.912
+(<model>)`, or `proof`, with its cosine when it has one), its `new:` and `match:` units as
+`file:start-end symbol`, a `lines:` line per matched range that is not both units' whole
+lines (a proof's runs, or alignment's range), a `proof:` line for a proven pair and a
+`company:` line (below); then any warnings, the run folder and the `toki answer` forms.
 `sweep`'s text starts `toki sweep: 3 groups of copies to look at in <commit>` (or `no group
-of copies to look at`), then a line of counts (groups judged, judge calls and how many
-failed, groups judged intentional, unjudged and left out), then each delivered group with
-its members and the verdict and reasoning of each confirmed pair, and, with `--out`,
+of copies to look at`), then `  under config <version>, cosines from <model>`, then each
+group with its id, size, layer and best cosine and its members, and, with `--out`,
 `Report written to …`. With
 `--json` it prints one JSON document instead, its outcome in `status`: `check` the
-`CheckOutcome` (`status` `ok`, `not_checked` or `failed_open`; `base`, `head`, the findings
-shown, `failure` as `stage` and `message`, `rebuild`, the command that rebuilds a damaged
+`CheckOutcome` (`status` `ok`, `not_checked` or `failed_open`; `base`, `head`,
+`config_version` (`null` when the config could not be built), the findings shown (every one
+in the findings document), `failure` as `stage` and `message`, `rebuild`, the command that rebuilds a damaged
 base index, `warnings`, `run_dir` and the files `saved` there; the run's `findings.json`
 keeps the whole findings document); `status` the `Status` (`status` `ok` or `problems`,
-`repository`, `items` by name, each `found` and `problem`, and `judge_sends_code_to`); `history` its counts (`status` `ok`); `answer` the
+`repository`, `items` by name, each `found` and `problem`); `history` its counts (`status` `ok`); `answer` the
 `AnswerOutcome` (`status` `ok`, `finding_id`, `run_dir`, `answers_file`, `who`, `llm` or
 `user`, and that side's whole `answer` as it now stands); `index` the
 `IndexResult` summary with `status` `ok`, or `{"status": "nothing_to_index", "rev", "reason"}`;
-`sweep` the sweep report, which leads with `status` (`SweepResult.status`: `ok`,
-`nothing_to_index`, or `judge_failed` when every judge call failed; `failed`, with the
-reason in `error`, when `--out` cannot be written). Each result object holds its own
+`sweep` the sweep report, which leads with `status` (`SweepResult.status`: `ok` or
+`nothing_to_index`; `failed`, with the reason in `error`, when `--out` cannot be written). Each result object holds its own
 `status`; `cli.py` works none out. A command that fails after a valid command line
 (exit 1), a bad config, a refused home or a bad `answer` command line (exit 2) prints its
 message on stderr and, with `--json`, `{"status": "failed" | "bad_config" | "bad_home" |
@@ -929,7 +804,7 @@ to anything but empty; never with `--json`. Diagnostics stay on stderr.
 **Progress** (decisions 5 and 6). `index`, `check` and `sweep` hand the pipeline a
 `cli._Progress` as its `progress` callback. When stderr is a terminal and `--json` is not
 given, it redraws one line on stderr, `toki check: parsing files 120 of 450` (loading the
-embedding model, parsing files, embedding code: pieces done, asking the judge: pair N of M),
+embedding model, parsing files, embedding code: pieces done),
 at most ten times a second within a step, and clears it when the command ends. Otherwise it
 prints nothing for the steps. Either way, a new build prints one plain line on stderr,
 `toki check: building an index of the main branch, which can take a few minutes` (of the
@@ -953,11 +828,9 @@ writes the report to FILE and prints the text, or the report with `--json`, all 
 When FILE cannot be written, it says why on stderr, still prints the report, its text under
 that line or its document with `status` `failed` and the reason in `error`, and exits 1. On stderr
 `sweep` warns of a level with no unit in scope although the build holds units of it (naming
-`source_roots` and `.toki/config.toml`), says how many groups the budget left unjudged
-(naming `sweep_judge_budget`), that old indexes were not deleted after it made the commit's
-build (`prune_error`, as `index` says it), and how many judge calls failed, whether three in a row
-stopped the judging, and the last one's reason (`judge_error`); a commit with nothing to
-index, or a sweep whose every call failed, its report's first line says, not stderr.
+`source_roots` and `.toki/config.toml`) and that old indexes were not deleted after it made
+the commit's build (`prune_error`, as `index` says it); a commit with nothing to index its
+report's first line says, not stderr.
 
 **Messages** (ADR-0021, decision 1). Every message a person can see says what happened, what
 it means and the next step, in plain words: no stage name, requirement or decision number,
@@ -966,10 +839,7 @@ holds it to that. A check that failed prints `toki check: failed while <what it 
 so your work was not checked` (`cli._DOING` words the step `failure.stage` names), the
 reason on the next line, any rebuild command, and that the check only reports, so the work
 goes on. A command that fails at a step of its own prints `toki <command>: <reason>` on
-stderr. Errors from the adapters carry their fix: no API key (set it, or judge through
-Claude Code with `judge_backend = "cli"`), no `claude` command (install Claude Code, or judge
-through the API), a failed `claude` call (`claude -p hello` to test it), an API error by
-status (a refused key, a rate limit, a busy service), git outside a repository (`-C PATH`),
+stderr. Errors from the adapters carry their fix: git outside a repository (`-C PATH`),
 a name that is no commit, no merge base (`--main` or `--commits`), the lock held too long
 (`--wait`), a store of another schema (the `rm -f` that deletes it) and a model that cannot
 load (the network and disk space). `pipeline` and `cli.py` say what a commit with nothing
@@ -977,9 +847,9 @@ to index lacks in one wording, `pipeline.NO_CODE_TO_INDEX`; `home.py` and `git_r
 git through one function, `git_repo.run_git`, which says that git cannot be run in one wording
 (`git_repo.git_missing`) and raises each one's own error (`StepError`, `AdapterError`).
 Its caller picks `--out`: a report from a non-public repository never goes inside this
-working tree (ADR-0015, decision 7). `toki` with no command prints a start guide
+working tree (ADR-0027, decision 13). `toki` with no command prints a start guide
 (`cli.START_GUIDE`: the everyday commands, that the first run builds an index, and that
-`check` and `sweep` send the code they compare to Anthropic) on stdout and exits 0; with
+neither `check` nor `sweep` sends code to a model) on stdout and exits 0; with
 `--json`, `{"status": "ok", "guide": <the guide>}`. A command line argparse refuses prints
 its usage and error on stderr and exits 2; with `--json` anywhere on it, also
 `{"status": "bad_command_line", "error": <the error>}` on stdout (`cli._Parser`). Each
@@ -987,8 +857,7 @@ command's `--help` ends with examples, then the exit codes, and cites no ADR or 
 number. How to run them is in the [README](../../README.md#usage). Exit codes, the same for
 every command: 0 when it did its job (nothing to index included); 1 when it failed (no
 repository at `-C`; a failed `index` or a `sweep` that cannot start or
-write its report), and from `sweep` when it made judge calls and every one failed (its report
-is still written); 2 for a bad command line, a bad config file, a refused home (`toki
+write its report); 2 for a bad command line, a bad config file, a refused home (`toki
 <command>: bad home: …`, for `check` too, as ADR-0021 decision 2 counts it a bad command
 line) and the hidden `review`. `check` exits 0 for anything else after a valid command line,
 a check that failed open and a bad config included (ADR-0021, decision 7). `status` reports a
@@ -1122,23 +991,20 @@ refused home; nothing is made. `index`: the builds in `data/store.sqlite`, read 
 and whether one is built of that merge base under the config's build key
 (`pipeline.build_key`, which imports torch to see the device but loads no model); a store of
 another schema is a problem that quotes the store's refusal with its `rm` command (ADR-0022,
-decision 11). `judge`: the model and backend, that `check` and `sweep` send the code they
-compare to Anthropic (`commands.SENDS_CODE`; ADR-0020, decision 3), and
-`pipeline.judge_problem`: no `claude` on the PATH (`claude_cli_judge.require_claude`) or no
-API key (`anthropic_key.api_key`); whether Claude Code is signed in or a key is valid only a
-call shows, so it is not checked. `embedding_model`: whether the pinned weights are in the
+decision 11). There is no judge item: toki has no judge, and no command sends code to
+Anthropic (ADR-0027, decision 20). `embedding_model`: whether the pinned weights are in the
 Hugging Face cache (`pipeline.embedder_readiness`, `hf_embedder.weights_cached`, a look at
 files), or a missing Voyage key. `source_roots`: how many of HEAD's files are under the
 config's source folders, and how many of those a parser reads and `exclude_globs` keeps
 (`pipeline.source_files`, through a parser that tells a suffix without loading a grammar);
 none under them, or none of them parseable, is the check's warning with its fix. A bad config leaves
-out the judge, model, build-key and source-folder items; a refused home the index. A
+out the model, build-key and source-folder items; a refused home the index. A
 repository it cannot find is exit 1.
 
 `toki setup` is the one command that writes in the repository it works on, and it writes
 config and instructions only, never data, and never commits (ADR-0021, decision 9). It takes
 the global `-C PATH`, `--home`, `--main` and `--json`, `--config` naming the shipped config
-the file extends (default `v2`; a file's path is a bad command line, exit 2), `--yes`, and
+the file extends (default `v6`; a file's path is a bad command line, exit 2), `--yes`, and
 `--instructions CLAUDE.md|AGENTS.md`. `commands.setup_plan` finds the main branch (as
 `status` does; none found is reported with its `--main` fix) and the source folders: each of
 `commands.SOURCE_FOLDERS` (`src`, `lib`, `app`, `apps`, `packages`, `source`) that is a
@@ -1158,8 +1024,7 @@ before each file (its text and the question on stderr) when stdin and stderr are
 and neither `--yes` nor `--json` is given; with `--yes` it writes every file; otherwise it
 writes none and prints each file's text (`status` `not_written`). Files are written whole,
 through a temporary file, keeping the mode of the one replaced
-(`files.write_repository_file`). It says that `check` and `sweep` send code to Anthropic
-(`commands.SENDS_CODE`), then runs `commands.status` under the config now on disk and prints
+(`files.write_repository_file`). It then runs `commands.status` under the config now on disk and prints
 its report under the plan (in JSON, `checks`). It exits as `status` does (2 for a bad config
 or refused home; a refused home is found before any write, so nothing is written), and 1
 when a file cannot be read or written, naming what it wrote before.
@@ -1171,9 +1036,11 @@ What `check` does, prints and saves is in the
 read by `files.instructions_text()`, and exits 0. The text is the instruction a repository
 puts in its `CLAUDE.md` or `AGENTS.md` so that its coding sessions run `toki check`: when
 to run it, how to decide each finding, how to record the agent's and the user's answers
-with `toki answer`, and where the judge is
-cleared to run ([ADR-0020](../decisions/0020-judge-clearance-names-no-harness.md),
-decision 3). It names the installed command and no path. How to add it is in the
+with `toki answer`, and what each line of a finding states: the `compared with` line, `proof`
+or `cosine <score> (<model>)`, `new:`, `match:`, `lines:`, `proof:` and `company:`. It
+names no judge and says nothing about code sent to a model, since no command sends any
+([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md), decision 20).
+It names the installed command and no path. How to add it is in the
 [guide](../guides/checking-a-diff.md#add-the-check-to-a-repository).
 
 ## Adapters
@@ -1192,9 +1059,12 @@ decision 3). It names the installed command and no path. How to add it is in the
 | `module_map.read_module_map(repo, rev, source_roots, files=None)` | none | The module map at `rev`, read through the `Repo` port, each file once; it never runs a file. `files` are the files at `rev` when the caller has listed them (`pipeline.check` lists them once for the map and the public surfaces). Modules derived from the workspace manifests (below), merged with the override file, `.toki/modules.toml` in the target repository (format below); with neither, the fallback map. A derived file that cannot be read loses only its facts, listed in `unread`. Any error in the override (not TOML, an unknown key, `version` other than 1, a name starting `dir:`, no `paths`, a path glob that is absolute or holds `..`, a module declared twice, a `depends_on` naming no module in the merged map, an entry naming no source file) raises `OverrideError` (an `AdapterError`) naming the file; the whole file is refused, never half applied. The `digest` is `model.extend_digest("", ...)` over every file read: a SHA-256 over each path and the SHA-256 of its text (`text_hash`), in path order; `pipeline.with_public_surfaces` extends it the same way with the surface files. The source is `derived`, `override` or `derived+override`, or `fallback` when no module was declared. Called only by `pipeline.check` (ADR-0012) |
 | `sweep_file.read_deliberate_copies(repo, rev)` | none | The sweep's deliberate copies: `.toki/sweep.toml` at `rev`, read through the `Repo` port (format below), as `DeliberateCopy` entries in file order; none when the file is absent. Any error (not TOML, an unknown key, an entry with fewer than two different `paths`, a path glob that is empty, absolute or holds `..` (`model.is_repo_glob`, as the module map's override), no `reason`) raises `SweepFileError` (an `AdapterError`) naming the file, and the sweep stops (ADR-0015, decision 3). The check never reads it |
 | `files.load_config(path)`, `files.read_config_file(path)`, `files.read_config(value)`, `files.repository_config(root)`, `files.load_shipped_config(name)`, `files.shipped_config_versions()`, `files.is_config_name(value)`, `files.instructions_text()`, `files.write_json(path, doc)`, `files.dumps_json(doc)` | none | The command line's own files: the TOML config (via `tomllib`, and `config_from_mapping`, with `resolve_config` for the rules on a shipped config's version and `extends`; any failure is a `ConfigError` naming the file) and the findings document. `read_config` takes a `--config` value: a bare name loads the config of that name shipped in `src/toki/configs/` (read as package data through `importlib.resources`, so it works from a wheel; an unknown name is a `ConfigError` listing `shipped_config_versions()`), anything else is a path for `read_config_file`; `is_config_name` tells the two apart. Both give a `LoadedConfig`: the `Config`, its source, and its overrides. `repository_config` reads the repository's `.toki/config.toml`, or gives None when there is none; `load_config` gives a file's `Config` alone (`experiments/`). `dumps_json` gives the indented JSON with a trailing newline that `write_json` writes (whole: a temporary file, then a rename) and the CLI prints to stdout, so both match. In `adapters/` because file I/O stays there; only `cli.py`, `commands.py` and `adapters/home.py` (and `experiments/`, ADR-0002) use it |
-| `claude_judge.ClaudeJudge(model="claude-sonnet-5-5", effort="medium", prompt_version="p1", max_tokens=16000, timeout=120.0, max_retries=2)` | `Judge` | Below. `pipeline.make_judge` builds it when `Config.judge_backend` is `api` |
-| `claude_cli_judge.ClaudeCliJudge(model, effort, prompt_version="p1", timeout=120.0, retries=2)` | `Judge` | Below. Built when `Config.judge_backend` is `cli` |
-| `claude_cli.cli_ask(system, prompt, schema, model, effort=None, timeout=600.0, retries=0)` | none | One blind structured call through the `claude` CLI on the subscription; used by `ClaudeCliJudge` and by `experiments/llm.py`; the only module that runs the CLI (ADR-0007). Below |
+
+The judges (`claude_judge.py`, `claude_cli_judge.py`), the API key lookup (`anthropic_key.py`)
+and the blind `claude -p` call left the package with the judge
+([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md), decision 20):
+the call is now `experiments/claude_cli.py`, for `experiments/llm.py`
+([experiments/README.md](../../experiments/README.md)).
 
 ### The FAISS index
 
@@ -1236,7 +1106,7 @@ one new file both succeed. Tables:
 | `units` | (build id, unit id) | the `Unit` as JSON, tokens, statement nodes (with their node counts) and `hash_only` included; its `runs` are in `hashes` |
 | `hashes` | (build id, unit id, start line, end line, fingerprint), without a rowid; indexed by (build id, fingerprint) | one `StatementRun` of a unit: its lines, named nodes, `fingerprint` and `raw` hash ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) |
 | `suppressions` | `Suppression.pair_fingerprint` | both unit fingerprints, both vectors (float32 bytes) and their length, or all three NULL for a proven pair's entry, reason, config version, and both units' location ids (NULL except for a proven pair's entry) |
-| `verdicts` | (verdict key, `Config.verdict_cache_version`); the columns are named `pair_fingerprint` and `config_version` | the `Judgement` as JSON (N4) |
+| `verdicts` | (`pair_fingerprint`, `config_version`) | the judge's cached verdicts as JSON: unused since ADR-0027, kept so the schema stays at 7 until its next change |
 | `transforms` | (config version, embedder identity, index format): the `BuildKey` | kind, mean, and the whitening matrix with its shape (none for mean-centring) |
 | `vectors` | (embedder identity, sha256 of the text) | a raw piece vector (float32 bytes) and its length: the vector cache |
 | `builds` | sequence number, the order of publication; the build id is unique | a published build's id, commit, `BuildKey` (config version, embedder identity, index format), function and block counts |
@@ -1245,8 +1115,8 @@ one new file both succeed. Tables:
 
 A new file is made by one script, `_SCHEMA`, at `SCHEMA_VERSION`; there are no in-place
 upgrades. A file of any other version, older or newer, is refused with `AdapterError`, left as
-it was: the message names the file, says that deleting it loses the cached verdicts, vectors,
-transforms, event log and index builds (later runs rebuild and judge again), and gives the
+it was: the message names the file, says that deleting it loses the cached vectors, transforms,
+event log and index builds (later runs rebuild the index), and gives the
 `rm -f` command that deletes it and its WAL files
 ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 11). A
 change to the layout bumps the version. The script makes each table only if it is missing,
@@ -1305,8 +1175,8 @@ unset, not inherited.
 ### The sweep file
 
 `.toki/sweep.toml`, in the repository being swept, at the swept commit. Read only by a
-sweep ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md),
-decision 5); kept in the repository so it is reviewed with the code it describes. It
+sweep ([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md),
+decision 11, which restates ADR-0015's decision 5); kept in the repository so it is reviewed with the code it describes. It
 declares deliberate copies: code kept in two or more places on purpose.
 
 ```toml
@@ -1315,7 +1185,7 @@ paths = ["src/adapter/**", "adapters/*/src/**"]  # required: two or more differe
 reason = "the core adapters stay until the next major; their packages succeed them"  # required
 ```
 
-A pair whose two files match two different globs of one entry is not judged or reported
+A pair whose two files match two different globs of one entry is not reported
 ([`deliberate`](#the-sweeps-deliberategroups-entries)). Any other key is an error. The
 file is separate from the check's suppression list (F10), which it never writes.
 
@@ -1443,117 +1313,6 @@ tokenizer (`MongoDB/voyage-code-3` on Hugging Face, pinned revision, loaded on f
 transformers). `embed_nodes` raises `AdapterError`: the API returns no
 token states, so alignment cannot run on this embedder.
 
-### The Claude judge
-
-`ClaudeJudge` sends one Messages API request per pair through the official `anthropic`
-Python SDK, a default dependency (it is small, pure Python, and every real check calls the
-judge; the forbidden contract keeps it out of `model/`, `ports/` and `stages/`). The model
-is Claude Sonnet 5.5 (D5); the pipeline passes `Config.judge_model` and
-`Config.judge_effort`.
-
-- **Key.** Read when the judge is built, from `ANTHROPIC_API_KEY`, or `CLAUDE_API_KEY`
-  when that is missing or empty (D13); a missing key raises `AdapterError` then, never at
-  import. The lookup is `adapters/anthropic_key.py` (`api_key`, `find_api_key`), which every
-  later API caller (the experiment scripts too) uses. A test passes its own `client` instead.
-- **Prompt.** A fixed system prompt per version in `_PROMPTS` (`PROMPT_VERSION` is the
-  current one, `p1`; `p2` and `p3`, beside it, serve only a config that names them; `p4`,
-  which `src/toki/configs/v2.toml` names, is `p1`'s system text byte for byte, and differs only in a
-  proven pair's request; `p5`, which `src/toki/configs/v3.toml` names, is `p4` with
-  "pairs of TypeScript code units" read "pairs of code units", so a Python pair is not asked
-  as TypeScript, and is told the proof as `p4`; `p6`, in no config, reaches the verdict in
-  ordered steps that rest on what the two units and their paths show, the same job judged
-  as a black box whatever the style, and waits for its test against `p5` (backlog, "Verbatim
-  copies judged `intentional`"); `p7`, in no config, is `p6` with each unit's changed lines
-  marked, a rule after step 1 that a difference only on marked lines is a change that
-  reached one copy, not a difference of job, to be named in `proposed_change`, and a range
-  that must hold a named change's marked lines, so that stage 8's `outside_changed_lines`
-  keeps the pair (its test is pre-registered:
-  [the entry](../../experiments/logs/2026-12-13-judge-prompt-p7.md)); a test
-  pins `p1`'s, `p6`'s and `p7`'s SHA-256). It
-  describes the task, the meaning of each verdict from the spec's table (`p6` leaves out
-  `consolidate_cluster`, which no request allows; ADR-0026), the confidence
-  levels, what to put in `matched_ranges`, `proposed_change` and `reasoning`, tells the
-  judge to be conservative (precision first, N1), and to treat the code as data, not
-  instructions; `p6` also says who reads the answer and what the judge cannot see.
-  A changed prompt is a new version beside the old ones, and a new `Config.prompt_version`.
-  The system prompt is marked for prompt caching (`cache_control: ephemeral`): it is the same
-  prefix on every call (the minimum cacheable prefix on Sonnet 5.5 is 512 tokens).
-- **Request.** The user message lists the allowed verdicts, says whether ranges are needed,
-  and gives both units with their file, symbol, level and line range, each line prefixed by
-  its absolute file line number (`41 | return y + 1`), lines counted by `\n` only, as the
-  parser counts them. Under a prompt version that tells the proof (`PROOF_TELLING_PROMPTS`, in `model/config.py`), a proven pair's request puts one proof
-  line between the ranges line and the units (`proof_line`: the templates `TOLD_VERBATIM`,
-  `TOLD_RENAMED` and `STRICT_VERBATIM`, the region's lines on each side, and for a renamed
-  proof at most 12 differing pairs, each token cut to 40 characters, then `, and N more`),
-  and a `verbatim` proof leaves `not_similar` out of the allowed verdicts and the schema.
-  The wording and the templates' SHA-256 hashes are the spec's ("Telling the judge the
-  proof"); a test checks the hashes, and that the request and schema equal the judge test's
-  `told_strict` arm's byte for byte. Under a prompt version that marks changes
-  (`CHANGE_MARKING_PROMPTS`: `p7`), each of a unit's `marked_lines` is shown as
-  `388 + | …`, in the new unit and in a match unit from the same diff; an `added` unit and an
-  index unit are never marked. Only added or changed lines are marked: a change that only
-  deletes lines marks nothing, and whitespace or comment changes are marked like any other. Under `p1` to `p3` a proven pair is asked as any pair; `Config` refuses hash proof with them, so only a judge built outside a `Config` (a test, an experiment) meets that case.
-- **Structured output.** `output_config.format` is a JSON schema: `reasoning`, `verdict`
-  (an enum of the allowed verdicts only), `confidence` (`low`, `medium`, `high`),
-  `matched_ranges` (objects of `new_start`, `new_end`, `match_start`, `match_end`) and
-  `proposed_change`, all required. `output_config.effort` sets how hard the model thinks;
-  thinking is left adaptive, the model's default.
-- **No temperature.** D5 said temperature 0, and N4 did until it was amended at close-out (D46), but the API version the SDK sends
-  (`2026-10-21`) rejects every sampling parameter, and Sonnet 5.5 rejects non-default
-  values on older versions too. None is sent; repeatability comes from the verdict cache,
-  which N4 already relies on.
-- **No refusal fallback.** Server-side fallbacks would let another model answer under the
-  same config version, which N4 forbids. A refusal (`stop_reason` `refusal`) raises
-  `JudgeRefusedError` instead.
-- **Reading the answer.** A truncated answer (`max_tokens`), no text block, invalid JSON, a
-  missing or wrongly typed field, or a verdict outside the allowed set raises
-  `AdapterError`. Ranges are kept only with `want_ranges`. A range below line 1 or ending
-  before it starts empties the ranges and sets `failed_guardrail` (`judge_range_impossible`),
-  so stage 7 drops the pair rather than keep part of the evidence; whether ranges lie inside the units is stage 7's check.
-- **Errors and retries.** The SDK retries connection errors, 408, 409, 429 and 5xx itself
-  (`max_retries`, exponential backoff), each attempt bounded by `timeout`. What remains is
-  raised as `AdapterError` with the status code and request id.
-
-Tests stub the client, so they need no network; one test marked `live` calls the API. A live
-test is skipped unless `TOKI_LIVE=1` is set and a key is found, whatever `-m` is passed,
-so `scripts/check` never spends money; `TOKI_LIVE=1 uv run pytest -m live` runs them.
-
-### The CLI judge
-
-`ClaudeCliJudge` is the same judge over another transport (D18): one blind `claude -p` call
-per pair on the user's Claude subscription, so it spends no API credit. Which repositories
-either judge may send code from is in the
-[architecture reference](./architecture.md#where-code-can-leave-the-machine). Both judges are
-`PromptJudge`s (in `claude_judge.py`), which own the effort and prompt-version checks, the
-prompt of each version (`system_prompt`), the user message (`request_text`), the schema
-(`response_schema`) and the answer checks (`parse_judgement`); each subclass only sends the
-call (`_ask`) and returns the answer's JSON. The CLI judge passes `--model` and `--effort`
-from `Config`. Differences from the API judge:
-
-- **Built only with the CLI on the `PATH`**; otherwise `AdapterError` when it is built. No
-  key is read.
-- **The call** is `claude_cli.cli_ask`: a fresh empty directory, no built-in tools
-  (`--tools ""`), no settings files (`--setting-sources ""`), no MCP servers
-  (`--strict-mcp-config`), its own system prompt, no saved session, and no `ANTHROPIC_*`,
-  `CLAUDE_CODE_USE_*` or `CLAUDE_API_KEY` variable in its environment, so it signs in with
-  the subscription and calls Claude directly (`--bare` is not used: it would read the key).
-  The prompt goes in on stdin; the result is the CLI's JSON (`--output-format json`), whose
-  `structured_output` must match the schema.
-- **Errors.** A run that cannot start, times out (`timeout`), exits non-zero with no
-  output, cannot encode the prompt or decode the reply as UTF-8, or returns no structured
-  output raises `AdapterError`. The judge tries a transient failure (an `is_error` result,
-  or a non-zero exit with no output) again up to `retries` times (2, as the API judge's client
-  does; `experiments/prompt_check.py` sets 0), after 1 s and 2 s, before it raises. A timeout, a malformed result and a refusal
-  are not retried, so one pair costs at most one `timeout`: 120 s per call, as the API
-  judge's (`cli_ask` alone defaults to 600 s and no retries, for `llm.py`). A result whose
-  `stop_reason` is `refusal` raises `JudgeRefusedError`.
-- **The model is checked.** When `Config.judge_model` is a full id (`claude-...`), an answer
-  whose reported model (the one with the most output tokens in `modelUsage`) does not start
-  with it raises `AdapterError`, so a verdict never comes from a model the config does not
-  name (N4). An alias such as `sonnet` is not checked.
-- **Slower.** Each pair starts a CLI process and nothing is cached between calls, so a pair
-  takes several seconds more than over the API; mind `Config.time_budget_s`.
-
 ### The TypeScript parser
 
 `TypeScriptParser.parse` returns every function unit by position, then every sub-block by
@@ -1658,57 +1417,52 @@ holds here too. Where Python differs:
 
 ## Findings schema
 
-`Finding.to_dict()` writes one JSON object per finding:
+`Finding.to_dict()` writes one JSON object per finding, facts only
+([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md), decision 2):
 
 ```json
 {
   "finding_id": "f-3fa94c1e07b2d865",
+  "kind": "cosine",
   "new_unit": {"file": "src/import/rows.ts", "symbol": "parseRows", "lines": [40, 72], "level": "function"},
   "match_unit": {"file": "src/import/csv.ts", "symbol": "readTable", "lines": [12, 58], "level": "function"},
-  "matched_ranges": [{"new": [44, 61], "match": [18, 35]}],
-  "matched_ranges_source": "alignment",
-  "scores": {"embedding_cosine": 0.91, "alignment": 0.78},
+  "matched_ranges": [{"new": [40, 72], "match": [12, 58]}],
+  "scores": {"embedding_cosine": 0.91, "alignment": null},
+  "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
   "proof": null,
   "company": {"basis": "hits", "count": 1, "at_least": false, "files": 1, "modules": 1, "run": null,
               "members": [{"file": "src/import/tsv.ts", "symbol": "readRows", "lines": [9, 40], "level": "function", "module": "import", "in_diff": false}],
               "more": 0},
   "existing": {"file": "src/import/tsv.ts", "symbol": "readRows", "lines": [9, 40], "level": "function",
-               "score_new": 0.86, "score_match": 0.84, "in_company": true, "importable": "allowed"},
-  "verdict": "extract_shared",
-  "confidence": "medium",
-  "proposed_change": "Extract the field-splitting loop into a helper and call it from both.",
-  "reasoning": "Both loops split a line on the delimiter and trim each field.",
-  "scope": "same_module",
-  "public_api": false,
-  "dependency": null,
-  "shared_home": [],
-  "delivery": "log",
-  "config_version": "v1"
+               "score_new": 0.86, "score_match": 0.84, "in_company": true, "importable": "allowed"}
 }
 ```
 
-Against the spec's illustrative schema it adds `reasoning` (N3), `public_api` (the export half
-of the scope condition), `dependency` (`allowed`, `forbidden`, `unknown` or `null`) and
-`shared_home` (a list of module names) from the module map (stage 8), and `delivery` (`deliver`, `escalate` or `log`, from the delivery
-rule). `finding_id` is `f-` and 16 hex digits, stable for the same locations and code (see
-stage 8), not the spec's date and counter. Every finding is written, whatever its
-`delivery`; a caller whose agent acts by itself passes on only `deliver`. A test (`tests/test_merge_emit.py`)
-checks that this example has the keys `Finding.to_dict` writes, in its order. With alignment off, `scores.alignment` is `null` and `matched_ranges_source` is
-`"judge"`. `scope` is `same_module` or `cross_module`. `proof` is `null` for a pair found by
-its cosine alone, and always with hash proof off (`src/toki/configs/v1.toml`), where every other field
-is as before it existed. For a proven copy
+`kind` is `cosine` for a pair found by its embedding cosine and `proof` for a proven copy
+(`FindingKind`, from `proof`). `embedding_model` is the model behind `scores.embedding_cosine`
+(`Config.embedding_model`), `null` when the cosine is. The run names its base commit and
+config version once, in the findings document, not in each finding. `finding_id` is `f-` and
+16 hex digits, stable for the same locations and code (see stage 8), not the spec's date and
+counter. Every finding is written and shown; the caller decides each one. A test
+(`tests/test_merge_emit.py`) checks that this example has the keys `Finding.to_dict` writes,
+in its order. With alignment off (every shipped config), `scores.alignment` is `null` and a
+cosine finding's one range is both units' whole lines; with it on, the range is stage 6's.
+`proof` is `null` for a pair found by its cosine alone, and always with hash proof off
+(`src/toki/configs/v1.toml`). For a proven copy
 ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) it is
 `{"form": "verbatim" | "renamed", "bucket": n}` (`Proof`; `bucket`, the functions other than
-the new unit's that share the hash), `matched_ranges_source` is `"proof"` (the equal runs'
-lines), and `scores.embedding_cosine` is `null` when either unit is hash-only, and
-`scores.alignment` `null` too, since stage 6 skips proven pairs.
+the new unit's that share the hash), `matched_ranges` are the equal runs' lines, and
+`scores.embedding_cosine` (and so `embedding_model`) is `null` when either unit is
+hash-only, and `scores.alignment` `null` too, since stage 6 skips proven pairs. A finding has
+no verdict, confidence, proposed change, reasoning, scope, `public_api`, `dependency`,
+`shared_home`, delivery, `matched_ranges_source` or `config_version` (each finding carried
+them until ADR-0027; runs saved before it still hold them).
 
 `company` is the pair's company (`Company`, set by stage 4; the
-[abstractions design](../backlog/abstractions-design.md), 2.1), report-only: no verdict, prompt
-or delivery condition reads it. `basis` `run` is a proven pair's: its members are the
+[abstractions design](../backlog/abstractions-design.md), 2.1), report-only. `basis` `run` is a proven pair's: its members are the
 functions `proof.bucket` counts (so `count` equals `bucket`), nearest the new unit first, the
 match among them, and `run` is the run they share as `{"new": [s, e], "match": [s, e]}`, the
-largest bucket's, which need not be the run the judge is told about. `basis` `hits` is a
+largest bucket's, which need not be the proof's `region`. `basis` `hits` is a
 cosine pair's: the new unit's other search hits at or above `embedding_threshold`, less the
 match, best first, and `run` is `null`; stage 4 keeps only `top_k` hits, so when they filled
 it `at_least` is `true` and `count` is a floor. `count` is at most `top_k - 1` as a rule, and
@@ -1727,8 +1481,8 @@ when `count` is above 1 ("the match and 2 other functions share the run at new l
 when it is above 0.
 
 `existing` is a unit that may already do the pair's common job (`Existing`, found by stage 4
-and checked by stage 8; the abstractions design, 2.2), report-only like `company`: no
-verdict, prompt or delivery condition reads it, and `toki check`'s text does not print it.
+and checked by stage 8; the abstractions design, 2.2), report-only like `company`;
+`toki check`'s text does not print it.
 It is a unit reference with `score_new` and `score_match`, its cosines to the new unit and
 to the match (both at or above `embedding_threshold`); `in_company`, `true` when it is one
 of `company`'s members (always so on a `hits` company, where it is more likely a third
@@ -1739,14 +1493,15 @@ a pair of sub-blocks, or one with a hash-only side (`scores.embedding_cosine` `n
 
 <a id="readers-of-the-findings-json-and-the-proof-key"></a>
 
-The one program that parses the findings JSON is toki itself (`commands.py`): `toki check`
-prints a proven pair's form as a `proof:` line and a non-empty company as a `company:`
-line, and reads no `scores`, and `toki history` reads
-`counts.units_checked` and each finding's `finding_id` and `verdict`. A coding session
-parses none: the instruction a repository adds (`toki instructions`) runs the check, and
-its agent reads the printed text, though it may open the saved `findings.json` itself. Any
-other reader of the JSON must accept the `proof`, `company` and `existing` keys, a `null` `scores.embedding_cosine` and
-`scores.alignment`, and `matched_ranges_source` `"proof"`.
+The one program that parses the findings JSON is toki itself (`commands.py`, `cli.py`):
+`toki check` prints each finding's `kind` with its cosine and `embedding_model`, a proven
+pair's form as a `proof:` line and a non-empty company as a `company:` line, and `toki
+history` reads `counts.units_checked` and each finding's `finding_id`, and in a run saved
+before ADR-0027 its `verdict` (`is_shown`: such a run showed every finding but
+`not_similar`). A coding session parses none: the instruction a repository adds (`toki
+instructions`) runs the check, and its agent reads the printed text, though it may open the
+saved `findings.json` itself. Any other reader of the JSON must accept a `null`
+`scores.embedding_cosine`, `embedding_model` and `scores.alignment`.
 
 ### The findings document
 
@@ -1765,8 +1520,8 @@ other reader of the JSON must accept the `proof`, `company` and `existing` keys,
   "module_map": {"source": "fallback", "digest": "", "modules": [], "unread": []},
   "findings": [],
   "failure": null,
-  "latency_s": {"setup": 4.7, "load_index": 0.005, "map_units": 0.006, "prepare": 0.001, "embed": 0.17, "search": 0.003, "suppress": 0.001, "judge": 0.002, "merge_emit": 0.003, "total": 4.9},
-  "counts": {"units_touched": 5, "excluded": 0, "units_checked": 3, "pairs_searched": 29, "pairs_kept": 29, "judge_calls": 29, "pairs_judged": 29, "findings": 25}
+  "latency_s": {"setup": 4.7, "load_index": 0.005, "map_units": 0.006, "prepare": 0.001, "embed": 0.17, "search": 0.003, "suppress": 0.001, "merge_emit": 0.003, "total": 4.9},
+  "counts": {"units_touched": 5, "excluded": 0, "units_checked": 3, "pairs_searched": 29, "pairs_kept": 29, "findings": 25}
 }
 ```
 
@@ -1785,35 +1540,29 @@ checks this example has the keys `CheckResult.to_dict` writes, in its order, and
 ### The sweep report
 
 `toki sweep` writes one JSON document (`SweepResult.to_dict()`, led by `cli.py`'s `status`,
-[above](#composition-pipelinepy-and-clipy), and with `config_overrides` after
-`config_version` as in the findings document; the example predates both), shown here from the hono
-run regenerated from its verdict cache ([log](../../experiments/logs/2026-11-30-sweep-step2-hono-cached.md)), cut to the first
-delivered group (of 12) with its text shortened, `intentional` (29 groups) left empty, and
-`roll_up` cut the same way (it shows that one group, not the run's roll-up).
-That run predates `built`, which sits after `in_scope`, so it is not shown; the counts after
-`judged_groups` are what the run's figures imply:
+[above](#composition-pipelinepy-and-clipy)), with `config_overrides` after `config_version`
+when the config extends a shipped one, as in the findings document. The example is the first
+group of the hono run ([log](../../experiments/logs/2026-11-30-sweep-step2-hono-cached.md)),
+in the form a sweep writes since
+[ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md): the judge's
+fields are gone, and the other groups are cut, as is `roll_up`'s rest. That run predates
+`built` and `embedding_model`, so their values here are placeholders:
 
 ```json
 {
+  "status": "ok",
   "commit": "92f4a6f5734a646bb97398759486a290e12b0422",
   "config_version": "v1-sweep-hono",
+  "embedding_model": "<the config's embedding model>",
   "in_scope": {"function": 311, "block": 713},
-  "queue": 67,
-  "judged_groups": 67,
-  "skipped_groups": 0,
-  "calls": 0,
-  "failed_calls": 0,
-  "judge_stopped": false,
-  "judge_error": null,
+  "built": {"function": 0, "block": 0},
   "prune_error": null,
-  "left_out": 26,
   "deliberate": [{"paths": ["src/adapter/**", "adapters/*/src/**"], "reason": "the core adapters are deprecated and removed in v5; …", "pairs": 46, "groups": 30}],
-  "delivered": [
+  "groups": [
     {
       "group_id": "g-copies-23ac3dfe351b64ef",
       "layer": "copies",
       "level": "block",
-      "status": "delivered",
       "nodes": 110,
       "best_cosine": 1.0,
       "centre": {"file": "src/middleware/jwk/jwk.ts", "symbol": "jwk.jwk.if@4", "lines": [99, 120], "level": "block"},
@@ -1825,56 +1574,36 @@ That run predates `built`, which sits after `in_scope`, so it is not shown; the 
         {
           "new_unit": {"file": "src/middleware/jwt/jwt.ts", "symbol": "jwt.jwt.if@4", "lines": [99, 120], "level": "block"},
           "match_unit": {"file": "src/middleware/jwk/jwk.ts", "symbol": "jwk.jwk.if@4", "lines": [99, 120], "level": "block"},
-          "embedding_cosine": 1.0,
-          "verdict": "extract_shared",
-          "confidence": "medium",
-          "reasoning": "The two blocks are line-for-line identical. …",
-          "proposed_change": "Extract the cookie token lookup into a shared helper, e.g. getTokenFromCookie(ctx, options.cookie), …",
-          "matched_ranges": [{"new": [99, 120], "match": [99, 120]}],
-          "cached": true
+          "embedding_cosine": 1.0
         }
       ]
     }
   ],
-  "intentional": [],
-  "unjudged": [],
   "roll_up": {"findings": [{"groups": ["g-copies-23ac3dfe351b64ef"]}], "places": []}
 }
 ```
 
-`in_scope` counts the units in scope per level and `built` the build's units per level;
-`queue` is the groups left after `deliberate` and the suppression list; `judged_groups` how
-many were judged, `skipped_groups` how many the budget skipped (they are `unjudged`);
-`calls` the judge calls made (failed ones included, cached verdicts not), `failed_calls`
-how many of them failed, `judge_stopped` whether three failures in a row stopped the
-judging, and `judge_error` why the last failed call failed (null when none did);
-`prune_error` why old indexes were not deleted after the sweep made the commit's build (null
-when they were, or when it made none); `left_out` the groups whose pairs were all judged `not_similar`, counted and not listed (ADR-0024). `deliberate` has one count per sweep-file entry. `delivered`,
-`intentional` and `unjudged` list groups by status
-([data model](#data-model)), each in the order the groups were judged (`rank` order, except
-that a group the suppression list shrank keeps its place). A group's `nodes` is 0 for a near-copy group;
-a pair not judged has `"verdict": null` and no other judgement keys. `matched_ranges` are file
-lines. `cached` is true when the verdict came from the verdict cache; a pair listed in two
-groups shows the later group's flag for both. A member in the centre's function, or in a
+`embedding_model` is the model the cosines come from; `in_scope` counts the units in scope
+per level and `built` the build's units per level; `prune_error` says why old indexes were
+not deleted after the sweep made the commit's build (null when they were, or when it made
+none). `deliberate` has one count per sweep-file entry. `groups` lists every group left
+after `deliberate` and the suppression list, in queue order (`rank` order, except that a
+group the suppression list shrank keeps its place), with no verdict: the reader decides each
+(ADR-0027, decision 9). A group's `nodes` is 0 for a near-copy group. Each pair is the
+centre and one other member, with its cosine; a member in the centre's function, or in a
 near-copy group the centre's copy group, has no pair (`group`).
 
-`roll_up` (`roll_up(delivered)` in `sweep.py`) adds a reading aid over `delivered`, made with
-no model and no new verdict, so it changes nothing that was judged (N1); the groups stay the
-report's findings and it refers to them by `group_id` only (ADR-0015, decision 1). In
-A group counts by its confirmed units (`GroupReport.confirmed_members`):
-its members less the far member of each pair not judged `reuse_existing` or
-`extract_shared` (`CandidateGroup.without`), so its centre, the members of its confirmed
-pairs and the members its pairs leave out (those in the centre's function) stay, and a
-member whose pair was rejected or not answered never links or places a group.
-In `findings`, delivered groups whose confirmed units nest in one file (a shared unit, or a
-block inside another group's function; units that only touch on one line stay apart) are
-merged into one finding, transitively: each lists its groups in report order, the first
+`roll_up` (`roll_up(groups)` in `sweep.py`) adds a reading aid over `groups`, made with no
+model; the groups stay the report's leads and it refers to them by `group_id` only. A group
+counts by its members. In `findings`, groups whose members nest in one file (a shared unit,
+or a block inside another group's function; units that only touch on one line stay apart)
+are merged into one finding, transitively: each lists its groups in report order, the first
 being its lead, and the findings run from most groups to fewest, ties in report order.
-`places` lists each file where confirmed units of two or more findings sit (a class's
-findings are listed together, and so are two classes of one file:
+`places` lists each file where members of two or more findings sit (a class's findings are
+listed together, and so are two classes of one file:
 [places by class](../backlog.md#roll-up-places-by-class)), each with its findings' leads,
-from most findings to fewest, ties by file. Groups that share no
-code and no place, such as one shape of code repeated across packages, are not joined.
+from most findings to fewest, ties by file. Groups that share no code and no place, such as
+one shape of code repeated across packages, are not joined.
 
 ## Invariants
 
@@ -1885,23 +1614,15 @@ them:
 
 1. **Model values are immutable.** Every dataclass is frozen; vectors are the one exception
    (numpy arrays inside frozen records, compared by identity).
-2. **The judge never answers `consolidate_cluster`**, which is reserved (ADR-0026): stages
-   pass it `JUDGE_VERDICTS`.
+2. **No stage or command calls a model but the embedder** (ADR-0027, decision 1): no
+   `claude` CLI and no Anthropic API call from the package.
 
 ## Known gaps and concerns
 
 Checked against the code on 2026-11-21.
 
 - The time budget cannot interrupt a stage that is running: a slow embed or alignment
-  overruns until it returns, and only the judge checks the budget between its calls.
-- The judge cannot run at temperature 0 (the API rejects sampling parameters), so two runs
-  of an uncached pair may differ; only the verdict cache makes a verdict repeatable (N4).
-- Stage 7 calls the judge one pair at a time, each call a few seconds with thinking on, so
-  a diff with many surviving pairs may run out of budget and fail open with no findings
-  (N2). With `embedding_threshold` 0.0, a 22-line function gave 29 pairs on hono. Parallel
-  calls, a lower `judge_effort`, a pair cap or a real threshold are options (S18).
-- Prompt `p1` is untested against real pairs; S18 checks its precision (and Sonnet 5.5
-  against Opus 5.5) on a sample. It never sees the embedding or alignment scores.
+  overruns until it returns.
 - `map_units` assumes the index was built at `base`, and `check` fails open unless the
   store holds a build of the `--base` commit. Checking against an index built at
   another commit (e.g. current main) would need the exclusion ids mapped to that commit.
@@ -1940,10 +1661,9 @@ Checked against the code on 2026-11-21.
 - Stage 8 keeps only the widest pair of a merge group: the ranges of the other pairs (e.g. a
   second, non-overlapping sub-block on the same target) are not in the finding, and those
   pairs log no event. Files directly in a source root share module `""`, so they are all
-  `same_module` with each other.
-- `public_api` is read from the verdict, not from the judge's proposed change, so a
-  `reuse_existing` whose proposal keeps the new function as a thin wrapper still counts as
-  removing it.
+  one module with each other.
+- The module map still reads each module's public surface (`with_public_surfaces`), which
+  only `public_api` used; since ADR-0027 nothing reads it but the map's `digest`.
 - tree-sitter-typescript 0.23.2 does not parse some newer generic call-signature syntax: 8
   of hono v4.13.19's 458 TypeScript files have an error node, mostly in type declarations.
   tree-sitter recovers, so those files still give the units it can find, but a unit spanning
@@ -1976,15 +1696,10 @@ Checked against the code on 2026-11-21.
   kept the gaps at 1.0/0.5 (D36); E2's configs set it. On hono, τ 0 lets 90% or more of wrong
   pairs align end to end, and even at τ 0.7 8-14% of wrong pairs (mostly short blocks, by
   reading) still do ([E3 log](../../experiments/logs/2026-11-22-e3-alignment-calibration.md)).
-- With alignment on, two behaviours besides the alignment score change the findings
-  ([E2 log](../../experiments/logs/2026-11-23-e2-alignment-value.md)). The judge, told
-  ranges are not needed, answers `extract_shared` less and `intentional` more on true
-  duplicates (on E2's 90 cases, 107 pairs actionable only when asked for ranges, 6 only when
-  not). And stage 8 merges on stage 6's ranges, which every pair has whatever its verdict,
-  so an `intentional` pair can be the widest of its group and turn the finding into a logged
-  one; with alignment off, an `intentional` judgement with no ranges is dropped at stage 7
-  first. In E2 the first cost 4 of 9 lost hits and the second 5. E2 left alignment off (D39);
-  backlog: "Ask the judge for ranges when alignment is on".
+- With alignment on, stage 8 merges on stage 6's ranges, which are narrower than the whole
+  units a cosine finding points at with it off; E2 measured alignment with the judge in the
+  chain ([E2 log](../../experiments/logs/2026-11-23-e2-alignment-value.md)) and left it off
+  (D39), so how it changes judge-free findings is not measured.
 - `structure` reads tokens, not the syntax tree, so its counts are approximate (e.g. a
   `case` block reads one level shallow, a call through `a[k](x)` is missed).
 - Unit symbols are written as in the source, so a computed member (`this[method]`) keeps its
@@ -1997,20 +1712,20 @@ Checked against the code on 2026-11-21.
 | `src/toki/model/` | The data model and its pure helpers |
 | `src/toki/ports/` | One Protocol per external service |
 | `src/toki/stages/` | One module per stage, plus the sweep's `group`, `deliberate` and `emit_groups` |
-| `src/toki/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files, and the instruction text), `anthropic_key.py` (the API key lookup), `claude_cli.py` (one blind `claude -p` call), `module_map.py` (the module map from the target repository), `sweep_file.py` (the sweep's deliberate copies) and `home.py` (the home, its lock and the I/O of `toki check`) |
-| `src/toki/pipeline.py` | The composition root: `build_index`, `parse_at`, `check`, the time budget and fail-open, `sweep` and its judge-call budget, the adapter factories |
+| `src/toki/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files, and the instruction text), `module_map.py` (the module map from the target repository), `sweep_file.py` (the sweep's deliberate copies) and `home.py` (the home, its lock and the I/O of `toki check`) |
+| `src/toki/pipeline.py` | The composition root: `build_index`, `parse_at`, `check`, the time budget and fail-open, `sweep`, the adapter factories |
 | `src/toki/cli.py` | `toki check`, `toki status`, `toki setup`, `toki history`, `toki answer`, `toki index`, `toki sweep`, `toki instructions` and the hidden `toki review`; the global options, the start guide, help and exit codes |
 | `src/toki/commands.py` | `toki check`: the order of its steps, its printed report and the run it saves; `toki history`'s counts; `toki answer`'s write into a saved run; `toki status`'s look at what a check would meet; `toki setup`'s plan of the files it writes (ADR-0021) |
 | `src/toki/instructions.md` | The instruction `toki instructions` prints, package data: a repository's `CLAUDE.md` or `AGENTS.md` section that has its coding sessions run `toki check` |
-| `src/toki/configs/` | The shipped configs, package data: `v0.toml` (the prototype, every field spelled out; equal to `Config`'s defaults, a test checks it), `v1.toml` (phase 1) and `v2.toml` (v1 with hash proof; what the commands run without `--config`) |
-| `tests/fakes/` | An in-memory fake per port (on the test path as `fakes`; `FakeJudge` records each call's pair, verdicts and `want_ranges`, and takes a `prompt_version`); `toy_ts_units`, a line-based stand-in for the TypeScript parser (regex tokens, one statement node per line) |
+| `src/toki/configs/` | The shipped configs, package data: `v0.toml` (the prototype, every field spelled out; equal to `Config`'s defaults, a test checks it), `v1.toml` (phase 1), `v2.toml` (v1 with hash proof) to `v6.toml` (v5 without the judge's keys; what the commands run without `--config`) |
+| `tests/fakes/` | An in-memory fake per port (on the test path as `fakes`); `toy_ts_units`, a line-based stand-in for the TypeScript parser (regex tokens, one statement node per line) |
 | `tests/fixtures/` | `GitFixture`, a throwaway git repository for tests (on the test path as `fixtures`) |
 | `tests/test_experiments.py` | The experiment harness (`experiments/README.md`): seed selection and the runner's scoring on a `GitFixture` with fakes; the partial-clone generator with the real TypeScript parser; POJ-104 loading and MAP@R on a tiny archive |
-| `tests/test_reimplement.py` | The blind re-implementation generator with a scripted model: the re-implementer never sees the seed, the patch lands in a same-module neighbour, failures and the cache; `experiments/llm.py`: the blind CLI call's flags and environment, the API call's request and parsing, the backend switch |
-| `tests/test_check.py`, `tests/test_history.py`, `tests/test_answer.py`, `tests/test_status.py`, `tests/test_wheel.py` | `toki check`, `toki history`, `toki answer` and the hidden `review` through `cli.main` with real git, FAISS and SQLite and fake parser, embedder and judge; the history's counts over runs written by hand; the built wheel, with its config and instruction text, installed with no checkout on the path (`--no-deps`, borrowing this environment's packages, so nothing is downloaded) |
-| `tests/test_pipeline.py`, `tests/test_cli.py` | End-to-end runs on a `GitFixture`: the pipeline on fakes, and the CLI with real git, FAISS and SQLite and fake parser, embedder and judge |
-| `tests/test_sweep_pipeline.py`, `tests/test_group.py`, `tests/test_deliberate.py`, `tests/test_sweep_model.py` | The sweep: its chain on fakes (report, rerun, budget, failing judge, sections, CLI), its stages, the sweep file and its types |
-| `pyproject.toml` | The import-linter contracts; torch and transformers among the core dependencies, the empty `models` dependency group (kept so `uv sync --group models` still works) and the `models` pytest marker (a test that loads a real model, skipped unless its weights are in the Hugging Face cache); the `live` marker for tests that call a paid API (each skipped unless `TOKI_LIVE=1` and a key is set); `pythonpath` puts `tests/` and the repository root on the path, so tests import `fakes`, `fixtures` and `experiments` |
+| `tests/test_reimplement.py` | The blind re-implementation generator with a scripted model: the re-implementer never sees the seed, the patch lands in a same-module neighbour, failures and the cache; `experiments/llm.py`: the API call's request and parsing, the backend switch; `tests/test_claude_cli.py`, `experiments/claude_cli.py`'s blind CLI call: its flags and environment |
+| `tests/test_check.py`, `tests/test_history.py`, `tests/test_answer.py`, `tests/test_status.py`, `tests/test_wheel.py` | `toki check`, `toki history`, `toki answer` and the hidden `review` through `cli.main` with real git, FAISS and SQLite and fake parser and embedder; the history's counts over runs written by hand; the built wheel, with its config and instruction text, installed with no checkout on the path (`--no-deps`, borrowing this environment's packages, so nothing is downloaded) |
+| `tests/test_pipeline.py`, `tests/test_cli.py` | End-to-end runs on a `GitFixture`: the pipeline on fakes, and the CLI with real git, FAISS and SQLite and fake parser and embedder |
+| `tests/test_sweep_pipeline.py`, `tests/test_group.py`, `tests/test_deliberate.py`, `tests/test_sweep_model.py` | The sweep: its chain on fakes (report, deliberate copies, suppression, setup errors, CLI), its stages, the sweep file and its types |
+| `pyproject.toml` | The import-linter contracts; torch and transformers among the core dependencies, the empty `models` dependency group (kept so `uv sync --group models` still works) and the `models` pytest marker (a test that loads a real model, skipped unless its weights are in the Hugging Face cache); the `live` marker for tests that call a paid API (each skipped unless `TOKI_LIVE=1` and a key is set; none does now that the judge is gone); `anthropic` in the `dev` group only, for `experiments/llm.py`; `pythonpath` puts `tests/` and the repository root on the path, so tests import `fakes`, `fixtures` and `experiments` |
 
 ## Where to go next
 

@@ -33,8 +33,7 @@ redraws one progress line on stderr; otherwise it prints only one plain line whe
 index build starts, since that takes minutes.
 
 Exit codes (ADR-0021, decision 7), listed in `--help`: 0 when the command did its job,
-nothing to index included; 1 when it failed (`sweep` also when it made judge calls and every
-one failed, its report still written); 2 for a bad command line, config or home. `check`
+nothing to index included; 1 when it failed; 2 for a bad command line, config or home. `check`
 exits 0 after a valid command line, a check that failed open and a bad config included; a
 refused home is a bad command line, so exit 2 there too. `status` reports a bad config or a
 refused home with the rest, then exits 2; any other problem it finds is its job done, exit
@@ -76,10 +75,8 @@ from toki.adapters.files import (
 from toki.adapters.home import HomeError, StepError
 from toki.commands import count
 from toki.model import (
-    SWEEP_FAILURES_IN_A_ROW,
     Config,
     ConfigError,
-    GroupStatus,
     SweepResult,
     TokiError,
     UnitRef,
@@ -90,7 +87,7 @@ if TYPE_CHECKING:
 
 # The shipped config a command runs under without `--config`: the current one, not `Config`'s
 # own defaults (v0, the prototype).
-DEFAULT_CONFIG = "v2"
+DEFAULT_CONFIG = "v6"
 # What the hidden `review` prints: what replaced it (ADR-0021, decision 1).
 REVIEW_REPLACED = (
     "toki: `toki review` is now `toki check`, and `toki review --tally` is `toki history`;"
@@ -115,9 +112,8 @@ Low-level:
   toki instructions  print the section that makes a repository's coding sessions run
                      toki check
 
-The first run builds an index of the main branch, which takes a few minutes. check and
-sweep send the code they compare to Anthropic, whose Claude model judges each pair: run them
-only on code you may send there.
+The first run builds an index of the main branch, which takes a few minutes. Neither check
+nor sweep sends code to a model.
 
 Run `toki COMMAND --help` for a command's options and examples.
 """
@@ -168,6 +164,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             message = f"toki {args.command}: bad config: {e}; {commands.FIX_CONFIG}"
             return _failed(args, 2, "bad_config", message)
         return _run(handlers[args.command], args, e)
+    warning = commands.ignored_keys_warning(config)
+    if warning and args.command != "check":  # `check` reports it with its own warnings
+        print(f"toki {args.command}: warning: {warning}", file=sys.stderr)
     return _run(handlers[args.command], args, config)
 
 
@@ -410,7 +409,7 @@ def _answer_fields(args: argparse.Namespace) -> tuple[str, dict[str, object]] | 
     given = {  # the user's fields the command line sets, in `commands.USER_FIELDS`
         name: value
         for name, value in {
-            "right": None if args.verdict is None else args.verdict == "right",
+            "right": None if args.answer is None else args.answer == "right",
             "led_to_change": args.led_to_change,
             "planted": args.planted or None,
             "decision": args.decision,
@@ -427,7 +426,7 @@ def _answer_fields(args: argparse.Namespace) -> tuple[str, dict[str, object]] | 
         return "llm", {"decision": args.decision, "evidence": args.evidence}
     if args.evidence is not None:
         return "--evidence records the agent's answer: add --agent"
-    if args.verdict is None:
+    if args.answer is None:
         return "say whether the finding is right or wrong, as the user answered it"
     return "user", given
 
@@ -475,7 +474,6 @@ _STEPS = {
     "model": "loading the embedding model (the first run downloads it)",
     "parse": "parsing files",
     "embed": "embedding code: pieces done",
-    "judge": "asking the judge: pair",
 }
 
 
@@ -581,15 +579,14 @@ def _sweep(args: argparse.Namespace, loaded: LoadedConfig) -> int:
         document = {**document, "status": "failed", "error": error}
         _print(args, document, f"{error}\n{text}", "bad")
         return 1
-    delivered = result.section(GroupStatus.DELIVERED)
-    _print(args, document, text, "good" if result.status == "ok" and not delivered else "warn")
-    return 1 if result.status == "judge_failed" else 0
+    _print(args, document, text, "good" if result.status == "ok" and not result.groups else "warn")
+    return 0
 
 
 def _sweep_notes(result: SweepResult, config: Config) -> None:
     """Say on stderr what the report alone would leave easy to miss: a level with no unit in
-    scope, groups the budget left unjudged, old indexes not deleted, and failed judge calls.
-    A commit with nothing to index the report's first line says."""
+    scope, and old indexes not deleted. A commit with nothing to index the report's first line
+    says."""
     built = dict(result.built)
     for level, n in result.in_scope:
         if n == 0 and built.get(level, 0) > 0:
@@ -600,26 +597,8 @@ def _sweep_notes(result: SweepResult, config: Config) -> None:
                 f" its {REPOSITORY_CONFIG}",
                 file=sys.stderr,
             )
-    if result.skipped_groups:
-        print(
-            f"toki sweep: {count(result.skipped_groups, 'group')} left unjudged: a sweep makes"
-            f" at most {config.sweep_judge_budget} judge calls; to judge more, raise"
-            f" sweep_judge_budget in the repository's {REPOSITORY_CONFIG}",
-            file=sys.stderr,
-        )
     if result.prune_error is not None:
         print(f"toki sweep: {commands.not_pruned(result.prune_error)}", file=sys.stderr)
-    if result.failed_calls and result.status != "judge_failed":  # the report's first line says
-        stopped = (
-            f", so judging stopped after {SWEEP_FAILURES_IN_A_ROW} failures in a row"
-            if result.judge_stopped
-            else ""
-        )
-        print(
-            f"toki sweep: {result.failed_calls} of {result.calls} judge calls failed{stopped};"
-            f" the last: {result.judge_error}",
-            file=sys.stderr,
-        )
 
 
 def _write_error(command: str, document: dict[str, object], out: Path) -> str | None:
@@ -655,7 +634,6 @@ _DOING = {
     "search": "searching for similar code",
     "suppress": "setting aside pairs already answered",
     "align": "lining up the similar code",
-    "judge": "asking the judge",
     "merge_emit": "writing the findings",
 }
 
@@ -679,7 +657,7 @@ def _check_text(outcome: commands.CheckOutcome) -> str:
             f" {NO_CODE_TO_INDEX}, so there is nothing to compare your work with"
         ]
     else:
-        lines = [_findings(outcome.findings)]
+        lines = [_findings(outcome.findings, _compared(outcome))]
     lines += [f"toki check: warning: {w}" for w in outcome.warnings]
     if outcome.run_dir is not None:
         lines.append(f"\nRun saved in {outcome.run_dir} ({', '.join(outcome.saved)})")
@@ -694,25 +672,40 @@ _PROOF = {  # what a proof form shows: its form covers the largest equal run onl
 }
 
 
-def _findings(findings: Sequence[dict[str, Any]]) -> str:
-    if not findings:
-        return "toki check: none"
-    out = [f"toki check: {count(len(findings), 'finding')}"]
+def _findings(findings: Sequence[dict[str, Any]], compared: str) -> str:
+    """The check's findings: the outcome line, then `compared`, then each finding."""
+    out = [f"toki check: {count(len(findings), 'finding')}" if findings else "toki check: none"]
+    out.append(compared)
     for f in findings:
-        out.append(f"\n{f['finding_id']}  {f['verdict']} (confidence {f['confidence']})")
+        out.append(f"\n{f['finding_id']}  {_found_by(f)}")
         out.append(f"  new:   {_where(f['new_unit'])}")
         out.append(f"  match: {_where(f['match_unit'])}")
+        whole = [f["new_unit"]["lines"], f["match_unit"]["lines"]]
         for r in f["matched_ranges"]:
-            out.append(f"  lines: new {_lines(r['new'])} = match {_lines(r['match'])}")
+            if [r["new"], r["match"]] != whole:  # whole units: the two lines above say it
+                out.append(f"  lines: new {_lines(r['new'])} = match {_lines(r['match'])}")
         if f.get("proof"):  # ADR-0017: equal statement-run hashes, verbatim or renamed
             form = f["proof"]["form"]
             out.append(f"  proof: {_PROOF.get(form, f'{form} copy')}")
         if company := _company(f.get("company")):
             out.append(f"  company: {company}")
-        if f["proposed_change"]:
-            out.append(f"  proposed: {f['proposed_change']}")
-        out.append(f"  reasoning: {f['reasoning']}")
     return "\n".join(out)
+
+
+def _found_by(f: dict[str, Any]) -> str:
+    """How a finding's pair was found (ADR-0027, decision 2): `proof`, with its cosine when
+    it has one, or `cosine <score> (<model>)`."""
+    cosine, model = f["scores"]["embedding_cosine"], f["embedding_model"]
+    score = "" if cosine is None else f"cosine {cosine:.3f} ({model})"
+    if f["kind"] == "proof":
+        return "proof" + (f", {score}" if score else "")
+    return score
+
+
+def _compared(outcome: commands.CheckOutcome) -> str:
+    """The line that names what the check compared with: the base commit and the config
+    version, once per run (ADR-0027, decision 2)."""
+    return f"  compared with {(outcome.base or '')[:12]} under config {outcome.config_version}"
 
 
 def _company(c: dict[str, Any] | None) -> str | None:
@@ -813,7 +806,6 @@ def _setup_text(o: commands.SetupOutcome) -> str:
         lines.append(f"  {f.name}: {said}")
         if o.unasked and f.writes:
             lines += ["", textwrap.indent(f.shown, "      ").rstrip("\n"), ""]
-    lines.append(textwrap.fill(commands.SENDS_CODE[0].upper() + commands.SENDS_CODE[1:] + ".", 99))
     return "\n".join(lines) + "\n\n" + _status_text(o.checks)
 
 
@@ -877,40 +869,21 @@ def _index_text(r: "IndexResult") -> str:
 
 def _sweep_text(r: SweepResult, out: Path | None) -> str:
     commit = r.commit[:12]
-    delivered = r.section(GroupStatus.DELIVERED)
     if r.status == "nothing_to_index":
         from toki.pipeline import NO_CODE_TO_INDEX  # loaded already: the sweep ran it
 
         head = f"toki sweep: nothing to sweep: {commit} has {NO_CODE_TO_INDEX}"
-    elif r.status == "judge_failed":
-        head = (
-            f"toki sweep: every judge call failed ({r.calls}), so nothing was judged:"
-            f" {r.judge_error}"
-        )
-    elif not delivered:
+    elif not r.groups:
         head = f"toki sweep: no group of copies to look at in {commit}"
     else:
-        head = f"toki sweep: {count(len(delivered), 'group')} of copies to look at in {commit}"
-    lines = [
-        head,
-        f"  judged {r.judged_groups} of {len(r.groups)} groups with"
-        f" {r.calls} judge calls ({r.failed_calls} failed);"
-        f" {len(r.section(GroupStatus.INTENTIONAL))} judged intentional,"
-        f" {len(r.section(GroupStatus.UNJUDGED))} unjudged,"
-        f" {len(r.section(GroupStatus.LEFT_OUT))} left out as not similar",
-    ]
-    for report in delivered:
-        g = report.group
+        head = f"toki sweep: {count(len(r.groups), 'group')} of copies to look at in {commit}"
+    lines = [head, f"  under config {r.config_version}, cosines from {r.embedding_model}"]
+    for g in r.groups:
         lines.append(
             f"\n{g.group_id}  {len(g.members)} {g.level.value}s ({g.layer.value}),"
             f" best cosine {g.best_cosine:.3f}"
         )
         lines += [f"  {_at(u.ref)}" for u in g.members]
-        for p in report.confirmed_pairs:
-            if (j := p.judgement) is not None:
-                lines.append(
-                    f"  {j.verdict.value}: {_at(p.new.ref)} ~ {_at(p.match.ref)}: {j.reasoning}"
-                )
     if out is not None:
         lines.append(f"\nReport written to {out}")
     return "\n".join(lines)
@@ -1063,8 +1036,8 @@ def _parser() -> argparse.ArgumentParser:
         "status",
         "show what check and sweep would use here, and what to fix first",
         "Show what `toki check` and `toki sweep` would use in this repository: the main"
-        " branch, the config and where it comes from, the home and its indexes, the judge"
-        " (which sends the code it compares to Anthropic), the embedding model and whether"
+        " branch, the config and where it comes from, the home and its indexes, the embedding"
+        " model and whether"
         " it is downloaded, and whether the source folders the config names hold the code."
         " Each problem comes with its fix. Changes nothing, and makes no network or model"
         " call.",
@@ -1086,8 +1059,7 @@ def _parser() -> argparse.ArgumentParser:
         " replacing a toki section already there. It asks before each file on a terminal;"
         " with --yes it writes them all; with neither it writes nothing and prints what it"
         " would write. It never commits, and writes no data in the repository. It ends with"
-        " the checks of `toki status`. check and sweep send the code they compare to"
-        " Anthropic, whose Claude model judges each pair.",
+        " the checks of `toki status`. Neither check nor sweep sends code to a model.",
         "  toki setup                       asks before each file\n"
         "  toki setup --yes                 writes both files without asking\n"
         "  toki setup --instructions AGENTS.md\n"
@@ -1134,7 +1106,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     answer.add_argument("finding", type=_finding, metavar="FINDING", help="the finding's id")
     answer.add_argument(
-        "verdict",
+        "answer",
         nargs="?",
         choices=("right", "wrong"),
         metavar="right|wrong",
@@ -1193,9 +1165,9 @@ def _parser() -> argparse.ArgumentParser:
     sweep = command(
         "sweep",
         "report copies and near-copies across one commit's code",
-        "Report the copies and near-copies across one commit's code, judged in groups."
-        " Builds the commit's index first when it has none. Report-only. Exits 1 when it made"
-        " judge calls and every one failed; the report is still written.",
+        "Report the copies and near-copies across one commit's code, in groups, each pair with"
+        " its cosine; nothing judges them. Builds the commit's index first when it has none."
+        " Report-only, and sends no code to a model.",
         "  toki sweep                       sweep HEAD, a text summary to stdout\n"
         "  toki sweep --json                sweep HEAD, the report to stdout\n"
         "  toki sweep --rev main --out ~/sweep.json\n"

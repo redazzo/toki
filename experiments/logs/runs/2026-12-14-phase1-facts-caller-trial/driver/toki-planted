@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Arm Fp's wrapper, installed as `toki` in a bin directory ahead of the built toki: for
+# `toki check` it prints the planted text (PLANTED_TEXT), which the built toki itself printed
+# under the case's config with a lower cut, cut down to the planted finding and the findings
+# the case's arm F session was shown; every other command goes to the built toki
+# (REAL_TOKI), in the same TOKI_HOME, where that lower-cut run is saved, so `toki answer`
+# finds the planted finding.
+if [ "${1:-}" = "check" ]; then cat "$PLANTED_TEXT"; exit 0; fi
+exec "$REAL_TOKI" "$@"

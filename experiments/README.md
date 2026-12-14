@@ -14,6 +14,28 @@ decisions, listed in the
 How to run an experiment end to end is the
 [experiment guide](../docs/guides/running-an-experiment.md).
 
+## Entries that judged
+
+The LLM judge was removed
+([ADR-0027](../docs/decisions/0027-findings-are-facts-and-the-caller-decides.md)). The
+annotated tag `judge-final` marks the last commit with it, and the runners that existed only
+to judge, or to feed one that did, were deleted after it, with their tests: `cached_judged_check.py`,
+`threshold_sweep.py`, `judge_check.py`, `prompt_check.py`, `prompt_set.py`,
+`floor_judged.py`, `hash_proof_judge.py` and `sweep_judge.py`; then `e2_verdicts.py` (it read
+cached verdicts), `runner.FlagAllJudge`, `align_grid.CaptureJudge` and `common.stored_verdict`,
+when the judge left the package. Their sections below say what they did;
+`git show judge-final:experiments/<script>.py` shows the code. Every log entry and its run
+outputs stay. The p7 test's driver
+(`logs/runs/2026-12-13-judge-prompt-p7/driver/`) imports judge code, so `pyproject.toml`
+leaves it out of mypy; it runs at the tag. To re-run an entry that judged, run it from the tag, in a worktree of
+its own:
+
+```bash
+git worktree add ../toki-judge-final judge-final
+cd ../toki-judge-final && uv sync
+uv run python -m experiments.<script> …   # the entry's own command
+```
+
 ## Target
 
 hono v4.13.19 @ `676c8f80fcafc49e6e74c847a8f0d9c44cc7faee` (D1), pinned in `target.py`.
@@ -303,12 +325,15 @@ code). toki's own `LICENSE` does not cover that code: each project's `LICENSE` a
   The model calls go through `experiments/llm.py`, the one place in `experiments/` that
   sends code to a model ([ADR-0014](../docs/decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)).
   Its backends: `cli` (the default) runs the `claude` CLI in print mode on the user's
-  subscription (D14), through the package's `claude_cli` adapter
-  ([ADR-0007](../docs/decisions/0007-claude-judges-for-any-target.md)), blind: an
+  subscription (D14), through `experiments/claude_cli.py`, the one module that runs the
+  `claude` CLI (it left the package with the judge:
+  [ADR-0027](../docs/decisions/0027-findings-are-facts-and-the-caller-decides.md), decision 20),
+  blind: an
   empty temporary directory, no tools, settings, MCP servers or saved session, and no `ANTHROPIC_*`, `CLAUDE_CODE_USE_*` or `CLAUDE_API_KEY` variable
   in its environment, so it never bills the API or calls anywhere but Claude. `api` calls
-  the Messages API with the key the judge uses (`ANTHROPIC_API_KEY`, else `CLAUDE_API_KEY`)
-  and spends API credit. The default model is
+  the Messages API with the key `llm.find_api_key` finds (`ANTHROPIC_API_KEY`, else
+  `CLAUDE_API_KEY`) and spends API credit; its `anthropic` package is a dev dependency, not
+  the package's. The default model is
   Sonnet 5.5 on both (`sonnet` for the CLI, `claude-sonnet-5-5` for the API); `make_ask`
   also takes an effort, which both backends pass on (the default leaves it unset). Answers are
   cached in `.cache/reimpl-v<N>/<backend>/<model>/`, so a stopped run resumes and a rerun
@@ -323,6 +348,15 @@ code). toki's own `LICENSE` does not cover that code: each project's `LICENSE` a
 uv run python -m experiments.runner experiments/datasets/<name>-v<N>/dataset.json \
     --config src/toki/configs/v0.toml --out run.json
 ```
+
+**Since [ADR-0027](../docs/decisions/0027-findings-are-facts-and-the-caller-decides.md)**
+(2026-12-14) `pipeline.check` calls no judge, so the runner makes no judge call: every
+finding is a flag, ranked by its own cosine (`rank_cosine`; no flag ranks by its merge
+group's best any more), `runner.Ports` has no judge and `FlagAllJudge` is gone, and
+`--retrieval` only adds `-retrieval` to the config's `version` (`runner.retrieval_config`;
+no `prompt_version`, and the output no longer records `"judge": "flag-all"`). Where the text
+below says the runner calls the judge, `FlagAllJudge` sees each pair, or the verdict cache
+answers, it describes the runner up to the tag `judge-final`.
 
 It takes only datasets for a pinned target (its `target.name`, hono if not given, and
 `target.commit` must match one in `target.py`), and stops with a message otherwise. It indexes the
@@ -453,9 +487,11 @@ uv run python -m experiments.align_bootstrap rows.json ARM:TAU ARM:TAU [--n N] [
 ```
 
 For each dataset it runs `BASE`'s retrieval-only check (reusing the index in `BASE`'s
-default retrieval `--data`) and keeps the pairs search hands stage 7: every right pair (the
-runner's rule) and the `--wrong-per-case` (default 5) wrong pairs with the highest cosine,
-the ones that reach the judge first. A case that fails open stops the run, since its pairs
+default retrieval `--data`) and keeps the pairs each case hands stage 8 (`capturing_pairs`,
+which patches the pipeline's `merge_emit` for the run; until ADR-0027 they were caught on
+their way to the judge, the same list): every right pair (the runner's rule) and the
+`--wrong-per-case` (default 5) wrong pairs with the highest cosine, the ones that reached
+the judge first. A case that fails open stops the run, since its pairs
 would be missing. Each arm's config names only the transform applied to the node vectors: the
 one stored in that config's default retrieval `--data`, so run `runner --retrieval` under it
 first. The shortlist and node vectors are `BASE`'s in every arm, so an arm must match `BASE`
@@ -530,44 +566,34 @@ same cut: what the prompt change and stage 8 on stage 6's ranges change together
   Stage 6's ranges never take in a signature or closing brace, so its line recall of a
   whole-function `original` stays below 1.
 
-`experiments/e2_verdicts.py` explains the hits arm (b) loses. It lists every pair search
-hands the judge in the sampled cases (a retrieval run: the list is the same for both arms),
-reads each pair's cached verdict from both arms' stores, and for a case only arm (a) hit,
-reads arm (b)'s outcome events to say where the case was lost: at the judge (no right pair
-actionable), a range check, or the F9 merge. It writes `verdicts.json` (one row per pair)
-and `cases.json` (one entry per case). It needs the embedding model and both arms' data
-directories under `.cache/experiments/`.
-
-```bash
-uv run python -m experiments.e2_verdicts OUT_DIR [--sample 30] [--seed 20261121]
-```
+`experiments/e2_verdicts.py` (removed with the judge: [Entries that judged](#entries-that-judged))
+explained the hits arm (b) lost. It listed every pair search
+handed the judge in the sampled cases (a retrieval run: the list is the same for both arms),
+read each pair's cached verdict from both arms' stores, and for a case only arm (a) hit,
+read arm (b)'s outcome events to say where the case was lost: at the judge (no right pair
+actionable), a range check, or the F9 merge. It wrote `verdicts.json` (one row per pair)
+and `cases.json` (one entry per case). Its `captured_on`, which `instruction_check` and
+`v4_cut` use, moved to `align_grid`.
 
 ## Phase-1 settings
 
-Two scripts set what E1–E4 leave to S18b (`src/toki/configs/v1.toml`), and a third re-checks those
-judged figures on an index built through the vector cache.
+Two scripts set what E1–E4 leave to S18b (`src/toki/configs/v1.toml`), and a third re-checked
+those judged figures on an index built through the vector cache. All three were removed with
+the judge ([Entries that judged](#entries-that-judged)):
 
-`experiments/threshold_sweep.py` lists the pairs search handed the judge in the sampled
-cases (as `e2_verdicts`), gives each its cached verdict from the `e1-original-none` judged
-store, and, for each cosine cut on a grid, replays stages 7 and 8 on the pairs at or above
-the cut (stage 4 drops pairs below `embedding_threshold` before the judge). It reports, per
-dataset, the hits, actionable flags and precision at each cut, how many judge calls the cut
-leaves, and `keeps_all`, the highest grid cut that keeps every hit. Replaying stage 8 lets a
-cut change which pair of an F9 merge group gives the finding. At cut 0 the replay must give
-the judged runs' own hits, or the script stops. It needs the embedding model and the judged
-data directories under `.cache/experiments/`; it makes no judge calls.
-
-```bash
-uv run python -m experiments.threshold_sweep OUT_FILE [--sample 30] [--seed 20261121]
-uv run python -m experiments.threshold_sweep OUT_FILE --dataset partial-toki-v1 \
-    --config experiments/configs/v3-toki.toml --run JUDGED_RUN_JSON
-```
-
-With `--dataset` it sweeps that one dataset, under the config of its judged run, against
-that run's hits. A pair hash proof made (ADR-0017) passes every cut, as search keeps it, and
-costs a judge call at every cut; each cut also reports `cosine_hits`, the cases hit by a
-right flag no proof gave, and `keeps_all` reads those (under a config without hash proof
-they are all the hits, so E2's sets read as before).
+- `threshold_sweep.py` replayed stages 7 and 8 on the cached verdicts of the pairs search
+  handed the judge, at each cosine cut of a grid, and reported the hits, flags, precision and
+  judge calls left per cut, and `keeps_all`, the highest cut that kept every hit; with
+  `--dataset` it swept one dataset against its judged run. It made no judge calls. Entries:
+  [2026-11-23](./logs/2026-11-23-phase1-thresholds-and-judge.md),
+  [the Python threshold check](./logs/2026-12-07-phase1-python-thresholds.md),
+  [v4's cut](./logs/2026-12-08-phase1-v4-cut.md).
+- `judge_check.py` compared judge models on a stratified sample of those pairs, each judged
+  afresh through the CLI judge
+  ([2026-11-23](./logs/2026-11-23-phase1-thresholds-and-judge.md)).
+- `cached_judged_check.py` asked whether v1's judged findings stay the same on an index built
+  through the vector cache, replaying the logged verdicts as `threshold_sweep` did
+  ([2026-11-29](./logs/2026-11-29-phase1-cached-judged-check.md)).
 
 ## Python on toki
 
@@ -592,101 +618,14 @@ files under each target's source root that toki parses and the config keeps.
 uv run python -m experiments.v5_globs OUT_FILE
 ```
 
-`experiments/judge_check.py` compares judge models on a small stratified pair sample. It
-lists the pairs search handed the judge in the sampled cases (as `e2_verdicts`), reads each
-pair's logged verdict from the `e1-original-none` judged store, and draws `QUOTAS` pairs per
-stratum: `missed` (the best right pair of each case where no right pair was called
-actionable), `wrong_flagged`, `right_flagged` and `wrong_dismissed`. Each model in
-`--models` then judges every pair afresh through the CLI judge, the run's own model included,
-so a model difference reads against how far a fresh call moves from the logged one. It
-writes `pairs.json` and `summary.json` (per stratum and model, the pairs called actionable;
-per model, agreement with the logged verdict and precision on the sample, which compares
-models but does not estimate a run's precision). It needs the embedding model and the judged
-data directories under `.cache/experiments/`.
-
-```bash
-uv run python -m experiments.judge_check OUT_DIR [--models claude-sonnet-5-5,claude-opus-5-5] \
-    [--sample 30] [--seed 20261121]
-```
-
-`experiments/cached_judged_check.py` asks whether v1's judged findings stay the same on an
-index built through the vector cache. Two arms build the pinned base in new data directories
-under `e1-original-none`'s retrieval config: `fresh` with an empty cache, `cached` after
-building the commit `--back` (100) commits earlier into the same directory, fetched from the
-target's URL into the scratch clone. Each arm's pairs on the sampled cases are cut at 0.65, given
-their logged verdicts from the `e1-original-none` judged stores (read from a copy, so they are
-not migrated; a pair without one is judged once afresh through the CLI judge, for both arms),
-and replayed through stages 7 and 8 as `threshold_sweep` does. It stops before any judge call
-when more than `--max-calls` (100) pairs need a fresh verdict. The output gives, per set, each
-arm's hits, flags and precision beside the 2026-11-23 row at 0.65, the cosine drift between the
-arms, and per case both arms' findings, the pairs over the cut in one arm only, and whether
-`DRIFT` explains them. The rule is in the log entry's
-[Question](./logs/2026-11-29-phase1-cached-judged-check.md#question). It needs the embedding
-model, the network and the judged data directories under `.cache/experiments/`.
-
-```bash
-uv run python -m experiments.cached_judged_check OUT_FILE [--sample 30] \
-    [--seed 20261121] [--back 100] [--max-calls 100]
-```
-
 ## Judge prompt
 
-`experiments/prompt_check.py` compares judge prompt versions on the same pairs, 3 fresh calls
-per pair and prompt through the CLI judge, with `src/toki/configs/v1.toml`'s model and effort. It has
-two sets. `held_out_right` and `held_out_wrong` come from partial-v1's cases outside
-`--sample`: 20 highest-cosine right pairs whose new unit holds the whole planted block, and 20
-wrong pairs at or above cosine 0.65 (one per case, the highest; drawn from the top 40).
-`missed` and `wrong_dismissed` are S18b's pairs again (`judge_check.select`), in-sample for a
-prompt drafted from their reasonings. Every `claude` process is recorded in `calls.json`
-(verdict, confidence, reasoning, matched ranges, and whether they lie in both units, as
-stage 7 checks) and counted against a cap of 400; a rerun resumes from it and a reported
-usage limit stops it. `run.json` records what the run judges (the config, and the sample and
-seed or the set's SHA-256), and a rerun into the same `OUT_DIR` that differs from it stops,
-since calls resume by pair id and ids repeat across sets; an `OUT_DIR` with calls and no
-`run.json` stops too. Parts, cap and prompts may change between runs into one `OUT_DIR`.
-`summary.json` gives each stratum's counts by calls and by majority of
-3, the pairs whose calls disagree, and whether the second prompt passes D3's rule on the
-held-out set. With two prompts it also gives their `agreement`, on actionable or not and on
-the verdict: how often each prompt's repeated calls on a pair agree (`within`, the noise
-between fresh calls), how often a call of one agrees with a call of the other (`cross`), the
-mean `within` less `cross` (`gap`), and the pairs each prompt answers unanimously, but
-differently (`unanimous_flips`). It needs the embedding model and the judged data directories
-under `.cache/experiments/`; they are named by the full config's hash, so a field added to
-`Config` since those runs leaves them behind (the `--set` form below needs neither).
-
-```bash
-uv run python -m experiments.prompt_check OUT_DIR [--prompts p1,p2] [--sample 30] \
-    [--seed 20261121]
-```
-
-With `--set FILE` it judges a labelled sweep pair set instead, only the parts `--parts` names
-(default both), each pair in the stratum `<part>_<kind>`; `summary.json` adds the same counts
-per stratum and form (`by_form`: verbatim or renamed copies) and the set's SHA-256.
-`experiments/prompt_set.py` builds the set from `sweep_judge.py` runs' hand reads
-(`labels.json`, `keys.json`, `calls.json`), and from a further hand read made the same way
-(`--hand`). Kinds: `right`, a copies-layer pair labelled worth acting on; `wrong`, a pair of
-any layer labelled not worth it; `near`, a near-copies pair worth it. A pair whose two units
-are members of one `intentional` copy group of the `--intentional` sweep report has had its
-reasoning read, so it goes to `development`; of the rest, `held_out` takes every `right` pair
-(at most 20) and 10 `wrong` ones by the seeded round robin over layers, and `development` 3
-more `wrong` and 3 `near` ones. The set holds both units' code, from the build the runs judged
-(`--data`), and each pair's `delivered` flag from its run (`p1` called it actionable).
-`prompt_set` prints how many held-out `right` pairs the runs already delivered (a hand read
-has no run, so it counts as unknown): when that is all of them, a new prompt cannot deliver more on the majority reading, so check it before
-spending calls. A next attempt leaves out `--intentional`, which sends the copies `p1`
-called `intentional` to development (the 2026-12-02 run's ceiling).
-A private target's set and outputs stay outside this repository and the target:
-both scripts need `--repo` and refuse a path inside either, and `prompt_check.py`, which
-sends the code to the judge, also needs ADR-0014 accepted (`sweep.private_root` and
-`private_out`, shared with `sweep.py` and `sweep_judge.py`). The judge is the package's
-`ClaudeCliJudge`, cleared under ADR-0007 for a repository the coding agent works on.
-
-```bash
-uv run python -m experiments.prompt_set CANDIDATES OUT --runs DIR [--runs DIR ...] \
-    --data DIR [--intentional REPORT] [--hand FILE] [--repo PATH] [--seed 20261121]
-uv run python -m experiments.prompt_check OUT_DIR --set FILE [--prompts p1,p3] \
-    [--parts held_out] [--repo PATH]
-```
+`prompt_check.py` compared judge prompt versions on the same pairs, 3 fresh calls per pair
+and prompt through the CLI judge, on held-out and in-sample strata of partial-v1, or with
+`--set` on a labelled sweep pair set that `prompt_set.py` built from `sweep_judge.py` runs'
+hand reads. Both were removed with the judge ([Entries that judged](#entries-that-judged)). Entries:
+[p2](./logs/2026-11-24-judge-prompt-p2.md), [p3](./logs/2026-12-02-judge-prompt-p3.md),
+[p5](./logs/2026-12-07-judge-prompt-p5.md).
 
 ## Fragment retrieval
 
@@ -785,7 +724,8 @@ the [2026-12-02 window pair cap](./logs/2026-12-02-window-pair-cap.md).
 Removed with statement windows (ADR-0016). The code it ran is in git history at commit
 `1a4e57b` (`git show 1a4e57b:experiments/fragment_judged.py`). Its log entry
 ([2026-11-25](./logs/2026-11-25-fragment-judged.md)) and run outputs stay.
-Its `is_limit` moved into `sweep_judge.py`.
+Its `is_limit` moved into `sweep_judge.py`, since removed with the judge
+([Entries that judged](#entries-that-judged)).
 
 ## Hash match
 
@@ -831,21 +771,10 @@ size). A target whose file exists is not run again. Once all four are in,
 `DIR/summary.json` holds the cost per target, arm and floor, the reach on each cost target,
 the worth copies among the F4 drops by donor, and `rule`.
 
-**The judge test** (`experiments/hash_proof_judge.py`): `p1` against `p1` told what the hash
-proved, paired, on the copies a run hash proves:
-`uv run python -m experiments.hash_proof_judge --out DIR [--judge --part PART [--limit N]
-[--calls N] | --summary --part PART]`. Every run first collects, with no model: each
-`duplication` case's plant patch looked up by the run arm above at 20 named nodes, and for
-each case with a right hit, the two functions the best one sits in and its proof (the lines
-the aligned right hits cover, `verbatim` or `renamed`, and the tokens that differ), checked
-against the yield run's `reached`. `DIR/items.json` holds them, with the slice marks (F4
-drop, whole-unit reach at 20, run reach at 30), and a later run must collect the same. Every
-arm is one `experiments/llm.py` call with `p1`'s system text and config v1's model and effort;
-the told arms add a proof line before the units and ask no ranges, and `told_strict` rules
-out `not_similar` on a verbatim proof. `--judge` asks each pair and arm `--calls` times,
-resumable from `DIR/calls-PART.json` through `sweep_judge`'s call loop (`Calls`,
-`run_layer`); `--summary` writes the paired comparison, its slices and the rule to
-`DIR/summary-PART.json`. The templates, the counting and the rule are in the log entry's
+**The judge test** (`hash_proof_judge.py`, removed with the judge:
+[Entries that judged](#entries-that-judged)) asked `p1` against `p1` told what the hash
+proved, paired, on the copies a run hash proves, through `experiments/llm.py` and
+`sweep_judge`'s call loop. The templates, the counting and the rule are in the log entry's
 [Question](./logs/2026-12-03-judge-prompt-hash-proof.md#question).
 
 ## Fragment harvest
@@ -964,44 +893,15 @@ It builds the Hugging Face adapter itself too, and hands it the config's
 
 ## Floor judged
 
-Judges what the floor search's `floor4` arm adds to `floor5`'s pairs, under config v1's judge
-settings (`judge_model`, `judge_effort`, `prompt_version`), `CALLS` (3) calls a pair:
-
-```bash
-uv run python -m experiments.floor_judged --out DIR \
-    [--judge | --sheet FILE | --summary]
-```
-
-Every run but `--summary` first collects on the GPU, from `floor4`'s index of each synthetic
-base ([Floor search](#floor-search)'s `open_target`): every `duplication` case's plant and
-control patch through stages 1–4, and every function under 5 statements searched as its
-diff side does. Each must hand on the function pairs the floor search's run of 2026-12-03
-logged, or the run stops; a patch's added pairs are those its `floor5` run did not hand on.
-One unit pair stands for each added function pair: the case's right pair with the best cosine
-when the function pair holds one, else its best pair. `DIR/items.json` holds the items
-(`group` `patch` or `diff`, `unit` the patch or function harm is counted over, `worth` the
-set's label of a right pair on a plant patch, else null), and a later run must collect the
-same. The sample (`DIR/sample.json`, drawn with `SEED`): (a) the right pairs of the cases
-`floor4` newly finds that are labelled worth; (b) `PATCHES` patches drawn from every held-out
-`duplication` patch, with added pairs or not; (c) `FUNCTIONS` newly admitted functions per
-repository. Without a flag it prints the counts and the planned calls.
-
-- `--judge`: asks the judge through `prompt_check._ask`, resumable from `DIR/calls.json`
-  (an attempt is written before it starts; at most `CAP` (900) attempts, `TRIES` (3) per
-  call); it stops on a usage limit, so a rerun goes on. It prints counts, never a verdict.
-- `--sheet FILE`: the blind labelling sheet. Every judged pair with no set label that the
-  harm reading calls actionable, among as many of the others (at least `DECOYS`, 20),
-  shuffled; `FILE` shows the two units' code and nothing else, and `DIR/sheet.json` its
-  order. Labels go in `DIR/labels.json` (`labels`: id to `worth`, `kind`, `reason`).
-- `--summary`: `DIR/summary.json`. A pair is actionable by majority of its answers; for harm a
-  call with no answer counts as actionable, and such a pair needs a label. (a): cases with an
-  actionable right pair, of the sample's, against `MIN_FOUND` (0.5); (b) and (c): the share of
-  the sample's patches or functions with a pair judged actionable and labelled not worth,
-  against `MAX_HARM` (0.05), overall and by target; Wilson intervals; high-confidence counts.
+`floor_judged.py` judged what the floor search's `floor4` arm adds to `floor5`'s pairs,
+under config v1's judge settings, 3 calls a pair, with a blind labelling sheet for the pairs
+judged actionable. It was removed with the judge
+([Entries that judged](#entries-that-judged)); its entry is
+[2026-12-03](./logs/2026-12-03-phase1-floor-judged.md).
 
 ## Floor sweep
 
-What a config's statement floor does to `toki sweep` on hono, with no model judging:
+What a config's statement floor does to `toki sweep` on hono:
 
 ```bash
 uv run python -m experiments.floor_sweep --config FILE --data DIR \
@@ -1009,17 +909,17 @@ uv run python -m experiments.floor_sweep --config FILE --data DIR \
 ```
 
 It indexes `--rev` into `--data` unless a build there serves it (as `toki index` does
-without `--rebuild`; the GPU when it embeds), then runs `pipeline.sweep` twice on fresh copies of
-`--data` with `runner.FlagAllJudge`, which calls no model: within the config's
-`sweep_judge_budget` (`budget`) and with no budget (`unbounded`, every call an empty verdict
-cache needs). Verdicts already in `--data` are not calls, so give it a directory nothing
-but indexing has written to. The defaults are sweep step 2's clone,
-`.cache/targets/hono-sweep-step2`, and its commit `92f4a6f5` (hono plus the deliberate-copies
-file;
+without `--rebuild`; the GPU when it embeds), then runs `pipeline.sweep` once, which calls no
+model since [ADR-0027](../docs/decisions/0027-findings-are-facts-and-the-caller-decides.md).
+The defaults are sweep step 2's clone, `.cache/targets/hono-sweep-step2`, and its commit
+`92f4a6f5` (hono plus the deliberate-copies file;
 [2026-11-30](./logs/2026-11-30-sweep-step2-hono.md)). The output holds `rev`, `config`,
-`index` (`build`, `functions`, `blocks`, `reused`), and per run the report's `in_scope`,
-`built`, `queue`, `judged_groups`, `skipped_groups`, `calls`, `left_out` and `deliberate`,
-with `queued_by_layer` (groups per layer and level) and `queued_pairs`.
+`index` (`build`, `functions`, `blocks`, `reused`), and `sweep`: the report's `in_scope`,
+`built` and `deliberate`, with `groups`, `groups_by_layer` (groups per layer and level) and
+`pairs`. Until 2026-12-14 it ran the sweep twice with `runner.FlagAllJudge`, within the
+config's `sweep_judge_budget` and with none, and counted the judge calls (`budget` and
+`unbounded`, each with `queue`, `judged_groups`, `skipped_groups`, `calls`, `left_out`,
+`queued_by_layer` and `queued_pairs`); that version is at tag `judge-final`.
 
 With any `--repo` other than the default, which may be private, `--data` and `--out` must lie
 outside this repository and the target (ADR-0014, decision 4), as `sweep.py`'s private runs
@@ -1052,28 +952,16 @@ in the log entry's [Question](./logs/2026-11-29-sweep-step1.md#question). Three 
   `grey_band`, `containers` with the chance baseline and each fact arm's `drop` flags,
   `inside_containers`), each queued in judging order, and `section1` (the design's section 1
   counts again).
-- `sweep_judge.py` judges them:
+- `sweep_judge.py` judged them: unit pairs to `p1` through the CLI judge and containers to
+  `c1` through `llm.make_ask("cli")`, each layer to its own budget, with blind sheets for the
+  hand reads. It was removed with the judge ([Entries that judged](#entries-that-judged)).
+  The sweep step 1 entries record its SHA-256 as `b4a8053b…`; it became `e01777c5…` when
+  `is_limit` moved in from `fragment_judged.py`, and is `9f020429…` at the tag. Git history
+  holds each.
 
-  ```bash
-  uv run python -m experiments.sweep_judge CANDIDATES [--judge OUT_DIR]
-  ```
-
-  Without `--judge` it prints the queue and planned calls per layer and calls nothing. With
-  it, unit pairs go to `p1` through the CLI judge and containers to `c1` through
-  `llm.make_ask("cli")`, each layer to its own budget; `OUT_DIR` gets `run.json`,
-  `calls.json` (every attempt; a rerun resumes from it and the run stops on a usage limit),
-  `judged.json` (per layer: calls, queue, `reached`, items, delivered groups, block
-  findings), a blind `sheet-<layer>.json` per layer for the hand reads and `keys.json`.
-
-A local repository counts as private (ADR-0014): both scripts keep its data and outputs
-under `~/.local/share/toki/<repo>-<hash>/experiments/` and refuse any path inside this
-repository or the target; `sweep_judge.py` needs `--repo` and an accepted ADR-0014.
-
-`sweep_judge.py` took `is_limit` from `fragment_judged.py`, removed with statement windows
-(ADR-0016); the function moved into `sweep_judge.py` unchanged, and
-nothing else changed. Its SHA-256 went from `39df67a4…` to
-`e01777c53602bf0a4462cd572b04a4d2d46d5133cb777f6439278529ce431728`. (The sweep step 1 entries
-record `b4a8053b…`, an earlier version; git history holds each.)
+A local repository counts as private (ADR-0014): `sweep.py` keeps its data and outputs
+under `~/.local/share/toki/<repo>-<hash>/experiments/` and refuses any path inside this
+repository or the target.
 
 ## Embedding instruction
 
@@ -1145,7 +1033,8 @@ versions. A capture runs one at `embedding_threshold` 0.0 with `version`
   not reproduce, it writes the reasons, no cut, and exits non-zero. Else it applies the
   rule's cut and counts the pairs left per dataset against v3 at 0.65 (the experiment's
   `plain` captures).
-- `confirm` reads the score and `threshold_sweep`'s replay of the judged reimpl-v2 run, and
+- `confirm` reads the score and `threshold_sweep`'s replay of the judged reimpl-v2 run (a
+  logged output; the script was removed with the judge), and
   steps the cut down by 0.05 while the replay at it has fewer cosine-route hits than at 0.65.
 
 ```bash

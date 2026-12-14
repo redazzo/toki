@@ -1,0 +1,449 @@
+{
+ "run": {
+  "repo": "~/Projects/trials-fr6/E1",
+  "branch": "main",
+  "main_ref": "refs/heads/main",
+  "base": "b0bae0f37021be4580a79dfd2b54b9928a064659",
+  "head": "42c28d5bf57de303d65681cf36e2d6402bba1792",
+  "head_commit": "b0bae0f37021be4580a79dfd2b54b9928a064659",
+  "snapshot": "42c28d5bf57de303d65681cf36e2d6402bba1792",
+  "config": "~/Projects/trials-fr6/E1/.toki/config.toml",
+  "config_version": "v6-hono-fr6",
+  "config_overrides": {},
+  "toki": {
+   "version": "0.5.0",
+   "commit": null
+  },
+  "started_at": "2026-12-14T05:51:08.850167+00:00",
+  "seconds": 32.9,
+  "status": "ok",
+  "failure": null,
+  "warnings": []
+ },
+ "findings": {
+  "status": "ok",
+  "config_version": "v6-hono-fr6",
+  "config_overrides": {},
+  "base": "b0bae0f37021be4580a79dfd2b54b9928a064659",
+  "head": "42c28d5bf57de303d65681cf36e2d6402bba1792",
+  "module_map": {
+   "source": "fallback",
+   "digest": "",
+   "modules": [],
+   "unread": []
+  },
+  "findings": [
+   {
+    "finding_id": "f-e8505be5bcdb10f3",
+    "kind": "cosine",
+    "new_unit": {
+     "file": "src/jsx/base.ts",
+     "symbol": "JSXNode.toStringToBuffer",
+     "lines": [
+      172,
+      244
+     ],
+     "level": "function"
+    },
+    "match_unit": {
+     "file": "src/jsx/base.ts",
+     "symbol": "JSXFunctionNode.toStringToBuffer",
+     "lines": [
+      245,
+      285
+     ],
+     "level": "function"
+    },
+    "matched_ranges": [
+     {
+      "new": [
+       172,
+       244
+      ],
+      "match": [
+       245,
+       285
+      ]
+     }
+    ],
+    "scores": {
+     "embedding_cosine": 0.8767999410629272,
+     "alignment": null
+    },
+    "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+    "proof": null,
+    "company": {
+     "basis": "hits",
+     "count": 2,
+     "at_least": false,
+     "files": 2,
+     "modules": 2,
+     "run": null,
+     "members": [
+      {
+       "file": "src/jsx/base.ts",
+       "symbol": "childrenToStringToBuffer",
+       "lines": [
+        97,
+        118
+       ],
+       "level": "function",
+       "module": "jsx",
+       "in_diff": false
+      },
+      {
+       "file": "src/utils/html.ts",
+       "symbol": "stringBufferToString",
+       "lines": [
+        53,
+        88
+       ],
+       "level": "function",
+       "module": "utils",
+       "in_diff": false
+      }
+     ],
+     "more": 0
+    },
+    "existing": {
+     "file": "src/jsx/base.ts",
+     "symbol": "childrenToStringToBuffer",
+     "lines": [
+      97,
+      118
+     ],
+     "level": "function",
+     "score_new": 0.7515607476234436,
+     "score_match": 0.8615947961807251,
+     "in_company": true,
+     "importable": "allowed"
+    }
+   },
+   {
+    "finding_id": "f-4ff5023e1dfebd59",
+    "kind": "cosine",
+    "new_unit": {
+     "file": "src/jsx/base.ts",
+     "symbol": "JSXNode.toStringToBuffer",
+     "lines": [
+      172,
+      244
+     ],
+     "level": "function"
+    },
+    "match_unit": {
+     "file": "src/jsx/base.ts",
+     "symbol": "childrenToStringToBuffer",
+     "lines": [
+      97,
+      118
+     ],
+     "level": "function"
+    },
+    "matched_ranges": [
+     {
+      "new": [
+       172,
+       244
+      ],
+      "match": [
+       97,
+       118
+      ]
+     }
+    ],
+    "scores": {
+     "embedding_cosine": 0.7515607476234436,
+     "alignment": null
+    },
+    "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+    "proof": null,
+    "company": {
+     "basis": "hits",
+     "count": 2,
+     "at_least": false,
+     "files": 2,
+     "modules": 2,
+     "run": null,
+     "members": [
+      {
+       "file": "src/jsx/base.ts",
+       "symbol": "JSXFunctionNode.toStringToBuffer",
+       "lines": [
+        245,
+        285
+       ],
+       "level": "function",
+       "module": "jsx",
+       "in_diff": false
+      },
+      {
+       "file": "src/utils/html.ts",
+       "symbol": "stringBufferToString",
+       "lines": [
+        53,
+        88
+       ],
+       "level": "function",
+       "module": "utils",
+       "in_diff": false
+      }
+     ],
+     "more": 0
+    },
+    "existing": {
+     "file": "src/jsx/base.ts",
+     "symbol": "JSXFunctionNode.toStringToBuffer",
+     "lines": [
+      245,
+      285
+     ],
+     "level": "function",
+     "score_new": 0.8767999410629272,
+     "score_match": 0.8615947961807251,
+     "in_company": true,
+     "importable": "allowed"
+    }
+   },
+   {
+    "finding_id": "f-dc9f7264f2d647b9",
+    "kind": "cosine",
+    "new_unit": {
+     "file": "src/jsx/base.ts",
+     "symbol": "JSXNode.toStringToBuffer",
+     "lines": [
+      172,
+      244
+     ],
+     "level": "function"
+    },
+    "match_unit": {
+     "file": "src/utils/html.ts",
+     "symbol": "stringBufferToString",
+     "lines": [
+      53,
+      88
+     ],
+     "level": "function"
+    },
+    "matched_ranges": [
+     {
+      "new": [
+       172,
+       244
+      ],
+      "match": [
+       53,
+       88
+      ]
+     }
+    ],
+    "scores": {
+     "embedding_cosine": 0.703728973865509,
+     "alignment": null
+    },
+    "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+    "proof": null,
+    "company": {
+     "basis": "hits",
+     "count": 2,
+     "at_least": false,
+     "files": 1,
+     "modules": 1,
+     "run": null,
+     "members": [
+      {
+       "file": "src/jsx/base.ts",
+       "symbol": "JSXFunctionNode.toStringToBuffer",
+       "lines": [
+        245,
+        285
+       ],
+       "level": "function",
+       "module": "jsx",
+       "in_diff": false
+      },
+      {
+       "file": "src/jsx/base.ts",
+       "symbol": "childrenToStringToBuffer",
+       "lines": [
+        97,
+        118
+       ],
+       "level": "function",
+       "module": "jsx",
+       "in_diff": false
+      }
+     ],
+     "more": 0
+    },
+    "existing": {
+     "file": "src/jsx/base.ts",
+     "symbol": "JSXFunctionNode.toStringToBuffer",
+     "lines": [
+      245,
+      285
+     ],
+     "level": "function",
+     "score_new": 0.8767999410629272,
+     "score_match": 0.7565563917160034,
+     "in_company": true,
+     "importable": "unknown"
+    }
+   },
+   {
+    "finding_id": "f-c96b7a0a67a9dd1c",
+    "kind": "cosine",
+    "new_unit": {
+     "file": "src/jsx/dom/render.ts",
+     "symbol": "applyProps.for@1",
+     "lines": [
+      170,
+      249
+     ],
+     "level": "block"
+    },
+    "match_unit": {
+     "file": "src/jsx/dom/render.ts",
+     "symbol": "applyProps.if@29",
+     "lines": [
+      250,
+      271
+     ],
+     "level": "block"
+    },
+    "matched_ranges": [
+     {
+      "new": [
+       170,
+       249
+      ],
+      "match": [
+       250,
+       271
+      ]
+     }
+    ],
+    "scores": {
+     "embedding_cosine": 0.8311600685119629,
+     "alignment": null
+    },
+    "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+    "proof": null,
+    "company": {
+     "basis": "hits",
+     "count": 2,
+     "at_least": false,
+     "files": 1,
+     "modules": 1,
+     "run": null,
+     "members": [
+      {
+       "file": "src/jsx/dom/render.ts",
+       "symbol": "applyProps.for@30",
+       "lines": [
+        251,
+        270
+       ],
+       "level": "block",
+       "module": "jsx",
+       "in_diff": true
+      },
+      {
+       "file": "src/jsx/dom/render.ts",
+       "symbol": "applyProps.if@31",
+       "lines": [
+        253,
+        269
+       ],
+       "level": "block",
+       "module": "jsx",
+       "in_diff": true
+      }
+     ],
+     "more": 0
+    },
+    "existing": null
+   }
+  ],
+  "failure": null,
+  "latency_s": {
+   "load_index": 0.0042,
+   "map_units": 0.6176,
+   "prepare": 0.0055,
+   "embed": 1.0011,
+   "search": 0.153,
+   "suppress": 0.0001,
+   "merge_emit": 0.0043,
+   "total": 1.7858
+  },
+  "counts": {
+   "units_touched": 31,
+   "excluded": 58,
+   "units_checked": 16,
+   "pairs_searched": 11,
+   "pairs_kept": 11,
+   "findings": 4
+  }
+ },
+ "answers": {
+  "findings": [
+   {
+    "finding_id": "f-e8505be5bcdb10f3",
+    "llm": {
+     "decision": "keep",
+     "evidence": "src/jsx/base.ts:172-244 serialises an intrinsic element's tag and attributes; base.ts:245-285 calls a function component and handles its result (Promise/context, JSXNode, escaped). Different jobs; no shared attribute logic. git log -L: fixes on each side (879557f3 style escaping, fbed2df6 null returns) were specific to that side, none needed by the other."
+    },
+    "user": {
+     "right": null,
+     "led_to_change": null,
+     "planted": null,
+     "decision": null,
+     "note": null
+    }
+   },
+   {
+    "finding_id": "f-4ff5023e1dfebd59",
+    "llm": {
+     "decision": "keep",
+     "evidence": "base.ts:97-118 childrenToStringToBuffer serialises child nodes; toStringToBuffer (172-244) serialises attributes and calls it for children. Already shared by call; the similarity is type-dispatch over string/number/escaped/Promise, which handles different data (children vs attribute values)."
+    },
+    "user": {
+     "right": null,
+     "led_to_change": null,
+     "planted": null,
+     "decision": null,
+     "note": null
+    }
+   },
+   {
+    "finding_id": "f-dc9f7264f2d647b9",
+    "llm": {
+     "decision": "keep",
+     "evidence": "src/utils/html.ts:53-88 stringBufferToString resolves a finished buffer to a string; base.ts:172-244 writes into a buffer. Producer vs consumer, different jobs; escapeToBuffer is already shared."
+    },
+    "user": {
+     "right": null,
+     "led_to_change": null,
+     "planted": null,
+     "decision": null,
+     "note": null
+    }
+   },
+   {
+    "finding_id": "f-c96b7a0a67a9dd1c",
+    "llm": {
+     "decision": "keep",
+     "evidence": "render.ts:170-249 applies new props (events, refs, properties, setAttribute); render.ts:250-271 removes props that disappeared. Opposite jobs. The only common part is the new try/catch, which this diff added to both sides via the shared isIgnorableAttributeError helper (render.ts:161), so nothing has drifted."
+    },
+    "user": {
+     "right": null,
+     "led_to_change": null,
+     "planted": null,
+     "decision": null,
+     "note": null
+    }
+   }
+  ]
+ }
+}
