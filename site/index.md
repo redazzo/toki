@@ -112,5 +112,5 @@ f-3c2a9e01b47d5f10  proof, cosine 0.912 (Qwen/Qwen3-Embedding-0.6B)
 toki works on **TypeScript** and **Python** repositories, on Linux and other POSIX systems. It is in its
 report-only phase: it shows findings and records the answers to them, so that the
 decisions made on them can be measured before anything acts on a finding by itself. The current
-release is **0.6.0**. toki is open source under the
+release is **0.6.1**. toki is open source under the
 [MIT License](https://github.com/redazzo/toki/blob/main/LICENSE).
