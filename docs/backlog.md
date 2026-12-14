@@ -1917,6 +1917,15 @@ does not show what the trial text changes. Left: the same six cases (E1–E3 pla
 under `main`'s text and the trial text, paired, before any change to the pair or family rule;
 its run folder holds the trial text, the configs and the planted findings.
 
+## Review of the remove-judge branch's duplicate check
+
+- **Added:** 2026-12-14
+- **Trigger to act:** each item's own, in
+  [the review's file](./backlog/remove-judge-check-review.md).
+
+The user's review of the 49 findings of `feat/remove-judge`'s check, one run only. Its items:
+let the caller propose extracting a smaller part of a pair.
+
 ## Real consolidations toki misses
 
 - **Added:** 2026-12-13 (updated 2026-12-14, after the `p7` test)
