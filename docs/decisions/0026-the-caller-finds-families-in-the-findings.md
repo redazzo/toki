@@ -6,7 +6,7 @@ status: current
 
 # ADR-0026: The calling agent finds families of copies in toki's findings, and toki computes none
 
-- **Status:** Accepted (2026-12-13), on the user's yes.
+- **Status:** Accepted (2026-12-13), on the user's yes; amended 2026-12-14
 - **Date:** 2026-12-13
 - **Supersedes:** [ADR-0025](./0025-families-are-facts-for-the-caller.md). Its decision 1
   (toki finds families from mirrored paths and co-change) and decision 4 (a ranked family
@@ -110,3 +110,10 @@ unnoticed.
   measured and removed.
 - The instruction text, `src/toki/instructions.md`, and the toki section of `CLAUDE.md`.
 - [Abstractions design](../backlog/abstractions-design.md).
+
+## Amendment, 2026-12-14
+
+[ADR-0028](./0028-the-caller-may-propose-a-shared-part-of-a-pair.md) replaces decision 3's
+last clause, "the agent still proposes no smaller part of a pair": the agent may now propose
+extracting a part both sides of a pair share, under the pair's two conditions. The rest of
+decision 3, the family rule, and decisions 1 and 2 stand.
