@@ -51,17 +51,21 @@ history that starts at a commit adding the whole range (a moved file, or a shall
 `git rev-parse --is-shallow-repository` prints `true`) shows nothing either way: say that
 the question is not verified, not that the code never drifted.
 
-- Recommend reuse or extract only when both hold, with evidence (file and line): (1) the two
-  pieces implement the same rule or behaviour, so that changing one and forgetting the other
-  would make the program wrong or inconsistent; name that failure; and (2) both sides can
-  import the shared code, and you say what would change. Saving lines, tidiness, or having
-  many small copies is not enough.
+- Recommend reuse or extract only when both hold, with evidence (file and line), for the
+  two pieces or, as below, for a part of each: (1) the two pieces implement the same rule or
+  behaviour, so that changing one and forgetting the other would make the program wrong or
+  inconsistent; name that failure; and (2) both sides can import the shared code, and you
+  say what would change. Saving lines, tidiness, or having many small copies is not enough.
 - Keep both otherwise, with evidence (file and line): what differs (other than a change one
   side got and the other needed), what is already shared, that the common part is
   boilerplate that has never drifted (a guard, an error check, a request wrapper, a handler
   skeleton), or what stops sharing. "They are separate parts" is not enough.
-- Decide each finding on its pair alone, and do not propose extracting a smaller part of it.
-  Other copies are for **Families** below.
+- Decide each finding on its pair. When the two pieces do different jobs but a part of each
+  (a step, a loop, a run of statements) does the same one, you may recommend extracting that
+  part, when (1) and (2) hold for the part: name the failure that changing it on one side and
+  not the other would cause, and say where both sides would import it from and what would
+  change. Record it as `extract`, with the part's lines on both sides in your evidence. A
+  common part that is boilerplate, as above, stays. Other copies are for **Families** below.
 - A comment in the code is a claim to check, not evidence.
 - Say what you could not verify.
 

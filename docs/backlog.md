@@ -1493,8 +1493,12 @@ that allows extraction where one shared function is simpler, not under `main`'s:
 proposed the maintainers' helper with all five members. Across its six cases the caller
 matched the maintainers in four, deciding by drift. It had no arm under `main`'s text, so it
 does not show what the trial text changes. Left: the same six cases (E1–E3 planted, as there)
-under `main`'s text and the trial text, paired, before any change to the pair or family rule;
-its run folder holds the trial text, the configs and the planted findings.
+under `main`'s text and the trial text, paired; its run folder holds the trial text, the
+configs and the planted findings. Since
+[ADR-0028](./decisions/0028-the-caller-may-propose-a-shared-part-of-a-pair.md) (2026-12-14)
+`main`'s text allows the shared part of a pair under the pair's two conditions, so the pair
+of arms is now the text before ADR-0028 against `main`'s, and the trial text a third arm if
+its looser condition is still in question.
 
 ## Review of the remove-judge branch's duplicate check
 
@@ -1503,7 +1507,7 @@ its run folder holds the trial text, the configs and the planted findings.
   [the review's file](./backlog/remove-judge-check-review.md).
 
 The user's review of the 49 findings of `feat/remove-judge`'s check, one run only. Its items:
-let the caller propose extracting a smaller part of a pair.
+let the caller propose extracting a smaller part of a pair (in progress: ADR-0028).
 
 <a id="an-intentional-pair-whose-ranges-miss-a-one-sided-fix-is-dropped"></a>
 
