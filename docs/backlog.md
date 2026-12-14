@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-14
+updated: 2026-12-15
 owns: [open-work-register]
 ---
 
@@ -513,6 +513,11 @@ First field count, the [trial of factual findings](../experiments/logs/2026-12-1
 cases), kept 83 of them, and cost about 40% more than the judged trial's; K2's 38 held 16
 two-line disconnect-and-re-raise blocks.
 
+Second count, the [caller rerun](../experiments/logs/2026-12-14-phase1-caller-rerun.md#metrics)
+(`v0.6.1`, two runs): the same 89 findings a run, kept 79 and 83; the user called all 89 of
+run 1 right, the 16 guards included, so "right" did not separate the findings worth reading
+here. Sessions with toki cost 61% more than sessions without it and took 2.5 times as long.
+
 <a id="verbatim-copies-judged-intentional"></a>
 <a id="build-the-held-out-labelled-set-before-p7"></a>
 <a id="ask-the-judge-for-facts-and-derive-the-verdict-in-code"></a>
@@ -532,7 +537,12 @@ decisions yet. `toki history` counts the user's `right` or `wrong` and the agent
 per finding, but no set of findings with known answers exists to score a session against.
 The [trial of factual findings](../experiments/logs/2026-12-14-phase1-facts-caller-trial.md) scored six sessions against what hono's and redis-py's
 maintainers later did (6 of 6, against 4 of 6 with judged findings): a field check on six
-cases, one run each, not a labelled set.
+cases, one run each, not a labelled set. The
+[caller rerun](../experiments/logs/2026-12-14-phase1-caller-rerun.md#decision) ran the same
+cases twice with toki `v0.6.1` and twice without toki: toki gained one case (E2) and lost
+one (K1, a part of a mirror extracted under ADR-0028), and the user's review of 89 findings
+called every one right, so it labels copies, not decisions. Still six cases, chosen and
+scored by toki's developers.
 The judge's held-out sets were for verdicts; what carries over is their raw material, real
 copies and wrong pairs labelled blind:
 
@@ -548,6 +558,20 @@ rule in the instruction text before any session reads it, and score each change 
 instruction or to what a finding shows against it, under a rule written first. The four
 2026-12-09 trial projects are development data. (This entry replaces *Verbatim copies judged
 `intentional`* and its parts, which were about the judge's prompt.)
+
+## Separate toki's instruction text from its findings in a caller trial
+
+- **Added:** 2026-12-15
+- **Trigger to act:** the next caller trial with a no-toki arm, or a change to the
+  instruction text argued from the caller rerun.
+
+The [caller rerun](../experiments/logs/2026-12-14-phase1-caller-rerun.md#decision)'s arm A
+had toki's findings and its instruction text (the history check, the pair and family rules),
+arm N neither, so A against N measures them together; its two differences (E2 gained, K1
+lost) could come from either. An arm with the text in `CLAUDE.md` and no findings (a
+`toki check` that prints none) would separate them. Where the copies sit in the fix's own
+diff (E4, K1, K2), N found or kept them unaided, so the cases that would show the findings'
+worth are ones whose copies lie outside the fix's diff and file.
 
 ## The sweep report does not roll up related groups
 
@@ -949,7 +973,10 @@ pre-registration froze the files `under_roots` picked
 `src/toki/instructions.md` says a finding's match line numbers refer to the base commit. For
 a match in a file the branch also changed, they appeared to follow the snapshot instead (seen
 on finding `f-2611477d665f2681`, 2026-12-07). Not checked in toki's code: read how stage 8
-writes a match's lines, then correct the instruction or the code.
+writes a match's lines, then correct the instruction or the code. Seen again in the
+[caller rerun](../experiments/logs/2026-12-14-phase1-caller-rerun.md#beside-the-score): 8 of
+its 89 run-1 findings matched code the fix also changed, and gave the fix's lines; the
+user's review page had to show the base's code by hand.
 
 A pair of two new units is another case (search scores diff units against each other;
 [pipeline reference](./reference/diff-check-pipeline.md)): on TanStack Query,
@@ -1500,6 +1527,15 @@ configs and the planted findings. Since
 of arms is now the text before ADR-0028 against `main`'s, and the trial text a third arm if
 its looser condition is still in question.
 
+The [caller rerun](../experiments/logs/2026-12-14-phase1-caller-rerun.md#question-2-abstractions)
+(2026-12-14) ran `main`'s text (`v0.6.1`) on the six cases, two runs, against no toki, and
+set it beside the facts-caller trial's run of the text before ADR-0028 instead of running
+that text again. On E4's family every session, with toki or without, proposed the
+maintainers' five-member helper. Its 14 proposals were read from the reports by hand, as
+before. Left: the text before ADR-0028 on `v0.6.1`'s build (arm O) on E3, where both runs
+kept a pair the earlier run reused and neither report says why; and a way to record a
+proposal.
+
 ## Review of the remove-judge branch's duplicate check
 
 - **Added:** 2026-12-14
@@ -1507,7 +1543,9 @@ its looser condition is still in question.
   [the review's file](./backlog/remove-judge-check-review.md).
 
 The user's review of the 49 findings of `feat/remove-judge`'s check, one run only. Its items:
-let the caller propose extracting a smaller part of a pair (in progress: ADR-0028).
+let the caller propose extracting a smaller part of a pair (ADR-0028; the caller rerun found
+it harmful on a mirror on the stricter reading of one session; by that entry's rule a new ADR
+narrows it, written when the user decides).
 
 <a id="an-intentional-pair-whose-ranges-miss-a-one-sided-fix-is-dropped"></a>
 
@@ -1910,20 +1948,49 @@ of one config version can still differ between the two machines. A dtype (or dev
 in `Config` would make that part of the version's values. It changes every config digest, so
 old experiment data directories are refused or rebuilt.
 
-## Trial sessions may fetch and run packages
+<a id="trial-sessions-may-fetch-and-run-packages"></a>
 
-- **Added:** 2026-12-14
+## The trial allow-list denies multi-line `toki answer`
+
+- **Added:** 2026-12-15
 - **Trigger to act:** the next trial that runs coding sessions with `claude -p` and an
   allow-list (before its runs start).
 
-The caller trials give each session an allow-list of tools. For TypeScript cases it allows
-`Bash(npx:*)` (the [family rule trial](../experiments/logs/2026-12-13-abstractions-family-rule-trial.md)'s
-list, reused by the [trial of factual findings](../experiments/logs/2026-12-14-phase1-facts-caller-trial.md#metrics),
-`driver/run-session.sh` in its run folder). In that trial the planted E1 session ran
-`npx tsc` with no TypeScript installed, and `npx` fetched and ran an unrelated npm package
-named `tsc`. A trial session should not download and run code: allow only the checkout's own
-installed tools (no `npx`, `pnpm dlx`, `uvx` or package installs), or run sessions in a
-sandbox with no network but the model's, and say so in the entry before the runs.
+The [caller rerun](../experiments/logs/2026-12-14-phase1-caller-rerun.md#beside-the-score)
+gave its sessions a read-only allow-list (`driver/run-session.sh` in its run folder: `toki`,
+read-only `git` and file commands; no `npx`, test runners, package runners or edits), after
+the facts-caller trial's planted E1 session ran `npx tsc` and npm fetched and ran an
+unrelated package. No session fetched anything; the list denied every test runner and `npx`
+call. But `Bash(toki:*)` matches one command only: 12 `toki answer` commands, each a
+multi-line script (a shell function, a `for` loop, `&&` chains), were denied in 7 of 12
+sessions with toki, and one session left a finding without an answer. Either let a trial
+allow such scripts, or measure how often sessions retry, and count unanswered findings in
+each trial's Metrics.
+
+## Trial drivers run the `claude` CLI outside `claude_cli.py`
+
+- **Added:** 2026-12-15
+- **Trigger to act:** the next trial that copies a caller trial's driver, before its
+  pre-registration.
+
+The caller trials' drivers (`driver/run-session.sh` in the
+[facts-caller trial's](../experiments/logs/runs/2026-12-14-phase1-facts-caller-trial/) and
+the [caller rerun's](../experiments/logs/runs/2026-12-14-phase1-caller-rerun/) run folders)
+run headless `claude -p` coding sessions on public clones. ADR-0014, decision 1, says no file
+in `experiments/` but `llm.py` sends code to a model and none runs the `claude` CLI;
+CLAUDE.md says only `experiments/claude_cli.py` runs it. The sessions are coding agents on
+public targets, not blind calls, but no ADR names this route: amend ADR-0014 (or add one) to
+allow caller-trial drivers on public targets, or route them through `claude_cli.py`.
+
+The review of the rerun's driver (frozen by its `head.sha256`, so not changed) also found, for
+the next copy: one case table (case, repo, fix, parent, subject) instead of three
+(`make-clones.sh`, `run-session.sh`, `plant-check.sh`); a fixed, written-down `PATH` per arm
+instead of dropping every directory that holds a `toki` (which also drops `claude` and `uv`);
+no network for the session (a sandbox) in place of a prefix allow-list, which denied the
+multi-line `toki answer` scripts above and so hit only the arms with toki; `plant-check.sh`
+clearing only `runs/` between cuts, not the whole home and its index; and `toki-planted`
+firing on `check` anywhere among the leading arguments, not only the first (`toki -C . check`
+would bypass it; neither Ap session did).
 
 ## Experiment data directories keyed by every config field
 

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 # Review of the remove-judge branch's duplicate check
@@ -16,13 +16,19 @@ branch ([PR #90](https://github.com/redazzo/toki/pull/90)) under `v6`, 49 findin
 ## Let the caller propose extracting a smaller part of a pair
 
 - **Added:** 2026-12-14
-- **Status:** in progress. The rule is changed by
+- **Status:** trialled; a change is due by the rerun's rule. The rule is changed by
   [ADR-0028](../decisions/0028-the-caller-may-propose-a-shared-part-of-a-pair.md)
-  (2026-12-14), shipped before a trial of its own. Left: the paired run of the six trial
-  cases under the old and the new text, in
-  [the family rule entry](../backlog.md#trial-the-family-rule-on-a-family-and-record-family-proposals),
-  and the user's answers to the agents' part proposals.
-- **Trigger to act:** the next field trial, or a part proposal the user answers wrong.
+  (2026-12-14). The [caller rerun](../../experiments/logs/2026-12-14-phase1-caller-rerun.md#decision)
+  ran its text: harmful by that entry's rule on the stricter reading of one session, useful
+  on the other (below). Left: the change that entry's rule asks for, a new ADR narrowing
+  the part allowance (for example, no part proposal on a pair the repository documents as
+  mirrored); the verdict rests on one session read either way, so the user decides when it is
+  written. Also left: the run of the text before ADR-0028 on
+  E3 that
+  [the family rule entry](../backlog.md#trial-the-family-rule-on-a-family-and-record-family-proposals)
+  names.
+- **Trigger to act:** the next change to `src/toki/instructions.md`, or another part
+  proposal on code a repository keeps mirrored on purpose.
 
 Until ADR-0028, the instruction's pair rule said "Decide each finding on its pair alone, and do not propose
 extracting a smaller part of it" (`src/toki/instructions.md`, and this repository's
@@ -45,6 +51,20 @@ and E2, the line parser redis-py's maintainers later extracted) and wrong once (
 of a sync and async mirror the maintainers keep). Changing the rule goes against ADR-0026's
 text, so ADR-0028 amends it; the paired run would say whether the allowance does more good
 than harm.
+
+The [caller rerun](../../experiments/logs/2026-12-14-phase1-caller-rerun.md#question-2-abstractions)
+(2026-12-14, `v0.6.1`, two runs of the six cases with toki and two without) used the
+allowance well on E2 (both runs proposed the line tokenizer the maintainers later extracted)
+and on the planted E1. On K1 one session extracted the non-network part of the sync and
+async `discover_master` and their caught-error tuple, citing a real drift; the other kept
+the pair and offered the same part. The maintainers keep that mirror, and redis-py's
+`AGENTS.md` names it; the text before ADR-0028 kept it. Its decision rule read this as
+harmful (K fails, on the stricter reading of the second session). The user answered yes to
+all of run 1's part proposals, K1's included (a yes meant a sound reading of the code and a
+change the user would accept), and called every finding right, so no answer marks a part
+proposal wrong: on K1 the user would take what the maintainers' history, and so the rule,
+scores as harm. Weigh that before narrowing the allowance. One change a new ADR could weigh: no part proposal on a pair
+the repository documents as mirrored.
 
 **Worth.** Lets the caller name the shared step where two functions do different jobs
 around it, the case a whole-pair rule cannot reach; the cost is wrong extractions like K1's.

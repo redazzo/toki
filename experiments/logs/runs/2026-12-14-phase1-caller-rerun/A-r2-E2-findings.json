@@ -1,0 +1,126 @@
+{
+  "run": {
+    "repo": "~/Projects/trials-fr7/A/r2/E2",
+    "branch": "main",
+    "main_ref": "refs/heads/main",
+    "base": "a4d29dd5b7667f929c412be7875fdadf1ce04e2d",
+    "head": "91b8268687244021be0b805adb50e135cb5a7e01",
+    "head_commit": "a4d29dd5b7667f929c412be7875fdadf1ce04e2d",
+    "snapshot": "91b8268687244021be0b805adb50e135cb5a7e01",
+    "config": "~/Projects/trials-fr7/A/r2/E2/.toki/config.toml",
+    "config_version": "v6-redis-fr7",
+    "config_overrides": {},
+    "toki": {
+      "version": "0.6.1",
+      "commit": "44236e4a67a4866118fefeee4b39aaeacb6b2bcd"
+    },
+    "started_at": "2026-12-14T11:06:50.241662+00:00",
+    "seconds": 50.2,
+    "status": "ok",
+    "failure": null,
+    "warnings": []
+  },
+  "findings": {
+    "status": "ok",
+    "config_version": "v6-redis-fr7",
+    "config_overrides": {},
+    "base": "a4d29dd5b7667f929c412be7875fdadf1ce04e2d",
+    "head": "91b8268687244021be0b805adb50e135cb5a7e01",
+    "module_map": {
+      "source": "fallback",
+      "digest": "",
+      "modules": [],
+      "unread": []
+    },
+    "findings": [
+      {
+        "finding_id": "f-7c816d81e7fe6a4a",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/_parsers/helpers.py",
+          "symbol": "parse_client_list",
+          "lines": [
+            382,
+            401
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/_parsers/helpers.py",
+          "symbol": "parse_client_info",
+          "lines": [
+            685,
+            714
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              382,
+              401
+            ],
+            "match": [
+              685,
+              714
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7084830403327942,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 0,
+          "at_least": false,
+          "files": 0,
+          "modules": 0,
+          "run": null,
+          "members": [],
+          "more": 0
+        },
+        "existing": null
+      }
+    ],
+    "failure": null,
+    "latency_s": {
+      "load_index": 0.0081,
+      "map_units": 0.1357,
+      "prepare": 0.0005,
+      "embed": 0.1076,
+      "search": 0.0028,
+      "suppress": 0.0001,
+      "merge_emit": 0.0041,
+      "total": 0.259
+    },
+    "counts": {
+      "units_touched": 7,
+      "excluded": 2,
+      "units_checked": 4,
+      "pairs_searched": 1,
+      "pairs_kept": 1,
+      "findings": 1
+    }
+  },
+  "answers": {
+    "findings": [
+      {
+        "finding_id": "f-7c816d81e7fe6a4a",
+        "llm": {
+          "decision": "extract",
+          "evidence": "Different jobs overall: parse_client_list (helpers.py:382-401) returns a list of dicts, one per line of the response; parse_client_info (base helpers.py:685-714) parses one line and converts int fields (base 695-714). The shared part is the step that turns one 'key=value ...' line into a dict (new 386-397 vs base 691-693). CLIENT INFO (helpers.py:772) and ACL LOG client-info (689) use the same per-client line format as CLIENT LIST. That step has already drifted: list uses split('=',1) and accepts '=' in values (e.g. name=test=x), while info uses split('=') and raises ValueError. This branch adds handling for spaces in addr/laddr to list only, so CLIENT INFO over a socket path with a space would still raise. Both functions live in redis/_parsers/helpers.py, so a module-level _parse_client_line(line) could serve both; parse_client_list would call it per line and parse_client_info would call it before its int conversion. History: git log -L shows f121cf2 and ce56d1c touched parse_client_info only; anything earlier than 2732a85 (the file was added by a merge) is not verified."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      }
+    ]
+  }
+}

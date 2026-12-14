@@ -18,6 +18,7 @@ run `node scripts/docs/generate-records-index.mjs` after adding one.
 
 | Started | Record |
 |---|---|
+| 2026-12-14 | [The caller rerun: six cases with toki v0.6.1 and without toki](./2026/2026-12-14-caller-rerun.md) |
 | 2026-12-14 | [The judge removed: findings state facts, and the caller decides](./2026/2026-12-14-remove-the-judge.md) |
 | 2026-12-13 | [Families of copies as facts in `toki check`: built, measured, removed; the family rule ships alone](./2026/2026-12-13-families-as-facts.md) |
 | 2026-12-12 | [Abstractions stages 3 and 2, and the 0.5.0 release prepared](./2026/2026-12-12-abstractions-stages-3-and-2.md) |

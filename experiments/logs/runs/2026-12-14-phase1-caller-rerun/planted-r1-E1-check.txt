@@ -1,0 +1,30 @@
+toki check: 5 findings
+  compared with 8e3e84b37087 under config v6-hono-fr7-cut0.60
+
+f-e8505be5bcdb10f3  cosine 0.877 (Qwen/Qwen3-Embedding-0.6B)
+  new:   src/jsx/base.ts:172-244 JSXNode.toStringToBuffer
+  match: src/jsx/base.ts:245-285 JSXFunctionNode.toStringToBuffer
+  company: 6 other units near the new one, in 4 files and 3 modules
+
+f-4ff5023e1dfebd59  cosine 0.752 (Qwen/Qwen3-Embedding-0.6B)
+  new:   src/jsx/base.ts:172-244 JSXNode.toStringToBuffer
+  match: src/jsx/base.ts:97-118 childrenToStringToBuffer
+  company: 6 other units near the new one, in 4 files and 3 modules
+
+f-dc9f7264f2d647b9  cosine 0.704 (Qwen/Qwen3-Embedding-0.6B)
+  new:   src/jsx/base.ts:172-244 JSXNode.toStringToBuffer
+  match: src/utils/html.ts:53-88 stringBufferToString
+  company: 6 other units near the new one, in 4 files and 3 modules
+
+f-5ded251ec364abdb  cosine 0.614 (Qwen/Qwen3-Embedding-0.6B)
+  new:   src/jsx/base.ts:172-244 JSXNode.toStringToBuffer
+  match: src/jsx/jsx-runtime.ts:16-49 jsxAttr
+  company: 6 other units near the new one, in 3 files and 3 modules
+
+f-c96b7a0a67a9dd1c  cosine 0.831 (Qwen/Qwen3-Embedding-0.6B)
+  new:   src/jsx/dom/render.ts:170-249 applyProps.for@1
+  match: src/jsx/dom/render.ts:250-271 applyProps.if@29
+  company: 3 other units near the new one, in 1 file and 1 module
+
+Run saved in <TOKI_HOME>/E1-386f5a3e/runs/20261214T112540.674738-1a62fe29-wi9e046c (answers.json, findings.json, run.json, snapshot.patch)
+Record your decision on each finding with `toki answer <finding> --agent --decision reuse|extract|keep --evidence TEXT`, and only what the user said with `toki answer <finding> right|wrong [--changed|--no-change] [--note TEXT]`.
