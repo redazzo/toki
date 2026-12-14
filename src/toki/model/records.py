@@ -139,9 +139,7 @@ class Outcome(StrEnum):
 class OutcomeEvent:
     """One structured outcome event (F12). `detail` names the guardrail when one dropped it.
 
-    A finding's event also names its two units' modules in the module map, the scope the
-    F14 fallback would have given (`scope_fallback`), and the finding's `dependency`, for
-    phase 1's comparison (ADR-0012).
+    A finding's event also names its two units' modules in the module map (ADR-0012).
     """
 
     finding_id: str
@@ -150,8 +148,6 @@ class OutcomeEvent:
     detail: str | None = None
     new_module: str | None = None
     match_module: str | None = None
-    scope_fallback: str | None = None
-    dependency: str | None = None
 
     @classmethod
     def for_pair(

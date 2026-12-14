@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-07
+updated: 2026-12-14
 owns: [definition-of-done]
 ---
 
@@ -35,12 +35,22 @@ no finding yet. The command line was redesigned so that someone new can use toki
 learning its insides (under "First improvements after done"); the trial repository needs
 its instructions refreshed with `toki setup` before its sessions count again.
 
+Under way, not yet merged (2026-12-14): the AI judge is being removed. A finding will state
+only facts (a proof of copying, or how alike an embedding model finds the two pieces, and
+where both are), every finding will be shown, and the coding session will decide each one,
+with a person's yes for any change
+([ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md)). Version 6, the
+same as version 5 without the judge, becomes what the check runs unless told otherwise.
+Sections 2 and 3 were written for version 2 and the judge; their Status lines say what
+changes.
+
 ## Already in place
 
 - [x] **The whole check works, start to finish.** It reads a change, finds the functions in
   it, looks for similar code across the repository, and asks a judge (an AI model) whether
   each match is a real duplicate. 2026-11-23,
   [phase 0 record](./records/2026/2026-11-21-phase-0-prototype-and-benchmark/README.md).
+  (The judge is being removed: see "Where we are".)
 - [x] **Its settings were chosen by measurement, not by guess.** They are saved as
   `config/v1.toml` (version 1). 2026-11-23, same record.
 - [x] **It finds re-written functions.** On an open-source project, it found 28 of 30 and
@@ -73,7 +83,8 @@ tells the judge the copy is proven. The work is called "hash proof".
 the one-command check runs unless told otherwise. A known limit: on the test set the judge,
 even when told of the proof, still set aside about half of the proven copies worth fixing
 ([backlog](./backlog.md#proven-worth-copies-still-set-aside-as-intentional)). Section 3 will
-show whether that matters on real work.
+show whether that matters on real work. With the judge removed (under way, 2026-12-14),
+nothing sets a proven copy aside: every one is shown, and the session decides it.
 
 - [x] Measured before building: finding such pairs adds few judge calls, at most about one
   extra pair in every four changes. 2026-12-04,
@@ -103,6 +114,13 @@ Under version 1's settings, the new code gave exactly the same findings as the o
 test change, so the build did not disturb version 1. And one small test change took 11
 seconds to check with the new matching switched on, against 5 without, before the judge was
 told of proofs. Neither shows what version 2 does.
+
+**Status (2026-12-14).** Under way, not merged: with the judge removed, version 6 is what
+the check runs, so these bars will be read for version 6. A check without a judge gives the
+same findings every time on the same index, so the scoring rule below, which works around a
+judge that changed its answers, will no longer be needed. The first and third bars stand as
+written; the second compared judged findings, and its meaning without a judge is for the
+user to settle.
 
 - [ ] It still finds re-written functions: at most one case fewer than version 1's 28 of 30
   and 27 of 30, on the same two test sets.
@@ -140,6 +158,10 @@ toki can now read Python too, and toki's own repository runs it on itself since
 2026-12-07, so its own coding sessions count here as a second real repository.
 It cannot tell whether a session was held up, only whether a run failed or never finished.
 The trial repository is private, so this page holds counts only and quotes no finding.
+Under way, not merged (2026-12-14): with the judge removed, every pair over the cut is shown,
+most of them not copies, and the session decides each; the items below will be read for
+version 6, the new default. Whether sessions under version 2 still count is for the user to
+settle.
 
 - [ ] Version 2 has run in at least 10 real coding sessions that changed at least one
   function toki checks, on at least one real repository. A session run only to test a
@@ -204,8 +226,9 @@ apply before an agent may act on findings alone.
 - **Acting without a person's approval.** The original plan has toki's findings acted on
   by the coding agent alone. That needs more: knowing which functions tests cover
   ([backlog](./backlog.md#per-function-coverage)), remembering which pairs to leave alone
-  ([backlog](./backlog.md#nothing-writes-the-suppression-list)), and 9 in 10 findings being
-  right. It is a separate decision to take once toki is in daily use.
+  ([backlog](./backlog.md#nothing-writes-the-suppression-list)), and 9 in 10 of the
+  agent's decisions on findings being right
+  ([ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md)). It is a separate decision to take once toki is in daily use.
 - **A formal audit of 100 findings.** The
   [spec](./specifications/toki-diff-driven-similar-function-detection.md) asks for one
   before the report-only stage counts as passed. Keep reading findings as they come; section
@@ -213,7 +236,8 @@ apply before an agent may act on findings alone.
 - **A one-line statement repeated across very small functions.** A known miss, which version
   2 does not fix
   ([backlog](./backlog.md#a-statement-repeated-across-small-functions-goes-unseen)).
-- **Speed.** The judge is asked about one pair at a time, which takes most of a check's time
+- **Speed.** The judge, which took most of a check's time, is being removed; what is left
+  is git, loading the model and embedding
   ([backlog](./backlog.md#check-latency-git-model-load-and-batching)).
 - **Features built but switched off.** Line-by-line alignment
   ([backlog](./backlog.md#alignment-re-test)) and the repository's own module map

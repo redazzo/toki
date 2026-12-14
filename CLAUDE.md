@@ -13,7 +13,7 @@ Questions and explanations need no session.
 A session that changes code also runs the duplicate check, beside its review and before it
 proposes the commit, as **Duplicate check (toki)** at the end of this file says. Here, run
 toki as `uv run toki …` from the repository root: this repository's `.toki/config.toml`
-extends `v5`, which a toki installed from a release before it lacks (its `toki status`
+extends `v6`, which a toki installed from a release before it lacks (its `toki status`
 names the problem). Leave the words of that section as `toki setup` writes them: a later
 `toki setup` replaces it.
 
@@ -39,8 +39,11 @@ in any repository. It was first built for the Yotamake harness, and this reposit
 developed with that plugin (**How to work here**). After a coding agent writes code, it
 maps the diff to functions and sub-blocks (tree-sitter), embeds them,
 searches an index of the whole codebase for near-duplicates, optionally reranks with
-Smith-Waterman alignment, and has an LLM judge classify each pair into a fixed verdict. The
-findings go back to the agent as JSON so it can reuse or consolidate code before merge. The
+Smith-Waterman alignment, and reports each pair over the cosine cut or proven a copy by hash
+as a finding of facts: the proof or the cosine and its embedding model, and both sides'
+places. The findings go back to the agent as text or JSON, and the agent decides each one
+(reuse, extract or keep) before merge. An LLM judge classified each pair into a verdict until
+[ADR-0027](./docs/decisions/0027-findings-are-facts-and-the-caller-decides.md) removed it. The
 spec is [docs/specifications/toki-diff-driven-similar-function-detection.md](./docs/specifications/toki-diff-driven-similar-function-detection.md).
 Stack: Python 3.12+, managed with uv; ruff, mypy and pytest. The code lives in `src/toki/`
 (see **Architecture**), tests in `tests/`, experiment runners and logs in `experiments/`.
@@ -54,10 +57,10 @@ through the one-command review (now `toki check`) ran ahead of it (the
 in the backlog. Ahead of the spec's phase order, `toki sweep` reports a whole
 repository's copies and near-copies, report-only
 ([ADR-0015](./docs/decisions/0015-report-only-sweep-for-copies-and-near-copies.md)). Hash
-proof (equal statement-run hashes pair a copy whatever its cosine, and the judge is told;
+proof (equal statement-run hashes pair a copy whatever its cosine;
 [ADR-0017](./docs/decisions/0017-prove-copies-by-normalised-hash.md)) is built, off in
 `Config`'s defaults and `src/toki/configs/v1.toml`; `src/toki/configs/v2.toml` (v1 plus hash proof) turns it on
-and is the configuration the commands run by default (the
+and was the configuration the commands ran by default before v6 (the
 [hash-proof record](./docs/records/2026/2026-12-03-hash-proof.md)). toki installs as a tool
 from its git repository (the
 [stand-alone record](./docs/records/2026/2026-12-05-toki-stand-alone.md)). Its command line
@@ -71,15 +74,18 @@ uncommitted work, building the base index on demand; `toki answer` and `toki his
 record and count the answers to findings; `toki sweep` reports a whole commit; `toki index`
 and `toki instructions` are the low-level commands. toki parses TypeScript and Python, in
 one repository or both together; `src/toki/configs/v3.toml` (v2 plus Python's exclude globs
-and a judge prompt that names no language) is not the default, and a source root may have
+and a judge prompt that names no language, a key now ignored) is not the default, and a source root may have
 several segments (`src/toki`), so this repository splits into its packages as modules (the
 [Python record](./docs/records/2026/2026-12-06-python-support.md)).
 `src/toki/configs/v4.toml` (v3 plus the embedding instruction and its own cut; the
 [instruction record](./docs/records/2026/2026-12-08-embedding-instruction-and-v4.md)) is not
 the default either. `src/toki/configs/v5.toml` (v4 with build and migrations globs that no
 longer drop a package named `build` or a framework's migration code;
-[glob check](./experiments/logs/2026-12-10-phase1-v5-globs.md)) is what the guides give Python
-repositories, and this repository runs toki on itself under it.
+[glob check](./experiments/logs/2026-12-10-phase1-v5-globs.md)) was what the guides gave Python
+repositories. `src/toki/configs/v6.toml` (v5 without the judge's keys, cut 0.70;
+[ADR-0027](./docs/decisions/0027-findings-are-facts-and-the-caller-decides.md), the
+[v6 cut](./experiments/logs/2026-12-14-phase1-v6-cut.md)) is the default of `check`, `sweep`
+and `setup`, and this repository runs toki on itself under it.
 toki computes no families of copies: the calling agent finds them in the findings and may
 propose one abstraction for a family, with evidence and the user's yes
 ([ADR-0026](./docs/decisions/0026-the-caller-finds-families-in-the-findings.md); the
@@ -184,33 +190,30 @@ against an accepted ADR, or bring in a way of doing things that **Style** or **P
 not list stops before any edit and is raised with the user, whoever asked for it.
 
 - **Style:** pipes and filters for the diff-check pipeline (spec stages 1–8, one filter
-  each); hexagonal edges: every external service sits behind a port in `ports/` and is
+  each; stage 7, the judge, is removed: ADR-0027); hexagonal edges: every external service sits behind a port in `ports/` and is
   implemented in `adapters/`.
 - **Modules:** all under `src/toki/`:
-  `model/` the shared format between stages (Unit, Pair, Verdict, Finding, Config,
+  `model/` the shared format between stages (Unit, Pair, Finding, Config,
   ModuleMap; dataclasses, pure); `stages/` one filter per stage (`map_units`, `prepare`, `embed`,
-  `search`, `suppress`, `align`, `judge`, `merge_emit`), plus the sweep's `group`,
+  `search`, `suppress`, `align`, `merge_emit`), plus the sweep's `group`,
   `deliberate` and `emit_groups` (ADR-0015); `ports/` Protocols (`Parser`,
-  `Embedder`, `VectorIndex`, `Judge`, `Repo`, `Store`); `adapters/` their implementations
+  `Embedder`, `VectorIndex`, `Repo`, `Store`); `adapters/` their implementations
   (tree-sitter parsers for TypeScript and Python, served as one `Parser` by
-  `multi_parser.py`, local Hugging Face embedders and the Voyage API, FAISS, LLM
-  judge over the API or the `claude` CLI, git, sqlite store), plus eight modules with no
-  port: `tree_sitter_common.py` (the language-generic half of the tree-sitter parsers, TypeScript's
+  `multi_parser.py`, local Hugging Face embedders and the Voyage API, FAISS, git, sqlite
+  store), plus six modules with no port: `tree_sitter_common.py` (the language-generic half of the tree-sitter parsers, TypeScript's
   and Python's: the walk, sub-block symbols, the token loop, units from byte offsets, char and
-  line index, node counts), `files.py` (the CLI's config and output files, a repository's `.toki/config.toml` included, the instruction text, and the files `toki setup` writes into a repository), `anthropic_key.py` (the API key
-  lookup), `claude_cli.py` (one blind `claude -p` call, for the CLI judge and
-  `experiments/llm.py`), `module_map.py` (stage 8's module map, read from the target
+  line index, node counts), `files.py` (the CLI's config and output files, a repository's `.toki/config.toml` included, the instruction text, and the files `toki setup` writes into a repository), `module_map.py` (stage 8's module map, read from the target
   repository through the `Repo` port; ADR-0012), `sweep_file.py` (the sweep's
   deliberate copies, `.toki/sweep.toml`, read the same way; ADR-0015),
   `toml_tables.py` (the TOML checks those two share), and `home.py` (the home and its
   lock, and the I/O of the everyday commands: git calls, the main branch, the snapshot
   commit, the run folders; ADR-0021);
   `configs/` the shipped config files
-  (package data, read by `adapters/files.py`; `--config v2` names one);
+  (package data, read by `adapters/files.py`; `--config v6` names one);
   `instructions.md` the instruction a repository adds so that its coding sessions run
   `toki check` (package data; `toki instructions` prints it through `adapters/files.py`);
   `pipeline.py` the composition root (wires adapters, chains stages, enforces the time budget
-  and fail-open; the sweep's chain within its judge-call budget); `commands.py` the
+  and fail-open; the sweep's chain, which judges nothing); `commands.py` the
   everyday commands' order of steps: `toki check` of uncommitted work or two commits (the
   order of its steps, the run it saves, what it found as a `CheckOutcome`), `toki
   history`, the counts of saved runs' answers (`History`), and `toki answer`, which writes
@@ -223,7 +226,8 @@ not list stops before any edit and is raised with the user, whoever asked for it
   `review` that says what replaced it): it prints each command's text or, with `--json`,
   one JSON document, and the progress the pipeline reports through the callback it passes
   in (ADR-0021, decisions 5 and 6; stages never see it). Outside the package: `experiments/` (E1–E4
-  runners and append-only logs), `tests/`.
+  runners and append-only logs; `claude_cli.py`, one blind `claude -p` call, for
+  `llm.py`), `tests/`.
 - **Boundaries:** a stage imports only `model/` and `ports/`, never another stage and never
   `adapters/`. `model/` imports nothing else in the package. `adapters/` import `ports/` and
   `model/`, never `stages/`. Only `pipeline.py`, `cli.py` and `commands.py` import
@@ -231,20 +235,21 @@ not list stops before any edit and is raised with the user, whoever asked for it
   import-linter contracts in `pyproject.toml` check these.) No network, model, database or
   file I/O outside `adapters/`, so source code can leave the environment only through an
   approved adapter (N5); a `forbidden` contract bars I/O and ML modules from `model/`,
-  `ports/` and `stages/` (numpy and hashlib are allowed). These rules hold inside the
+  `ports/` and `stages/` (numpy and hashlib are allowed), and another bars `anthropic` from
+  the whole package: it sends code to no model (ADR-0027, decision 20). These rules hold inside the
   package: `experiments/` is a second composition root outside it that may import any of it
   and do its own I/O, and nothing in `toki` imports `experiments` (ADR-0002).
   The everyday commands make no network or model call of their own: `commands.py` and
-  `adapters/home.py` reach a model only through `pipeline` (ADR-0021, decision 10). In
-  `experiments/`, only `llm.py` sends code to a model, and only from a public target or a
-  repository cleared under ADR-0007 (ADR-0014). No data built from a non-public repository
+  `adapters/home.py` reach a model only through `pipeline` (ADR-0021, decision 10), and the
+  only model `pipeline` reaches is the embedder. In `experiments/`, only `llm.py` sends code
+  to a model, and only from a public target or a repository that meets ADR-0027, decision
+  21's two conditions (ADR-0014). No data built from a non-public repository
   (code, indexes, outputs, labels) is ever written inside this working tree, and logs and
   docs never quote it (ADR-0014).
-  Only `adapters/claude_cli.py` runs the `claude` CLI. Both judges (`judge_backend` `cli`
-  and `api`) are cleared for any repository a Claude coding agent works on, under the
-  account's accepted terms; a run by hand on any other repository is not cleared (ADR-0007,
-  ADR-0020). Only
-  `adapters/voyage_embedder.py` calls the Voyage API, and only on public targets (ADR-0005).
+  Only `experiments/claude_cli.py` runs the `claude` CLI; nothing in the package does
+  (ADR-0027, decision 20). The package sends code off the machine only through an embedder
+  that does so: only `adapters/voyage_embedder.py` calls the Voyage API, and only on public
+  targets (ADR-0005); with a local embedder nothing leaves (N5).
 - **Shared code:** `model/` for the types passed between stages, and beside them the pure
   helpers several stages need: line ranges (`model/ranges.py`), the normalised-code
   fingerprint and the token hashes behind a proof (`code_fingerprint`, `abstract_tokens`,
@@ -253,7 +258,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   vector (`with_vectors`), roots
   at any depth (`under_root` in `model/paths.py`), location ids (`location_id`, `finding_id`) and a unit's place (`place_of`),
   the vector transform
-  (`apply_transform` in `model/records.py`), the sweep's groups and connected components (`components` in `model/sweep.py`), and the shown rule (`is_shown` in `model/findings.py`; ADR-0024). Port fakes
+  (`apply_transform` in `model/records.py`), the sweep's groups and connected components (`components` in `model/sweep.py`), and whether a saved run showed a finding (`is_shown` in `model/findings.py`: every one since ADR-0027, all but `not_similar` before). Port fakes
   for tests in `tests/fakes/`. The
   [pipeline reference](./docs/reference/diff-check-pipeline.md) lists them.
 - **Patterns:** errors: stages raise typed errors; `pipeline.py` catches them, logs, and lets
@@ -262,10 +267,10 @@ not list stops before any edit and is raised with the user, whoever asked for it
   build fails `toki check` open, as the check reports (ADR-0021, decision 8). Logging: structured JSON
   outcome events through the `Store` port (F12). Data access: only through ports.
 - **Constraints:** Python 3.12 or later. No source code leaves the approved environment
-  unless the embedding and LLM services are cleared for it (N5). The diff check stays within
+  unless the embedding service is cleared for it (N5). The diff check stays within
   the time budget of the caller's review stage (N2), which starts once its base index is
   found or built (ADR-0022), and fails open (N6). Precision before recall (N1).
-- **Domain language:** the terms (unit, sub-block, finding, verdict, delivery rule,
+- **Domain language:** the terms (unit, sub-block, finding, proven copy, who decides,
   suppression list, round, caller, review stage) are defined in the
   [spec](./docs/specifications/toki-diff-driven-similar-function-detection.md).
 - **Decisions:** accepted ADRs in [docs/decisions/](./docs/decisions/README.md) are part of
@@ -295,18 +300,22 @@ report before it finishes: say that it is still running, and report its findings
 ends. If a later fix adds a new function, run it again under the same rule. Never commit, or
 treat the branch as blocked or cleared, because of it.
 
-**Decide each finding it prints.** Each finding starts with its id (`f-` and 16 hex
-digits). Look at the repository and choose `reuse` (call the existing code), `extract` (move
-one implementation somewhere both can use) or `keep` (keep both). Keep both is the default.
-toki's judge saw only the two pieces of code, so its verdict and reasoning are hints, and its
-`scope` is unreliable: ignore it. A `proof:` line is a fact, not the judge's opinion: it
-proves that the run it names was copied, not that sharing is right, so the rules below still
-decide. A `company:` line counts other code that matches what the pair shares: the
-functions that share a proven run (the match among them), or other code near the new one;
-a large company says the pair is one of a family, but the rules below still judge the pair
-alone. Match line numbers refer to the base
-commit, which `toki status` names ("your work is compared with"), and `new` ones to the tree
-when the run started.
+**Decide each finding it prints.** Its second line, `compared with`, names the commit your
+work was compared with and the config. Each finding starts with its id (`f-` and 16 hex
+digits) and how toki found the pair: `proof`, or `cosine <score> (<model>)`, how alike that
+embedding model finds the two pieces (at most 1). `new:` and `match:` name each side's file,
+lines and function, and a `lines:` line, when there is one, the part that matched. toki
+judges nothing: a cosine says that two pieces look alike, not that one copies the other, and
+most cosine findings are not copies. A `proof:` line is a fact: equal hashes of the
+normalised code prove that the run it names was copied, verbatim or with names or literals
+changed, not that sharing is right, so the rules below still decide. A `company:` line counts
+other code that matches what the pair shares: the functions that share a proven run (the
+match among them), or other code near the new one; a large company says the pair is one of a
+family, but the rules below still judge the pair alone. Match line numbers refer to the
+commit on the `compared with` line, and `new` ones to the tree when the run started.
+
+Look at the repository and choose `reuse` (call the existing code), `extract` (move one
+implementation somewhere both can use) or `keep` (keep both). Keep both is the default.
 
 Before you choose, answer two questions about the pair, with evidence. Do the two pieces do
 the same job, not just look alike? Has one side ever been changed without the other, or
@@ -368,9 +377,3 @@ answered. `toki answer` writes into the latest run that showed the finding, so r
 after a fix made the finding go away; it accepts the start of an id when no other finding's
 id starts so. `toki history` counts the answers. Runs quote this repository's code and are
 saved outside it: never copy a run, or text from one, into a repository.
-
-**Where it may run.** toki's judge sends the pairs of code it compares to Anthropic, through
-the `claude` CLI or the API. That is cleared only for a repository a Claude coding agent
-works on, under the terms accepted for the account in use. toki cannot check either
-condition. Whoever runs it by hand on any other repository must first decide, themselves,
-that the code may go to Anthropic under that account.

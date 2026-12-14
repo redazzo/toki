@@ -9,16 +9,16 @@ budget (N2) and fails open (N6). See ADR-0001.
   (config version, embedder identity, index format; ADR-0022). `reusable_build` finds the
   published build a command uses instead of building, and `embedder_identity` gives the
   key's embedder without loading a model.
-- `check` runs stages 1-8 on the diff from `base` to `head` against the index of `base`. Any
+- `check` runs stages 1-8 on the diff from `base` to `head` against the index of `base`,
+  with no judge (stage 7 is removed; ADR-0027) and no model call but the embedder's. Any
   exception, or a time budget that runs out, gives no findings and a logged
   `FailureEvent`, so the review stage proceeds (N6). It builds stage 8's module map first
   (ADR-0012), with each module's public surface; a derived file or surface it cannot read
   logs a `ModuleMapEvent`, and a map that cannot be built gives the F14 fallback and one.
 - `sweep` scans one commit's build for copy and near-copy groups, leaves out the deliberate
-  copies `.toki/sweep.toml` declares, judges whole groups in queue order within
-  `sweep_judge_budget` calls (skipping a group that does not fit), and reports them
-  (ADR-0015). It does not fail open: a setup error raises, a failed judge call leaves its
-  pair unjudged and is counted, and three failed calls in a row stop the judging.
+  copies `.toki/sweep.toml` declares and the pairs on the suppression list, and reports every
+  group left, with no judge and no model call (ADR-0027, decisions 8 to 13). It does not
+  fail open: a setup error raises.
 - `run_index`, `run_check` and `run_sweep` build the real adapters with the `make_*`
   factories, then call those three. Each finds the build it needs in its data directory, or
   makes it, under the directory's lock (`using_build`): shared while the build is used,
@@ -29,7 +29,7 @@ budget (N2) and fails open (N6). See ADR-0001.
 Each of these functions takes an optional `progress` callback (`Progress`), which `cli.py`
 passes through `commands.py` (ADR-0021, decision 6). The pipeline calls it as a long step
 moves: `build` when a new build starts, `model` before the embedding model loads, `parse` per
-file, `embed` per batch of pieces embedded, `judge` per judge call. Stages never see it: the
+file, `embed` per batch of pieces embedded. Stages never see it: the
 pipeline reports from its own loops and from wrappers around the ports it hands them. The
 `run_` functions also take `show_bars`, which `cli.py` decides the same way and which goes to
 the embedder they make (`make_embedder`): whether a local model shows its download bars.
@@ -49,7 +49,6 @@ from toki.adapters.module_map import OVERRIDE_PATH, OverrideError, read_module_m
 from toki.adapters.sweep_file import read_deliberate_copies
 from toki.model import (
     INDEX_FORMAT,
-    SWEEP_FAILURES_IN_A_ROW,
     UNIT_LEVELS,
     VOYAGE_MODEL,
     BuildKey,
@@ -60,21 +59,16 @@ from toki.model import (
     Finding,
     FittedTransform,
     IndexInfo,
-    JudgeBackend,
-    Judgement,
-    JudgeRefusedError,
     Level,
     Module,
     ModuleMap,
     ModuleMapEvent,
     ModuleMapMode,
-    Pair,
     StageError,
     SweepResult,
     TokiError,
     Unit,
     Vector,
-    Verdict,
     apply_transform,
     extend_digest,
     path_excluded,
@@ -83,13 +77,12 @@ from toki.model import (
     text_hash,
     with_vectors,
 )
-from toki.ports import Embedder, Judge, Parser, Repo, Store, VectorIndex
+from toki.ports import Embedder, Parser, Repo, Store, VectorIndex
 from toki.stages.align import align
 from toki.stages.deliberate import deliberate
 from toki.stages.embed import VectorCache, embed, embed_raw, fit_transform
 from toki.stages.emit_groups import emit_groups
 from toki.stages.group import group
-from toki.stages.judge import check_prompt_version, judge
 from toki.stages.map_units import map_units
 from toki.stages.merge_emit import merge_emit
 from toki.stages.prepare import prepare
@@ -102,7 +95,7 @@ _LOAD_INDEX = "load_index"
 KEEP_COMMITS = 5
 
 # How a long step reports that it moved (ADR-0021, decision 6): the step's name (`build`,
-# `model`, `parse`, `embed`, `judge`), how much of it is done, and its total when known.
+# `model`, `parse`, `embed`), how much of it is done, and its total when known.
 Progress = Callable[[str, int, int | None], None]
 
 
@@ -410,7 +403,6 @@ def check(
     embedder: Embedder,
     index: VectorIndex,
     store: Store,
-    judge_port: Judge,
     config: Config,
     base: str,
     head: str,
@@ -418,11 +410,11 @@ def check(
     started_at: float | None = None,
     progress: Progress | None = None,
 ) -> CheckResult:
-    """Stages 1-8 on the diff from `base` to `head`, against the index built at `base`.
+    """Stages 1-8 on the diff from `base` to `head`, against the index built at `base`; stage 7,
+    the judge, is removed (ADR-0027), so no model is called but the embedder.
 
     `started_at` (a `time.monotonic()` reading) starts the budget clock earlier, e.g. before
-    the adapters were built; it defaults to now. A stage starts only while budget remains,
-    and the judge checks it again before each call, since its calls are the slow part.
+    the adapters were built; it defaults to now. A stage starts only while budget remains.
     Stage 6 runs only when `Config.alignment_enabled`. Seconds per stage and pair counts go
     in the result. With `Config.module_map` `repository`, the module map is read at `head`
     (the `module_map` step); any error there logs a `module_map_fallback` event and the check
@@ -430,7 +422,7 @@ def check(
 
     Never raises: any exception (a `TokiError` or a bug) or a budget overrun is logged
     as a `FailureEvent` through `store`, and the result has no findings (N6). `progress` hears
-    of each batch embedded and each judge call.
+    of each batch embedded.
     """
     now = time.monotonic()
     run = _Run(config, now if started_at is None else started_at, begun=now)
@@ -462,11 +454,6 @@ def check(
         if config.alignment_enabled:
             with run.stage("align"):
                 pairs = align(pairs, embedder, transform, config)
-        with run.stage("judge"):
-            run.counts["judge_calls"] = sum(not p.cached for p in pairs)
-            counted = _CountingJudge(judge_port, progress, total=run.counts["judge_calls"])
-            pairs = judge(pairs, _BudgetedJudge(counted, run), store, config)
-            run.counts["pairs_judged"] = len(pairs)
         with run.stage("merge_emit"):
             findings = merge_emit(pairs, store, config, run.module_map)
             run.counts["findings"] = len(findings)
@@ -698,22 +685,6 @@ class _Run:
         )
 
 
-class _BudgetedJudge:
-    """A `Judge` that checks the time budget before each call (N2, N6)."""
-
-    def __init__(self, inner: Judge, run: _Run) -> None:
-        self._inner = inner
-        self._run = run
-
-    @property
-    def prompt_version(self) -> str:
-        return self._inner.prompt_version
-
-    def classify(self, pair: Pair, verdicts: frozenset[Verdict], want_ranges: bool) -> Judgement:
-        self._run.check_budget("judge")
-        return self._inner.classify(pair, verdicts, want_ranges)
-
-
 class _ReportingEmbedder:
     """An `Embedder` that reports to `progress` how many texts it has embedded so far, after
     each `embed` call (a build's vector cache calls it once per chunk of pieces)."""
@@ -773,35 +744,26 @@ def sweep(
     repo: Repo,
     index: VectorIndex,
     store: Store,
-    judge_port: Judge,
     config: Config,
     rev: str,
     *,
     key: BuildKey,
-    progress: Progress | None = None,
 ) -> SweepResult:
-    """The copy and near-copy groups of the build of `rev` under `key` (`build_key`), judged
-    and ranked (ADR-0015).
+    """The copy and near-copy groups of the build of `rev` under `key` (`build_key`), ranked
+    (ADR-0027, decisions 8 to 13).
 
     Loads that build and reads `.toki/sweep.toml` at the commit, then chains `group`,
     `deliberate`, and per group in queue order `suppress` (drops pairs on the suppression
-    list, with their far members, and attaches cached verdicts) and `judge`, then
-    `emit_groups`. A group is judged whole, and only while its uncached pairs fit in what is
-    left of `sweep_judge_budget`; one that does not fit is skipped (it stays unjudged) and
-    the groups after it are tried. Each pair is judged on its own: a call that raises logs a
-    `FailureEvent` (step `judge`, the pair's label first in its message), is counted in
-    `failed_calls`, and leaves that pair unjudged; after `SWEEP_FAILURES_IN_A_ROW` failed
-    calls in a row judging stops, and the groups not yet judged stay unjudged. The review
-    stage's time budget does not apply (decision 3). `progress` hears of each judge call.
+    list, with their far members), then `emit_groups`. No group is judged and no model is
+    called: every group left is reported. The review stage's time budget does not apply
+    (decision 10).
 
-    Raises on a setup error, before any judge call: no build of the commit under this key
-    (`StageError`), a malformed sweep file (`SweepFileError`), a judge whose prompt
-    version differs from the config's, or a unit the `group` stage cannot use.
+    Raises on a setup error: no build of the commit under this key (`StageError`), a
+    malformed sweep file (`SweepFileError`), or a unit the `group` stage cannot use.
     """
     commit = repo.resolve(rev)
     load_build(index, store, _require_build(store, key, commit))
     entries = read_deliberate_copies(repo, commit)
-    check_prompt_version(judge_port, config)  # before any group is built or judged
     units: list[Unit] = []
     vectors: dict[str, Vector] = {}
     built: list[tuple[Level, int]] = []
@@ -812,94 +774,23 @@ def sweep(
         built.append((level, len(ids)))
     candidates, scope = group(units, vectors, config)
     groups, counts = deliberate(candidates, entries)
-    counter = _CountingJudge(judge_port, progress)
-    judged: dict[str, Pair] = {}
-    # Judging order, which the report keeps: suppression may lower a group's `rank`, but the
-    # queue is not sorted again, so the report lists groups as they were judged.
+    # Queue order, which the report keeps: suppression may lower a group's `rank`, but the
+    # queue is not sorted again.
     queue: list[CandidateGroup] = []
-    reached = skipped = 0
-    judge_error: str | None = None
-    # Neither the budget nor a stop after failures stops the suppression of later groups.
-    # Suppression stays in this one loop, after the groups before it are judged, so it
-    # attaches their verdicts from the cache: a pair met again in a later group is not judged
-    # twice.
     for g in groups:
-        kept = suppress(g.pairs, vectors, index, store, config)
-        labels = {p.label for p in kept}
+        labels = {p.label for p in suppress(g.pairs, vectors, index, store, config)}
         rest = g.without([p for p in g.pairs if p.label not in labels])
-        if rest is None:  # every pair is on the suppression list
-            continue
-        queue.append(rest)
-        if counter.stopped:
-            continue
-        if counter.calls + sum(not p.cached for p in kept) > config.sweep_judge_budget:
-            skipped += 1  # a later, smaller group may still fit
-            continue
-        for pair in kept:
-            if counter.stopped:
-                break
-            try:
-                judged.update((p.label, p) for p in judge((pair,), counter, store, config))
-            except Exception as e:  # keep what was judged (ADR-0015, decision 3)
-                judge_error = reason_of(e)
-                message = f"{pair.label}: {judge_error}"
-                store.log_event(FailureEvent("judge", type(e).__name__, message, config.version))
-        else:
-            reached += 1
+        if rest is not None:  # None: every pair is on the suppression list
+            queue.append(rest)
     return SweepResult(
         commit=commit,
         config_version=config.version,
+        embedding_model=config.embedding_model,
         in_scope=scope,
-        groups=emit_groups(queue, judged, store, config),
-        judged_groups=reached,
-        calls=counter.calls,
+        groups=emit_groups(queue, store, config),
         deliberate=counts,
         built=tuple(built),
-        skipped_groups=skipped,
-        failed_calls=counter.failed,
-        judge_stopped=counter.stopped,
-        judge_error=judge_error,
     )
-
-
-class _CountingJudge:
-    """A `Judge` that counts the calls it passes on, the failed ones, and the failures in a
-    row, and reports each call as it starts, of `total` when known, to `progress`. A verdict
-    from the cache makes no call, so it leaves the run as it is. The check stacks
-    `_BudgetedJudge` on it; the sweep stops on its failures in a row."""
-
-    def __init__(self, inner: Judge, progress: Progress | None, total: int | None = None) -> None:
-        self._inner = inner
-        self._progress = progress
-        self._total = total
-        self.calls = 0
-        self.failed = 0
-        self._in_a_row = 0
-
-    @property
-    def stopped(self) -> bool:
-        """True after `SWEEP_FAILURES_IN_A_ROW` failed calls in a row."""
-        return self._in_a_row >= SWEEP_FAILURES_IN_A_ROW
-
-    @property
-    def prompt_version(self) -> str:
-        return self._inner.prompt_version
-
-    def classify(self, pair: Pair, verdicts: frozenset[Verdict], want_ranges: bool) -> Judgement:
-        self.calls += 1
-        if self._progress is not None:
-            self._progress("judge", self.calls, self._total)
-        try:
-            judgement = self._inner.classify(pair, verdicts, want_ranges)
-        except JudgeRefusedError:  # the judge answered; the `judge` stage drops the pair
-            self._in_a_row = 0
-            raise
-        except Exception:
-            self.failed += 1
-            self._in_a_row += 1
-            raise
-        self._in_a_row = 0
-        return judgement
 
 
 # --- Real adapters -------------------------------------------------------------------------
@@ -907,8 +798,8 @@ class _CountingJudge:
 # them.
 
 
-# Each imports its adapter when called, so the CLI's other paths never load anthropic, faiss
-# or tree-sitter.
+# Each imports its adapter when called, so the CLI's other paths never load torch, faiss or
+# tree-sitter.
 
 
 def make_repo(root: Path) -> Repo:
@@ -1016,16 +907,6 @@ def make_store(data_dir: Path) -> Store:
     return SqliteStore(data_dir / "store.sqlite")
 
 
-def make_judge(config: Config) -> Judge:
-    if config.judge_backend is JudgeBackend.CLI:
-        from toki.adapters.claude_cli_judge import ClaudeCliJudge
-
-        return ClaudeCliJudge(config.judge_model, config.judge_effort, config.prompt_version)
-    from toki.adapters.claude_judge import ClaudeJudge
-
-    return ClaudeJudge(config.judge_model, config.judge_effort, config.prompt_version)
-
-
 # --- What `toki status` asks: readiness seen without a model or network call ------------------
 
 
@@ -1040,24 +921,6 @@ def stored_builds(data_dir: Path) -> Sequence[IndexInfo]:
         return ()
     with closing(SqliteStore(path, read_only=True)) as store:
         return store.get_builds()
-
-
-def judge_problem(config: Config) -> str | None:
-    """Why the judge `make_judge(config)` would make cannot judge, as far as toki can tell
-    without calling it: no `claude` command on the PATH, or no API key. None when it looks
-    ready; whether Claude Code is signed in, or the key valid, only a call shows."""
-    try:
-        if config.judge_backend is JudgeBackend.CLI:
-            from toki.adapters.claude_cli_judge import require_claude
-
-            require_claude()
-        else:
-            from toki.adapters.claude_judge import require_key
-
-            require_key()
-    except TokiError as e:
-        return e.reason
-    return None
 
 
 def embedder_readiness(config: Config) -> tuple[bool | None, str | None]:
@@ -1264,7 +1127,7 @@ def run_check(
     """`check` over the real adapters and the index in `data_dir`, making the base's build
     first when none is published (`using_build`). Never raises.
 
-    A failure to build the adapters (no API key, no model, no store) fails open at `setup`,
+    A failure to build the adapters (no model, no store) fails open at `setup`,
     logged when the store opened; one while finding or making the base build fails open at
     `index`, or at `lock` when the lock wait ran out (N6). The time budget (N2) starts once
     the base build is found or made: the build and any wait for the lock are outside it,
@@ -1275,8 +1138,6 @@ def run_check(
     store: Store | None = None
     try:
         store = make_store(data_dir)
-        # The judge first: a missing key fails before the embedding model loads.
-        judge_port = make_judge(config)
         repo, parser = make_repo(repo_root), make_parser()
         embedder, index = _made_embedder(config, progress, show_bars), make_index(data_dir)
     except Exception as e:  # fail open (N6)
@@ -1312,7 +1173,6 @@ def run_check(
                     embedder,
                     index,
                     store,
-                    judge_port,
                     config,
                     base,
                     head,
@@ -1344,7 +1204,6 @@ def run_sweep(
     3; ADR-0022, decision 6). A commit with no unit to index gives an empty result: no group,
     and no unit built at either level."""
     with closing(make_store(data_dir)) as store:
-        judge_port = make_judge(config)
         repo = make_repo(repo_root)
         commit, key = repo.resolve(rev), build_key(config)
         try:
@@ -1360,12 +1219,10 @@ def run_sweep(
                 waiting=waiting,
             ) as built:
                 index = make_index(data_dir)
-                result = sweep(
-                    repo, index, store, judge_port, config, commit, key=key, progress=progress
-                )
+                result = sweep(repo, index, store, config, commit, key=key)
         except NothingToIndexError:
             none = tuple((level, 0) for level in UNIT_LEVELS)
-            return SweepResult(commit, config.version, none, (), 0, 0, built=none)
+            return SweepResult(commit, config.version, config.embedding_model, none, (), built=none)
         # Pruned once the shared hold ended, so read after the `with` (ADR-0022, decision 8).
         made = built.made
         return result if made is None else replace(result, prune_error=made.prune_error)

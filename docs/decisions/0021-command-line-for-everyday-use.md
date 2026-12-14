@@ -7,7 +7,7 @@ status: current
 # ADR-0021: toki's command line has everyday and low-level commands, one home per repository, and readable output
 
 - **Status:** Accepted (2026-12-06), on the user's approval of the CLI redesign's spec and
-  plan; amended 2026-12-06 by [ADR-0023](./0023-setup-saves-the-main-branch.md). Written under autopilot before any code moved, with the open choices taken as
+  plan; amended 2026-12-06 by [ADR-0023](./0023-setup-saves-the-main-branch.md) and 2026-12-14 by [ADR-0027](./0027-findings-are-facts-and-the-caller-decides.md). Written under autopilot before any code moved, with the open choices taken as
   recommended; the user sees the text in the effort's report.
 - **Date:** 2026-12-06
 - **Supersedes:** [ADR-0019](./0019-toki-review-is-a-command-in-the-package.md): its
@@ -198,3 +198,16 @@ commands has to change.
 branch under `[repository]` in the `.toki/config.toml` it creates, outside `Config`, and
 every command uses the saved branch when `--main` is not given, ahead of detection
 (decisions 4 and 9).
+
+## Amendment, 2026-12-14
+
+[ADR-0027](./0027-findings-are-facts-and-the-caller-decides.md) removes the judge from `toki check` and `toki sweep`. Each decision stands, less what
+named the judge:
+
+- **Decision 7.** A sweep makes no judge call, so its rule for a sweep whose calls all
+  failed lapses. The other exit codes stand.
+- **Decision 8.** `judge_backend` and the judge-call budget, named as keys a repository's
+  config may set, are now ignored with a warning, like every judge key.
+- **Decision 10.** Its rule stands: neither `commands.py` nor `adapters/home.py` opens a
+  network connection or calls a model. Its second half lapses: no command sends code to
+  Anthropic, so the start guide, `setup` and `status` no longer say that one does.

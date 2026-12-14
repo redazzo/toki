@@ -91,15 +91,6 @@ def test_importable_needs_every_module_allowed() -> None:
     assert m.importable("ui", ()) is Dependency.UNKNOWN  # no module says it may
 
 
-def test_modules_open_to_both_count_each_side_and_strictness() -> None:
-    web = Module("web", ("web/**",), depends_on=frozenset({"ui", "log"}), strict=True)
-    api = Module("api", ("api/**",), depends_on=frozenset({"ui", "log", "web"}))
-    m = _map(web, api, Module("ui", ("ui/**",)), Module("log", ("log/**",)))
-    assert m.open_to_both("web", "api") == ("log", "ui", "web")  # api may depend on web
-    assert m.open_to_both("api", "dir:x") == ()
-    assert m.is_strict("web") and not m.is_strict("api") and not m.is_strict("dir:x")
-
-
 def test_the_output_block() -> None:
     assert ModuleMap.fallback(ROOTS).to_dict() == {
         "source": "fallback",

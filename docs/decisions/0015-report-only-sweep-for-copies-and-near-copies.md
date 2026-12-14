@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-11-30
-status: current
+status: superseded
 ---
 
 # ADR-0015: A report-only `toki sweep` lists copies and near-copies across a repository, ahead of phase 4
 
-- **Status:** Accepted (2026-12-01)
+- **Status:** Superseded by [ADR-0027](./0027-findings-are-facts-and-the-caller-decides.md) (2026-12-14). Accepted (2026-12-01)
 - **Date:** 2026-11-30
 - **Work record:** [the sweep, step 1](../records/2026/2026-11-29-sweep-step1.md) (the
   evidence this rests on)

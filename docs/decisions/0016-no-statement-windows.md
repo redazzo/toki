@@ -6,7 +6,7 @@ status: current
 
 # ADR-0016: Statement windows are removed; search compares units only
 
-- **Status:** Accepted
+- **Status:** Accepted, amended 2026-12-14
 - **Date:** 2026-12-03
 - **Supersedes:** [ADR-0008](./0008-statement-windows-for-fragments.md): all six of its
   decisions are replaced. Windows are no longer an index level, a search path or a config
@@ -107,3 +107,9 @@ accepting that such a fragment is found only when v1's unit pairs find it.
   fragment runs.
 - [Hash match](../../experiments/logs/2026-11-29-fragment-hash-match.md), the offline
   measurement behind the hash-proof backlog entry.
+
+## Amendment, 2026-12-14
+
+[ADR-0027](./0027-findings-are-facts-and-the-caller-decides.md) removes the judge and, with it, the delivery rule. Decision 2, the delivery rule's
+embedding condition, lapses: `embedding_threshold` is search's cut, and every pair over it
+is shown to the caller. Decisions 1, 3 and 4 stand.

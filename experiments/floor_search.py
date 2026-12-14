@@ -305,10 +305,9 @@ def open_target(name: str, config: m.Config) -> Iterator[tuple[fr.Harness, Doc, 
     embedder = HuggingFaceEmbedder(
         config.embedding_model, device="cuda", instruction=config.embedding_instruction
     )
-    judge = runner.FlagAllJudge(config.prompt_version)  # never called: `open_ports` needs one
     with (
         runner.scratch_clone(target) as root,
-        runner.open_ports(root, data, config, judge, embedder) as ports,
+        runner.open_ports(root, data, config, embedder) as ports,
     ):
         make_base(root, doc, path.parent)
         key = build_key(config, ports.embedder.identity)

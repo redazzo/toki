@@ -1,10 +1,11 @@
 """The `Store` port over SQLite (stdlib `sqlite3`): the check's durable state (F10, F12, N4).
 
 One database file holds the index builds (with their statement runs' hashes), the
-suppression list, the verdict cache, the vector cache, the fitted transform per build key
-and the event log. Records are stored as JSON text; vectors as raw float32 bytes with their
-shape. A `schema_version` table records the layout; a file of any other layout, older or
-newer, is refused with what deleting it loses (ADR-0022).
+suppression list, the vector cache, the fitted transform per build key and the event log.
+The `verdicts` table, the judge's verdict cache, is kept unused until the next schema change
+(ADR-0027): no command reads or writes it. Records are stored as JSON text; vectors as raw
+float32 bytes with their shape. A `schema_version` table records the layout; a file of any
+other layout, older or newer, is refused with what deleting it loses (ADR-0022).
 
 Several commands may use one store at once (ADR-0022, decision 7): WAL lets readers go on
 beside a writer, every write transaction begins with its write, and a writer waits up to
@@ -31,7 +32,6 @@ from toki.model import (
     FailureEvent,
     FittedTransform,
     IndexInfo,
-    Judgement,
     Level,
     LineRange,
     ModuleMapEvent,
@@ -103,6 +103,7 @@ CREATE TABLE IF NOT EXISTS suppressions (
     new_location TEXT,
     match_location TEXT
 );
+-- The judge's verdict cache: unused since ADR-0027, kept so the schema stays the same.
 CREATE TABLE IF NOT EXISTS verdicts (
     pair_fingerprint TEXT NOT NULL,
     config_version TEXT NOT NULL,
@@ -303,17 +304,6 @@ class SqliteStore:
             match_location=match_loc,
         )
 
-    def put_verdict(self, verdict_key: str, cache_version: str, judgement: Judgement) -> None:
-        row = (verdict_key, cache_version, json.dumps(judgement.to_dict()))
-        self._write("INSERT OR REPLACE INTO verdicts VALUES (?, ?, ?)", [row])
-
-    def get_verdict(self, verdict_key: str, cache_version: str) -> Judgement | None:
-        rows = self._read(
-            "SELECT judgement FROM verdicts WHERE pair_fingerprint = ? AND config_version = ?",
-            [verdict_key, cache_version],
-        )
-        return Judgement.from_dict(json.loads(rows[0][0])) if rows else None
-
     def put_transform(self, key: BuildKey, transform: FittedTransform) -> None:
         mean = transform.mean
         matrix = transform.matrix
@@ -466,8 +456,8 @@ def _refusal(path: Path | str, version: int) -> str:
     (ADR-0022, decision 11)."""
     return (
         f"{path} is a toki store of schema {version}, and this toki reads only schema "
-        f"{SCHEMA_VERSION}. Deleting it loses its cached verdicts, vectors, transforms, event "
-        "log and index builds; later runs rebuild the index and judge again. To delete it: "
+        f"{SCHEMA_VERSION}. Deleting it loses its cached vectors, transforms, event log and "
+        "index builds; later runs rebuild the index. To delete it: "
         "rm -f " + " ".join(shlex.quote(f"{path}{end}") for end in ("", "-wal", "-shm"))
     )
 

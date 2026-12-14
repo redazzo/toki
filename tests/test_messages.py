@@ -9,26 +9,21 @@ import ast
 import io
 import json
 import re
-import shutil
 import sqlite3
 import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
 
-import anthropic
-import httpx2
 import pytest
 from fixtures import GitFixture
-from test_claude_judge import PAIR, _judge
 from test_history import save
 
 from toki import cli, pipeline
-from toki.adapters import anthropic_key, claude_cli, files, home
-from toki.adapters.claude_cli_judge import ClaudeCliJudge
+from toki.adapters import files, home
 from toki.adapters.git_repo import GitRepo
 from toki.adapters.sqlite_store import SqliteStore
-from toki.model import JUDGE_VERDICTS, Config, TokiError, reason_of
+from toki.model import Config, TokiError, reason_of
 
 # What no message may say: a stage's or a step's internal name, a requirement, decision or
 # filter number, an ADR, a Python error class, a "(s)" plural, or the old "failed open".
@@ -54,29 +49,6 @@ def _git(tmp_path: Path) -> GitFixture:
     fx.write("a.ts", "export const a = 1;\n")
     fx.commit("first")
     return fx
-
-
-def _no_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    for name in anthropic_key.API_KEY_VARS:
-        monkeypatch.delenv(name, raising=False)
-    return _reason(lambda: anthropic_key.api_key("claude_judge"))
-
-
-def _no_claude(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setattr(shutil, "which", lambda name: None)
-    return _reason(lambda: ClaudeCliJudge("sonnet", "low"))
-
-
-def _claude_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    return _reason(lambda: claude_cli.parse_cli('{"is_error": true, "result": "Not logged in"}'))
-
-
-def _api_refuses_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
-    response = httpx2.Response(401, request=request)
-    refused = anthropic.AuthenticationError("invalid x-api-key", response=response, body=None)
-    judge, _ = _judge(refused)
-    return _reason(lambda: judge.classify(PAIR, JUDGE_VERDICTS, True))
 
 
 def _not_a_repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
@@ -136,7 +108,7 @@ def _no_build(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
 
 def _out_of_time(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     run = pipeline._Run(Config("t1", time_budget_s=1.0), time.monotonic() - 10)
-    return _reason(lambda: run.check_budget("judge"))
+    return _reason(lambda: run.check_budget("embed"))
 
 
 def _bad_config_file(tmp_path: Path) -> str:
@@ -242,10 +214,6 @@ def _status_no_main(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
 
 # Each failure, and the words of the step that fixes it, at its end.
 FAILURES = {
-    "no API key": (_no_key, 'judge_backend = "cli" in the repository\'s .toki/config.toml'),
-    "no claude command": (_no_claude, "ANTHROPIC_API_KEY set"),
-    "claude command fails": (_claude_fails, "works and is signed in"),
-    "API refuses the key": (_api_refuses_key, "check ANTHROPIC_API_KEY"),
     "not a repository": (_not_a_repository, "name one with -C PATH"),
     "no such commit": (_no_such_commit, "(`git log --oneline` lists them)"),
     "git not installed, naming a commit": (_no_git_for_a_commit, "install git"),
@@ -331,5 +299,5 @@ def _failure_steps() -> set[str]:
 
 def test_every_step_the_check_can_fail_at_has_its_while_wording() -> None:
     steps = _failure_steps()
-    assert {"setup", "index", "lock", "load_index", "judge", "merge_emit"} <= steps
+    assert {"setup", "index", "lock", "load_index", "merge_emit"} <= steps
     assert steps - cli._DOING.keys() == set()

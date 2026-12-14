@@ -5,24 +5,18 @@ import numpy as np
 import pytest
 
 from toki.model import (
-    PROOF_TELLING_PROMPTS,
+    JUDGE_KEYS,
     VOYAGE_MODEL,
-    AdapterError,
     Change,
-    Confidence,
     Config,
     ConfigError,
-    Delivery,
     FileDiff,
     Finding,
     Hunk,
-    JudgeRefusedError,
     Level,
     LineRange,
     MatchedRange,
-    RangeSource,
     Representation,
-    Scope,
     Scores,
     StageError,
     Suppression,
@@ -30,26 +24,23 @@ from toki.model import (
     TokenKind,
     TransformKind,
     Unit,
-    Verdict,
     abstract_tokens,
     callees,
     code_fingerprint,
     config_from_mapping,
     config_to_mapping,
     is_shown,
-    marked_lines,
     merge_ranges,
     module_of,
     overlaps_any,
     pair_fingerprint,
     raw_fingerprint,
+    resolve_config,
     tokens_fingerprint,
 )
 from toki.model.config import _FIELD_KINDS
 from toki.model.findings import (
-    ACTIONABLE_VERDICTS,
     COMPANY_SHOWN,
-    JUDGE_VERDICTS,
     Company,
     CompanyBasis,
     Existing,
@@ -210,22 +201,14 @@ def test_module_of_roots(path: str, roots: tuple[str, ...], module: str) -> None
     assert module_of(path, roots) == module
 
 
-# --- verdicts and findings -------------------------------------------------------------
+# --- findings ------------------------------------------------------------------------
 
 
-def test_every_verdict_but_not_similar_is_shown() -> None:
-    assert [v for v in Verdict if not is_shown(v)] == [Verdict.NOT_SIMILAR]
-    assert not is_shown("not_similar")
-    assert is_shown("intentional")
-    assert is_shown(None)  # a saved finding without a verdict is printed, as before
-
-
-def test_verdict_sets() -> None:
-    assert Verdict.REUSE_EXISTING.actionable
-    assert not Verdict.INTENTIONAL.actionable
-    assert Verdict.CONSOLIDATE_CLUSTER in ACTIONABLE_VERDICTS
-    assert Verdict.CONSOLIDATE_CLUSTER not in JUDGE_VERDICTS
-    assert len(JUDGE_VERDICTS) == 4
+def test_a_finding_is_shown_unless_an_old_run_set_it_aside_as_not_similar() -> None:
+    assert is_shown(None)  # every finding since ADR-0027: it has no verdict
+    assert not is_shown("not_similar")  # a run saved before ADR-0027
+    for verdict in ("reuse_existing", "extract_shared", "consolidate_cluster", "intentional"):
+        assert is_shown(verdict)
 
 
 def test_finding_serialises_to_the_schema() -> None:
@@ -233,24 +216,16 @@ def test_finding_serialises_to_the_schema() -> None:
         finding_id="f-1",
         new_unit=_unit(file="src/import/rows.ts", symbol="parseRows", lines=LineRange(40, 72)).ref,
         match_unit=_unit(file="src/import/csv.ts", symbol="readTable", lines=LineRange(12, 58)).ref,
-        matched_ranges=(MatchedRange(LineRange(44, 61), LineRange(18, 35)),),
-        matched_ranges_source=RangeSource.JUDGE,
+        matched_ranges=(MatchedRange(LineRange(40, 72), LineRange(12, 58)),),
         scores=Scores(embedding_cosine=0.91),
-        verdict=Verdict.EXTRACT_SHARED,
-        confidence=Confidence.MEDIUM,
-        proposed_change="Extract the loop.",
-        reasoning="Same field-splitting loop.",
-        scope=Scope.SAME_MODULE,
-        public_api=False,
-        delivery=Delivery.LOG,
-        config_version="v0",
+        embedding_model="Qwen/Qwen3-Embedding-0.6B",
     )
     d = json.loads(json.dumps(f.to_dict()))
-    assert d["matched_ranges"] == [{"new": [44, 61], "match": [18, 35]}]
+    assert d["kind"] == "cosine" and d["embedding_model"] == "Qwen/Qwen3-Embedding-0.6B"
+    assert d["matched_ranges"] == [{"new": [40, 72], "match": [12, 58]}]
     assert d["scores"] == {"embedding_cosine": 0.91, "alignment": None}
-    assert d["matched_ranges_source"] == "judge"
-    assert d["verdict"] == "extract_shared"
     assert d["new_unit"]["lines"] == [40, 72]
+    assert not {"verdict", "delivery", "scope", "config_version"} & set(d)  # ADR-0027
 
 
 # --- config and errors -----------------------------------------------------------------
@@ -259,14 +234,9 @@ def test_finding_serialises_to_the_schema() -> None:
 def test_config_defaults_are_valid_and_frozen() -> None:
     c = Config(version="v0")
     assert not c.alignment_enabled
-    assert c.enabled_verdicts == frozenset()
     assert (c.hash_min_nodes, c.hash_max_pairs) == (0, 3)  # hash proof off (ADR-0017)
     assert c.embedding_instruction == ""  # no instruction: v0-v3's vectors (N4)
-    assert (c.judge_model, c.prompt_version, c.judge_effort) == (
-        "claude-sonnet-5-5",
-        "p1",
-        "medium",
-    )
+    assert not JUDGE_KEYS & {f.name for f in dataclasses.fields(c)}  # ADR-0027
     with pytest.raises(dataclasses.FrozenInstanceError):
         c.top_k = 3  # type: ignore[misc]
 
@@ -283,8 +253,6 @@ def test_config_defaults_are_valid_and_frozen() -> None:
         {"time_budget_s": 0.0},
         {"hash_min_nodes": -1},
         {"hash_max_pairs": 0},
-        {"judge_effort": "extreme"},
-        {"enabled_verdicts": frozenset({Verdict.INTENTIONAL})},
     ],
 )
 def test_config_rejects_bad_values(bad: dict[str, object]) -> None:
@@ -293,25 +261,20 @@ def test_config_rejects_bad_values(bad: dict[str, object]) -> None:
         Config(**kw)  # type: ignore[arg-type]
 
 
-def test_marked_lines_count_a_modified_units_changed_lines_from_its_first() -> None:
-    unit = Unit("a.ts", "f", Level.FUNCTION, LineRange(10, 14), "a\nb\nc\nd\ne")
-    modified = dataclasses.replace(
-        unit, change=Change.MODIFIED, changed_lines=(LineRange(11, 12), LineRange(14, 14))
-    )
-    assert marked_lines(modified) == (1, 2, 4)
-    assert marked_lines(dataclasses.replace(modified, change=Change.ADDED)) == ()
-    assert marked_lines(unit) == ()  # an index unit
+def test_hash_proof_needs_no_prompt() -> None:
+    """ADR-0027: a proven pair is shown without a judge, so hash proof needs no prompt."""
+    assert Config("t", hash_min_nodes=30).hash_min_nodes == 30
 
 
-def test_hash_proof_needs_a_prompt_that_tells_the_proof() -> None:
-    """ADR-0017, decision 11: no config version has hash pairs judged by an untold prompt."""
-    assert {"p4", "p5", "p6", "p7"} == PROOF_TELLING_PROMPTS  # the pin: a new prompt changes it
-    for untold in ("p1", "p2", "p3", "fake-p1"):
-        with pytest.raises(ConfigError, match="needs prompt_version p4, p5, p6, p7"):
-            Config("t", hash_min_nodes=30, prompt_version=untold)
-        assert Config("t", prompt_version=untold).hash_min_nodes == 0  # off: any prompt
-    for told in sorted(PROOF_TELLING_PROMPTS):
-        assert Config("t", hash_min_nodes=30, prompt_version=told).hash_min_nodes == 30
+def test_judge_keys_are_dropped_from_any_config() -> None:
+    """ADR-0027, decision 7 (A6): a config that sets a judge key still loads, and the key
+    changes nothing."""
+    old = {k: "x" for k in JUDGE_KEYS}
+    assert config_from_mapping({"version": "t", **old}) == Config("t")
+    shipped = {"t": Config("t")}
+    assert resolve_config({"version": "t", "judge_backend": "api"}, shipped) == (Config("t"), {})
+    extended = resolve_config({"extends": "t", "prompt_version": "p7"}, shipped)
+    assert extended == (Config("t"), {})
 
 
 def test_an_instruction_is_refused_with_alignment_or_the_voyage_model() -> None:
@@ -344,7 +307,6 @@ def test_config_from_mapping_reads_toml_values() -> None:
             "representation": "normalised",
             "transform": "none",
             "gap_open": 2,
-            "enabled_verdicts": ["reuse_existing"],
             "alignment_enabled": True,
         }
     )
@@ -352,7 +314,6 @@ def test_config_from_mapping_reads_toml_values() -> None:
     assert c.representation is Representation.NORMALISED
     assert c.transform is TransformKind.NONE
     assert c.gap_open == 2.0 and isinstance(c.gap_open, float)
-    assert c.enabled_verdicts == frozenset({Verdict.REUSE_EXISTING})
     assert config_from_mapping({"version": "v0"}) == Config(version="v0")
 
 
@@ -362,12 +323,10 @@ def test_config_to_mapping_round_trips_through_json() -> None:
         exclude_globs=("**/gen/**",),
         representation=Representation.NORMALISED,
         transform=TransformKind.NONE,
-        enabled_verdicts=frozenset(ACTIONABLE_VERDICTS),
         embedding_instruction="Find code that does the same.\nTwo lines.",
     )
     data = config_to_mapping(c)
     assert data["representation"] == "normalised" and data["exclude_globs"] == ["**/gen/**"]
-    assert data["enabled_verdicts"] == sorted(v.value for v in ACTIONABLE_VERDICTS)
     assert config_from_mapping(json.loads(json.dumps(data))) == c
 
 
@@ -388,7 +347,6 @@ def test_config_from_mapping_knows_every_field() -> None:
             {"version": "v", "transform": "pca"},
             "transform: 'pca' is not one of none, mean_centre, whiten",
         ),
-        ({"version": "v", "enabled_verdicts": ["intentional"]}, "only actionable"),
     ],
 )
 def test_config_from_mapping_rejects_bad_values(data: dict[str, object], message: str) -> None:
@@ -400,12 +358,6 @@ def test_stage_error_names_its_stage() -> None:
     e = StageError("embed", "model failed")
     assert e.stage == "embed"
     assert str(e) == "embed: model failed"
-
-
-def test_a_judge_refusal_is_an_adapter_error() -> None:
-    e = JudgeRefusedError("claude_judge", "model refused")
-    assert isinstance(e, AdapterError)
-    assert e.adapter == "claude_judge"
 
 
 def test_a_suppression_entry_has_both_vectors_or_neither() -> None:

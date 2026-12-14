@@ -9,7 +9,6 @@ from enum import Enum, StrEnum
 from typing import Any, get_args, get_origin, get_type_hints
 
 from toki.model.errors import ConfigError
-from toki.model.findings import ACTIONABLE_VERDICTS, Pair, Verdict
 from toki.model.paths import path_excluded
 from toki.model.records import TransformKind
 from toki.model.units import Level, Unit, is_callback
@@ -60,14 +59,6 @@ DEFAULT_EXCLUDE_GLOBS = (
 )
 
 
-class JudgeBackend(StrEnum):
-    """How stage 7 reaches the judge model: the Anthropic API, or the `claude` CLI on the
-    user's subscription (D18)."""
-
-    API = "api"
-    CLI = "cli"
-
-
 class ModuleMapMode(StrEnum):
     """Where stage 8's module map comes from (ADR-0012): the F14 fallback, or the target
     repository's declarations (`.toki/modules.toml`), falling back when they fail."""
@@ -80,14 +71,21 @@ class ModuleMapMode(StrEnum):
 # no node vectors, so alignment cannot run on it.
 VOYAGE_MODEL = "voyage-code-3"
 
-# The judge's effort levels, lowest first (stage 7).
-JUDGE_EFFORTS = ("low", "medium", "high", "xhigh", "max")
-# The judge prompt versions that tell a proven pair its proof (ADR-0017, decision 8). Hash
-# proof needs one of them: no config version has hash pairs judged untold (decision 11).
-PROOF_TELLING_PROMPTS = frozenset({"p4", "p5", "p6", "p7"})
-# The judge prompt versions that mark each unit's changed lines (`marked_lines`) and
-# key the verdict cache on them (`Config.verdict_key`).
-CHANGE_MARKING_PROMPTS = frozenset({"p7"})
+# The judge's keys (ADR-0027, decision 7), and the delivery rule's alignment floor, which went
+# with it (decision 5): no `Config` field reads them. `config_from_mapping` and
+# `resolve_config` drop them from any config, shipped or a repository's, so older configs
+# still load; `adapters/files.py` names the ones a file set in one warning.
+JUDGE_KEYS = frozenset(
+    {
+        "judge_backend",
+        "judge_model",
+        "prompt_version",
+        "judge_effort",
+        "enabled_verdicts",
+        "sweep_judge_budget",
+        "alignment_threshold",
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,17 +130,7 @@ class Config:
     alignment_tau: float = 0.5
     gap_open: float = 1.0
     gap_extend: float = 0.5
-    alignment_threshold: float = 0.0
-    # Stage 7: judge
-    judge_backend: JudgeBackend = JudgeBackend.API
-    judge_model: str = "claude-sonnet-5-5"
-    # Must equal the judge adapter's `prompt_version`; stage 7 checks it (N4)
-    prompt_version: str = "p1"
-    # How hard the judge thinks: one of JUDGE_EFFORTS (the API's effort levels)
-    judge_effort: str = "medium"
-    # Stage 8: verdicts the delivery rule lets through; none in phase 0 (report-only)
-    enabled_verdicts: frozenset[Verdict] = frozenset()
-    # Stage 8: where scope's module map comes from (ADR-0012)
+    # Stage 8: where the module map comes from (ADR-0012)
     module_map: ModuleMapMode = ModuleMapMode.FALLBACK
     # Pipeline: the time budget of one check, in seconds (N2)
     time_budget_s: float = 120.0
@@ -152,8 +140,6 @@ class Config:
     # A near-copy pair is in each other's top `sweep_top_k` at cosine `sweep_near_cut` or more
     sweep_top_k: int = 10
     sweep_near_cut: float = 0.85
-    # Judge calls one sweep may make; whole groups only
-    sweep_judge_budget: int = 300
 
     def __post_init__(self) -> None:
         if not self.version.strip():
@@ -174,11 +160,6 @@ class Config:
             raise ConfigError("sweep_near_cut must lie in [-1, 1]")
         if self.hash_min_nodes < 0:
             raise ConfigError("hash_min_nodes must not be negative")
-        if self.hash_min_nodes and self.prompt_version not in PROOF_TELLING_PROMPTS:
-            telling = ", ".join(sorted(PROOF_TELLING_PROMPTS))
-            raise ConfigError(f"hash proof (hash_min_nodes above 0) needs prompt_version {telling}")
-        if self.sweep_judge_budget < 0:
-            raise ConfigError("sweep_judge_budget must not be negative")
         if self.alignment_enabled and self.embedding_model == VOYAGE_MODEL:
             raise ConfigError(f"{VOYAGE_MODEL} gives no node vectors; turn alignment off")
         if self.embedding_instruction and not self.embedding_instruction.strip():
@@ -193,10 +174,6 @@ class Config:
                 "embedding_instruction cannot be set with alignment_enabled: node vectors are"
                 " made from the bare text; leave one of them out"
             )
-        if self.judge_effort not in JUDGE_EFFORTS:
-            raise ConfigError(f"judge_effort must be one of {', '.join(JUDGE_EFFORTS)}")
-        if not self.enabled_verdicts <= ACTIONABLE_VERDICTS:
-            raise ConfigError("enabled_verdicts may hold only actionable verdicts")
 
     def statement_floor(self, level: Level) -> int:
         """The fewest statement nodes the F4 filter keeps at `level`: `min_statements` for a
@@ -220,34 +197,17 @@ class Config:
         `statement_floor`, or `dropped`. Stage 2 and the sweep's scope both apply it."""
         return len(unit.statements) < self.statement_floor(unit.level) or self.dropped(unit)
 
-    @property
-    def verdict_cache_version(self) -> str:
-        """What the verdict cache keys on beside `Pair.verdict_key` (N4): `version` and the
-        judge's identity, so a judge setting changed under one `version` misses the cache
-        instead of reusing verdicts another judge gave. `alignment_enabled` is in it because
-        it decides whether the judge is asked for ranges (stage 7)."""
-        ranges = "aligned" if self.alignment_enabled else "judge-ranges"
-        judge = [self.prompt_version, self.judge_backend.value, self.judge_model, self.judge_effort]
-        return json.dumps([self.version, *judge, ranges])  # no field's text can fake a split
-
-    def verdict_key(self, pair: Pair) -> str:
-        """The key the verdict cache holds `pair`'s verdict under, beside
-        `verdict_cache_version`: `Pair.marked_verdict_key` under a prompt that marks each
-        unit's changed lines (`CHANGE_MARKING_PROMPTS`), else `Pair.verdict_key`."""
-        if self.prompt_version in CHANGE_MARKING_PROMPTS:
-            return pair.marked_verdict_key
-        return pair.verdict_key
-
 
 def config_from_mapping(data: Mapping[str, object]) -> Config:
     """A `Config` from plain values, as a TOML file gives them (`cli.py`, experiment runners).
 
     Keys are `Config` field names; `version` is required and every other key is optional,
-    falling back to its default. Lists become tuples, `representation`, `transform`,
-    `judge_backend` and `module_map` take their enum values, `enabled_verdicts` a list of
-    verdict names. An unknown key, a value of the wrong type or an unknown enum value raises
-    `ConfigError`.
+    falling back to its default. Lists become tuples, `representation`, `transform` and
+    `module_map` take their enum values. `JUDGE_KEYS` are dropped unread (ADR-0027, decision
+    7); the caller warns of them. An unknown key, a value of the wrong type or an unknown enum
+    value raises `ConfigError`.
     """
+    data = without_judge_keys(data)
     _refuse_unknown(data)
     if "version" not in data:
         raise ConfigError("version is required")
@@ -259,6 +219,11 @@ def config_from_mapping(data: Mapping[str, object]) -> Config:
         except (TypeError, ValueError) as e:
             raise ConfigError(f"{name}: {e}") from e
     return Config(**values)
+
+
+def without_judge_keys(data: Mapping[str, object]) -> dict[str, object]:
+    """`data` without `JUDGE_KEYS`: what a config is read from (ADR-0027, decision 7)."""
+    return {k: v for k, v in data.items() if k not in JUDGE_KEYS}
 
 
 def _refuse_unknown(keys: Collection[str]) -> None:
@@ -275,12 +240,10 @@ def _refuse_unknown(keys: Collection[str]) -> None:
 
 
 # The keys a config that extends a shipped one may set with no `version` of its own
-# (ADR-0021, decision 8): none of them can make a stored index, transform or cached verdict
-# wrong. `source_roots` sets modules and the sweep's scope, read after the build;
-# `judge_backend` is in `verdict_cache_version`, so a changed one misses the cache; the two
-# budgets bound a check's time and a sweep's judge calls. They still change what a run
-# reports, so a run records them (`overrides_id`).
-OVERRIDABLE_KEYS = ("source_roots", "judge_backend", "time_budget_s", "sweep_judge_budget")
+# (ADR-0021, decision 8): neither can make a stored index or transform wrong. `source_roots`
+# sets modules and the sweep's scope, read after the build; the budget bounds a check's time.
+# They still change what a run reports, so a run records them (`overrides_id`).
+OVERRIDABLE_KEYS = ("source_roots", "time_budget_s")
 
 
 def resolve_config(
@@ -289,9 +252,11 @@ def resolve_config(
     """The config a file's `data` holds, and the overrides a run records under its version,
     given the configs the package ships by name (ADR-0021, decision 8). Without `extends`,
     `data` is a whole config with no overrides; a shipped config's version is refused unless
-    the config equals that shipped config, else it would share that config's builds, transform
-    and cached verdicts. With `extends`, `data`'s other keys are set on the shipped config it
-    names (`_extend`). `ConfigError` names the key and what is accepted."""
+    the config equals that shipped config, else it would share that config's builds and
+    transform. With `extends`, `data`'s other keys are set on the shipped config it
+    names (`_extend`). `JUDGE_KEYS` are dropped first (`without_judge_keys`). `ConfigError`
+    names the key and what is accepted."""
+    data = without_judge_keys(data)
     if "extends" not in data:
         config = config_from_mapping(data)
         if config.version in shipped and config != shipped[config.version]:
@@ -331,7 +296,7 @@ def _extend(
         return config, {}
     if other := [k for k in data if k not in OVERRIDABLE_KEYS]:
         raise ConfigError(
-            f"{', '.join(other)}: a key that can change a stored index or verdict needs a"
+            f"{', '.join(other)}: a key that can change a stored index or transform needs a"
             f" version of its own in this file (such as version = '{base.version}-local');"
             f" without one, set only {allowed}"
         )

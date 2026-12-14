@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from toki.adapters.toml_tables import TableChecks
-from toki.model import Config, ConfigError, config_from_mapping, resolve_config
+from toki.model import JUDGE_KEYS, Config, ConfigError, config_from_mapping, resolve_config
 
 _checks = TableChecks(ConfigError)
 
@@ -33,7 +33,7 @@ _INSTRUCTIONS = resources.files("toki") / "instructions.md"
 # A repository's own config, at its root, used when no `--config` is given (ADR-0021, d8).
 REPOSITORY_CONFIG = Path(".toki") / "config.toml"
 # The table of a repository's config that says what toki needs to know of the repository
-# (its main branch), outside `Config`: no stored build or verdict depends on it.
+# (its main branch), outside `Config`: no stored build depends on it.
 REPOSITORY_TABLE = "repository"
 # The files at a repository's root that can hold the instruction text, the first the default.
 INSTRUCTION_FILES = ("CLAUDE.md", "AGENTS.md")
@@ -53,12 +53,15 @@ class LoadedConfig:
     the file set on top of the shipped config it `extends`, under that config's version:
     none for a shipped config or a file with a version of its own (ADR-0021, decision 8).
     `kind` says which source it is: the repository's own `REPOSITORY_CONFIG`, a shipped
-    config, or a file `--config` named by its path."""
+    config, or a file `--config` named by its path. `ignored` names the judge keys the config
+    set and toki ignored (`JUDGE_KEYS`; ADR-0027, decision 7), sorted: a shipped config's own,
+    or a file's, not those of the shipped config it extends."""
 
     config: Config
     source: str
     overrides: Mapping[str, object] = field(default_factory=dict)
     kind: ConfigKind = "path"
+    ignored: tuple[str, ...] = ()
 
 
 def load_config(path: Path) -> Config:
@@ -149,7 +152,10 @@ def read_config(name_or_path: str) -> LoadedConfig:
     """The config a `--config` value names: a shipped config for a bare name (`v2`: no
     directory part and no `.toml` ending), else the TOML file at that path."""
     if is_config_name(name_or_path):
-        return LoadedConfig(load_shipped_config(name_or_path), name_or_path, kind="shipped")
+        data = _toml(_shipped_text(name_or_path), f"config {name_or_path}")
+        return LoadedConfig(
+            config_from_mapping(data), name_or_path, kind="shipped", ignored=_judge_keys(data)
+        )
     return read_config_file(Path(name_or_path))
 
 
@@ -170,7 +176,14 @@ def _from_data(data: dict[str, Any], source: str) -> LoadedConfig:
         except ConfigError as e:
             raise ConfigError(f"extends: {e}") from e
     config, overrides = resolve_config(data, {n: load_shipped_config(n) for n in names})
-    return LoadedConfig(config, source, overrides)
+    return LoadedConfig(config, source, overrides, ignored=_judge_keys(data))
+
+
+def _judge_keys(data: Mapping[str, object]) -> tuple[str, ...]:
+    """The `JUDGE_KEYS` a config's `data` sets, sorted: `resolve_config` and
+    `config_from_mapping` drop them, and a command names them in one warning (ADR-0027,
+    decision 7)."""
+    return tuple(sorted(k for k in data if k in JUDGE_KEYS))
 
 
 def _file_text(path: Path) -> str:

@@ -133,24 +133,6 @@ class ModuleMap:
             return Dependency.FORBIDDEN
         return Dependency.ALLOWED if found == {Dependency.ALLOWED} else Dependency.UNKNOWN
 
-    def is_strict(self, name: str) -> bool:
-        """True when `name` is a declared module whose override lists `depends_on`."""
-        module = self._by_name.get(name)
-        return module is not None and module.strict
-
-    def open_to_both(self, a: str, b: str) -> tuple[str, ...]:
-        """The modules both `a` and `b` may depend on, sorted: where a helper shared by the
-        two could live. `a` itself counts when `b` may depend on it, and the other way."""
-        candidates = self._by_name.keys() | {a, b}
-        return tuple(
-            sorted(
-                name
-                for name in candidates
-                if self.dependency(a, name) is Dependency.ALLOWED
-                and self.dependency(b, name) is Dependency.ALLOWED
-            )
-        )
-
     def to_dict(self) -> dict[str, object]:
         """The `module_map` block of the findings document."""
         return {

@@ -1,13 +1,12 @@
 [project]
 name = "toki"
-version = "0.5.0"
+version = "0.6.0"
 description = "Diff-driven similar-function detection for code written by coding agents."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
-    "anthropic>=2.12.0",
     "faiss-cpu>=1.16.0",
     "numpy>=2.3",
     "pyyaml>=6.0.4",
@@ -25,6 +24,9 @@ toki = "toki.cli:main"
 
 [dependency-groups]
 dev = [
+    # Only `experiments/llm.py`'s `api` backend uses it: the package sends code to no model
+    # (ADR-0027, decision 20).
+    "anthropic>=2.12.0",
     "import-linter>=2.3",
     "mypy>=1.18",
     "pytest>=8.4",
@@ -53,6 +55,9 @@ select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
+# Experiment logs are append-only: the p7 test's driver imports judge code the package no
+# longer has (ADR-0027); it runs at the tag `judge-final` (experiments/README.md).
+exclude = ["^experiments/logs/runs/2026-12-13-judge-prompt-p7/"]
 
 # torch and transformers are not followed: the adapters hold them as `Any`, and the result
 # is the same whether or not they are installed.
@@ -102,6 +107,14 @@ name = "The package never imports experiments"
 type = "forbidden"
 source_modules = ["toki"]
 forbidden_modules = ["experiments"]
+
+# ADR-0027, decision 20: the package sends code to no model. Only `experiments/claude_cli.py`
+# runs the `claude` CLI, and only `experiments/llm.py` calls the Anthropic API.
+[[tool.importlinter.contracts]]
+name = "The package never calls a model's API"
+type = "forbidden"
+source_modules = ["toki"]
+forbidden_modules = ["anthropic"]
 
 # "No network, model, database or file I/O outside adapters/" (CLAUDE.md, Boundaries; N5).
 # Top-level names only: import-linter collapses external packages to their top level.

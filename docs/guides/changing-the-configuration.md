@@ -1,13 +1,13 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-10
+updated: 2026-12-14
 ---
 
 # Change a setting: cut a new config version
 
 This guide changes a setting that affects the check's output (a threshold, the embedding
-model, the judge's prompt, …) by cutting a new config version, and moves an index onto it.
+model, an exclude glob, …) by cutting a new config version, and moves an index onto it.
 Use it whenever a production setting changes. Every field and the TOML format are in the
 [configuration reference](../reference/configuration.md), and what a version keys is in its
 [Versions](../reference/configuration.md#versions) section. This guide gives only the steps.
@@ -19,13 +19,13 @@ To change a setting for one repository rather than for every one, give that repo
 it uses that file when no `--config` is given:
 
 ```toml
-extends = "v2"
+extends = "v6"
 source_roots = ["lib", "packages"]
 ```
 
-Under the shipped version it may set only a few keys that change no index or verdict; any
-other key needs a `version` of its own in the file (such as `version = "v2-shop"`), which
-then builds its own index and starts its own verdict cache. The
+Under the shipped version it may set only a few keys that change no index or finding; any
+other key needs a `version` of its own in the file (such as `version = "v6-shop"`), which
+then builds its own index. The
 [configuration reference](../reference/configuration.md#the-repositorys-own-config) lists the
 keys and why. Check it took with `toki history`: its first line names the config and,
 when the file changes a value, `with overrides` and their id. The rest of this guide is for
@@ -42,25 +42,26 @@ a new shipped version.
 
 ### 1. Copy the version the change builds on
 
-The newest shipped version here; copy `v2.toml` instead for a change to the default, which
-does not carry `v3`'s to `v5`'s changes.
+The newest shipped version, `v6`, which is also the default.
 
 ```bash
-cp src/toki/configs/v5.toml src/toki/configs/v6.toml
+cp src/toki/configs/v6.toml src/toki/configs/v7.toml
 ```
 
-Never edit a version that has been used: its transform and index are keyed by its name, and
-its verdict cache by its name and the judge settings, so a changed value under the same name
-mixes two configurations' results (N4).
+Never edit a version that has been used: its transform and index are keyed by its name, so
+a changed value under the same name mixes two configurations' results (N4). A judge key
+(`judge_backend`, `prompt_version`, …) is ignored with a warning in any config: do not add
+one ([judge keys](../reference/configuration.md#judge-keys)).
 `src/toki/configs/v0.toml` mirrors the code's defaults and stays as it is.
 
 ### 2. Set `version` and the new value
 
-Set `version = "v6"`, change the setting, and rewrite its comment to cite the experiment
+Set `version = "v7"`, change the setting, and rewrite its comment to cite the experiment
 entry that chose the value, as every setting in the shipped files does. Update the
 header comment's list of entries.
 
-The file is found by its name once it is in `src/toki/configs/`: `--config v6`.
+The file is found by its name once it is in `src/toki/configs/`: `--config v7`. To make it
+the default, change `DEFAULT_CONFIG` in `cli.py`.
 
 ### 3. Add a test that pins it
 
@@ -90,26 +91,26 @@ uses only an index of its own version. In a repository to try it on:
 
 ```bash
 cd path/to/repo
-toki index --rev main --config v6
+toki index --rev main --config v7
 ```
 
 It builds the index beside the old version's, under the repository's directory in the home;
-`toki check --config v6` would build it too, on its first run. The first build fits and
-stores the new version's transform. The verdict cache starts empty under the new version, so
-the first checks make every judge call afresh. A repository whose `.toki/config.toml`
+`toki check --config v7` would build it too, on its first run. The first build fits and
+stores the new version's transform. A repository whose `.toki/config.toml`
 extends the old version moves when you change its `extends`; [Upgrading
 toki](./upgrading-toki.md) covers moving a machine onto a newer toki.
 
 ## Check it worked
 
 ```bash
-toki check --config v6
-toki history --config v6
+toki check --config v7
+toki history --config v7
 ```
 
 The check's first line is `toki check: none` or its findings, not `failed`, and the history's
-first line names config `v6`. With `--json`, the check's document has `status` `ok`, and the
-run's `findings.json` has `"config_version": "v6"`.
+first line names config `v7`, as does the check's `compared with` line. With `--json`, the
+check's document has `status` `ok`, and the run's `findings.json` has
+`"config_version": "v7"`.
 
 ## Undo it
 

@@ -37,9 +37,8 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from experiments.align_grid import FailedOpenError
+from experiments.align_grid import FailedOpenError, captured_on
 from experiments.common import config_arg, emit
-from experiments.e2_verdicts import captured_on
 from experiments.instruction_check import (
     INSTRUCTION,
     RULE_DATASETS,

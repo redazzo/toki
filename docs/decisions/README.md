@@ -48,19 +48,15 @@ of 2026-12-05).
 | [0001](./0001-pipes-and-filters-with-hexagonal-edges.md) | Pipes and filters for the diff check, with external services behind ports | Accepted |
 | [0002](./0002-experiments-as-a-second-composition-root.md) | The experiment harness is a second composition root, outside the package | Accepted |
 | [0005](./0005-voyage-embedder-for-public-targets.md) | The Voyage embedding API is an embedder backend, through one adapter, for public targets only | Accepted |
-| [0007](./0007-claude-judges-for-any-target.md) | Both Claude judge backends are cleared for any repository the coding agent works on | Accepted |
-| [0012](./0012-module-map-from-repository-declarations.md) | Scope and dependency rules come from a module map read from the repository's own declarations | Accepted |
 | [0014](./0014-experiments-send-cleared-target-code-to-an-llm.md) | Experiment scripts may send code from a cleared repository to an LLM; toki holds no private data | Accepted |
-| [0015](./0015-report-only-sweep-for-copies-and-near-copies.md) | A report-only `toki sweep` lists copies and near-copies across a repository, ahead of phase 4 | Accepted |
 | [0016](./0016-no-statement-windows.md) | Statement windows are removed; search compares units only | Accepted |
 | [0017](./0017-prove-copies-by-normalised-hash.md) | An equal normalised hash of a statement run proves a copy, pairs it whatever its cosine, and is told to the judge | Accepted |
 | [0018](./0018-rename-yotadiff-to-toki.md) | The project is renamed from yotadiff to toki, with no fallback for the old names | Accepted |
-| [0020](./0020-judge-clearance-names-no-harness.md) | The judges are cleared for any repository a Claude coding agent works on, whatever runs toki | Accepted |
 | [0021](./0021-command-line-for-everyday-use.md) | toki's command line has everyday and low-level commands, one home per repository, and readable output | Accepted |
 | [0022](./0022-index-builds-on-demand-under-a-lock.md) | Index builds are made on demand under a per-repository lock, keyed by commit, config, embedder and format | Accepted |
 | [0023](./0023-setup-saves-the-main-branch.md) | `toki setup --main` saves the main branch in the repository's config, outside `Config` | Accepted |
-| [0024](./0024-intentional-pair-without-ranges-passes-f1-on-its-units.md) | The judge filters, the invoking LLM decides, and an `intentional` pair without ranges is checked on its whole units | Accepted |
 | [0026](./0026-the-caller-finds-families-in-the-findings.md) | The calling agent finds families of copies in toki's findings, and toki computes none | Accepted |
+| [0027](./0027-findings-are-facts-and-the-caller-decides.md) | Findings are facts: the judge is removed, and the caller decides every finding | Accepted |
 
 ### Superseded and withdrawn
 
@@ -69,12 +65,17 @@ of 2026-12-05).
 | [0003](./0003-experiments-send-public-target-code-to-an-llm.md) | Experiment scripts may send public target code to an LLM through one module | Superseded by [0014](./0014-experiments-send-cleared-target-code-to-an-llm.md) |
 | [0004](./0004-claude-cli-channel-in-the-package.md) | The `claude` CLI is a judge backend, through one adapter, for public targets only | Superseded by [0006](./0006-claude-cli-judge-for-any-target.md) |
 | [0006](./0006-claude-cli-judge-for-any-target.md) | The `claude` CLI is a judge backend, through one adapter, for any target | Superseded by [0007](./0007-claude-judges-for-any-target.md) |
+| [0007](./0007-claude-judges-for-any-target.md) | Both Claude judge backends are cleared for any repository the coding agent works on | Superseded by [0027](./0027-findings-are-facts-and-the-caller-decides.md) |
 | [0008](./0008-statement-windows-for-fragments.md) | Statement windows find copied fragments, and put forward their functions | Superseded by [0016](./0016-no-statement-windows.md) |
 | [0009](./0009-vector-cache-and-build-scoped-index.md) | Cached vectors are shared by text, and an index build is published whole | Superseded by [0022](./0022-index-builds-on-demand-under-a-lock.md) |
 | [0010](./0010-judge-filters-invoking-llm-decides.md) | The judge filters, the invoking LLM decides, and the user approves | Superseded by [0024](./0024-intentional-pair-without-ranges-passes-f1-on-its-units.md) |
 | [0011](./0011-review-script-outside-the-package.md) | The review script runs outside the package, through the CLI | Superseded by [0019](./0019-toki-review-is-a-command-in-the-package.md) |
+| [0012](./0012-module-map-from-repository-declarations.md) | Scope and dependency rules come from a module map read from the repository's own declarations | Superseded by [0027](./0027-findings-are-facts-and-the-caller-decides.md) |
 | [0013](./0013-index-if-missing-reuses-a-published-build.md) | `toki index --if-missing` reuses the published build of a commit, opt in | Superseded by [0022](./0022-index-builds-on-demand-under-a-lock.md) |
+| [0015](./0015-report-only-sweep-for-copies-and-near-copies.md) | A report-only `toki sweep` lists copies and near-copies across a repository, ahead of phase 4 | Superseded by [0027](./0027-findings-are-facts-and-the-caller-decides.md) |
 | [0019](./0019-toki-review-is-a-command-in-the-package.md) | `toki review` is a command in the package, with its I/O in an adapter module | Superseded by [0021](./0021-command-line-for-everyday-use.md) |
+| [0020](./0020-judge-clearance-names-no-harness.md) | The judges are cleared for any repository a Claude coding agent works on, whatever runs toki | Superseded by [0027](./0027-findings-are-facts-and-the-caller-decides.md) |
+| [0024](./0024-intentional-pair-without-ranges-passes-f1-on-its-units.md) | The judge filters, the invoking LLM decides, and an `intentional` pair without ranges is checked on its whole units | Superseded by [0027](./0027-findings-are-facts-and-the-caller-decides.md) |
 | [0025](./0025-families-are-facts-for-the-caller.md) | toki tells the calling agent the families of copies it finds, and the agent decides on an abstraction | Superseded by [0026](./0026-the-caller-finds-families-in-the-findings.md) |
 
 ## Template

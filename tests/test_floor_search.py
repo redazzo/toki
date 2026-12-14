@@ -4,9 +4,9 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from fakes import FakeEmbedder, FakeJudge, FakeParser, FakeStore, FakeVectorIndex
+from fakes import FakeEmbedder, FakeParser, FakeStore, FakeVectorIndex
 from fixtures import GitFixture
-from test_pipeline import CONFIG, FORMAT_NAME, SUM_PRICES, reuse_sum_prices
+from test_pipeline import CONFIG, FORMAT_NAME, SUM_PRICES
 
 from experiments import floor_search as fs
 from experiments import runner
@@ -54,8 +54,7 @@ def _harness(fx: GitFixture, base: str, arm: str) -> Any:
     plain = replace(CONFIG, transform=TransformKind.NONE, embedding_threshold=0.9)
     config = fs.arm_config(plain, arm)
     repo = GitRepo(fx.root)
-    ports = runner.Ports(repo, FakeParser(), FakeEmbedder(), FakeVectorIndex(), FakeStore(),
-                         FakeJudge(reuse_sum_prices))  # fmt: skip
+    ports = runner.Ports(repo, FakeParser(), FakeEmbedder(), FakeVectorIndex(), FakeStore())
     info = pipeline.build_index(
         repo, ports.parser, ports.embedder, ports.index, ports.store, config, base
     ).info

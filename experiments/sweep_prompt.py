@@ -2,7 +2,7 @@
 model call that classifies two files whose functions pair off, from their outlines and the
 table of matched function pairs, into a container verdict.
 
-It goes through `llm.make_ask` (the Judge port takes unit pairs only), so it sends code (the
+It goes through `llm.make_ask` (the package calls no model; ADR-0027), so it sends code (the
 signature lines) to a model: on a public target under ADR-0003, on any other only once
 ADR-0014 is accepted. A changed prompt, verdict or schema is a new version: `c1` is frozen
 by `experiments/logs/2026-11-29-sweep-step1.md`'s Question before any run, and the run

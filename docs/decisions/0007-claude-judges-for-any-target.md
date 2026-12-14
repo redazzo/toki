@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-11-24
-status: current
+status: superseded
 ---
 
 # ADR-0007: Both Claude judge backends are cleared for any repository the coding agent works on
 
-- **Status:** Accepted, amended 2026-12-05
+- **Status:** Superseded by [ADR-0027](./0027-findings-are-facts-and-the-caller-decides.md) (2026-12-14). Accepted, amended 2026-12-05
 - **Date:** 2026-11-24
 - **Supersedes:** [ADR-0006](./0006-claude-cli-judge-for-any-target.md): its decision 2
   (the API judge on a private repository needs a decision of its own) is replaced; its

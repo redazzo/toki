@@ -13,15 +13,11 @@ from experiments import floor_sweep
 CONFIG = """
 version = "t1"
 embedding_model = "fake-bag-of-tokens"
-prompt_version = "p1"
 transform = "none"
-sweep_judge_budget = 1
 """
 
 
-def test_the_sweep_is_counted_within_the_budget_and_without_one(
-    tmp_path: Path, fake_embedder: None
-) -> None:
+def test_the_sweep_is_counted(tmp_path: Path, fake_embedder: None) -> None:
     fx = GitFixture(tmp_path / "repo")
     for name in ("a", "b", "c"):  # three copies in three files: one group of two pairs
         fx.write(f"src/{name}/total.ts", SUM_PRICES.replace("sumPrices", f"sum{name}"))
@@ -32,13 +28,10 @@ def test_the_sweep_is_counted_within_the_budget_and_without_one(
     assert floor_sweep.main([*args, "--out", str(out)]) == 0
     doc = json.loads(out.read_text(encoding="utf-8"))
     assert doc["index"]["functions"] == 3 and not doc["index"]["reused"]
-    assert doc["budget"]["queue"] == doc["unbounded"]["queue"] == 1
-    assert doc["budget"]["calls"] == 0 and doc["budget"]["skipped_groups"] == 1
-    assert doc["unbounded"]["calls"] == doc["unbounded"]["queued_pairs"] == 2
-    # Neither run leaves a verdict in --data, so the next reading starts from an empty cache.
+    assert doc["sweep"]["groups"] == 1 and doc["sweep"]["pairs"] == 2
+    assert doc["sweep"]["groups_by_layer"] == {"copies function": 1}
     assert floor_sweep.main([*args, "--out", str(out)]) == 0
-    again = json.loads(out.read_text(encoding="utf-8"))
-    assert again["index"]["reused"] and again["unbounded"]["calls"] == 2
+    assert json.loads(out.read_text(encoding="utf-8"))["index"]["reused"]
 
 
 def test_another_repository_keeps_its_files_out_of_this_tree(tmp_path: Path) -> None:

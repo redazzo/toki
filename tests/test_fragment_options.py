@@ -6,11 +6,11 @@ from typing import Any
 
 import numpy as np
 import pytest
-from fakes import FakeEmbedder, FakeJudge, FakeParser, FakeStore, FakeVectorIndex
+from fakes import FakeEmbedder, FakeParser, FakeStore, FakeVectorIndex
 from fakes.parser import toy_ts_units
 from fixtures import GitFixture
 from test_fragment_retrieval import _case, _row
-from test_pipeline import CONFIG, FORMAT_NAME, SUM_PRICES, reuse_sum_prices
+from test_pipeline import CONFIG, FORMAT_NAME, SUM_PRICES
 
 from experiments import fragment_options as fo
 from experiments import runner
@@ -98,10 +98,7 @@ def world(tmp_path: Path) -> tuple[fo.Options, str]:
     fx.write("src/orders/sum.ts", SUM_PRICES.replace("sumPrices", "orderTotal"))
     patch = fx._git("diff", base, fx.commit("plant")) + "\n"
     store = FakeStore()
-    ports = runner.Ports(
-        GitRepo(fx.root), FakeParser(), FakeEmbedder(), FakeVectorIndex(), store,
-        FakeJudge(reuse_sum_prices),
-    )  # fmt: skip
+    ports = runner.Ports(GitRepo(fx.root), FakeParser(), FakeEmbedder(), FakeVectorIndex(), store)
     info = runner.ensure_index(runner.Dataset("toy", 1, base, ()), ports, V1)
     transform = store.get_transform(info.key)
     assert transform is not None

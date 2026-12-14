@@ -1,0 +1,5 @@
+# Caller trial on factual findings (2026-12-14): v6 (no judge), source root redis, as the
+# family rule trial's s2-config-redis-py.toml with v6 in place of v5 and p6.
+extends = "v6"
+version = "v6-redis-fr6"
+source_roots = ["redis"]

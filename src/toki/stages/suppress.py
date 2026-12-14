@@ -1,15 +1,12 @@
-"""Stage 5: the suppression and verdict-cache check (spec stage 5, F10, N4).
+"""Stage 5: the suppression check (spec stage 5, F10).
 
 A pair on the suppression list is dropped, unless either unit has drifted: its current
 vector lies more than `Config.drift_threshold` (cosine distance) from the one stored with the
-entry, i.e. it has changed materially. A drifted pair goes on, and is judged afresh. Any
-other pair already judged under the current config version and judge gets its cached verdict
-attached, so the judge skips it. The suppression list is keyed by `Pair.key`: the pair
-fingerprint (the two units' normalised-code fingerprints, in either order), or for a proven
-pair of two equal fingerprints the two units' location ids, so its entry covers only those
-two places and not every copy sharing the hash (ADR-0017, decision 10); the verdict cache by
-`Config.verdict_key` (both units' exact code and places, in the pair's direction), since a
-verdict's text and ranges hold only for that code, those places and that direction.
+entry, i.e. it has changed materially. A drifted pair goes on. The suppression list is keyed
+by `Pair.key`: the pair fingerprint (the two units' normalised-code fingerprints, in either
+order), or for a proven pair of two equal fingerprints the two units' location ids, so its
+entry covers only those two places and not every copy sharing the hash (ADR-0017, decision
+10).
 
 Drift is measured as cosine distance between stage 3's output vectors (transformed, unit
 length): the space search ranks in, where whitening has removed the common direction that
@@ -17,7 +14,6 @@ makes every raw code embedding look alike, so a distance means a difference in t
 """
 
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
 
 import numpy as np
 
@@ -43,7 +39,7 @@ def suppress(
     store: Store,
     config: Config,
 ) -> tuple[Pair, ...]:
-    """The pairs that go on to stage 6, in order, with cached verdicts attached.
+    """The pairs that go on to stage 6, in order.
 
     `vectors` maps the diff units' ids to their stage 3 vectors; a match unit not among them
     is read from `index`. Vectors are read only for pairs with a suppression entry. A
@@ -61,17 +57,12 @@ def suppress(
     for pair in pairs:
         key = pair.key(_STAGE)
         entry = store.get_suppression(key)
-        if entry is not None:
-            if not _drifted(entry, pair, vectors, index, config):
-                store.log_event(
-                    OutcomeEvent.for_pair(key, Outcome.SUPPRESSED, config.version, pair.label)
-                )
-                continue
-            # Changed materially: a verdict cached before the change no longer holds.
-            kept.append(pair)
+        if entry is not None and not _drifted(entry, pair, vectors, index, config):
+            store.log_event(
+                OutcomeEvent.for_pair(key, Outcome.SUPPRESSED, config.version, pair.label)
+            )
             continue
-        cached = store.get_verdict(config.verdict_key(pair), config.verdict_cache_version)
-        kept.append(pair if cached is None else replace(pair, judgement=cached, cached=True))
+        kept.append(pair)
     return tuple(kept)
 
 

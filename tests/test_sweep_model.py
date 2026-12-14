@@ -12,15 +12,11 @@ from fakes import FakeVectorIndex
 from toki.adapters.faiss_index import FaissVectorIndex
 from toki.model import (
     CandidateGroup,
-    Confidence,
     Config,
     ConfigError,
     DeliberateCopy,
     DeliberateCount,
     GroupLayer,
-    GroupReport,
-    GroupStatus,
-    Judgement,
     Level,
     LineRange,
     Pair,
@@ -29,7 +25,6 @@ from toki.model import (
     StatementNode,
     SweepResult,
     Unit,
-    Verdict,
     config_from_mapping,
     function_of,
     named_nodes,
@@ -94,43 +89,18 @@ def test_a_deliberate_copy_covers_two_files_under_two_different_globs() -> None:
     assert not entry.covers("src/adapter/bun/x.ts", "src/other.ts")
 
 
-def judged(verdict: Verdict | None, new: Unit, match: Unit) -> Pair:
-    j = None if verdict is None else Judgement(verdict, Confidence.HIGH, "use it", "same")
-    return Pair(new, match, Scores(0.9), judgement=j)
+def paired(new: Unit, match: Unit) -> Pair:
+    return Pair(new, match, Scores(0.9))
 
 
-NOT = Verdict.NOT_SIMILAR
 A, B, C = unit("src/a.ts", "a"), unit("src/b.ts", "b"), unit("src/c.ts", "c")
 
 
 def group(
     layer: GroupLayer = GroupLayer.COPIES, *, nodes: int = 30, best: float = 1.0
 ) -> CandidateGroup:
-    pairs = (judged(None, B, A), judged(None, C, A))
+    pairs = (paired(B, A), paired(C, A))
     return CandidateGroup(layer, Level.FUNCTION, (A, B, C), A, pairs, nodes, best)
-
-
-@pytest.mark.parametrize(
-    ("layer", "verdicts", "status"),
-    [
-        (GroupLayer.NEAR_COPIES, [NOT, Verdict.EXTRACT_SHARED], GroupStatus.DELIVERED),
-        (GroupLayer.COPIES, [Verdict.REUSE_EXISTING, None], GroupStatus.DELIVERED),
-        (GroupLayer.COPIES, [Verdict.NOT_SIMILAR, None], GroupStatus.UNJUDGED),
-        (GroupLayer.COPIES, [Verdict.INTENTIONAL, Verdict.INTENTIONAL], GroupStatus.INTENTIONAL),
-        (
-            GroupLayer.NEAR_COPIES,
-            [Verdict.INTENTIONAL, Verdict.INTENTIONAL],
-            GroupStatus.INTENTIONAL,
-        ),
-        (GroupLayer.COPIES, [Verdict.INTENTIONAL, Verdict.NOT_SIMILAR], GroupStatus.INTENTIONAL),
-        (GroupLayer.COPIES, [Verdict.NOT_SIMILAR, Verdict.NOT_SIMILAR], GroupStatus.LEFT_OUT),
-    ],
-)
-def test_a_group_status_follows_its_verdicts(
-    layer: GroupLayer, verdicts: list[Verdict | None], status: GroupStatus
-) -> None:
-    pairs = tuple(judged(v, m, A) for v, m in zip(verdicts, (B, C), strict=True))
-    assert GroupReport(group(layer), pairs).status is status
 
 
 def test_group_id_is_stable_and_follows_the_code_not_the_lines() -> None:
@@ -150,43 +120,44 @@ def test_the_queue_puts_copies_by_size_before_near_copies_by_cosine() -> None:
     assert sorted([far, small, close, big], key=lambda g: g.rank) == [big, small, close, far]
 
 
-def test_the_report_lists_three_sections_and_counts_the_rest() -> None:
-    delivered = GroupReport(group(), (judged(Verdict.REUSE_EXISTING, B, A), judged(None, C, A)))
-    left = GroupReport(group(), (judged(NOT, B, A), judged(NOT, C, A)))
+def test_the_report_lists_every_group_with_its_pairs_cosines_and_no_verdict() -> None:
     entry = DeliberateCopy(("a/**", "b/**"), "why")
     result = SweepResult(
-        "abc", "v1", ((Level.FUNCTION, 3), (Level.BLOCK, 0)), (delivered, left), 2, 3,
-        (DeliberateCount(entry, 4, 1),),
+        "abc", "v1", "model-x", ((Level.FUNCTION, 3), (Level.BLOCK, 0)), (group(), group()),
+        (DeliberateCount(entry, 4, 1),), ((Level.FUNCTION, 3), (Level.BLOCK, 0)),
     )  # fmt: skip
-    doc = result.to_dict()
+    doc = result.to_dict({"time_budget_s": 60})
+    assert list(doc)[:5] == [
+        "status",
+        "commit",
+        "config_version",
+        "config_overrides",
+        "embedding_model",
+    ]
+    assert doc["status"] == "ok" and doc["embedding_model"] == "model-x"
     assert doc["in_scope"] == {"function": 3, "block": 0}
-    assert (doc["queue"], doc["judged_groups"], doc["calls"], doc["left_out"]) == (2, 2, 3, 1)
     [d] = doc["deliberate"]  # type: ignore[misc]
     assert d == {"paths": ["a/**", "b/**"], "reason": "why", "pairs": 4, "groups": 1}
-    assert doc["intentional"] == doc["unjudged"] == []
-    [g] = doc["delivered"]  # type: ignore[misc]
-    assert g["centre"] == A.ref.to_dict() and len(g["members"]) == 3
-    first, second = g["pairs"]
-    assert first["verdict"] == "reuse_existing" and first["proposed_change"] == "use it"
-    assert first["new_unit"]["file"] == "src/b.ts" and first["matched_ranges"] == []
-    assert second == {
-        "new_unit": C.ref.to_dict(), "match_unit": A.ref.to_dict(),
-        "embedding_cosine": 0.9, "verdict": None,
+    first, _ = doc["groups"]  # type: ignore[misc]
+    assert first["centre"] == A.ref.to_dict() and len(first["members"]) == 3
+    assert first["pairs"][1] == {
+        "new_unit": C.ref.to_dict(), "match_unit": A.ref.to_dict(), "embedding_cosine": 0.9,
     }  # fmt: skip
+    empty = SweepResult("abc", "v1", "model-x", (), (), built=((Level.FUNCTION, 0),))
+    assert empty.status == "nothing_to_index"
 
 
-def delivered(*members: Unit, pairs: tuple[Pair, ...] | None = None) -> GroupReport:
+def grouped(*members: Unit, pairs: tuple[Pair, ...] | None = None) -> CandidateGroup:
     """A group of `members` centred on the first, with `pairs` (by default each other member
-    judged `extract_shared` against the centre)."""
+    against the centre)."""
     centre, *rest = members
     if pairs is None:
-        pairs = tuple(judged(Verdict.EXTRACT_SHARED, m, centre) for m in rest)
-    g = CandidateGroup(GroupLayer.COPIES, centre.level, members, centre, pairs, 30, 1.0)
-    return GroupReport(g, pairs)
+        pairs = tuple(paired(m, centre) for m in rest)
+    return CandidateGroup(GroupLayer.COPIES, centre.level, members, centre, pairs, 30, 1.0)
 
 
-def findings(*reports: GroupReport) -> list[object]:
-    return roll_up(reports)["findings"]  # type: ignore[return-value]
+def findings(*groups: CandidateGroup) -> list[object]:
+    return roll_up(groups)["findings"]  # type: ignore[return-value]
 
 
 def at(
@@ -202,11 +173,11 @@ def at(
 
 def test_the_roll_up_merges_nested_groups_and_lists_shared_places() -> None:
     f, g = at("src/x.ts", "f", 10, 40), at("src/y.ts", "g", 10, 40)
-    whole = delivered(f, g)  # a whole-function group
-    inner = delivered(at("src/x.ts", "f.if@1", 12, 20, Level.BLOCK), at("src/z.ts", "h", 1, 9))
-    other = delivered(at("src/x.ts", "k", 50, 60), at("src/w.ts", "k", 1, 9))
-    alone = delivered(at("src/v.ts", "v", 1, 9), at("src/u.ts", "u", 1, 9))
-    ids = [r.group.group_id for r in (whole, inner, other, alone)]
+    whole = grouped(f, g)  # a whole-function group
+    inner = grouped(at("src/x.ts", "f.if@1", 12, 20, Level.BLOCK), at("src/z.ts", "h", 1, 9))
+    other = grouped(at("src/x.ts", "k", 50, 60), at("src/w.ts", "k", 1, 9))
+    alone = grouped(at("src/v.ts", "v", 1, 9), at("src/u.ts", "u", 1, 9))
+    ids = [r.group_id for r in (whole, inner, other, alone)]
     doc = roll_up((other, whole, alone, inner))
     assert doc["findings"] == [
         {"groups": [ids[0], ids[1]]},  # the block lies inside f: one finding, most groups first
@@ -218,9 +189,9 @@ def test_the_roll_up_merges_nested_groups_and_lists_shared_places() -> None:
 
 
 def test_the_roll_up_keeps_apart_groups_in_one_file_that_share_no_lines() -> None:
-    a = delivered(at("src/x.ts", "a", 1, 9), at("src/y.ts", "a", 1, 9))
-    b = delivered(at("src/x.ts", "b", 10, 19), at("src/y.ts", "b", 10, 19))
-    ids = [a.group.group_id, b.group.group_id]
+    a = grouped(at("src/x.ts", "a", 1, 9), at("src/y.ts", "a", 1, 9))
+    b = grouped(at("src/x.ts", "b", 10, 19), at("src/y.ts", "b", 10, 19))
+    ids = [a.group_id, b.group_id]
     assert roll_up((a, b)) == {
         "findings": [{"groups": [ids[0]]}, {"groups": [ids[1]]}],
         "places": [
@@ -234,42 +205,34 @@ def test_the_roll_up_keeps_apart_groups_in_one_file_that_share_no_lines() -> Non
 def test_the_roll_up_merges_a_chain_of_nested_groups() -> None:
     f, g = at("src/x.ts", "f", 10, 40), at("src/y.ts", "g", 10, 40)
     block = at("src/y.ts", "g.if@1", 12, 20, Level.BLOCK)
-    a = delivered(f, at("src/z.ts", "h", 1, 9))
-    b = delivered(f, g)  # nests with a through f
-    c = delivered(block, at("src/w.ts", "k", 1, 9))  # nests with b through g, not with a
-    ids = [r.group.group_id for r in (a, b, c)]
+    a = grouped(f, at("src/z.ts", "h", 1, 9))
+    b = grouped(f, g)  # nests with a through f
+    c = grouped(block, at("src/w.ts", "k", 1, 9))  # nests with b through g, not with a
+    ids = [r.group_id for r in (a, b, c)]
     assert findings(a, b, c) == [{"groups": ids}]
 
 
 def test_the_roll_up_keeps_apart_units_that_only_touch_on_a_line() -> None:
-    a = delivered(at("src/x.ts", "f.if@1", 10, 20, Level.BLOCK), at("src/y.ts", "g", 1, 9))
-    b = delivered(at("src/x.ts", "f.else@2", 20, 30, Level.BLOCK), at("src/z.ts", "h", 1, 9))
+    a = grouped(at("src/x.ts", "f.if@1", 10, 20, Level.BLOCK), at("src/y.ts", "g", 1, 9))
+    b = grouped(at("src/x.ts", "f.else@2", 20, 30, Level.BLOCK), at("src/z.ts", "h", 1, 9))
     assert len(findings(a, b)) == 2
-
-
-def test_a_member_the_judge_rejected_neither_links_nor_places_a_group() -> None:
-    f, g, c = at("src/x.ts", "f", 1, 9), at("src/y.ts", "g", 1, 9), at("src/z.ts", "c", 10, 40)
-    inside_c = delivered(at("src/z.ts", "c.if@1", 12, 20, Level.BLOCK), at("src/v.ts", "v", 1, 9))
-    for verdict in (NOT, None):  # rejected, or not answered
-        pairs = (judged(Verdict.EXTRACT_SHARED, g, f), judged(verdict, c, f))
-        doc = roll_up((delivered(f, g, c, pairs=pairs), inside_c))
-        assert len(doc["findings"]) == 2  # type: ignore[arg-type]
-        assert doc["places"] == []
 
 
 def test_a_member_in_the_centres_function_counts_for_its_group() -> None:
     f, g = at("src/x.ts", "f", 1, 40), at("src/y.ts", "g", 1, 9)
     twin = at("src/x.ts", "f.if@2", 20, 30, Level.BLOCK, parent=f.id)  # unpaired, in f
     centre = at("src/x.ts", "f.if@1", 5, 15, Level.BLOCK, parent=f.id)
-    own = delivered(centre, twin, g, pairs=(judged(Verdict.REUSE_EXISTING, g, centre),))
-    assert len(findings(own, delivered(twin, at("src/z.ts", "h", 1, 9)))) == 1
+    own = grouped(centre, twin, g, pairs=(paired(g, centre),))
+    assert len(findings(own, grouped(twin, at("src/z.ts", "h", 1, 9)))) == 1
 
 
-def test_the_report_rolls_up_only_delivered_groups() -> None:
-    kept = GroupReport(group(), (judged(Verdict.REUSE_EXISTING, B, A), judged(NOT, C, A)))
-    left = GroupReport(group(), (judged(NOT, B, A), judged(NOT, C, A)))
-    doc = SweepResult("abc", "v1", (), (kept, left), 2, 0).to_dict()
-    assert doc["roll_up"] == {"findings": [{"groups": [kept.group.group_id]}], "places": []}
+def test_the_report_rolls_up_every_group() -> None:
+    a, b = group(), grouped(at("src/v.ts", "v", 1, 9), at("src/u.ts", "u", 1, 9))
+    doc = SweepResult("abc", "v1", "m", (), (a, b)).to_dict()
+    assert doc["roll_up"] == {
+        "findings": [{"groups": [a.group_id]}, {"groups": [b.group_id]}],
+        "places": [],
+    }
 
 
 # --- settings --------------------------------------------------------------------------
@@ -277,14 +240,9 @@ def test_the_report_rolls_up_only_delivered_groups() -> None:
 
 def test_sweep_settings_default_to_step_1s_values_and_read_from_toml() -> None:
     c = Config("t")
-    assert (c.sweep_copy_nodes, c.sweep_top_k, c.sweep_near_cut, c.sweep_judge_budget) == (
-        20,
-        10,
-        0.85,
-        300,
-    )
+    assert (c.sweep_copy_nodes, c.sweep_top_k, c.sweep_near_cut) == (20, 10, 0.85)
     read = config_from_mapping({"version": "t", "sweep_near_cut": 1, "sweep_judge_budget": 0})
-    assert read == Config("t", sweep_near_cut=1.0, sweep_judge_budget=0)
+    assert read == Config("t", sweep_near_cut=1.0)  # the judge budget is ignored (ADR-0027)
 
 
 @pytest.mark.parametrize(
@@ -294,7 +252,6 @@ def test_sweep_settings_default_to_step_1s_values_and_read_from_toml() -> None:
         {"sweep_top_k": 0},
         {"sweep_near_cut": 1.5},
         {"sweep_near_cut": -1.5},
-        {"sweep_judge_budget": -1},
     ],
 )
 def test_sweep_settings_out_of_range_are_refused(bad: dict[str, object]) -> None:

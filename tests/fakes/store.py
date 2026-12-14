@@ -7,7 +7,6 @@ from toki.model import (
     Event,
     FittedTransform,
     IndexInfo,
-    Judgement,
     StatementRun,
     Suppression,
     Unit,
@@ -23,7 +22,6 @@ class FakeStore:
         self._loose: dict[str, Unit] = {}
         self._build: str | None = None
         self.suppressions: dict[str, Suppression] = {}
-        self.verdicts: dict[tuple[str, str], Judgement] = {}
         self.transforms: dict[BuildKey, FittedTransform] = {}
         self.vectors: dict[tuple[str, str], Vector] = {}
         self.events: list[Event] = []
@@ -75,12 +73,6 @@ class FakeStore:
 
     def get_suppression(self, pair_fingerprint: str) -> Suppression | None:
         return self.suppressions.get(pair_fingerprint)
-
-    def put_verdict(self, verdict_key: str, cache_version: str, judgement: Judgement) -> None:
-        self.verdicts[(verdict_key, cache_version)] = judgement
-
-    def get_verdict(self, verdict_key: str, cache_version: str) -> Judgement | None:
-        return self.verdicts.get((verdict_key, cache_version))
 
     def put_transform(self, key: BuildKey, transform: FittedTransform) -> None:
         self.transforms.setdefault(key, transform)

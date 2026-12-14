@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-11-27
-status: current
+status: superseded
 ---
 
 # ADR-0012: Scope and dependency rules come from a module map read from the repository's own declarations
 
-- **Status:** Accepted, amended 2026-11-27
+- **Status:** Superseded by [ADR-0027](./0027-findings-are-facts-and-the-caller-decides.md) (2026-12-14). Accepted, amended 2026-11-27
 - **Date:** 2026-11-27
 - **Builds on:** [ADR-0001](./0001-pipes-and-filters-with-hexagonal-edges.md): file reads stay
   in adapters, and stages get data and ports. [ADR-0010](./0010-judge-filters-invoking-llm-decides.md):

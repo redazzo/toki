@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 # Abstractions — one layer of facts for two questions a pair cannot answer
@@ -17,6 +17,10 @@ calling agent, which decides on an abstraction; no judge names one
 Stages 4 and 5 were planned by a [build plan](#build-plan-for-stages-4-and-5-2026-12-13),
 reviewed in pull request #86 and approved on 2026-12-13 (now in git history); stage 4's measurement failed its
 rule (B5) on 2026-12-13, so stage 5 did not fire, and ADR-0026 superseded ADR-0025.
+Since [ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)
+(2026-12-14) toki has no judge: every arm below that tells the judge something (the company's
+size, `existing`, callees) is moot, and the facts the design computes go to the calling
+agent alone. The text below is as written for the judged tool.
 **Symptom:** toki judges one pair at a time, so a finding cannot say that a helper already
 does the shared job ([the entry on an abstraction that
 exists](../backlog.md#point-a-finding-at-the-abstraction-that-already-exists)), nor that the
@@ -55,8 +59,8 @@ Most of it is already computed and thrown away:
   statement-run hash with a diff function, keeps the nearest as the pair's match, and keeps
   only the bucket's size as `Proof.bucket`. The finding's JSON carries it
   (`{"form": ..., "bucket": n}`); `toki check`'s text does not print it (`cli.py`,
-  `_findings`), the judge is not told it (`claude_judge.py`, `proof_line`), and the
-  instruction text does not mention it.
+  `_findings`), the judge is not told it (`proof_line` in the judge adapter, since removed
+  with the judge), and the instruction text does not mention it.
 - `search` also has each new unit's `top_k` hits at or above `embedding_threshold` and keeps
   one pair per hit; how many hits there were is not kept.
 - The sweep's copy layer groups whole units by fingerprint (`group.py`, `_copy_groups`) and

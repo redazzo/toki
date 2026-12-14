@@ -2,20 +2,23 @@
 
 Diff-driven similar-function detection: after a coding agent writes
 code, toki finds functions and fragments in the diff that duplicate existing code, and
-returns structured findings the agent can act on. It is a tool of its own, run in any
+returns findings of fact (a proof of copying, or a cosine and the model that gave it, and
+where both sides are) that the agent decides. It is a tool of its own, run in any
 repository by a harness or a single coding session; it was first built for the Yotamake
 harness, which this repository is still developed with. The design is in
 [the spec](./docs/specifications/toki-diff-driven-similar-function-detection.md); how to work in this
 repository is in [CLAUDE.md](./CLAUDE.md).
 
-Status: phase 0 (prototype and benchmark) is complete. All eight stages, their adapters and
+Status: phase 0 (prototype and benchmark) is complete. The stages, their adapters and
 the command line (`toki setup`, `status`, `check`, `answer`, `history`, `sweep`, `index`,
 `instructions`) are built, and
 `src/toki/configs/v1.toml` is the phase-1 (report-only) configuration phase 0's experiments chose
 ([phase 0 record](./docs/records/2026/2026-11-21-phase-0-prototype-and-benchmark/README.md)).
-`src/toki/configs/v2.toml` is v1 with hash proof on
-([ADR-0017](./docs/decisions/0017-prove-copies-by-normalised-hash.md)), and is the
-configuration to run.
+Hash proof came after it
+([ADR-0017](./docs/decisions/0017-prove-copies-by-normalised-hash.md)), and the LLM judge
+that classified each pair was removed: a finding states facts and the agent decides it
+([ADR-0027](./docs/decisions/0027-findings-are-facts-and-the-caller-decides.md)).
+`src/toki/configs/v6.toml` is the configuration to run.
 A report-only trial on one repository has run ahead of phase 1
 ([first-use record](./docs/records/2026/2026-11-25-first-use-with-yotamake.md)).
 The design principles behind it are in [docs/principles.md](./docs/principles.md).
@@ -50,13 +53,11 @@ in the cache, so a test run never downloads one.
 `embedding_model = "voyage-code-3"` embeds through the Voyage AI API instead: it reads
 `VOYAGE_API_KEY`, costs money per token, and is cleared for public code only (ADR-0005).
 
-The LLM judge calls Claude through the Anthropic API and reads its key from
-`ANTHROPIC_API_KEY`, or from `CLAUDE_API_KEY` when that is not set. With
-`judge_backend = "cli"` in the config it calls the `claude` CLI instead, on your Claude
-subscription, and needs no key. The checks need no key:
-the one test marked `live` calls the paid API, so it is skipped unless you opt in with
-`TOKI_LIVE=1` and a key is set (`TOKI_LIVE=1 uv run pytest -m live`). No `-m`
-expression alone runs it.
+toki itself calls no other model. Only the experiments' `experiments/llm.py` sends code to
+Claude, through the `claude` CLI or the Anthropic API (`ANTHROPIC_API_KEY`, else
+`CLAUDE_API_KEY`); the `anthropic` package is in the `dev` group for it. The checks need no
+key. A test that calls a paid service is marked `live` and runs only with `TOKI_LIVE=1`
+(`TOKI_LIVE=1 uv run pytest -m live`); none does today.
 
 ## Usage
 
@@ -81,18 +82,19 @@ The everyday commands:
   `.toki/config.toml` and the section of `CLAUDE.md` or `AGENTS.md` that makes the
   repository's coding sessions run `toki check`; it writes each only after a yes (or
   `--yes`), and never commits.
-- `toki status` reports the repository, main branch, config, home, index builds, judge and
+- `toki status` reports the repository, main branch, config, home, index builds and
   model weights, each problem with its fix. It calls no model.
 - `toki check` checks uncommitted work (or `--commits A..B`) against the main branch. It
-  builds the base commit's index first when there is none, prints the findings and saves the
+  builds the base commit's index first when there is none, prints the findings (each with
+  `proof` or its cosine and embedding model, and both sides' places) and saves the
   run in the repository's own folder under toki's home (`--home`, else `TOKI_HOME`, else
   `$XDG_DATA_HOME/toki`, else `~/.local/share/toki`). It is report-only: if it errors or runs
   out of time it still exits 0, and prints what it was doing, the reason and the fix.
 - `toki answer` records the coding agent's or your answer to a finding in its saved run;
   `toki history` counts those answers over the runs.
 - `toki sweep` lists the copies and near-copies already in a whole commit, report-only
-  ([ADR-0015](./docs/decisions/0015-report-only-sweep-for-copies-and-near-copies.md)). It
-  judges at most `sweep_judge_budget` pairs (300 by default) and prints a text summary; the
+  ([ADR-0027](./docs/decisions/0027-findings-are-facts-and-the-caller-decides.md)). It
+  judges nothing, lists every group with its cosines and prints a text summary; the
   ranked group report goes to `--out FILE` or, with `--json`, to stdout. A repository can
   declare deliberate copies for it to leave out in `.toki/sweep.toml`.
 
@@ -100,14 +102,13 @@ The low-level commands: `toki index` builds or reuses a commit's index (`--rebui
 a damaged one), and `toki instructions` prints the section `toki setup` adds. Every command
 prints text by default and one JSON document with `--json`.
 
-`check` and `sweep` call the judge, which sends code to Anthropic: through the `claude` CLI
-under v1 to v5, or through the API, with the key, under v0. Without `--config` a command
-runs under the repository's `.toki/config.toml`, else under `v2`: the phase-1 configuration
-phase 0's experiments chose (`v1`) with hash proof on. `--config` takes the name of a config
-the package ships (`v0`, `v1`, `v2`; `v3`, which adds Python's settings; `v4`, `v3` with an
-instruction for the embedding model; and `v5`, `v4` with narrower build and migrations
-exclusions; the files are in `src/toki/configs/`) or the path of a
-TOML file.
+`check` and `sweep` call no model but the embedder, which runs locally under the shipped
+configs, so no code leaves the machine. Without `--config` a command runs under the
+repository's `.toki/config.toml`, else under `v6`: TypeScript and Python settings, hash
+proof on, an instruction for the embedding model, and no judge. `--config` takes the name
+of a config the package ships (`v0` to `v6`, in `src/toki/configs/`; an older one's judge
+keys are ignored with a warning;
+[versions](./docs/reference/configuration.md#versions)) or the path of a TOML file.
 
 Where each subject is described:
 

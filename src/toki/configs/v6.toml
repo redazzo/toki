@@ -1,0 +1,139 @@
+# toki configuration v6: v5 without the judge (ADR-0027). Every key is a `Config` field
+# (docs/reference/configuration.md); a changed value needs a new `version` (N4). It changes one
+# thing from v5:
+#   - the judge's keys are gone (`judge_backend`, `judge_model`, `prompt_version`,
+#     `judge_effort`, `enabled_verdicts`, `sweep_judge_budget`, and the delivery rule's
+#     `alignment_threshold`): a finding states facts and the caller decides each one
+#     (ADR-0027). Neither a check nor a sweep makes a judge call; toki ignores these keys,
+#     with a warning, in any config that sets them.
+# The cut stays v5's 0.70 (V6C, below; ADR-0027, decision 6). Every other setting is v5's, with
+# v5's citations; v5's and v4's comments still say what its values rest on.
+#   E4: 2026-11-22-e4-embedding-model.md      E1: 2026-11-22-e1-representation.md
+#   E3: 2026-11-22-e3-alignment-calibration.md E2: 2026-11-23-e2-alignment-value.md
+#   S18b: 2026-11-23-phase1-thresholds-and-judge.md (starting threshold, judge-model check)
+#   S1: 2026-12-03-fragment-hash-proof-yield.md (hash proof's yield and cost; runs, floor 30)
+#   Py: 2026-12-07-phase1-python-thresholds.md (v3's floors, cut and Python globs on toki)
+#   EI: 2026-12-07-e4-embedding-instruction.md (the instruction: fewer pairs, no lost hit)
+#   V4C: 2026-12-08-phase1-v4-cut.md (v4's cut under the instruction)
+#   G5: 2026-12-10-phase1-v5-globs.md (v5's build and migrations globs on four Python repositories)
+#   V6C: 2026-12-14-phase1-v6-cut.md (v6's cut, measured on saved runs without a judge call)
+
+version = "v6"
+
+# Stage 2, prepare
+# Py: on Python each floor cuts a share of units comparable to hono's (functions under 5
+# statements 0.62 against 0.64; sub-blocks under 3, 0.66 against 0.62). The values themselves:
+# not tested in phase 0; v0's values. Four E4 retrieval misses were planted units under
+# the 5-statement floor (backlog "F4 drops short re-implementations").
+min_statements = 5
+min_block_statements = 3
+# Carried over from TypeScript, not checked on Python. Py: the floor cuts a different share on
+# Python (0.25 of toki's runs of 4 statements under it, against 0.44 of hono's), so it hashes
+# more Python code; backlog "Hash proof's node floor on Python".
+# S1: hash proof on, runs of 4 statements of at least 30 named nodes, the highest floor that
+# passed its pre-registered rule (12 of the 14 worth copies the statement floor drops; under
+# 1.0 hash pairs a patch on typeorm, mikro-orm and ionic-framework). ADR-0017, decision 3.
+# Also stage 4's floor for a hash pair.
+hash_min_nodes = 30
+exclude_globs = [
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/__tests__/**",
+    "**/__mocks__/**",
+    "**/test/**",
+    "**/tests/**",
+    "**/fixtures/**",
+    "**/*.d.ts",
+    "**/*.d.mts",
+    "**/*.d.cts",
+    "**/node_modules/**",
+    "**/vendor/**",
+    "**/dist/**",
+    "**/*.generated.*",
+    # Python, from common layouts. Py's glob check on toki: `test_*.py` and `conftest.py`
+    # drop only tests; none drops source; the other nine match no file of toki. Tests
+    # outside `tests/` and `test/` (excluded above), pytest's fixtures, migrations, protobuf
+    # output, type stubs (no bodies to copy; the parser still reads `.pyi` under a config
+    # that keeps them), virtual environments, installed packages and build copies. A
+    # TypeScript ORM's `migrations/` stays indexed.
+    # G5: migrations are Django's numbered files (`0001_initial.py`; this glob syntax has no
+    # character classes, and Django pads numbers to four digits, so `1_auto.py` and numbers
+    # from 1000 up stay indexed) and Flask-Migrate's `migrations/versions/` (Alembic's own
+    # default, `alembic/versions/`, is dropped by neither v4 nor v5); build copies are
+    # setuptools' `build/lib/`, `build/lib.<platform>/` and `build/bdist.<platform>/`
+    # (`build/scripts-*/` and other build tools' trees stay indexed). A package named
+    # `migrations` or `build` stays indexed.
+    "**/test_*.py",
+    "**/*_test.py",
+    "**/conftest.py",
+    "**/migrations/0*.py",
+    "**/migrations/versions/**/*.py",
+    "**/*_pb2.py",
+    "**/*_pb2_grpc.py",
+    "**/*.pyi",
+    "**/.venv/**/*.py",
+    "**/venv/**/*.py",
+    "**/site-packages/**/*.py",
+    "**/build/lib/**/*.py",
+    "**/build/lib.*/**/*.py",
+    "**/build/bdist.*/**/*.py",
+]
+source_roots = ["src"]
+# E1: original code; normalising lost retrieval recall, `both` did not beat it.
+representation = "original"
+
+# Stage 3, embed
+# E4: Qwen3-Embedding-0.6B. It runs bf16 on a GPU and fp32 on a CPU under this one version
+# (backlog "Embedding dtype and device in `Config`"): index and check on the same kind of
+# machine.
+embedding_model = "Qwen/Qwen3-Embedding-0.6B"
+# EI: adopted (arm `instructed`): on the four rule datasets it leaves the judge fewer pairs
+# than no instruction at no lost hit; the adapter puts it in Qwen3's format
+# (`Instruct: {task}\nQuery:`) in front of every text, and the embedder's identity names it
+# (ADR-0022, amendment of 2026-12-08), so v4 has its own index.
+embedding_instruction = "Given a piece of code, retrieve code that implements the same behaviour"
+# E1: no transform (L2 only); whitening hurt Qwen3's ranking on hono and POJ-104.
+transform = "none"
+# Unused with transform "none"; v0's value.
+whiten_dims = 256
+
+# Stage 4, search
+# Carried over, not checked under the instruction. v3's reading: carried over from
+# TypeScript, not checked on Python.
+# Not tested below 10; E4's recall@5 tied across models, so lowering it re-runs E4's
+# retrieval comparison first.
+top_k = 10
+# V6C: with no judge, every pair over the cut is shown, so the cut was counted in real copies
+# lost on 296 saved check runs (1,124 distinct pairs): 0.70 loses none, 0.71 two, 0.75 seven.
+# The user chose 0.70, v5's cut (ADR-0027, decision 6): the caller reads every pair above it.
+# V4C, v4's and v5's reading: the highest round cut (to 0.05) that keeps every cosine-route hit
+# of captures through the built adapter on reimpl-v1, reimpl-v2, partial-v1 and
+# partial-toki-v1, with a margin of at least 0.01. Tuned in-sample.
+embedding_threshold = 0.70
+# Carried over, not checked under the instruction (hash pairs skip the cut, but which
+# candidates fill the cap may move). v3's reading: carried over from TypeScript, not checked
+# on Python.
+# S1's readings, chosen in ADR-0017 (decision 6): at most 3 hash pairs made for each diff
+# function, after one a bucket. No cap of 3, 5 or 10 cut a right pair on S1's patches; 3 is the 95th
+# percentile of typeorm's own functions read as new (maximum 9), so it bounds mirrored code
+# to 3 findings a function.
+hash_max_pairs = 3
+
+# Stage 5, suppress
+# Carried over, not checked under the instruction. v3's reading: carried over from
+# TypeScript, not checked on Python.
+# Not tested in phase 0 (spec: set from phase-1 logs); v0's value.
+drift_threshold = 0.1
+
+# Stage 6, align
+# E2: off for phase 1 (fewer hits, worse localisation, no precision gain).
+alignment_enabled = false
+# E3's choice (transform none), kept for phase 2's re-test; inert while alignment is off.
+alignment_tau = 0.7
+gap_open = 1.0
+gap_extend = 0.5
+
+# Pipeline
+# Kept from v5 (S18b's interim 1,800 s, set to cover judge calls): a check under v6 makes no
+# judge call, but no judge-free check has been timed yet (backlog "Check latency").
+time_budget_s = 1800.0
