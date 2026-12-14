@@ -273,7 +273,7 @@ def test_stage_one_exclusions_cover_modified_deleted_and_moved_units(
 # --- hash proof (ADR-0017) ------------------------------------------------------------
 
 # A cosine bar no hash pair below reaches: their vectors are orthogonal.
-HASH = Config("t", hash_min_nodes=30, embedding_threshold=0.9, prompt_version="p4")
+HASH = Config("t", hash_min_nodes=30, embedding_threshold=0.9)
 
 
 def _run(start: int, fp: str, nodes: int = 30, raw: str | None = None) -> StatementRun:
@@ -404,7 +404,7 @@ def test_equal_runs_between_two_functions_make_one_pair() -> None:
 
 def test_the_proof_region_never_spans_code_between_two_equal_runs() -> None:
     """PR #43's review: two equal runs at one line offset with other code between them are
-    two regions, and the judge is told only the one holding the largest run, its form decided
+    two regions, and the proof names only the one holding the largest run, its form decided
     by that region's runs alone."""
     a, b = _run(5, "a"), _run(11, "b", raw="other names")
     new = _diff(_unit("src/x.ts", "g", 1, 20), _run(2, "a"), _run(8, "b"))

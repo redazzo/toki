@@ -1,4 +1,5 @@
-"""The blind `claude` CLI call (D14, ADR-0007), with `subprocess.run` scripted. No model."""
+"""The blind `claude` CLI call of `experiments/claude_cli.py` (D14, ADR-0007), with
+`subprocess.run` scripted. No model."""
 
 import json
 import subprocess
@@ -7,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from toki.adapters import claude_cli
-from toki.model import AdapterError, JudgeRefusedError
+from experiments import claude_cli
+from toki.model import AdapterError
 
 
 def test_the_call_is_blind_and_off_the_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -59,8 +60,8 @@ def test_a_result_without_structured_output_raises() -> None:
         claude_cli.parse_cli("[1]")
 
 
-def test_a_refusal_raises_judge_refused() -> None:
-    with pytest.raises(JudgeRefusedError):
+def test_a_refusal_raises_refused() -> None:
+    with pytest.raises(claude_cli.RefusedError):
         claude_cli.parse_cli(json.dumps({"stop_reason": "refusal", "is_error": True}))
 
 

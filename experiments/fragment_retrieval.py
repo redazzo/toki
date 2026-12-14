@@ -25,7 +25,6 @@ from experiments.common import config_arg, emit
 from experiments.runner import (
     Case,
     Dataset,
-    FlagAllJudge,
     Ports,
     Region,
     check_target,
@@ -379,8 +378,7 @@ def open_harness(
             config.embedding_model, device="cuda", instruction=config.embedding_instruction
         )
     )
-    judge = FlagAllJudge(config.prompt_version)  # never called: `open_ports` needs one
-    with scratch_clone() as root, open_ports(root, data, config, judge, embedder) as ports:
+    with scratch_clone() as root, open_ports(root, data, config, embedder) as ports:
         info = ensure_index(dataset, ports, config)
         load_build(ports.index, ports.store, info)
         transform = ports.store.get_transform(info.key)

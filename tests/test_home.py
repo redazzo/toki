@@ -11,7 +11,7 @@ import pytest
 
 from toki.adapters import home
 from toki.adapters.sqlite_store import SqliteStore
-from toki.model import BuildKey
+from toki.model import BuildKey, pair_fingerprint
 
 
 @pytest.fixture
@@ -166,18 +166,17 @@ _WRITER = textwrap.dedent(
     """
     import sys
     from toki.adapters.sqlite_store import SqliteStore
-    from toki.model import Confidence, Judgement, Verdict
+    from toki.model import Suppression
     name, path = sys.argv[1], sys.argv[2]
-    judgement = Judgement(Verdict.NOT_SIMILAR, Confidence.LOW, "", "r")
     with SqliteStore(path) as store:
         for n in range(200):
-            store.put_verdict(f"{name}-{n}", "v", judgement)
+            store.add_suppression(Suppression(f"{name}-{n}", "x", None, None, "r", "v"))
     """
 )
 
 
 def test_two_processes_open_and_write_one_new_store_at_once(tmp_path: Path) -> None:
-    """Two checks of one repository write verdicts side by side: the store is safe for it
+    """Two checks of one repository write side by side: the store is safe for it
     (WAL, transactions that begin with their write, and a wait for SQLite's write lock)."""
     path = tmp_path / "data/store.sqlite"
     procs = [
@@ -190,4 +189,4 @@ def test_two_processes_open_and_write_one_new_store_at_once(tmp_path: Path) -> N
         _, err = p.communicate(timeout=60)
         assert p.returncode == 0, err
     with SqliteStore(path) as store:
-        assert all(store.get_verdict(f"{n}-199", "v") for n in ("a", "b"))
+        assert all(store.get_suppression(pair_fingerprint(f"{n}-199", "x")) for n in "ab")

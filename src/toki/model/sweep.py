@@ -1,23 +1,20 @@
-"""The sweep's groups, their report and the deliberate copies it leaves out (ADR-0015).
+"""The sweep's groups, their report and the deliberate copies it leaves out (ADR-0027,
+decisions 8 to 13, which restate ADR-0015's).
 
-A sweep scans one commit's build for copy groups and near-copy groups, judges each as pairs
-of its centre and its other members, and reports the groups. These types carry that between
-its stages; the check's `Pair` and `Judgement` carry each judged pair.
+A sweep scans one commit's build for copy groups and near-copy groups, lists each as pairs
+of its centre and its other members with their cosines, and reports every group; it judges
+none (ADR-0027). These types carry that between its stages; the check's `Pair` carries each
+pair.
 """
 
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from enum import StrEnum
 
-from toki.model.findings import Pair, Verdict
+from toki.model.findings import Pair
 from toki.model.fingerprint import location_id
 from toki.model.paths import glob_matches
 from toki.model.units import Level, Unit, location_of
-
-# The verdicts that deliver a sweep group (ADR-0015, decision 4).
-CONFIRMED_VERDICTS = frozenset({Verdict.REUSE_EXISTING, Verdict.EXTRACT_SHARED})
-# A sweep stops judging after this many failed judge calls in a row (ADR-0015, decision 3).
-SWEEP_FAILURES_IN_A_ROW = 3
 
 
 class GroupLayer(StrEnum):
@@ -26,15 +23,6 @@ class GroupLayer(StrEnum):
 
     COPIES = "copies"
     NEAR_COPIES = "near_copies"
-
-
-class GroupStatus(StrEnum):
-    """Where a judged group goes in the report."""
-
-    DELIVERED = "delivered"  # a pair judged reuse_existing or extract_shared
-    INTENTIONAL = "intentional"  # nothing confirmed, a pair judged intentional (ADR-0015)
-    UNJUDGED = "unjudged"  # nothing confirmed and a pair not judged (budget or judge error)
-    LEFT_OUT = "left_out"  # every pair judged not_similar: not in the report (ADR-0015)
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,7 +42,7 @@ class DeliberateCopy:
 
 @dataclass(frozen=True, slots=True)
 class CandidateGroup:
-    """A copy or near-copy group of one level, ready to judge.
+    """A copy or near-copy group of one level, as the report lists it.
 
     `members` are sorted by id and `centre` is one of them; `pairs` are the centre with each
     member outside the centre's function, each with its fixed `new`. `nodes` is a member's
@@ -106,82 +94,26 @@ class CandidateGroup:
             return (0, -float(self.nodes), self.centre.id)
         return (1, -self.best_cosine, self.centre.id)
 
-
-@dataclass(frozen=True, slots=True)
-class GroupReport:
-    """A group and its pairs after judging; a pair the judge did not answer has no
-    `judgement`."""
-
-    group: CandidateGroup
-    pairs: tuple[Pair, ...]
-
-    @property
-    def confirmed_pairs(self) -> tuple[Pair, ...]:
-        """The pairs judged `reuse_existing` or `extract_shared`."""
-        return tuple(
-            p
-            for p in self.pairs
-            if p.judgement is not None and p.judgement.verdict in CONFIRMED_VERDICTS
-        )
-
-    @property
-    def confirmed_members(self) -> tuple[Unit, ...]:
-        """The group's members less the far member of each pair not confirmed (rejected or not
-        answered; `CandidateGroup.without`); none when no pair is confirmed."""
-        confirmed = {p.label for p in self.confirmed_pairs}
-        if not confirmed:
-            return ()
-        rest = self.group.without([p for p in self.pairs if p.label not in confirmed])
-        return () if rest is None else rest.members
-
-    @property
-    def status(self) -> GroupStatus:
-        if self.confirmed_pairs:
-            return GroupStatus.DELIVERED
-        verdicts = [p.judgement.verdict for p in self.pairs if p.judgement is not None]
-        if len(verdicts) < len(self.pairs):
-            return GroupStatus.UNJUDGED
-        if all(v is Verdict.NOT_SIMILAR for v in verdicts):
-            return GroupStatus.LEFT_OUT
-        return GroupStatus.INTENTIONAL  # shown: `p1` is known to call real copies intentional
-
     def to_dict(self) -> dict[str, object]:
         """The report's form of the group (N3): members and centre by location, and each
-        pair's units, cosine and, when judged, its verdict, reasoning, change and ranges."""
-        g = self.group
+        pair's units and cosine. No verdict: the reader decides (ADR-0027, decision 9)."""
         return {
-            "group_id": g.group_id,
-            "layer": g.layer.value,
-            "level": g.level.value,
-            "status": self.status.value,
-            "nodes": g.nodes,
-            "best_cosine": g.best_cosine,
-            "centre": g.centre.ref.to_dict(),
-            "members": [u.ref.to_dict() for u in g.members],
-            "pairs": [_pair_dict(p) for p in self.pairs],
+            "group_id": self.group_id,
+            "layer": self.layer.value,
+            "level": self.level.value,
+            "nodes": self.nodes,
+            "best_cosine": self.best_cosine,
+            "centre": self.centre.ref.to_dict(),
+            "members": [u.ref.to_dict() for u in self.members],
+            "pairs": [
+                {
+                    "new_unit": p.new.ref.to_dict(),
+                    "match_unit": p.match.ref.to_dict(),
+                    "embedding_cosine": p.scores.embedding_cosine,
+                }
+                for p in self.pairs
+            ],
         }
-
-
-def _pair_dict(pair: Pair) -> dict[str, object]:
-    """A pair of a group report: its units and cosine, and its judgement with the matched
-    ranges in file lines (the pair's, not the judgement's own unit-relative ones)."""
-    j = pair.judgement
-    judged: dict[str, object] = {"verdict": None}
-    if j is not None:
-        judged = {
-            "verdict": j.verdict.value,
-            "confidence": j.confidence.value,
-            "reasoning": j.reasoning,
-            "proposed_change": j.proposed_change,
-            "matched_ranges": [r.to_dict() for r in pair.matched_ranges],
-            "cached": pair.cached,
-        }
-    return {
-        "new_unit": pair.new.ref.to_dict(),
-        "match_unit": pair.match.ref.to_dict(),
-        "embedding_cosine": pair.scores.embedding_cosine,
-        **judged,
-    }
 
 
 @dataclass(frozen=True, slots=True)
@@ -195,77 +127,48 @@ class DeliberateCount:
 
 @dataclass(frozen=True, slots=True)
 class SweepResult:
-    """What a sweep produced: every group in queue order, with how far judging got.
+    """What a sweep produced: every group left after deliberate copies and the suppression
+    list, in queue order (ADR-0027, decision 8).
 
-    `in_scope` counts the in-scope units per level, `built` the build's units per level;
-    `judged_groups` is how many groups had every pair put to the judge or found in the cache,
-    `skipped_groups` how many were left unjudged because their uncached pairs did not fit in
-    what was left of the budget; `calls` the judge calls made (cached verdicts are not calls),
-    `failed_calls` how many of them raised, and `judge_stopped` whether judging stopped after
-    `SWEEP_FAILURES_IN_A_ROW` failed calls in a row, `judge_error` why the last failed one
-    failed, as a person reads it. `prune_error` says why old indexes were not deleted after
-    the sweep made the commit's build (the build stands). `status` is the outcome `toki
-    sweep` reports.
+    `embedding_model` is the model whose cosines the pairs carry. `in_scope` counts the
+    in-scope units per level, `built` the build's units per level. `prune_error` says why old
+    indexes were not deleted after the sweep made the commit's build (the build stands).
+    `status` is the outcome `toki sweep` reports.
     """
 
     commit: str
     config_version: str
+    embedding_model: str
     in_scope: tuple[tuple[Level, int], ...]
-    groups: tuple[GroupReport, ...]
-    judged_groups: int
-    calls: int
+    groups: tuple[CandidateGroup, ...]
     deliberate: tuple[DeliberateCount, ...] = ()
     built: tuple[tuple[Level, int], ...] = ()
-    skipped_groups: int = 0
-    failed_calls: int = 0
-    judge_stopped: bool = False
-    judge_error: str | None = None
     prune_error: str | None = None
 
     @property
     def status(self) -> str:
-        """`judge_failed` when it made judge calls and every one failed, `nothing_to_index`
-        when the build has no unit at either level, else `ok`."""
-        if self.calls > 0 and self.failed_calls == self.calls:
-            return "judge_failed"
-        if not any(n for _, n in self.built):
-            return "nothing_to_index"
-        return "ok"
-
-    def section(self, status: GroupStatus) -> tuple[GroupReport, ...]:
-        """The groups of one status, in queue order."""
-        return tuple(g for g in self.groups if g.status is status)
+        """`nothing_to_index` when the build has no unit at either level, else `ok`."""
+        return "ok" if any(n for _, n in self.built) else "nothing_to_index"
 
     def to_dict(self, overrides: Mapping[str, object] | None = None) -> dict[str, object]:
         """The report `toki sweep` writes, its outcome in `status`, with the config's
-        `overrides` as `config_overrides` after `config_version` when given (ADR-0021, d8).
-        Groups left out are counted, not listed."""
+        `overrides` as `config_overrides` after `config_version` when given (ADR-0021, d8)."""
         return {
             "status": self.status,
             "commit": self.commit,
             "config_version": self.config_version,
             **({} if overrides is None else {"config_overrides": dict(overrides)}),
+            "embedding_model": self.embedding_model,
             "in_scope": {level.value: n for level, n in self.in_scope},
             "built": {level.value: n for level, n in self.built},
-            "queue": len(self.groups),
-            "judged_groups": self.judged_groups,
-            "skipped_groups": self.skipped_groups,
-            "calls": self.calls,
-            "failed_calls": self.failed_calls,
-            "judge_stopped": self.judge_stopped,
-            "judge_error": self.judge_error,
             "prune_error": self.prune_error,
-            "left_out": len(self.section(GroupStatus.LEFT_OUT)),
             "deliberate": [
                 {"paths": list(d.entry.paths), "reason": d.entry.reason}
                 | {"pairs": d.pairs, "groups": d.groups}
                 for d in self.deliberate
             ],
-            **{
-                s.value: [g.to_dict() for g in self.section(s)]
-                for s in (GroupStatus.DELIVERED, GroupStatus.INTENTIONAL, GroupStatus.UNJUDGED)
-            },
-            "roll_up": roll_up(self.section(GroupStatus.DELIVERED)),
+            "groups": [g.to_dict() for g in self.groups],
+            "roll_up": roll_up(self.groups),
         }
 
 
@@ -287,20 +190,24 @@ def components(pairs: Sequence[tuple[int, int]]) -> list[list[int]]:
     return sorted(sorted(c) for c in comps.values())
 
 
-def roll_up(delivered: Sequence[GroupReport]) -> dict[str, object]:
-    """The report's `roll_up`: `findings` merges the delivered groups whose confirmed units
-    nest in one file, and `places` lists the files that hold several findings, each referring
-    to groups by `group_id` only. No model and no new verdict (N1). The rules and orders are
-    in the pipeline reference, "The sweep report".
+def roll_up(groups: Sequence[CandidateGroup]) -> dict[str, object]:
+    """The report's `roll_up`: `findings` merges the groups whose members nest in one file,
+    and `places` lists the files that hold several findings, each referring to groups by
+    `group_id` only. No model and no verdict (N1). The rules and orders are in the pipeline
+    reference, "The sweep report".
     """
-    ids = [r.group.group_id for r in delivered]
-    units = [r.confirmed_members for r in delivered]
+    ids = [g.group_id for g in groups]
+    units = [g.members for g in groups]
     n = len(units)
+    # Only groups with a member in one file can nest, so compare those alone: a sweep
+    # reports every group now, and all pairs of groups would grow with their square.
+    in_file: dict[str, set[int]] = {}
+    for i, members in enumerate(units):
+        for u in members:
+            in_file.setdefault(u.file, set()).add(i)
+    near = {(j, i) for idx in in_file.values() for i in idx for j in idx if j < i}
     pairs = [(i, i) for i in range(n)] + [
-        (j, i)
-        for i in range(n)
-        for j in range(i)
-        if any(_nested(x, y) for x in units[i] for y in units[j])
+        (j, i) for j, i in sorted(near) if any(_nested(x, y) for x in units[i] for y in units[j])
     ]
     findings = sorted(components(pairs), key=lambda f: (-len(f), f[0]))
     places: dict[str, list[str]] = {}

@@ -10,9 +10,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from fakes import FakeEmbedder, FakeJudge, FakeParser, FakeStore, FakeVectorIndex
+from fakes import FakeEmbedder, FakeParser, FakeStore, FakeVectorIndex
 from fixtures import GitFixture
-from test_pipeline import CONFIG, FORMAT_NAME, SUM_PRICES, World, reuse_sum_prices
+from test_pipeline import CONFIG, FORMAT_NAME, SUM_PRICES, World
 
 from experiments import common, partial_clones, poj104, runner, select_seeds
 from experiments.target import HONO, TOKI
@@ -23,8 +23,6 @@ from toki.model import (
     Config,
     Level,
     LineRange,
-    Pair,
-    Scores,
     StatementNode,
     Unit,
     config_to_mapping,
@@ -59,10 +57,7 @@ def test_the_runner_scores_recall_precision_and_localisation(tmp_path: Path) -> 
         with pytest.raises(ValueError, match="case right: similarity"):
             runner.load_dataset(path)
     store = FakeStore()
-    ports = runner.Ports(
-        GitRepo(fx.root), FakeParser(), FakeEmbedder(), FakeVectorIndex(), store,
-        FakeJudge(reuse_sum_prices),
-    )  # fmt: skip
+    ports = runner.Ports(GitRepo(fx.root), FakeParser(), FakeEmbedder(), FakeVectorIndex(), store)
 
     out = runner.run(dataset, ports, CONFIG, fx.root)
 
@@ -95,9 +90,8 @@ def test_a_patch_that_does_not_apply_fails_its_case_and_the_run_goes_on(tmp_path
     original = runner.Region("src/cart/total.ts", LineRange(1, 10))
     cases = (runner.Case("bad", bad, original), runner.Case("good", good, original))
     ports = runner.Ports(
-        GitRepo(fx.root), FakeParser(), FakeEmbedder(), FakeVectorIndex(), FakeStore(),
-        FakeJudge(reuse_sum_prices),
-    )  # fmt: skip
+        GitRepo(fx.root), FakeParser(), FakeEmbedder(), FakeVectorIndex(), FakeStore()
+    )
 
     out = runner.run(runner.Dataset("toy", 1, base, cases), ports, CONFIG, fx.root)
 
@@ -117,9 +111,8 @@ def test_a_retrieval_run_flags_every_candidate_without_a_model(tmp_path: Path) -
     fx.write("src/orders/sum.ts", ORDER_TOTAL)
     patch = fx._git("diff", base, fx.commit("head")) + "\n"
     original = runner.Region("src/cart/total.ts", LineRange(1, 10))
-    judge = runner.FlagAllJudge(CONFIG.prompt_version)
     ports = runner.Ports(
-        GitRepo(fx.root), FakeParser(), FakeEmbedder(), FakeVectorIndex(), FakeStore(), judge
+        GitRepo(fx.root), FakeParser(), FakeEmbedder(), FakeVectorIndex(), FakeStore()
     )
 
     dataset = runner.Dataset("toy", 1, base, (runner.Case("c", patch, original),))
@@ -130,43 +123,11 @@ def test_a_retrieval_run_flags_every_candidate_without_a_model(tmp_path: Path) -
     assert isinstance(m, dict)
     assert m["recall"] == 1.0 and m["flags"] >= 1 and m["mrr"] is not None
     (case,) = out["cases"]  # type: ignore[misc]
-    assert all(f["verdict"] == "reuse_existing" for f in case["flags"])
-    # A flag ranks by the best cosine of its merge group, never below its own.
-    assert all(f["rank_cosine"] >= f["scores"]["embedding_cosine"] for f in case["flags"])
-    # A rerun on the same store ignores the verdicts the first run cached, and ranks alike.
+    # The check calls no judge (ADR-0027): every finding is a flag, ranked by its own cosine.
+    assert all(f["rank_cosine"] == f["scores"]["embedding_cosine"] for f in case["flags"])
+    # A rerun on the same store ranks alike.
     (again,) = runner.run(dataset, ports, CONFIG, fx.root)["cases"]  # type: ignore[misc]
     assert again["flags"] == case["flags"] and again["counts"] == case["counts"]
-
-
-def test_a_flag_ranks_by_the_best_cosine_of_its_merge_group() -> None:
-    def fn_or_block(file: str, parent: Unit | None = None) -> Unit:
-        if parent is None:
-            return Unit(file, "f", Level.FUNCTION, LineRange(1, 10), "code")
-        return Unit(file, "f", Level.BLOCK, LineRange(3, 5), "code", parent=parent.id)
-
-    n, o, x = fn_or_block("new.ts"), fn_or_block("orig.ts"), fn_or_block("other.ts")
-    nb, ob = fn_or_block("new.ts", n), fn_or_block("orig.ts", o)
-    judge = runner.FlagAllJudge("flag-all")
-    for new, match, cosine in ((nb, ob, 0.92), (n, x, 0.75), (n, o, 0.70)):
-        judge.classify(Pair(new, match, Scores(cosine)), frozenset(), True)
-
-    best = judge.take()
-
-    assert best[(n.ref, o.ref)] == best[(nb.ref, ob.ref)] == 0.92
-    assert best[(n.ref, x.ref)] == 0.75
-    assert judge.take() == {}
-
-
-def test_a_proven_pair_with_no_cosine_is_flagged_and_its_group_ranks_without_it() -> None:
-    def fn(file: str) -> Unit:
-        return Unit(file, "f", Level.FUNCTION, LineRange(1, 10), "code")
-
-    n, o, x = fn("new.ts"), fn("orig.ts"), fn("other.ts")
-    judge = runner.FlagAllJudge("flag-all")
-    for match, cosine in ((o, None), (x, 0.75)):  # a hash-only unit has no vector
-        judge.classify(Pair(n, match, Scores(cosine)), frozenset(), True)
-
-    assert judge.take() == {(n.ref, x.ref): 0.75}
 
 
 def test_the_default_data_dir_differs_for_any_changed_setting(tmp_path: Path) -> None:
@@ -179,20 +140,17 @@ def test_the_default_data_dir_differs_for_any_changed_setting(tmp_path: Path) ->
     runner.claim_data_dir(tmp_path, a)  # the same config may reuse it
     with pytest.raises(ValueError, match="another config"):
         runner.claim_data_dir(tmp_path, b)
-    # A retrieval-only run never shares a judged run's store (its verdict cache).
+    # A retrieval-only run never shares the store of a run under its config.
     r = runner.retrieval_config(a)
-    assert (r.version, r.prompt_version) == ("v0-retrieval", "flag-all")
+    assert r.version == "v0-retrieval"
     assert runner.data_dir(dataset, r) != runner.data_dir(dataset, a)
     with pytest.raises(ValueError, match="another config"):
         runner.claim_data_dir(tmp_path, r)
-    # Hash proof needs a prompt that tells the proof, so that one stays.
-    proven = runner.retrieval_config(Config("v3", hash_min_nodes=30, prompt_version="p5"))
-    assert (proven.version, proven.prompt_version) == ("v3-retrieval", "p5")
 
 
 def test_ensure_index_reuses_the_build_a_check_would_take(tmp_path: Path) -> None:
     w = World(tmp_path / "repo")
-    ports = runner.Ports(w.repo, w.parser, w.embedder, w.index, w.store, w.judge)
+    ports = runner.Ports(w.repo, w.parser, w.embedder, w.index, w.store)
     dataset = runner.Dataset("toy", 1, w.base, ())
     plain = runner.ensure_index(dataset, ports, CONFIG)
     assert runner.ensure_index(dataset, ports, CONFIG) == plain  # reused

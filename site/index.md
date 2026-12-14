@@ -14,9 +14,10 @@ hide:
 Coding agents write a lot of code fast, and they often write a function the codebase
 already has, under another name, in another file. Review rarely catches it, because the
 original isn't in the diff. toki looks at the diff, searches the whole codebase for code
-that does the same job, and reports each match with the lines that match and what to do
-about it. The agent, or you, then decides whether to reuse the existing code, pull both
-into a shared helper, or keep both.
+that looks alike, and reports each match as facts: where the two pieces are, how alike an
+embedding model finds them, and whether their statements are a proven copy. The agent, or
+you, then reads both and decides whether to reuse the existing code, pull both into a
+shared helper, or keep both.
 
 [Get started](getting-started.md){ .md-button .md-button--primary }
 [View on GitHub](https://github.com/redazzo/toki){ .md-button }
@@ -28,13 +29,13 @@ into a shared helper, or keep both.
 ```console
 $ toki check
 toki check: 1 finding
+  compared with 3f9c1d2a7b4e under config v6
 
-f-3c2a9e01b47d5f10  reuse_existing (confidence medium)
+f-3c2a9e01b47d5f10  proof, cosine 0.912 (Qwen/Qwen3-Embedding-0.6B)
   new:   src/order.ts:30-52 roundTotal
   match: src/cart.ts:12-31 roundPrice
   lines: new 32-50 = match 14-29
-  proposed: call roundPrice from roundTotal instead of repeating it
-  reasoning: both round a money amount half-up to two decimals and clamp negatives to 0
+  proof: the largest matched run is a copy with identifiers or literals changed
 ```
 
 </div>
@@ -51,14 +52,15 @@ f-3c2a9e01b47d5f10  reuse_existing (confidence medium)
 
     A duplicated loop is found even when the functions around it differ.
 
--   :material-target:{ .lg .middle } __Blames a change only for its own lines__
+-   :material-target:{ .lg .middle } __Looks only at what a change touches__
 
-    Old duplication is not reported against a new edit.
+    Only the functions and blocks your change touches are compared, so old duplication
+    elsewhere is not reported against a new edit.
 
--   :material-volume-off:{ .lg .middle } __Prefers silence to bad advice__
+-   :material-scale-balance:{ .lg .middle } __States facts, not opinions__
 
-    A wrong finding costs more than a missed one, so the judge is told to pick a verdict
-    that asks for no change whenever it is in doubt.
+    A finding says where the two pieces are and how alike they are, or that one is a proven
+    copy. Nothing judges the pair: the agent decides, with evidence from the repository.
 
 -   :material-shield-check-outline:{ .lg .middle } __Never gets in the way__
 
@@ -89,15 +91,15 @@ f-3c2a9e01b47d5f10  reuse_existing (confidence medium)
 
 -   :material-cog-outline: [Configuration](configuration.md)
 
-    The shipped configs, the repository's own, and choosing the judge.
+    The shipped configs and the repository's own.
 
 -   :material-graph-outline: [How it works](how-it-works.md)
 
-    From a diff to a verdict: embeddings, search and the judge.
+    From a diff to findings: parsing, embeddings, search and proofs.
 
 -   :material-lock-outline: [Where your code goes](privacy.md)
 
-    What stays on your machine, and what goes to the judge.
+    Under the shipped configs, your code stays on your machine.
 
 -   :material-help-circle-outline: [FAQ](faq.md)
 
@@ -108,7 +110,7 @@ f-3c2a9e01b47d5f10  reuse_existing (confidence medium)
 ## Status
 
 toki works on **TypeScript** and **Python** repositories, on Linux and other POSIX systems. It is in its
-report-only phase: it shows findings and records your answers to them, so that its
-precision can be measured before anything acts on a finding by itself. The current
-release is **0.5.0**. toki is open source under the
+report-only phase: it shows findings and records the answers to them, so that the
+decisions made on them can be measured before anything acts on a finding by itself. The current
+release is **0.6.0**. toki is open source under the
 [MIT License](https://github.com/redazzo/toki/blob/main/LICENSE).

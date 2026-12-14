@@ -47,9 +47,8 @@ from typing import Any
 
 import numpy as np
 
-from experiments.align_grid import FailedOpenError, auc
+from experiments.align_grid import FailedOpenError, auc, captured_on
 from experiments.common import all_units, build_ids, config_arg, emit, private_home
-from experiments.e2_verdicts import captured_on
 from experiments.instructed_embedder import InstructedEmbedder, identity_suffix
 from experiments.runner import (
     SIMILARITY_BANDS,

@@ -36,7 +36,7 @@ toki status
 ```
 
 Reports the repository, main branch, config, where toki keeps its data, the index, the
-judge and the model weights. Each problem comes with its fix. It changes nothing and calls
+embedding model and the source folders. Each problem comes with its fix. It changes nothing and calls
 no model, so it is safe to run any time.
 
 ## toki check
@@ -48,13 +48,14 @@ toki check --commits main..my-branch    # one commit against another
 
 Checks your work as it stands (committed, uncommitted and untracked, less ignored files)
 against the point where your branch left the main branch. It builds that commit's index
-first if there is none. It prints the findings and saves the run under toki's home.
+first if there is none. It prints the findings, each one facts only (see
+[Reading findings](findings.md)), and saves the run under toki's home.
 
 It changes no branch, index or working file: the snapshot of your work is a commit that
 nothing points at, which git cleans up later.
 
-A check makes one judge call per candidate pair, so it takes from seconds to several
-minutes. A coding session should run it in the background. If another toki run is
+A check makes no model call but the local embedder's. The first one in a repository
+builds the index and takes minutes, so a coding session should run it in the background. If another toki run is
 building the same index, it waits up to `--wait` seconds (2400 by default).
 
 ## toki answer
@@ -95,9 +96,10 @@ toki sweep --rev main --out ~/reports/sweep.json
 toki sweep --json > ~/reports/sweep.json
 ```
 
-Reports the copies and near-copies already present in a whole commit, grouped and ranked.
-It is report-only. It judges at most `sweep_judge_budget` pairs (300 by default); a large
-repository can take several minutes.
+Reports the copies and near-copies already present in a whole commit, grouped and ranked:
+copies first by size, then near-copies by best cosine. It is report-only, and
+nothing judges the groups: you, or a coding session, decide each one by reading the
+repository. A large repository can take several minutes.
 
 Code that is copied on purpose, such as a deprecated module kept beside its replacement,
 can be declared in `.toki/sweep.toml` at the swept commit, so the sweep leaves it out:
@@ -124,7 +126,7 @@ command's `--help` lists the ones it takes.
 |---|---|
 | `-C PATH` | Run in the repository at `PATH` |
 | `--home DIR` | Where indexes and runs are kept. Default: `$TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.local/share/toki` |
-| `--config CONFIG` | A shipped config's name (`v2`) or a TOML file. Default: the repository's `.toki/config.toml`, else `v2` |
+| `--config CONFIG` | A shipped config's name (`v6`) or a TOML file. Default: the repository's `.toki/config.toml`, else `v6` |
 | `--main BRANCH` | The main branch. Default: `main` under `[repository]` in `.toki/config.toml`, else the one `origin/HEAD` points at, else `main`, else `master` |
 | `--wait SECONDS` | How long to wait for another run's lock |
 | `--json` | Print one JSON document instead of text |

@@ -1,6 +1,6 @@
 """One structured model call for the experiment scripts that generate data, through a chosen
 backend (D15, ADR-0014): `cli`, the `claude` CLI in print mode on the user's subscription
-(D14), or `api`, the Anthropic Messages API with the key `anthropic_key` finds (D13).
+(D14), or `api`, the Anthropic Messages API with the key `find_api_key` finds (D13).
 
 Both take a system prompt, a user prompt and a JSON schema, and return the answer that
 matches the schema with the model that gave it. Source code sent here leaves the machine
@@ -8,16 +8,16 @@ matches the schema with the model that gave it. Source code sent here leaves the
 from a non-public repository stays outside toki's working tree.
 
 The `cli` call is blind (no tools, files, settings or MCP servers) and on the subscription:
-the package's `claude_cli` adapter does it, and owns the details. The `api` call has no
+`experiments/claude_cli.py` does it, and owns the details. The `api` call has no
 tools either.
 """
 
 import json
+import os
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from toki.adapters import claude_cli
-from toki.adapters.anthropic_key import API_KEY_VARS
+from experiments import claude_cli
 from toki.model import AdapterError
 
 BACKENDS = ("cli", "api")
@@ -25,6 +25,8 @@ BACKENDS = ("cli", "api")
 DEFAULT_MODEL = {"cli": "sonnet", "api": "claude-sonnet-5-5"}
 TIMEOUT_S = claude_cli.TIMEOUT_S
 API_MAX_TOKENS = 16000
+# Looked up in this order; the first non-empty one wins (D13).
+API_KEY_VARS = ("ANTHROPIC_API_KEY", "CLAUDE_API_KEY")
 
 
 class LlmError(RuntimeError):
@@ -48,6 +50,11 @@ def cli_ask(
         return claude_cli.cli_ask(system, prompt, schema, model, effort)
     except AdapterError as e:
         raise LlmError(str(e)) from e
+
+
+def find_api_key() -> str | None:
+    """The key from the first non-empty variable in `API_KEY_VARS`, or `None`."""
+    return next((os.environ[name] for name in API_KEY_VARS if os.environ.get(name)), None)
 
 
 def parse_api(response: Any) -> Answer:
@@ -75,8 +82,6 @@ def api_ask(
     """Asks through the Messages API, at `effort` (the API's default if None); `client` is
     for tests."""
     import anthropic
-
-    from toki.adapters.anthropic_key import find_api_key
 
     if client is None:
         key = find_api_key()

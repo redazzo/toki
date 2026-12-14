@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-12
+updated: 2026-12-14
 ---
 
 # Check a diff for duplicated code
@@ -21,10 +21,6 @@ the steps.
 - toki [installed as a tool](./installing-toki.md), so that `toki` is on the `PATH`. From a
   checkout of toki instead, run `path/to/toki/.venv/bin/toki` in place of `toki`, after
   `uv sync` in the checkout.
-- The `claude` CLI, logged in to your Claude subscription — check with `claude --version`.
-  The default config, the shipped `v2`, judges through it, so no API key is needed. The
-  judge sends the pairs of code it compares to Anthropic: check the repository is cleared
-  for that ([where code leaves the machine](../reference/architecture.md#where-code-can-leave-the-machine)).
 - A git repository of TypeScript or Python, or both. Only `.ts`, `.mts`, `.cts`, `.tsx`,
   `.py` and `.pyi` files are parsed, less the files `exclude_globs` drops (tests, type declarations, generated and vendored
   code).
@@ -44,7 +40,7 @@ toki status
 
 Its first line says `ready`, or how many problems to fix first; each problem ends with its
 fix. It names the main branch and the commit your work is compared with, the config and
-where it comes from, the home, the index, the judge, the embedding model and the source
+where it comes from, the home, the index, the embedding model and the source
 folders. It changes nothing and makes no network or model call. In a repository toki has
 not been set up in, run `toki setup` first ([below](#add-the-check-to-a-repository)).
 
@@ -58,30 +54,35 @@ It checks the work as it stands, committed, uncommitted and untracked (ignored f
 left out), against the merge base of `HEAD` and the main branch. The main branch is the one
 `origin/HEAD` points at, else `main`, else `master`, unless the repository's
 `.toki/config.toml` saves another; name another with `--main BRANCH`. The
-config is the repository's `.toki/config.toml`, else the shipped `v2`; `--config` names
+config is the repository's `.toki/config.toml`, else the shipped `v6`; `--config` names
 another (a shipped config's name or a TOML file,
 [configuration](../reference/configuration.md#the-toml-file)).
 
 The first check in a repository builds the index of that merge base and says so on stderr
 (`toki check: building an index of the main branch, which can take a few minutes`); later
-checks of the same base reuse it. The check then makes one judge call per candidate pair, so
-it takes from seconds to several minutes: run it in the background. A second toki run on the
+checks of the same base reuse it. The check makes no model call but the embedder's, which
+runs on the machine under the shipped configs, so no code leaves it
+([where code leaves the machine](../reference/architecture.md#where-code-can-leave-the-machine));
+run it in the background all the same, since the first build takes minutes. A second toki run on the
 same repository waits while one builds the index, up to `--wait` seconds (2400 by default).
 
 The first line printed says what happened:
 
 - `toki check: none` — no finding.
-- `toki check: 2 findings` — then each finding: its id (`f-` and 16 hex digits), verdict and
-  confidence, the `new` and `match` code as `file:start-end symbol`, the matched lines, a
-  `proof:` line when equal hashes prove the copy
-  ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), a `company:` line when
+- `toki check: 2 findings` — then a line `compared with <base> under config <version>`, and
+  each finding: its id (`f-` and 16 hex digits) and how the pair was found, `proof` or
+  `cosine 0.912 (<embedding model>)`; the `new` and `match` code as `file:start-end symbol`;
+  a `lines:` line when the matched lines are not both units whole; a
+  `proof:` line when equal hashes prove the copy, verbatim or renamed
+  ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)); and a `company:` line when
   other code matches what the pair shares (`the match and 2 other functions share the run at
   new lines 12-15, 3 functions in 2 files and 1 module` for a proven copy, counting the match;
   `at least 9 other units near the new
   one, …` for a pair found by its embedding score; the
-  [findings schema](../reference/diff-check-pipeline.md#findings-schema)), and the judge's
-  proposed change and reasoning. Every verdict but `not_similar` is printed, whatever its
-  `delivery` ([ADR-0024](../decisions/0024-intentional-pair-without-ranges-passes-f1-on-its-units.md)).
+  [findings schema](../reference/diff-check-pipeline.md#findings-schema)). These are facts
+  only: nothing judged the pair, every finding is printed, and the coding session decides
+  each one ([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)).
+  `toki check: none` prints the `compared with` line too.
 - `toki check: not checked: …` — the base has no function large enough to index, so there
   is nothing to compare the work with, not even itself.
 - `toki check: failed while <what it was doing>, so your work was not checked` — the next
@@ -171,7 +172,7 @@ toki setup
 It finds the main branch and the top-level source folders, then offers two files, showing
 each and asking before it writes:
 
-- `.toki/config.toml` — `extends = "v2"` and the `source_roots` it found, and the main
+- `.toki/config.toml` — `extends = "v6"` and the `source_roots` it found, and the main
   branch when you name it with `--main BRANCH`, so that later commands find it without
   `--main` ([the repository's own config](../reference/configuration.md#the-repositorys-own-config));
   one already there is kept.
@@ -213,8 +214,7 @@ repository.
 A failed check prints `toki check: failed while <what it was doing>, so your work was not
 checked`; the line under it is the reason, ending with its fix. The run's `run.json` and
 `findings.json` hold the same in `failure`. `toki status` shows most of these problems
-before a check meets them. Problems with the install (a missing `claude` command, a package
-that "is not installed") are in
+before a check meets them. Problems with the install (a package that "is not installed") are in
 [installing's troubleshooting](./installing-toki.md#troubleshooting), and a store toki
 refuses after an upgrade in [upgrading's](./upgrading-toki.md#troubleshooting).
 
@@ -245,7 +245,7 @@ reads no file outside the roots either, it names the globs that drop any file in
 checked, since a check then has nothing to compare with. When the
 files it names are your code, not tests or generated files, extend a config whose
 `exclude_globs` keep them (a Python repository on `v4` loses every file under a folder named
-`build` or `migrations`; `v5` keeps them), or give the repository's `.toki/config.toml` a
+`build` or `migrations`; `v5` and `v6` keep them), or give the repository's `.toki/config.toml` a
 version of its own ([configuration guide](./changing-the-configuration.md)). When toki reads
 files outside the roots, the warning adds the fix for the case where the code is there and
 the roots hold only tests or vendored code: name the source folders in `source_roots`, as
@@ -266,8 +266,8 @@ source_roots directory (…) is one toki parses"; a file there that toki parses 
 `exclude_globs` drops gets the warning above), though one elsewhere is. The index still
 holds every file toki parses, wherever it is: only the modules are off. Where the repository has no
 [module map](../reference/diff-check-pipeline.md#the-module-map-override-file), a file's
-module is then its whole top-level directory, which decides whether a finding is within one
-module or across two. Name the source folders in the repository's `.toki/config.toml`, as
+module is then its whole top-level directory, which is how a `company:` line counts
+modules. Name the source folders in the repository's `.toki/config.toml`, as
 the warning says; `toki setup` writes one with the folders it finds.
 
 ### "another toki run has held this repository's lock (…) for over … s: …"
@@ -277,9 +277,9 @@ give `--wait` more seconds.
 
 ### "the check used up its … s of time; …"
 
-The check ran past `time_budget_s` (1800 s in `v1` and `v2`), almost always in the judge. Try
-a smaller diff, or raise `time_budget_s` in the repository's `.toki/config.toml`. Verdicts
-judged before the time ran out are cached, so the next check is quicker.
+The check ran past `time_budget_s` (1800 s in the shipped configs), after its base index
+was found or built. Try a smaller diff, or raise `time_budget_s` in the repository's
+`.toki/config.toml`.
 
 ### "unknown model '…'; known: …"
 

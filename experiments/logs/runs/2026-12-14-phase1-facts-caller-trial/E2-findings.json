@@ -1,0 +1,126 @@
+{
+ "run": {
+  "repo": "~/Projects/trials-fr6/E2",
+  "branch": "main",
+  "main_ref": "refs/heads/main",
+  "base": "88d571e0f805c8db00fe55649b8a3b6dba59c7a2",
+  "head": "aa39b1dc71c76371b9bc7576c4302b50bf131495",
+  "head_commit": "88d571e0f805c8db00fe55649b8a3b6dba59c7a2",
+  "snapshot": "aa39b1dc71c76371b9bc7576c4302b50bf131495",
+  "config": "~/Projects/trials-fr6/E2/.toki/config.toml",
+  "config_version": "v6-redis-fr6",
+  "config_overrides": {},
+  "toki": {
+   "version": "0.5.0",
+   "commit": null
+  },
+  "started_at": "2026-12-14T05:52:29.439131+00:00",
+  "seconds": 47.1,
+  "status": "ok",
+  "failure": null,
+  "warnings": []
+ },
+ "findings": {
+  "status": "ok",
+  "config_version": "v6-redis-fr6",
+  "config_overrides": {},
+  "base": "88d571e0f805c8db00fe55649b8a3b6dba59c7a2",
+  "head": "aa39b1dc71c76371b9bc7576c4302b50bf131495",
+  "module_map": {
+   "source": "fallback",
+   "digest": "",
+   "modules": [],
+   "unread": []
+  },
+  "findings": [
+   {
+    "finding_id": "f-7c816d81e7fe6a4a",
+    "kind": "cosine",
+    "new_unit": {
+     "file": "redis/_parsers/helpers.py",
+     "symbol": "parse_client_list",
+     "lines": [
+      382,
+      401
+     ],
+     "level": "function"
+    },
+    "match_unit": {
+     "file": "redis/_parsers/helpers.py",
+     "symbol": "parse_client_info",
+     "lines": [
+      685,
+      714
+     ],
+     "level": "function"
+    },
+    "matched_ranges": [
+     {
+      "new": [
+       382,
+       401
+      ],
+      "match": [
+       685,
+       714
+      ]
+     }
+    ],
+    "scores": {
+     "embedding_cosine": 0.7084830403327942,
+     "alignment": null
+    },
+    "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+    "proof": null,
+    "company": {
+     "basis": "hits",
+     "count": 0,
+     "at_least": false,
+     "files": 0,
+     "modules": 0,
+     "run": null,
+     "members": [],
+     "more": 0
+    },
+    "existing": null
+   }
+  ],
+  "failure": null,
+  "latency_s": {
+   "load_index": 0.005,
+   "map_units": 0.109,
+   "prepare": 0.0004,
+   "embed": 0.1032,
+   "search": 0.0023,
+   "suppress": 0.0,
+   "merge_emit": 0.0043,
+   "total": 0.2244
+  },
+  "counts": {
+   "units_touched": 7,
+   "excluded": 2,
+   "units_checked": 4,
+   "pairs_searched": 1,
+   "pairs_kept": 1,
+   "findings": 1
+  }
+ },
+ "answers": {
+  "findings": [
+   {
+    "finding_id": "f-7c816d81e7fe6a4a",
+    "llm": {
+     "decision": "extract",
+     "evidence": "Same job: both parse Redis's client-info line 'k=v k=v ...' (parse_client_list helpers.py:382 per CLIENT LIST line; parse_client_info helpers.py:699 for CLIENT INFO helpers.py:772 and ACL LOG client-info helpers.py:689). Drift already seen: 6dec9c1 (2017) made client list split('=',1) for names containing '='; parse_client_info was written later (b80d423, 2020) with split('=') at helpers.py:706 and lacks it. This branch adds space-in-value handling (unix socket paths) to parse_client_list only, so client_info()/acl_log() still raise ValueError on the same server. Both live in redis/_parsers/helpers.py: extract one line parser used by parse_client_list per line and by parse_client_info before its int conversion (helpers.py:709). History in helpers.py starts at 2732a85 (file move); older history traced via git log -S in redis/client.py."
+    },
+    "user": {
+     "right": null,
+     "led_to_change": null,
+     "planted": null,
+     "decision": null,
+     "note": null
+    }
+   }
+  ]
+ }
+}

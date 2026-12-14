@@ -225,8 +225,8 @@ def _member(unit: Unit, config: Config) -> Member:
 
 def _in_diff_order(first: Unit, second: Unit) -> tuple[Unit, Unit]:
     """Two diff units, `first` earlier in the diff, as (new, match): `first` is `new` unless
-    it is `modified` and `second` is `added`. The added unit is the new copy: the judge's
-    proposed change should name it as what to replace, not the existing unit it duplicates."""
+    it is `modified` and `second` is `added`. The added unit is the new copy: the finding
+    names it as the new side, not the existing unit it duplicates."""
     if first.change is Change.MODIFIED and second.change is Change.ADDED:
         return second, first
     return first, second
@@ -432,7 +432,7 @@ def _regions(stretches: Iterable[Sequence[_Equal]], told: MatchedRange) -> tuple
 
 
 def _proof(m: _Match, stretches: Iterable[Sequence[_Equal]]) -> Proof:
-    """The proof of `m` for its diff function: the region the judge is told (`Proof`), the
+    """The proof of `m` for its diff function: the region a proven finding points at (`Proof`), the
     stretch holding the largest equal run (most named nodes, then the first). Its form and
     the differing tokens are those of that stretch's runs alone."""
     largest = min(m.equal, key=lambda e: (-e[0].nodes, e[0].lines.start, e[1].lines.start))
@@ -454,8 +454,8 @@ def _proof(m: _Match, stretches: Iterable[Sequence[_Equal]]) -> Proof:
 def _run_tokens(unit: Unit, run: StatementRun) -> tuple[Token, ...] | None:
     """The tokens of `run`: `RUN_LENGTH` of `unit`'s statements from the run's first line whose
     token texts hash as the run's do, or `None` when `unit` has no such statements. The
-    differing tokens are what the judge is told, not the proof, so a run without them adds
-    none rather than fail the check."""
+    differing tokens are reported beside the proof, not part of it, so a run without them
+    adds none rather than fail the check."""
     for window, tokens in statement_runs(unit):
         if window[0].lines.start == run.lines.start and raw_fingerprint(tokens) == run.raw:
             return tokens

@@ -1,8 +1,7 @@
-"""`toki status` (A12): real git and SQLite; the embedder's and judge's readiness faked, so no
-model is loaded and nothing is called."""
+"""`toki status` (A12): real git and SQLite; the embedder's readiness faked, so no model is
+loaded and nothing is called. There is no judge to report (ADR-0027, A8)."""
 
 import json
-import shutil
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -14,8 +13,8 @@ from test_check import CONFIG
 from test_pipeline import SUM_PRICES
 
 from toki import cli, commands, pipeline
-from toki.adapters import anthropic_key, hf_embedder, home
-from toki.model import Config, JudgeBackend
+from toki.adapters import hf_embedder, home
+from toki.model import Config
 
 
 class Repo:
@@ -44,34 +43,33 @@ class Repo:
 
 @pytest.fixture
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_embedder: None) -> Repo:
-    """A repository whose judge and embedder look ready, and which fails the test if status
-    makes an embedder or a judge."""
+    """A repository whose embedder looks ready, and which fails the test if status makes an
+    embedder."""
 
     def made(*_: object, **__: object) -> None:
-        raise AssertionError("toki status made an embedder or a judge")
+        raise AssertionError("toki status made an embedder")
 
     monkeypatch.setattr(pipeline, "make_embedder", made)
-    monkeypatch.setattr(pipeline, "make_judge", made)
-    monkeypatch.setattr(pipeline, "judge_problem", lambda config: None)
     monkeypatch.setattr(pipeline, "embedder_readiness", lambda config: (True, None))
     return Repo(tmp_path)
 
 
-def test_a_ready_repository_reports_each_thing_and_says_the_judge_sends_code_to_anthropic(
+def test_a_ready_repository_reports_each_thing_and_no_judge_or_anthropic(
     repo: Repo, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert repo.status() == 0
     out = capsys.readouterr().out
     assert out.startswith("toki status: ready")
-    for label in ("repository:", "main branch:", "config:", "home:", "index:", "judge:"):
+    for label in ("repository:", "main branch:", "config:", "home:", "index:"):
         assert f"\n  {label}" in out
     words = " ".join(out.split())  # long lines wrap
-    assert "not made yet" in words and "none built yet" in words and "to Anthropic" in words
+    assert "not made yet" in words and "none built yet" in words
+    assert "judge" not in words and "Anthropic" not in words  # A8, ADR-0027
 
     code, document = repo.document(capsys)
     assert code == 0 and document["status"] == "ok"
     assert document["repository"] == str(repo.fx.root)
-    assert document["judge_sends_code_to"] == "Anthropic"
+    assert "judge_sends_code_to" not in document
     items = document["items"]
     assert list(items) == [
         "repository",
@@ -79,11 +77,9 @@ def test_a_ready_repository_reports_each_thing_and_says_the_judge_sends_code_to_
         "config",
         "home",
         "index",
-        "judge",
         "embedding_model",
         "source_roots",
     ]
-    assert "Anthropic" in items["judge"]["found"]
     assert items["repository"]["found"] == f"{repo.fx.root}, branch main at {repo.base[:12]}"
     assert items["main_branch"]["found"] == f"main; your work is compared with {repo.base[:12]}"
     assert items["config"]["found"] == f"t1, from {repo.config}"
@@ -185,7 +181,7 @@ def test_a_bad_config_or_a_refused_home_is_reported_with_the_rest_and_exits_2(
     config = document["items"]["config"]
     assert config["found"] == "cannot be read"
     assert config["problem"].endswith("fix it, or name another with --config")
-    assert "home" in document["items"] and "judge" not in document["items"]
+    assert "home" in document["items"] and "embedding_model" not in document["items"]
 
     repo.config.write_text(CONFIG)
     code, document = repo.document(capsys, "--home", str(repo.fx.root / "h"))
@@ -259,20 +255,6 @@ def test_a_repository_with_no_commit_says_to_commit_first(
     items = json.loads(capsys.readouterr().out)["items"]
     assert code == 0 and items["repository"]["problem"].endswith("commit some code first")
     assert "source_roots" not in items
-
-
-def test_judge_problem_names_the_missing_claude_command_or_api_key(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(shutil, "which", lambda name: None)
-    cli_judge = pipeline.judge_problem(Config("t1", judge_backend=JudgeBackend.CLI))
-    assert cli_judge is not None and "`claude` command is not on the PATH" in cli_judge
-    for name in anthropic_key.API_KEY_VARS:
-        monkeypatch.delenv(name, raising=False)
-    api = pipeline.judge_problem(Config("t1", judge_backend=JudgeBackend.API))
-    assert api is not None and api.startswith("no Anthropic API key")
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
-    assert pipeline.judge_problem(Config("t1", judge_backend=JudgeBackend.API)) is None
 
 
 def test_embedder_readiness_looks_at_the_cache_and_loads_nothing(

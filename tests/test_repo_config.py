@@ -7,12 +7,11 @@ from pathlib import Path
 import pytest
 from fixtures import GitFixture
 
-from toki import cli
+from toki import cli, commands
 from toki.adapters import files
 from toki.model import (
     OVERRIDABLE_KEYS,
     ConfigError,
-    JudgeBackend,
     config_from_mapping,
     config_to_mapping,
     overrides_id,
@@ -61,10 +60,10 @@ def test_the_repository_config_is_found_without_config_and_applied(repo: GitFixt
 def test_overrides_are_only_the_values_that_differ_and_their_id_ignores_order(
     tmp_path: Path,
 ) -> None:
-    path = config_file(tmp_path, 'extends = "v2"\nsource_roots = ["src"]\njudge_backend = "cli"\n')
+    path = config_file(tmp_path, 'extends = "v2"\nsource_roots = ["src"]\ntime_budget_s = 1800\n')
     assert files.read_config_file(path).overrides == {}  # both are v2's own values
     assert overrides_id({}) is None
-    a = {"time_budget_s": 60.0, "judge_backend": "api"}
+    a = {"time_budget_s": 60.0, "source_roots": ["lib"]}
     assert overrides_id(a) == overrides_id(dict(reversed(a.items())))
     assert overrides_id(a) != overrides_id({**a, "time_budget_s": 61.0})
 
@@ -72,13 +71,51 @@ def test_overrides_are_only_the_values_that_differ_and_their_id_ignores_order(
 def test_every_overridable_key_is_accepted_without_a_version(tmp_path: Path) -> None:
     path = config_file(
         tmp_path,
-        'extends = "v2"\nsource_roots = ["lib"]\njudge_backend = "api"\n'
-        "time_budget_s = 60\nsweep_judge_budget = 10\n",
+        'extends = "v2"\nsource_roots = ["lib"]\ntime_budget_s = 60\n',
     )
     loaded = files.read_config_file(path)
     assert set(loaded.overrides) == set(OVERRIDABLE_KEYS)
-    assert loaded.config.judge_backend is JudgeBackend.API
     assert loaded.overrides["time_budget_s"] == 60.0  # spelled as the config spells it
+
+
+def test_judge_keys_are_ignored_and_named_whatever_the_file_extends(tmp_path: Path) -> None:
+    """ADR-0027, decision 7 (A6): toki has no judge, so a file's judge keys are ignored, even
+    ones that would need a version of their own, on top of any shipped config or in a whole
+    file; the shipped configs that still set them load without them."""
+    text = 'extends = "v6"\njudge_backend = "api"\nprompt_version = "p7"\nsource_roots = ["lib"]\n'
+    loaded = files.read_config_file(config_file(tmp_path, text))
+    assert loaded.ignored == ("judge_backend", "prompt_version")
+    assert (
+        loaded.config
+        == files.read_config_file(
+            config_file(tmp_path, 'extends = "v6"\nsource_roots = ["lib"]\n', "plain.toml")
+        ).config
+    )
+    assert loaded.overrides == {"source_roots": ["lib"]}
+    old = files.read_config_file(config_file(tmp_path, 'extends = "v2"\njudge_backend = "api"\n'))
+    assert old.ignored == ("judge_backend",) and old.config == files.load_shipped_config("v2")
+    assert old.overrides == {}
+    whole = 'version = "mine"\nprompt_version = "p4"\nalignment_threshold = 0.0\n'
+    mine = files.read_config_file(config_file(tmp_path, whole, "whole.toml"))
+    assert mine.ignored == ("alignment_threshold", "prompt_version")
+    assert mine.config == config_from_mapping({"version": "mine"})
+    shipped = files.read_config("v5")
+    assert "judge_backend" in shipped.ignored and shipped.config.version == "v5"
+
+
+def test_ignored_judge_keys_give_one_warning(
+    repo: GitFixture, capsys: pytest.CaptureFixture[str]
+) -> None:
+    own_config(repo, 'extends = "v6"\nsweep_judge_budget = 7\n')
+    loaded = config_of("-C", str(repo.root))
+    said = commands.ignored_keys_warning(loaded)
+    assert said is not None and "sweep_judge_budget, ignored" in said and "delete the line" in said
+    assert commands.ignored_keys_warning(config_of("-C", str(repo.root), "--config", "v6")) is None
+    v5 = commands.ignored_keys_warning(config_of("-C", str(repo.root), "--config", "v5"))
+    assert v5 is not None and v5.startswith("config v5 sets ") and "delete" not in v5
+    assert cli.main(["history", "-C", str(repo.root), "--home", str(repo.root.parent / "h")]) == 0
+    err = capsys.readouterr().err
+    assert err.count("warning:") == 1 and f"toki history: warning: {said}" in err
 
 
 def test_a_key_that_can_change_an_index_needs_a_version_of_its_own(tmp_path: Path) -> None:
@@ -114,7 +151,7 @@ def test_a_shipped_version_is_refused_in_a_file_that_extends(tmp_path: Path) -> 
 
 def test_a_shipped_version_is_refused_without_extends_unless_the_config_is_that_one() -> None:
     """ADR-0021 d8: a config that takes v2's version with other values would reuse v2's builds,
-    transform and cached verdicts. An exact copy of v2 is v2."""
+    and transform. An exact copy of v2 is v2."""
     v2 = config_from_mapping({"version": "v2", "top_k": 4})
     shipped = {"v2": v2}
     whole = config_to_mapping(v2)
@@ -154,7 +191,7 @@ _SHIPPED = ", ".join(files.shipped_config_versions())
         ("extends = 2\n", f"extends: 2 is not a shipped config's name; shipped: {_SHIPPED}"),
         ('extends = "v2"\nsorce_roots = []\n', "did you mean source_roots for sorce_roots?"),
         ('extends = "v2"\ncolour = 1\n', "the keys accepted are version, min_statements"),
-        ('extends = "v2"\njudge_backend = "web"\n', "judge_backend: 'web' is not one of api, cli"),
+        ('extends = "v2"\nmodule_map = "web"\n', "module_map: 'web' is not one of fallback,"),
         ('version = "mine"\ncolour = 1\n', "unknown config keys: colour"),
         ("extends = [\n", "is not valid TOML"),
     ],

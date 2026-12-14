@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-10
+updated: 2026-12-14
 ---
 
 # Install toki as a tool
@@ -25,24 +25,16 @@ steps.
 - Disk and network. On Linux the install downloads about 3 GB and takes about 5.5 GB on
   disk: torch and transformers, which run the embedding model, are core dependencies, and
   torch's default Linux build bundles the CUDA libraries. The first index build then
-  downloads the model's weights, about 1.2 GB for the shipped config `v2`, to the Hugging
+  downloads the model's weights, about 1.2 GB for the shipped config `v6`, to the Hugging
   Face cache (`~/.cache/huggingface`). Later runs download nothing.
-- A judge. The shipped configs `v1` to `v5` (`v2` is the default) judge through the
-  `claude` CLI, on your Claude subscription, with no API key: it must be on the `PATH` and
-  logged in — check with `claude --version`, and run `claude` once to log in. A config with
-  `judge_backend = "api"` (the shipped `v0`, or one of your own) calls the Anthropic API
-  instead and reads its key from `ANTHROPIC_API_KEY`, or from `CLAUDE_API_KEY` when that is
-  not set or empty ([configuration](../reference/configuration.md)).
 - A GPU is optional: the model runs on it when torch sees CUDA, else on the CPU, more slowly.
 - A TypeScript or Python repository to check. Only `.ts`, `.mts`, `.cts`, `.tsx`, `.py` and
   `.pyi` files are parsed.
 
-**The judge sends code to Anthropic.** `toki check` and `toki sweep` send the pairs of code
-they compare to Anthropic, whose Claude model judges each pair. That is cleared for a
-repository a Claude coding agent works on, under the terms accepted for the account in use;
-toki cannot check either condition, so before you run it by hand on any other repository,
-decide yourself that its code may go to Anthropic under that account. The full rule is in
-[where code leaves the machine](../reference/architecture.md#where-code-can-leave-the-machine).
+**No code leaves the machine** under the shipped configs: `toki check` and `toki sweep`
+make no model call but the embedder's, and the shipped embedders run locally. A config that
+names a remote embedder sends code to it
+([where code leaves the machine](../reference/architecture.md#where-code-can-leave-the-machine)).
 
 ## Steps
 
@@ -58,10 +50,10 @@ It builds toki from the main branch as it is now and ends with `Installed 1 exec
 toki`. The command names no extra: the model's packages come with every install. Where
 HTTPS to GitHub is blocked, give `git+ssh://git@github.com/redazzo/toki` instead.
 
-To install a tagged version and stay on it, name its tag; `v0.5.0` is the latest:
+To install a tagged version and stay on it, name its tag; `v0.6.0` is the latest:
 
 ```bash
-uv tool install git+https://github.com/redazzo/toki@v0.5.0
+uv tool install git+https://github.com/redazzo/toki@v0.6.0
 ```
 
 ### 2. Put `toki` on the `PATH`
@@ -94,14 +86,14 @@ fix. What the two files hold is in
 [Add the check to a repository](./checking-a-diff.md#add-the-check-to-a-repository), and how
 `toki setup` finds the source folders in the
 [pipeline reference](../reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy).
-For a Python repository, run `toki setup --config v5`: the config then extends `v5`, which
-leaves out Python's tests, stubs, numbered migrations and build output, whose judge prompt
-names no language, and which puts a task instruction in front of the code it embeds, so the
-judge gets fewer pairs; the default `v2` was made for TypeScript, and `v5` is not the default
-([shipped versions](../reference/configuration.md#versions)). `v5` needs toki 0.4.0 or
-later: on an older pin the command exits 2. A repository set up with `v4` keeps working, but `v4`
-leaves out every Python file under a folder named `build` or `migrations`; move it to `v5` by
-changing `extends` in its `.toki/config.toml` (its next check builds a new index).
+The config extends the default `v6`, which serves TypeScript and Python alike: it leaves
+out both languages' tests, stubs, generated code, numbered migrations and build output, and
+puts a task instruction in front of the code it embeds
+([shipped versions](../reference/configuration.md#versions)). `v6` needs a toki newer than
+0.5.0: on an older pin the command exits 2. A repository set up with an older version
+(`v2` to `v5`) keeps working, its judge keys ignored with a warning; move it to `v6` by
+changing `extends` in its `.toki/config.toml`
+([Upgrading toki](./upgrading-toki.md)).
 
 ### 4. Run the first check
 
@@ -123,7 +115,7 @@ checking guide). It exits 0 either way.
 toki --version
 ```
 
-prints `toki` and its version (`toki 0.5.0` at the `v0.5.0` tag); `toki status` in the
+prints `toki` and its version (`toki 0.6.0` at the `v0.6.0` tag); `toki status` in the
 repository starts `toki status: ready`; and `toki check` ends with findings or `none`, not
 with `failed`. The run is saved in the folder its last lines name, under the home
 (`~/.local/share/toki` by default).
@@ -167,19 +159,6 @@ torch or transformers is missing, so the install is broken: both are core depend
 `toki check` reports it as a failed check and exits 0, so a session goes on unchecked.
 Reinstall with the command the message gives, the one under [Upgrade it](#upgrade-it); in a
 checkout of toki, run `uv sync`.
-
-### "the `claude` command is not on the PATH, and this config judges through it: …"
-
-The config judges through the `claude` CLI and the shell cannot find it. Install Claude Code
-and sign in by running `claude` once, or judge through the API as the message says. `toki
-status` reports the same under `judge`. When the reason instead ends "run `claude -p hello`
-to see whether Claude Code works and is signed in", the CLI is logged out or over its usage
-limit: run that, then check again.
-
-### "no Anthropic API key: ANTHROPIC_API_KEY is not set (nor CLAUDE_API_KEY); …"
-
-The config has `judge_backend = "api"` and no key is set. Set one of the two variables, or
-judge through the CLI with `judge_backend = "cli"` in the repository's `.toki/config.toml`.
 
 ## Related docs
 

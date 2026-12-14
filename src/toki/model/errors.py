@@ -31,14 +31,6 @@ class AdapterError(TokiError):
         self.adapter = adapter
 
 
-class JudgeRefusedError(AdapterError):
-    """The judge's service declined to classify one pair (e.g. a safety refusal).
-
-    Stage 7 drops that pair alone and logs it, rather than failing the whole check: a
-    refusal says nothing about the pair, and precision comes first (N1).
-    """
-
-
 def reason_of(error: BaseException) -> str:
     """What went wrong, for the person who ran toki: a `TokiError`'s `reason`; any other error
     is a bug in toki, and named as one."""

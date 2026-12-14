@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-08
+updated: 2026-12-14
 owns: [architecture, module-layout, layer-rules, io-boundary-check, composition-roots, code-egress, persisted-state]
 ---
 
@@ -18,14 +18,16 @@ runs. How each stage, port and adapter works inside is in the
 
 toki is a Python library and command line with two jobs. `toki index` parses a
 repository at one commit and stores a vector index of its functions and sub-blocks.
-`toki check` maps a diff to units, finds near-duplicates in that index, has an LLM judge
-classify each pair, and writes findings as JSON for the coding agent. Inside, it is pipes and
-filters with hexagonal edges (ADR-0001). Eight stage functions pass immutable `model/` values
-along a chain. Every external service reaches a stage as a port (a `Protocol` in `ports/`),
+`toki check` maps a diff to units, finds near-duplicates in that index, and writes each pair
+over the cut, or proven by hash, as a finding of facts for the coding agent, which decides it
+([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)). Inside, it is
+pipes and filters with hexagonal edges (ADR-0001). Seven stage functions (stage 7, the judge,
+is removed) pass immutable `model/` values along a chain. Every external service reaches a stage as a port (a `Protocol` in `ports/`),
 implemented by an adapter in `adapters/`. Only the composition root (`pipeline.py`, called
 by `cli.py`) builds adapters. The experiment harness in `experiments/` is a second
 composition root outside the package (ADR-0002). Source code leaves the machine only through
-the judge, the Voyage embedder and `experiments/llm.py`, each cleared by an ADR.
+the Voyage embedder and `experiments/llm.py`, each cleared by an ADR; the package sends code
+to no model (ADR-0027, decision 20).
 
 ```
                      ┌─────────────── toki package ───────────────┐
@@ -37,7 +39,8 @@ the judge, the Voyage embedder and `experiments/llm.py`, each cleared by an ADR.
                     nothing in the package imports experiments/
 
   adapters/ ──► git CLI · tree-sitter · Hugging Face model (local) · FAISS files · SQLite
-             ──► Anthropic API or `claude` CLI (judge) · Voyage API (embedder)
+             ──► Voyage API (embedder, public targets only)
+  experiments/llm.py ──► `claude` CLI (experiments/claude_cli.py) or Anthropic API
 ```
 
 ## Layers and modules
@@ -49,14 +52,15 @@ two in a row (`stages/` and `adapters/`) may not import each other.
 |---|---|---|---|
 | Entry point | `cli.py` | `toki check`, `toki status`, `toki setup`, `toki history`, `toki answer`, `toki index`, `toki sweep`, `toki instructions` and the hidden `toki review`: arguments, config file, exit codes, and printing: each command's text, or one JSON document with `--json`, and the progress the pipeline reports through the callback `cli.py` passes in ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decisions 5 and 6) | everything below |
 | Everyday commands | `commands.py` | `toki check`: the order of its steps, the run it saves, what it found (`CheckOutcome`); `toki history`, the counts of saved runs and their answers (`History`); `toki answer`, one answer written into the run that last showed the finding (`AnswerOutcome`); `toki status`, what a check or sweep would meet, each problem with its fix (`Status`); `toki setup`, the repository's `.toki/config.toml` and toki section it would write (`SetupPlan`), each written after a yes (`SetupOutcome`). It calls `pipeline` functions and reads their result objects, and builds no adapter ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decision 3; [guide](../guides/checking-a-diff.md#check-uncommitted-work-in-one-command)) | everything below |
-| Composition root | `pipeline.py` | `build_index`, `check`, `sweep`/`run_sweep` (the sweep's judge-call budget), the time budget, fail open, the adapter factories (`make_*`) | everything below |
-| Filters / adapters | `stages/` (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `judge`, `merge_emit`; the sweep's `group`, `deliberate`, `emit_groups`) · `adapters/` (one module per adapter, plus `tree_sitter_common.py` (the language-generic half of a tree-sitter parser), `files.py`, `anthropic_key.py`, `claude_cli.py`, `module_map.py`, `sweep_file.py`, `toml_tables.py`, and `home.py`: the home, its lock, and the check's git calls, snapshot commit and run folders) | One function per spec stage · the implementations of the ports | `ports/`, `model/` |
-| Ports | `ports/` (`Repo`, `Parser`, `Embedder`, `VectorIndex`, `Judge`, `Store`) | One `Protocol` per external service | `model/` |
-| Model | `model/` | The values passed between stages (`Unit`, `Pair`, `Judgement`, `Finding`, `Config`, `ModuleMap`, events) and the pure helpers several stages share | nothing in the package |
+| Composition root | `pipeline.py` | `build_index`, `check`, `sweep`/`run_sweep`, the time budget, fail open, the adapter factories (`make_*`) | everything below |
+| Filters / adapters | `stages/` (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `merge_emit`; the sweep's `group`, `deliberate`, `emit_groups`) · `adapters/` (one module per adapter, plus `tree_sitter_common.py` (the language-generic half of a tree-sitter parser), `files.py`, `module_map.py`, `sweep_file.py`, `toml_tables.py`, and `home.py`: the home, its lock, and the check's git calls, snapshot commit and run folders) | One function per spec stage · the implementations of the ports | `ports/`, `model/` |
+| Ports | `ports/` (`Repo`, `Parser`, `Embedder`, `VectorIndex`, `Store`) | One `Protocol` per external service | `model/` |
+| Model | `model/` | The values passed between stages (`Unit`, `Pair`, `Finding`, `Config`, `ModuleMap`, events) and the pure helpers several stages share | nothing in the package |
 
 `src/toki/configs/` is package data, not a module: the shipped config files `v0.toml`
-(prototype defaults), `v1.toml` (phase 1) and `v2.toml` (v1 with hash proof; the default of
-every command when the repository has no `.toki/config.toml` of its own). `adapters/files.py`
+(prototype defaults) to `v6.toml` (v5 without the judge's keys; the default of every command
+when the repository has no `.toki/config.toml` of its own). Older ones still load: their
+judge keys are ignored with a warning (ADR-0027, decision 7). `adapters/files.py`
 reads them, and the repository's file
 ([configuration reference](./configuration.md#versions)). `src/toki/instructions.md` is
 package data too: the instruction `toki instructions` prints for a repository's `CLAUDE.md`
@@ -89,6 +93,9 @@ the `boundaries` check in `scripts/check`, so a change that breaks one fails the
    are not caught; review covers them. This keeps every route out of the machine inside
    `adapters/` (N5).
 4. **The package never imports `experiments`.** A `forbidden` contract (ADR-0002).
+5. **The package never calls a model's API.** A `forbidden` contract bars `anthropic` from
+   the whole package (ADR-0027, decision 20). Nothing in it runs the `claude` CLI either;
+   that is checked by review, since `subprocess` is the git adapter's too.
 
 The contracts cover the `toki` package only. `experiments/` may import any of it and do
 its own I/O (ADR-0002), and is checked by review. The third contract does not name
@@ -107,9 +114,9 @@ two, and nothing else builds adapters.
   time budget and fail-open rules are in the
   [pipeline reference](./diff-check-pipeline.md#composition-pipelinepy-and-clipy).
 - **`experiments/`** (ADR-0002). The runners reuse `pipeline.py`'s functions and factories,
-  and add experiment-only wiring: a flag-all judge for retrieval-only runs, a capturing
-  judge and a caching embedder for the alignment grid, the model calls that write the
-  re-implementation sets (`experiments/llm.py`). How each runner works is in
+  and add experiment-only wiring: a capture of the pairs each check hands stage 8 and a
+  caching embedder for the alignment grid, the model calls that write the re-implementation
+  sets (`experiments/llm.py`, through `experiments/claude_cli.py` or the Anthropic API). How each runner works is in
   [experiments/README.md](../../experiments/README.md).
 
 `Config` is built once, by `cli.py` from a TOML file or by a runner, and passed in; no stage
@@ -118,14 +125,13 @@ reads the environment.
 ## Where code can leave the machine
 
 N5 says no source code leaves the approved environment unless the service receiving it is
-cleared for it. These are the only routes (ADR-0014 and ADR-0007 name them: the package's
-adapters and `experiments/llm.py`):
+cleared for it. These are the only routes. The package sends code to no model: its one route
+out is the Voyage embedder (ADR-0027, decision 20).
 
 | Route | Module | Sends | Cleared for | Decision |
 |---|---|---|---|---|
-| Judge over the `claude` CLI | `adapters/claude_cli.py` (used by `claude_cli_judge.py` and `experiments/llm.py`) | Both units of a pair; for `llm.py`, experiment prompts | The judge: see below; `llm.py`: public targets and repositories cleared under ADR-0007 | ADR-0007, ADR-0014 |
-| Judge over the Anthropic API | `adapters/claude_judge.py` | Both units of a pair | See below | ADR-0007 |
-| Experiment model calls over the API | `experiments/llm.py` (`api` backend) | Experiment prompts (re-implementation, container prompts) | Public targets and repositories cleared under ADR-0007 | ADR-0014 |
+| Experiment model calls over the `claude` CLI | `experiments/claude_cli.py`, for `experiments/llm.py` (`cli` backend) | Experiment prompts (re-implementation, container prompts) | Public targets, and repositories that meet the two conditions below | ADR-0014, ADR-0027 (decisions 20, 21) |
+| Experiment model calls over the API | `experiments/llm.py` (`api` backend) | Experiment prompts | As above | ADR-0014, ADR-0027 (decision 21) |
 | Voyage embedder | `adapters/voyage_embedder.py` | Unit code, to embed | Public targets only | ADR-0005 |
 | Hugging Face model download | `adapters/hf_embedder.py` | Nothing of the target: it downloads pinned model weights | n/a | none |
 
@@ -134,14 +140,14 @@ prompts, answers or labels) is written inside toki's working tree, committed or 
 lives in that repository's data directory, `~/.local/share/toki/<repo>-<hash>/`, and logs
 and docs describe it by counts and hashes (ADR-0014, decisions 4 and 5).
 
-Either judge (`judge_backend` `cli` or `api`) may send code from a repository when both hold
-(ADR-0007, as [ADR-0020](../decisions/0020-judge-clearance-names-no-harness.md) amends it):
-a Claude coding agent works on that repository, so the judge sends code that agent has
-already sent to Anthropic; and the account's data-use terms are accepted for that code (the
-subscription the CLI is logged in to, or the organisation that owns the API key). toki
-cannot check either. A run by hand on a repository no Claude coding agent works on is not
-cleared: whoever runs it clears it first. A change of account or terms means the clearance
-is checked again.
+`experiments/llm.py` may send code from a non-public repository only when both hold
+([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md), decision 21,
+which restates ADR-0007 and ADR-0020 now that the judges are gone): a Claude coding agent
+works on that repository, so the script sends code that agent has already sent to
+Anthropic; and the account's data-use terms are accepted for that code (the subscription the
+CLI is logged in to, or the organisation that owns the API key). Nothing can check either
+but the person who runs the script. A change of account or terms means the clearance is
+checked again.
 
 Adding a route means a new adapter and an ADR clearing it (the
 [adapter guide](../guides/adding-an-adapter.md)).
@@ -160,7 +166,7 @@ is in the configuration reference's [Versions](./configuration.md#versions).
 | Units, index info | `<data>/store.sqlite` | as the vector index | Kept and pruned per build, like the vectors, and published in one transaction once the vector files are on disk ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md)) |
 | Fitted transform | `store.sqlite` | the first build under a build key | Reused by every later build under that key (N4) |
 | Vector cache | `store.sqlite` | every build | Permanent; shared by every build into the directory ([`VectorCache`](./diff-check-pipeline.md#3-embed-stagesembedpy)) |
-| Verdict cache, events | `store.sqlite` | `toki check`, `toki sweep` | Permanent |
+| Events, and the verdict cache (unused since ADR-0027) | `store.sqlite` | `toki check`, `toki sweep` (events) | Permanent |
 | Suppression list | `store.sqlite` | `Store.add_suppression`; no command writes entries yet | Permanent; its vectors are tied to the config version that wrote them ([backlog](../backlog.md#re-base-suppression-entries-across-config-versions-and-rethink-drift)) |
 | Model weights | `~/.cache/huggingface` | the Hugging Face embedder | Outside the project |
 | Locks | `<data>/lock` (shared while a build is used, exclusive to prune), `<data>/locks/` (one per commit and build key, exclusive while it is built) | `index`, `check`, `sweep` | The key locks are deleted when a run prunes alone ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decisions 7 and 8) |
@@ -178,7 +184,7 @@ for its commit. A new config version gets its own builds, in the same directory.
 
 `store.sqlite` opens only at its own schema version. A store of another version, older or
 newer, is never upgraded: it is refused with a message that names it, says what deleting it
-loses (the verdict and vector caches, the transforms, the event log and the builds), and
+loses (the vector cache, the transforms, the event log and the builds), and
 gives the command that deletes it
 ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 11; the
 [store section](./diff-check-pipeline.md#the-sqlite-store)).
@@ -209,7 +215,7 @@ Checked against the code on 2026-11-24.
 | Every `Config` field | [Configuration](./configuration.md) |
 | Why pipes and filters with ports | [ADR-0001](../decisions/0001-pipes-and-filters-with-hexagonal-edges.md) |
 | Why `experiments/` is a second composition root | [ADR-0002](../decisions/0002-experiments-as-a-second-composition-root.md) |
-| What is cleared to receive code | [ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md), [ADR-0005](../decisions/0005-voyage-embedder-for-public-targets.md), [ADR-0007](../decisions/0007-claude-judges-for-any-target.md), [ADR-0020](../decisions/0020-judge-clearance-names-no-harness.md) |
+| What is cleared to receive code | [ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md), [ADR-0005](../decisions/0005-voyage-embedder-for-public-targets.md), [ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md) (decisions 20, 21) |
 | To run a check | [Checking a diff](../guides/checking-a-diff.md) |
 | To add an adapter or a model | [Adding an adapter](../guides/adding-an-adapter.md) |
 | To change a setting | [Changing the configuration](../guides/changing-the-configuration.md) |

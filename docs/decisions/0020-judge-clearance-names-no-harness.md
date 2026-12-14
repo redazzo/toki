@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-12-05
-status: current
+status: superseded
 ---
 
 # ADR-0020: The judges are cleared for any repository a Claude coding agent works on, whatever runs toki
 
-- **Status:** Accepted (2026-12-05), on the user's approval of the stand-alone effort's plan
+- **Status:** Superseded by [ADR-0027](./0027-findings-are-facts-and-the-caller-decides.md) (2026-12-14). Accepted (2026-12-05), on the user's approval of the stand-alone effort's plan
   and its design. Written under autopilot, with the wording of decision 1 taken as
   recommended; the user confirmed it at the review of pull request #48.
 - **Date:** 2026-12-05

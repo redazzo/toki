@@ -1,7 +1,7 @@
 """End-to-end tests of `pipeline.build_index` and `pipeline.check` (A1, A2, A6).
 
 A real git repository (`GitFixture`, read through `GitRepo`) with fakes for the parser,
-embedder, index, store and judge.
+embedder, index and store. The check calls no judge (ADR-0027).
 """
 
 import dataclasses
@@ -13,7 +13,7 @@ from typing import NoReturn
 
 import numpy as np
 import pytest
-from fakes import FakeEmbedder, FakeJudge, FakeParser, FakeStore, FakeVectorIndex
+from fakes import FakeEmbedder, FakeParser, FakeStore, FakeVectorIndex
 from fixtures import GitFixture, mr
 
 from toki import pipeline
@@ -28,14 +28,11 @@ from toki.model import (
     UNIT_LEVELS,
     AdapterError,
     BuildKey,
-    Confidence,
     Config,
-    Delivery,
-    Dependency,
     FailureEvent,
+    FindingKind,
     FittedTransform,
     IndexInfo,
-    Judgement,
     Level,
     LineRange,
     MatchedRange,
@@ -43,14 +40,10 @@ from toki.model import (
     ModuleMapEvent,
     ModuleMapMode,
     OutcomeEvent,
-    Pair,
     ProofForm,
-    RangeSource,
-    Scope,
     StageError,
     TransformKind,
     Vector,
-    Verdict,
 )
 from toki.stages.prepare import prepare
 
@@ -81,7 +74,7 @@ TINY = """function tiny(a) {
 }
 """
 
-CONFIG = Config(version="t1", embedding_model="fake-bag-of-tokens", prompt_version="fake-p1")
+CONFIG = Config(version="t1", embedding_model="fake-bag-of-tokens")
 
 
 def key(config: Config = CONFIG) -> BuildKey:
@@ -89,25 +82,14 @@ def key(config: Config = CONFIG) -> BuildKey:
     return BuildKey(config.version, FakeEmbedder().identity)
 
 
-# Hash proof on, under p4 (`Config` refuses it with a prompt that does not tell the proof); a
-# world checking under it needs a judge of that prompt version.
+# Hash proof on.
 HASHED = dataclasses.replace(
     CONFIG,
     version="t-hash",
-    prompt_version="p4",
     min_statements=8,
     hash_min_nodes=1,
     transform=TransformKind.NONE,
 )
-
-
-def reuse_sum_prices(pair: Pair) -> Judgement:
-    """`reuse_existing` for anything in `orderTotal` against anything in `sumPrices`."""
-    roots = (pair.new.symbol.split(".")[0], pair.match.symbol.split(".")[0])
-    if roots != ("orderTotal", "sumPrices"):
-        return Judgement(Verdict.NOT_SIMILAR, Confidence.LOW, "", "unrelated")
-    ranges = (MatchedRange(pair.new.lines, pair.match.lines),)
-    return Judgement(Verdict.REUSE_EXISTING, Confidence.HIGH, "Call sumPrices.", "Same.", ranges)
 
 
 class World:
@@ -128,7 +110,6 @@ class World:
         self.embedder = FakeEmbedder()
         self.index = FakeVectorIndex()
         self.store = FakeStore()
-        self.judge = FakeJudge(reuse_sum_prices)
 
     def build(self, config: Config = CONFIG, rev: str | None = None) -> pipeline.IndexResult:
         return pipeline.build_index(
@@ -148,7 +129,6 @@ class World:
             self.embedder,
             self.index,
             self.store,
-            self.judge,
             config,
             self.base,
             self.head,
@@ -214,22 +194,23 @@ def test_hash_only_units_are_stored_with_their_runs_but_not_embedded(world: Worl
 
 def test_a_check_pairs_hash_only_units_by_their_runs(world: World) -> None:
     """ADR-0017: the diff's hash-only `orderTotal` gets no vector but reaches search, which
-    pairs it by hash with the stored hash-only `sumPrices`, and the pair is judged."""
-    world.parser, world.judge = TypeScriptParser(), FakeJudge(reuse_sum_prices, "p4")
+    pairs it by hash with the stored hash-only `sumPrices`: a proven finding."""
+    world.parser = TypeScriptParser()
     world.build(HASHED)
     result = world.check(HASHED)
     assert result.failure is None
     assert result.counts["units_checked"] == 2  # orderTotal, hash-only, and its loop
-    found = {(f.new_unit.symbol, f.match_unit.symbol) for f in result.findings}
-    assert ("orderTotal", "sumPrices") in found
+    found = {(f.new_unit.symbol, f.match_unit.symbol): f for f in result.findings}
+    proven = found[("orderTotal", "sumPrices")]
+    assert proven.kind is FindingKind.PROOF and proven.embedding_model is None
 
 
-def test_a_renamed_copy_is_told_its_region_and_the_tokens_that_differ(tmp_path: Path) -> None:
-    """ADR-0017, decision 8: the proof names the run's lines on each side and the identifier
-    and literal texts that differ (new, match), each pair once, read from the stored units."""
+def test_a_renamed_copy_has_its_region_and_the_tokens_that_differ(tmp_path: Path) -> None:
+    """ADR-0017: the proof names the run's lines on each side and the identifier and literal
+    texts that differ (new, match), each pair once, read from the stored units."""
     renamed = SUM_PRICES.replace("sumPrices", "orderTotal").replace("total", "sum")
     w = World(tmp_path / "repo", {"src/orders/sum.ts": renamed.replace("0.2", "0.3")})
-    w.parser, w.judge = TypeScriptParser(), FakeJudge(reuse_sum_prices, "p4")
+    w.parser = TypeScriptParser()
     w.build(HASHED)
     [finding] = [f for f in w.check(HASHED).findings if f.new_unit.symbol == "orderTotal"]
     assert finding.proof is not None and finding.proof.form is ProofForm.RENAMED
@@ -251,29 +232,29 @@ SPLIT_COPY = """export function {name}(opts) {{
 """
 
 
-def test_a_proof_is_never_told_of_the_code_between_two_equal_runs(tmp_path: Path) -> None:
+def test_a_proof_never_spans_the_code_between_two_equal_runs(tmp_path: Path) -> None:
     """PR #43's review, with the parser: 4 equal statements, 2 that differ, 4 equal again,
-    against an indexed function. The judge is told one run's lines (2-5 or 8-11), never 2-11,
-    which holds the differing lines 6-7."""
+    against an indexed function. The proof's region is one run's lines (2-5 or 8-11), never
+    2-11, which holds the differing lines 6-7, and the finding's lines are the two runs."""
     original = SPLIT_COPY.format(name="original", middle="  log(d)\n  send(d)")
     w = World(tmp_path / "repo", {"src/util/split.ts": original})
     w.base = w.head
     copy = SPLIT_COPY.format(name="copy", middle="  let n = d.length\n  n += 1")
     w.fx.write("src/orders/split.ts", copy)
     w.head = w.fx.commit("copy")
-    w.parser, w.judge = TypeScriptParser(), FakeJudge(prompt_version="p4")
+    w.parser = TypeScriptParser()
     w.build(HASHED)
     result = w.check(HASHED)
     assert result.failure is None
-    [pair] = [p for p in w.judge.calls if p.proof is not None and p.match.symbol == "original"]
-    assert pair.proof is not None and pair.proof.form is ProofForm.VERBATIM
-    assert pair.proof.region in (mr((2, 5), (2, 5)), mr((8, 11), (8, 11)))
-    assert pair.matched_ranges == (mr((2, 5), (2, 5)), mr((8, 11), (8, 11)))
+    [f] = [f for f in result.findings if f.proof is not None and f.match_unit.symbol == "original"]
+    assert f.proof is not None and f.proof.form is ProofForm.VERBATIM
+    assert f.proof.region in (mr((2, 5), (2, 5)), mr((8, 11), (8, 11)))
+    assert f.matched_ranges == (mr((2, 5), (2, 5)), mr((8, 11), (8, 11)))
 
 
 def test_a_failing_hash_lookup_fails_open(world: World) -> None:
     """A11, N6: the store's run lookup raising fails the check open, with a failure event."""
-    config = dataclasses.replace(CONFIG, prompt_version="p4", hash_min_nodes=1)
+    config = dataclasses.replace(CONFIG, hash_min_nodes=1)
     world.build(config)
 
     def down(fingerprints: object) -> NoReturn:
@@ -618,12 +599,13 @@ def _contents(w: World) -> dict[Level, list[tuple[str, list[float]]]]:
 def test_findings_and_events_match_pinned_literals(world: World) -> None:
     """A1, against literals a check gave at the commit before windows were built (5a9e799)."""
     world.build()
-    config = dataclasses.replace(CONFIG, enabled_verdicts=frozenset({Verdict.REUSE_EXISTING}))
-    result = world.check(config)
+    result = world.check()
     doc = json.loads(json.dumps(result.to_dict()))
     assert doc["findings"] == [
         {
             "finding_id": "f-484ae4d36b46f4fb",
+            # ADR-0027: how it was found, and the model behind its cosine
+            "kind": "cosine",
             "new_unit": {
                 "file": "src/orders/sum.ts",
                 "symbol": "orderTotal",
@@ -636,9 +618,10 @@ def test_findings_and_events_match_pinned_literals(world: World) -> None:
                 "lines": [1, 10],
                 "level": "function",
             },
+            # ADR-0027: both units' whole ranges
             "matched_ranges": [{"new": [1, 10], "match": [1, 10]}],
-            "matched_ranges_source": "judge",
             "scores": {"embedding_cosine": pytest.approx(0.99949, abs=1e-5), "alignment": None},
+            "embedding_model": "fake-bag-of-tokens",
             # Added by hash proof (ADR-0017), null with it off; nothing else changed (A10).
             "proof": None,
             # Added by the company (abstractions design, stage 1): no other hit at the cut.
@@ -654,17 +637,7 @@ def test_findings_and_events_match_pinned_literals(world: World) -> None:
             },
             # Added by `existing` (abstractions design, stage 2): no unit near both sides.
             "existing": None,
-            "verdict": "reuse_existing",
-            "confidence": "high",
-            "proposed_change": "Call sumPrices.",
-            "reasoning": "Same.",
-            "scope": "cross_module",
-            "public_api": True,
-            # Added by the module map (ADR-0012); the fallback never forbids.
-            "dependency": "unknown",
-            "shared_home": [],
-            "delivery": "escalate",
-            "config_version": "t1",
+            # ADR-0027 removed the judge's fields, the delivery rule's and the scope's
         }
     ]
     assert doc["counts"] == {
@@ -673,21 +646,18 @@ def test_findings_and_events_match_pinned_literals(world: World) -> None:
         "units_checked": 2,
         "pairs_searched": 2,
         "pairs_kept": 2,
-        "judge_calls": 2,
-        "pairs_judged": 2,
         "findings": 1,
     }
     (event,) = world.store.events
     assert dataclasses.asdict(event) == {
         "finding_id": "f-484ae4d36b46f4fb",
-        "outcome": "escalated",
+        # ADR-0027: every finding goes to the caller, with no delivery rule
+        "outcome": "delivered",
         "config_version": "t1",
-        "detail": "failed: scope",
+        "detail": None,
         # Added by the module map (ADR-0012), the only difference A1 allows.
         "new_module": "dir:orders",
         "match_module": "dir:cart",
-        "scope_fallback": "cross_module",
-        "dependency": "unknown",
     }
 
 
@@ -704,51 +674,27 @@ def _with_override(tmp_path: Path, text: str) -> World:
     return w
 
 
-def test_an_override_module_puts_both_files_in_one_scope(tmp_path: Path) -> None:
+def test_an_override_module_puts_both_files_in_one_module(tmp_path: Path) -> None:
     w = _with_override(tmp_path, SHOP)
     result = w.check(REPOSITORY)
     assert result.failure is None and "module_map" in result.latency_s
-    (finding,) = [f for f in result.findings if f.verdict is Verdict.REUSE_EXISTING]
-    assert finding.scope is Scope.SAME_MODULE
+    (finding,) = [f for f in result.findings if f.new_unit.level is Level.FUNCTION]
     (event,) = [
         e
         for e in w.store.events
         if isinstance(e, OutcomeEvent) and e.finding_id == finding.finding_id
     ]
     assert (event.new_module, event.match_module) == ("shop", "shop")
-    assert event.scope_fallback == "cross_module"
     block = result.to_dict()["module_map"]
     assert isinstance(block, dict)
     assert block["source"] == "override" and block["modules"] == ["shop"]
     assert len(block["digest"]) == 64
 
 
-def test_a_strict_override_module_logs_a_reuse_it_forbids(tmp_path: Path) -> None:
-    strict = (
-        'version = 1\n[[module]]\nname = "orders"\npaths = ["src/orders/**"]\n'
-        'depends_on = []\n[[module]]\nname = "cart"\npaths = ["src/cart/**"]\n'
-    )
-    w = _with_override(tmp_path, strict)
-    result = w.check(REPOSITORY)
-    (finding,) = [f for f in result.findings if f.verdict is Verdict.REUSE_EXISTING]
-    assert finding.dependency is Dependency.FORBIDDEN
-    assert finding.to_dict()["dependency"] == "forbidden"
-    (event,) = [
-        e
-        for e in w.store.events
-        if isinstance(e, OutcomeEvent) and e.finding_id == finding.finding_id
-    ]
-    assert event.dependency == "forbidden" and event.detail is not None
-    assert event.detail.endswith("scope, dependency")
-    assert finding.delivery is Delivery.LOG
-
-
 def test_an_invalid_override_falls_back_and_says_so(tmp_path: Path) -> None:
     w = _with_override(tmp_path, SHOP.replace("version = 1", "version = 2"))
     result = w.check(REPOSITORY)
     assert result.failure is None and result.findings
-    (finding,) = [f for f in result.findings if f.verdict is Verdict.REUSE_EXISTING]
-    assert finding.scope is Scope.CROSS_MODULE
     (event,) = [e for e in w.store.events if isinstance(e, ModuleMapEvent)]
     assert (event.kind, event.file) == ("module_map_fallback", OVERRIDE_PATH)
     assert "version must be 1" in event.detail
@@ -769,48 +715,12 @@ def test_workspace_packages_are_modules_and_a_broken_tsconfig_is_logged(tmp_path
     w.build(REPOSITORY)
     result = w.check(REPOSITORY)
     assert result.failure is None
-    (finding,) = [f for f in result.findings if f.verdict is Verdict.REUSE_EXISTING]
-    assert finding.scope is Scope.CROSS_MODULE
     (event,) = [e for e in w.store.events if isinstance(e, ModuleMapEvent)]
     assert (event.kind, event.file) == ("module_map_partial", "src/orders/tsconfig.json")
     block = result.to_dict()["module_map"]
     assert isinstance(block, dict) and block["source"] == "derived"
     assert block["modules"] == ["cart", "orders"]
     assert block["unread"] == ["src/orders/tsconfig.json"]
-
-
-def test_a_module_surface_makes_a_reuse_inside_the_module_no_api_change(
-    tmp_path: Path,
-) -> None:
-    with_entries = SHOP + 'entries = ["src/cart/index.ts"]\n'
-    copy = SUM_PRICES.replace("sumPrices", "orderTotal")
-    head = {
-        "src/orders/sum.ts": copy,
-        "src/cart/index.ts": 'export { sumPrices } from "./total"\n',
-        OVERRIDE_PATH: with_entries,
-    }
-    w = World(tmp_path / "repo", head)
-    w.build(REPOSITORY)
-    result = w.check(REPOSITORY)
-    (finding,) = [f for f in result.findings if f.verdict is Verdict.REUSE_EXISTING]
-    # orderTotal is file-exported but not in shop's surface: removing it changes no API
-    assert finding.scope is Scope.SAME_MODULE and finding.public_api is False
-
-
-def test_an_import_then_export_barrel_keeps_the_new_unit_public(tmp_path: Path) -> None:
-    # orderTotal reaches the surface through an imported name exported again: the walk
-    # follows it, so removing orderTotal counts as an API change (PR #24 review, finding 1)
-    copy = SUM_PRICES.replace("sumPrices", "orderTotal")
-    head = {
-        "src/orders/sum.ts": copy,
-        "src/orders/index.ts": 'import { orderTotal } from "./sum"\nexport { orderTotal }\n',
-        OVERRIDE_PATH: SHOP + 'entries = ["src/orders/index.ts"]\n',
-    }
-    w = World(tmp_path / "repo", head)
-    w.build(REPOSITORY)
-    result = w.check(REPOSITORY)
-    (finding,) = [f for f in result.findings if f.verdict is Verdict.REUSE_EXISTING]
-    assert finding.scope is Scope.SAME_MODULE and finding.public_api is True
 
 
 def test_the_digest_covers_the_surface_files(tmp_path: Path) -> None:
@@ -861,8 +771,7 @@ def test_a_surface_that_cannot_be_parsed_is_logged_and_left_unknown(
 
     monkeypatch.setattr(w.parser, "exports", broken)
     result = w.check(REPOSITORY)
-    (finding,) = [f for f in result.findings if f.verdict is Verdict.REUSE_EXISTING]
-    assert finding.public_api is True  # today's rule: the new unit is file-exported
+    assert result.failure is None and result.findings
     (event,) = [e for e in w.store.events if isinstance(e, ModuleMapEvent)]
     assert (event.kind, event.file) == ("module_map_partial", "src/cart/total.ts")
     assert "public surface of shop" in event.detail
@@ -894,8 +803,6 @@ def test_under_the_fallback_the_override_is_not_read(tmp_path: Path) -> None:
     w = _with_override(tmp_path, SHOP)
     result = w.check()
     assert "module_map" not in result.latency_s
-    (finding,) = [f for f in result.findings if f.verdict is Verdict.REUSE_EXISTING]
-    assert finding.scope is Scope.CROSS_MODULE
     assert result.to_dict()["module_map"] == ModuleMap.fallback(("src",)).to_dict()
 
 
@@ -911,18 +818,18 @@ def test_check_runs_every_stage_and_finds_the_copy(world: World) -> None:
     world.build()
     result = world.check()
     assert result.failure is None
-    actionable = [f for f in result.findings if f.verdict is Verdict.REUSE_EXISTING]
-    assert len(actionable) == 1  # function and block merged into one finding (F9)
-    f = actionable[0]
+    (f,) = result.findings  # function and block merged into one finding (F9)
     assert (f.new_unit.file, f.new_unit.symbol) == ("src/orders/sum.ts", "orderTotal")
     assert (f.match_unit.file, f.match_unit.symbol) == ("src/cart/total.ts", "sumPrices")
-    assert f.matched_ranges_source is RangeSource.JUDGE
+    assert f.kind is FindingKind.COSINE and f.embedding_model == CONFIG.embedding_model
+    assert f.matched_ranges == (MatchedRange(f.new_unit.lines, f.match_unit.lines),)
     assert (result.base, result.head) == (world.base, world.head)
-    stages = ["load_index", "map_units", "prepare", "embed", "search", "suppress", "judge"]
+    stages = ["load_index", "map_units", "prepare", "embed", "search", "suppress"]
     assert set(result.latency_s) == {*stages, "merge_emit", "total"}  # no align: disabled
     assert result.counts["findings"] == len(result.findings)
     logged = [e for e in world.store.events if isinstance(e, OutcomeEvent)]
     assert {e.finding_id for e in logged} >= {f.finding_id for f in result.findings}
+    assert not hasattr(pipeline, "judge_problem")  # A1: no judge to call (ADR-0027)
 
 
 def test_check_writes_the_findings_document_of_the_schema(world: World) -> None:
@@ -940,25 +847,17 @@ def test_check_writes_the_findings_document_of_the_schema(world: World) -> None:
     keys = list(findings[0])
     assert keys == [
         "finding_id",
+        "kind",
         "new_unit",
         "match_unit",
         "matched_ranges",
-        "matched_ranges_source",
         "scores",
+        "embedding_model",
         "proof",
         "company",
         "existing",
-        "verdict",
-        "confidence",
-        "proposed_change",
-        "reasoning",
-        "scope",
-        "public_api",
-        "dependency",
-        "shared_home",
-        "delivery",
-        "config_version",
     ]
+    assert doc["config_version"] == CONFIG.version and doc["base"] == world.base
 
 
 def test_check_aligns_when_alignment_is_enabled(world: World) -> None:
@@ -967,9 +866,8 @@ def test_check_aligns_when_alignment_is_enabled(world: World) -> None:
     result = world.check(config)
     assert result.failure is None
     assert "align" in result.latency_s
-    actionable = [f for f in result.findings if f.verdict is Verdict.REUSE_EXISTING]
-    assert actionable and actionable[0].matched_ranges_source is RangeSource.ALIGNMENT
-    assert all(not want for _, want in world.judge.asks)
+    assert result.findings
+    assert all(f.scores.alignment is not None for f in result.findings)
 
 
 def test_a_diff_with_no_units_gives_no_findings_and_no_failure(tmp_path: Path) -> None:
@@ -1003,15 +901,15 @@ def test_check_with_whitening_off_still_runs(world: World) -> None:
 def test_a_failing_adapter_fails_open_with_a_failure_event(world: World) -> None:
     world.build()
 
-    def broken(pair: Pair) -> Judgement:
-        raise AdapterError("fake_judge", "service down")
+    def broken(*args: object) -> NoReturn:
+        raise AdapterError("fake_index", "service down")
 
-    world.judge = FakeJudge(broken)
+    world.index.search = broken  # type: ignore[method-assign,assignment]
     result = world.check()
     assert result.findings == () and result.failed_open
     assert world.failures() == [result.failure]
     assert result.failure is not None
-    assert (result.failure.stage, result.failure.error_type) == ("judge", "AdapterError")
+    assert (result.failure.stage, result.failure.error_type) == ("search", "AdapterError")
     assert result.to_dict()["status"] == "failed_open"
 
 
@@ -1039,18 +937,7 @@ def test_a_spent_budget_fails_open_before_the_next_stage(world: World) -> None:
         "BudgetExceededError",
     )
     assert result.findings == () and world.failures() == [result.failure]
-    assert world.judge.calls == []
-
-
-def test_the_budget_is_checked_before_each_judge_call() -> None:
-    inner = FakeJudge(prompt_version="p")
-    run = pipeline._Run(dataclasses.replace(CONFIG, time_budget_s=5.0), time.monotonic() - 10)
-    budgeted = pipeline._BudgetedJudge(inner, run)
-    assert budgeted.prompt_version == "p"
-    with pytest.raises(pipeline.BudgetExceededError, match="raise time_budget_s") as raised:
-        budgeted.classify(None, frozenset(), True)  # type: ignore[arg-type]
-    assert raised.value.stage == "judge"
-    assert inner.calls == []
+    assert "raise time_budget_s" in result.failure.message
 
 
 def test_an_index_built_at_another_commit_fails_open(world: World) -> None:
@@ -1097,10 +984,6 @@ def test_a_broken_store_still_fails_open(world: World) -> None:
     def no_log(event: object) -> None:
         raise AdapterError("sqlite", "disk full")
 
-    def down(pair: Pair) -> Judgement:
-        raise AdapterError("fake_judge", "down")
-
-    world.judge = FakeJudge(down)
     world.store.log_event = no_log  # type: ignore[method-assign]
     result = world.check()
     assert result.failure is not None and result.findings == ()

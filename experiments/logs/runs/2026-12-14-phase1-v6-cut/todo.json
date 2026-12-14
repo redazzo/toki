@@ -1,0 +1,1116 @@
+{
+ "rule_4_hits": [
+  {
+   "key": "hono|src/middleware/session-cookie/index.ts:readSessionCookie:function~src/utils/cookie.ts:parseSigned:function",
+   "min_unproven": 0.7478060126304626,
+   "verdicts": [
+    "extract_shared"
+   ],
+   "where": [
+    [
+     "repeat",
+     "f2d18687692ee6300620f80f392f9eaea2c1ab29",
+     "b9608de7f1c45978e0a20dcc5970244f09a88b3b",
+     "",
+     "[10, 51]",
+     "[157, 182]"
+    ]
+   ]
+  },
+  {
+   "key": "redis-py|redis/_parsers/helpers.py:zpop_score_pairs_resp3_to_resp2_legacy:function~redis/_parsers/resp3.py:_legacy_score_reply:function",
+   "min_unproven": 0.73659747838974,
+   "verdicts": [
+    "reuse_existing"
+   ],
+   "where": [
+    [
+     "repeat",
+     "4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec",
+     "02ac2fe2171e656d2ede7757b65c0c874beda2ee",
+     "",
+     "[313, 329]",
+     "[644, 668]"
+    ]
+   ]
+  },
+  {
+   "key": "redis-py|redis/_parsers/helpers.py:zset_score_for_rank_resp3_to_resp2_legacy:function~redis/_parsers/resp3.py:_legacy_score_reply:function",
+   "min_unproven": 0.7450740337371826,
+   "verdicts": [
+    "reuse_existing"
+   ],
+   "where": [
+    [
+     "repeat",
+     "4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec",
+     "02ac2fe2171e656d2ede7757b65c0c874beda2ee",
+     "",
+     "[313, 329]",
+     "[568, 585]"
+    ]
+   ]
+  },
+  {
+   "key": "redis-py|redis/asyncio/client.py:Pipeline._execute_pipeline.except@5:block~redis/asyncio/client.py:Pipeline.reset.except@6:block",
+   "min_unproven": 0.7493642568588257,
+   "verdicts": [
+    "extract_shared"
+   ],
+   "where": [
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "989edbe1c4cdbd01274d69c5b27950772a8dbfdd",
+     "989edbe1c4cdbd01274d69c5b27950772a8dbfdd",
+     "[2197, 2202]",
+     "[1920, 1925]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "[2197, 2202]",
+     "[1920, 1925]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "9e7d72ffabb50118b034b1f80cc03582b94eeba3",
+     "9e7d72ffabb50118b034b1f80cc03582b94eeba3",
+     "[2197, 2202]",
+     "[1920, 1925]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "c48e8f7b1ea117df425f235a2c9036eb899f2d42",
+     "c48e8f7b1ea117df425f235a2c9036eb899f2d42",
+     "[2197, 2202]",
+     "[1920, 1925]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "cd31be3f09777e1bab98686689b4a96ec067224d",
+     "cd31be3f09777e1bab98686689b4a96ec067224d",
+     "[2197, 2202]",
+     "[1920, 1925]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "[2197, 2202]",
+     "[1920, 1925]"
+    ]
+   ]
+  },
+  {
+   "key": "redis-py|redis/asyncio/client.py:Pipeline._execute_pipeline.except@5:block~redis/asyncio/cluster.py:TransactionStrategy.reset.except@7:block",
+   "min_unproven": 0.734601616859436,
+   "verdicts": [
+    "extract_shared"
+   ],
+   "where": [
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "989edbe1c4cdbd01274d69c5b27950772a8dbfdd",
+     "989edbe1c4cdbd01274d69c5b27950772a8dbfdd",
+     "[2197, 2202]",
+     "[4368, 4373]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "[2197, 2202]",
+     "[4368, 4373]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "9e7d72ffabb50118b034b1f80cc03582b94eeba3",
+     "9e7d72ffabb50118b034b1f80cc03582b94eeba3",
+     "[2197, 2202]",
+     "[4368, 4373]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "c48e8f7b1ea117df425f235a2c9036eb899f2d42",
+     "c48e8f7b1ea117df425f235a2c9036eb899f2d42",
+     "[2197, 2202]",
+     "[4368, 4373]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "cd31be3f09777e1bab98686689b4a96ec067224d",
+     "cd31be3f09777e1bab98686689b4a96ec067224d",
+     "[2197, 2202]",
+     "[4368, 4373]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "[2197, 2202]",
+     "[4368, 4373]"
+    ]
+   ]
+  },
+  {
+   "key": "redis-py|redis/asyncio/client.py:Pipeline._execute_pipeline.except@5:block~redis/asyncio/cluster.py:_ClusterNodePoolAdapter.get_connection.except@2:block",
+   "min_unproven": 0.7335422039031982,
+   "verdicts": [
+    "extract_shared",
+    "not_similar"
+   ],
+   "where": [
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "989edbe1c4cdbd01274d69c5b27950772a8dbfdd",
+     "989edbe1c4cdbd01274d69c5b27950772a8dbfdd",
+     "[2197, 2202]",
+     "[4463, 4470]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "[2197, 2202]",
+     "[4463, 4470]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "9e7d72ffabb50118b034b1f80cc03582b94eeba3",
+     "9e7d72ffabb50118b034b1f80cc03582b94eeba3",
+     "[2197, 2202]",
+     "[4463, 4470]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "c48e8f7b1ea117df425f235a2c9036eb899f2d42",
+     "c48e8f7b1ea117df425f235a2c9036eb899f2d42",
+     "[2197, 2202]",
+     "[4463, 4470]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "cd31be3f09777e1bab98686689b4a96ec067224d",
+     "cd31be3f09777e1bab98686689b4a96ec067224d",
+     "[2197, 2202]",
+     "[4463, 4470]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "[2197, 2202]",
+     "[4463, 4470]"
+    ]
+   ]
+  },
+  {
+   "key": "redis-py|redis/asyncio/client.py:Pipeline._execute_pipeline.except@5:block~redis/asyncio/connection.py:AbstractConnection.read_response.except@20:block",
+   "min_unproven": 0.7454177737236023,
+   "verdicts": [
+    "extract_shared"
+   ],
+   "where": [
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "989edbe1c4cdbd01274d69c5b27950772a8dbfdd",
+     "989edbe1c4cdbd01274d69c5b27950772a8dbfdd",
+     "[2197, 2202]",
+     "[1575, 1582]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "[2197, 2202]",
+     "[1575, 1582]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "9e7d72ffabb50118b034b1f80cc03582b94eeba3",
+     "9e7d72ffabb50118b034b1f80cc03582b94eeba3",
+     "[2197, 2202]",
+     "[1575, 1582]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "c48e8f7b1ea117df425f235a2c9036eb899f2d42",
+     "c48e8f7b1ea117df425f235a2c9036eb899f2d42",
+     "[2197, 2202]",
+     "[1575, 1582]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "cd31be3f09777e1bab98686689b4a96ec067224d",
+     "cd31be3f09777e1bab98686689b4a96ec067224d",
+     "[2197, 2202]",
+     "[1575, 1582]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "[2197, 2202]",
+     "[1575, 1582]"
+    ]
+   ]
+  },
+  {
+   "key": "redis-py|redis/asyncio/client.py:Pipeline._execute_pipeline.for@2:block~redis/cluster.py:NodeCommands.read.if@2:block",
+   "min_unproven": 0.7149758338928223,
+   "verdicts": [
+    "extract_shared",
+    "not_similar"
+   ],
+   "where": [
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "989edbe1c4cdbd01274d69c5b27950772a8dbfdd",
+     "989edbe1c4cdbd01274d69c5b27950772a8dbfdd",
+     "[2190, 2196]",
+     "[5405, 5413]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "[2190, 2196]",
+     "[5405, 5413]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "9e7d72ffabb50118b034b1f80cc03582b94eeba3",
+     "9e7d72ffabb50118b034b1f80cc03582b94eeba3",
+     "[2190, 2196]",
+     "[5405, 5413]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "c48e8f7b1ea117df425f235a2c9036eb899f2d42",
+     "c48e8f7b1ea117df425f235a2c9036eb899f2d42",
+     "[2190, 2196]",
+     "[5405, 5413]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "cd31be3f09777e1bab98686689b4a96ec067224d",
+     "cd31be3f09777e1bab98686689b4a96ec067224d",
+     "[2190, 2196]",
+     "[5405, 5413]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "[2190, 2196]",
+     "[5405, 5413]"
+    ]
+   ]
+  },
+  {
+   "key": "redis-py|redis/asyncio/client.py:Pipeline._execute_pipeline.try@1:block~redis/cluster.py:NodeCommands.read.for@1:block",
+   "min_unproven": 0.7305942177772522,
+   "verdicts": [
+    "intentional",
+    "not_similar"
+   ],
+   "where": [
+    [
+     "e2e",
+     "6f5fd041a58faacd3156c79d802c277ef1252dd4",
+     "2d413e93adf56a4580864fd51636b00c6536b2fe",
+     "2d413e93adf56a4580864fd51636b00c6536b2fe",
+     "[2386, 2397]",
+     "[6450, 6481]"
+    ],
+    [
+     "e2e",
+     "6f5fd041a58faacd3156c79d802c277ef1252dd4",
+     "9b7ad09e305736ebb21de994860b32a2a0600ee1",
+     "9b7ad09e305736ebb21de994860b32a2a0600ee1",
+     "[2386, 2397]",
+     "[6450, 6481]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "989edbe1c4cdbd01274d69c5b27950772a8dbfdd",
+     "989edbe1c4cdbd01274d69c5b27950772a8dbfdd",
+     "[2189, 2196]",
+     "[5386, 5413]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "[2189, 2196]",
+     "[5386, 5413]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "9e7d72ffabb50118b034b1f80cc03582b94eeba3",
+     "9e7d72ffabb50118b034b1f80cc03582b94eeba3",
+     "[2189, 2196]",
+     "[5386, 5413]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "c48e8f7b1ea117df425f235a2c9036eb899f2d42",
+     "c48e8f7b1ea117df425f235a2c9036eb899f2d42",
+     "[2189, 2196]",
+     "[5386, 5413]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "cd31be3f09777e1bab98686689b4a96ec067224d",
+     "cd31be3f09777e1bab98686689b4a96ec067224d",
+     "[2189, 2196]",
+     "[5386, 5413]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "[2189, 2196]",
+     "[5386, 5413]"
+    ]
+   ]
+  },
+  {
+   "key": "redis-py|redis/asyncio/client.py:Pipeline.reset.except@6:block~redis/client.py:Pipeline._execute_pipeline.except@5:block",
+   "min_unproven": 0.7152953147888184,
+   "verdicts": [
+    "intentional",
+    "not_similar"
+   ],
+   "where": [
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "989edbe1c4cdbd01274d69c5b27950772a8dbfdd",
+     "989edbe1c4cdbd01274d69c5b27950772a8dbfdd",
+     "[2185, 2190]",
+     "[1920, 1925]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "[2185, 2190]",
+     "[1920, 1925]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "9e7d72ffabb50118b034b1f80cc03582b94eeba3",
+     "9e7d72ffabb50118b034b1f80cc03582b94eeba3",
+     "[2185, 2190]",
+     "[1920, 1925]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "c48e8f7b1ea117df425f235a2c9036eb899f2d42",
+     "c48e8f7b1ea117df425f235a2c9036eb899f2d42",
+     "[2185, 2190]",
+     "[1920, 1925]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "cd31be3f09777e1bab98686689b4a96ec067224d",
+     "cd31be3f09777e1bab98686689b4a96ec067224d",
+     "[2185, 2190]",
+     "[1920, 1925]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "[2185, 2190]",
+     "[1920, 1925]"
+    ]
+   ]
+  },
+  {
+   "key": "redis-py|redis/asyncio/cluster.py:PipelineStrategy.execute.if@6:block~redis/asyncio/cluster.py:TransactionStrategy._raise_instead_of_retry.if@1:block",
+   "min_unproven": 0.7309203147888184,
+   "verdicts": [
+    "extract_shared",
+    "not_similar"
+   ],
+   "where": [
+    [
+     "p7",
+     "07b5485c16efc8173091e4fa23770fc0e0249bb2",
+     "2669787b7c4634314579493d6a762fb7f18426a2",
+     "",
+     "[4398, 4407]",
+     "[5054, 5058]"
+    ],
+    [
+     "replay",
+     "07b5485c16efc8173091e4fa23770fc0e0249bb2",
+     "2669787b7c4634314579493d6a762fb7f18426a2",
+     "",
+     "[4398, 4407]",
+     "[5054, 5058]"
+    ],
+    [
+     "trials",
+     "07b5485c16efc8173091e4fa23770fc0e0249bb2",
+     "2669787b7c4634314579493d6a762fb7f18426a2",
+     "",
+     "[4398, 4407]",
+     "[5054, 5058]"
+    ]
+   ]
+  },
+  {
+   "key": "redis-py|redis/asyncio/cluster.py:RedisCluster._determine_slot.else@5:block~redis/asyncio/cluster.py:RedisCluster._execute_command.while@1:block",
+   "min_unproven": 0.7382143139839172,
+   "verdicts": [
+    "extract_shared",
+    "not_similar"
+   ],
+   "where": [
+    [
+     "p7",
+     "07b5485c16efc8173091e4fa23770fc0e0249bb2",
+     "2669787b7c4634314579493d6a762fb7f18426a2",
+     "",
+     "[1651, 1693]",
+     "[2029, 2294]"
+    ],
+    [
+     "replay",
+     "07b5485c16efc8173091e4fa23770fc0e0249bb2",
+     "2669787b7c4634314579493d6a762fb7f18426a2",
+     "",
+     "[1651, 1693]",
+     "[2029, 2294]"
+    ],
+    [
+     "trials",
+     "07b5485c16efc8173091e4fa23770fc0e0249bb2",
+     "2669787b7c4634314579493d6a762fb7f18426a2",
+     "",
+     "[1651, 1693]",
+     "[2029, 2294]"
+    ]
+   ]
+  },
+  {
+   "key": "redis-py|redis/asyncio/cluster.py:RedisCluster._determine_slot.if@8:block~redis/cluster.py:PipelineStrategy._send_cluster_commands.for@65:block",
+   "min_unproven": 0.7208278775215149,
+   "verdicts": [
+    "intentional"
+   ],
+   "where": [
+    [
+     "p7",
+     "07b5485c16efc8173091e4fa23770fc0e0249bb2",
+     "2669787b7c4634314579493d6a762fb7f18426a2",
+     "",
+     "[1656, 1681]",
+     "[6956, 6967]"
+    ]
+   ]
+  },
+  {
+   "key": "redis-py|redis/asyncio/cluster.py:_ClusterNodePoolAdapter.get_connection.except@2:block~redis/client.py:Pipeline._execute_pipeline.except@5:block",
+   "min_unproven": 0.7104557156562805,
+   "verdicts": [
+    "extract_shared",
+    "not_similar"
+   ],
+   "where": [
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "989edbe1c4cdbd01274d69c5b27950772a8dbfdd",
+     "989edbe1c4cdbd01274d69c5b27950772a8dbfdd",
+     "[2185, 2190]",
+     "[4463, 4470]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "[2185, 2190]",
+     "[4463, 4470]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "9e7d72ffabb50118b034b1f80cc03582b94eeba3",
+     "9e7d72ffabb50118b034b1f80cc03582b94eeba3",
+     "[2185, 2190]",
+     "[4463, 4470]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "c48e8f7b1ea117df425f235a2c9036eb899f2d42",
+     "c48e8f7b1ea117df425f235a2c9036eb899f2d42",
+     "[2185, 2190]",
+     "[4463, 4470]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "cd31be3f09777e1bab98686689b4a96ec067224d",
+     "cd31be3f09777e1bab98686689b4a96ec067224d",
+     "[2185, 2190]",
+     "[4463, 4470]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "[2185, 2190]",
+     "[4463, 4470]"
+    ]
+   ]
+  },
+  {
+   "key": "redis-py|redis/client.py:Pipeline._execute_pipeline.for@2:block~redis/cluster.py:NodeCommands.read.for@1:block",
+   "min_unproven": 0.7424383163452148,
+   "verdicts": [
+    "extract_shared",
+    "not_similar"
+   ],
+   "where": [
+    [
+     "e2e",
+     "6f5fd041a58faacd3156c79d802c277ef1252dd4",
+     "2d413e93adf56a4580864fd51636b00c6536b2fe",
+     "2d413e93adf56a4580864fd51636b00c6536b2fe",
+     "[2336, 2344]",
+     "[6450, 6481]"
+    ],
+    [
+     "e2e",
+     "6f5fd041a58faacd3156c79d802c277ef1252dd4",
+     "9b7ad09e305736ebb21de994860b32a2a0600ee1",
+     "9b7ad09e305736ebb21de994860b32a2a0600ee1",
+     "[2336, 2344]",
+     "[6450, 6481]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "[2178, 2184]",
+     "[5386, 5413]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "[2178, 2184]",
+     "[5386, 5413]"
+    ]
+   ]
+  },
+  {
+   "key": "toki|experiments/company_size.py:boilerplate_ids.for@1:block~experiments/company_size.py:boilerplate_ids.for@3:block",
+   "min_unproven": 0.740574300289154,
+   "verdicts": [
+    "intentional"
+   ],
+   "where": [
+    [
+     "own",
+     "e53867cf5d8ddd2186c8550949df88d4bde10dec",
+     "624fcc632cc9186cf8a6c55099c4bd4b8e3c02e1",
+     "624fcc632cc9186cf8a6c55099c4bd4b8e3c02e1",
+     "[167, 171]",
+     "[173, 176]"
+    ],
+    [
+     "own",
+     "e53867cf5d8ddd2186c8550949df88d4bde10dec",
+     "909c1db3b206f666ea191982eb3cb7a6215f632f",
+     "909c1db3b206f666ea191982eb3cb7a6215f632f",
+     "[170, 174]",
+     "[176, 179]"
+    ]
+   ]
+  },
+  {
+   "key": "toki|experiments/company_size.py:resolve:function~experiments/families_found.py:source_members:function",
+   "min_unproven": 0.7188184261322021,
+   "verdicts": [
+    "intentional"
+   ],
+   "where": [
+    [
+     "own",
+     "641a661a3ca78654da228d243dea9bee2acf23de",
+     "e73bc5ac445e81f14f81a1051c132c119f2e0980",
+     "e73bc5ac445e81f14f81a1051c132c119f2e0980",
+     "[396, 405]",
+     "[235, 255]"
+    ]
+   ]
+  },
+  {
+   "key": "toki|src/toki/adapters/py_parser.py:_statements:function~src/toki/adapters/ts_parser.py:_FileParse.block:function",
+   "min_unproven": 0.7265342473983765,
+   "verdicts": [
+    "intentional",
+    "not_similar"
+   ],
+   "where": [
+    [
+     "own",
+     "03914ded82222d108299ebcc786c8c412f7f9802",
+     "86839ca20000e8d793fcc5e839eff08dfa760f35",
+     "86839ca20000e8d793fcc5e839eff08dfa760f35",
+     "[201, 236]",
+     "[239, 270]"
+    ],
+    [
+     "own",
+     "591e9da6dea0f7a3be1b40e5c1eb921e99a86581",
+     "c70131eab35725652538b6c57ab343e07382c74c",
+     "c70131eab35725652538b6c57ab343e07382c74c",
+     "[201, 236]",
+     "[239, 270]"
+    ],
+    [
+     "repeat",
+     "338132db89d181857e3cd30337cea49806c073fb",
+     "a1bfea0b4f9e6673544eb1ce4b54c150f5631745",
+     "",
+     "[231, 262]",
+     "[195, 223]"
+    ],
+    [
+     "replay",
+     "338132db89d181857e3cd30337cea49806c073fb",
+     "a1bfea0b4f9e6673544eb1ce4b54c150f5631745",
+     "",
+     "[231, 262]",
+     "[195, 223]"
+    ],
+    [
+     "trials",
+     "338132db89d181857e3cd30337cea49806c073fb",
+     "a1bfea0b4f9e6673544eb1ce4b54c150f5631745",
+     "",
+     "[231, 262]",
+     "[195, 223]"
+    ]
+   ]
+  }
+ ],
+ "rule_5_sample": [
+  {
+   "key": "redis-py|benchmarks/client_side_caching.py:create_client:function~redis/cluster.py:RedisCluster.__init__:function",
+   "min_unproven": 0.7459388375282288,
+   "verdicts": [
+    "not_similar"
+   ],
+   "where": [
+    [
+     "p7",
+     "07b5485c16efc8173091e4fa23770fc0e0249bb2",
+     "2669787b7c4634314579493d6a762fb7f18426a2",
+     "",
+     "[1264, 1672]",
+     "[144, 153]"
+    ],
+    [
+     "replay",
+     "07b5485c16efc8173091e4fa23770fc0e0249bb2",
+     "2669787b7c4634314579493d6a762fb7f18426a2",
+     "",
+     "[1264, 1672]",
+     "[144, 153]"
+    ],
+    [
+     "trials",
+     "07b5485c16efc8173091e4fa23770fc0e0249bb2",
+     "2669787b7c4634314579493d6a762fb7f18426a2",
+     "",
+     "[1264, 1672]",
+     "[144, 153]"
+    ]
+   ]
+  },
+  {
+   "key": "redis-py|redis/asyncio/cluster.py:RedisCluster._determine_slot.else@5:block~redis/asyncio/cluster.py:RedisCluster.execute_command.for@6:block",
+   "min_unproven": 0.7275406718254089,
+   "verdicts": [
+    "not_similar"
+   ],
+   "where": [
+    [
+     "p7",
+     "07b5485c16efc8173091e4fa23770fc0e0249bb2",
+     "2669787b7c4634314579493d6a762fb7f18426a2",
+     "",
+     "[1651, 1693]",
+     "[1857, 2024]"
+    ],
+    [
+     "replay",
+     "07b5485c16efc8173091e4fa23770fc0e0249bb2",
+     "2669787b7c4634314579493d6a762fb7f18426a2",
+     "",
+     "[1651, 1693]",
+     "[1857, 2024]"
+    ],
+    [
+     "trials",
+     "07b5485c16efc8173091e4fa23770fc0e0249bb2",
+     "2669787b7c4634314579493d6a762fb7f18426a2",
+     "",
+     "[1651, 1693]",
+     "[1857, 2024]"
+    ]
+   ]
+  },
+  {
+   "key": "redis-py|redis/asyncio/cluster.py:TransactionStrategy._get_connection_and_send_command.try@4:block~redis/cluster.py:RedisCluster._execute_command.else@7:block",
+   "min_unproven": 0.7153841257095337,
+   "verdicts": [
+    "not_similar"
+   ],
+   "where": [
+    [
+     "e2e",
+     "6f5fd041a58faacd3156c79d802c277ef1252dd4",
+     "2d413e93adf56a4580864fd51636b00c6536b2fe",
+     "2d413e93adf56a4580864fd51636b00c6536b2fe",
+     "[2903, 2923]",
+     "[5273, 5286]"
+    ],
+    [
+     "e2e",
+     "6f5fd041a58faacd3156c79d802c277ef1252dd4",
+     "9b7ad09e305736ebb21de994860b32a2a0600ee1",
+     "9b7ad09e305736ebb21de994860b32a2a0600ee1",
+     "[2903, 2923]",
+     "[5273, 5286]"
+    ]
+   ]
+  },
+  {
+   "key": "query|packages/query-broadcast-client-experimental/src/index.ts:broadcastQueryClient.channel.onmessage.if@2:block~packages/react-query/src/HydrationBoundary.tsx:HydrationBoundary.if@1:block",
+   "min_unproven": 0.7169147729873657,
+   "verdicts": [
+    "not_similar"
+   ],
+   "where": [
+    [
+     "e2e",
+     "56db3b870cb63519e3adb17dadbdaeba9bbe2ebb",
+     "10d0eecea3821ce08c8d0c5d218383622ea9abca",
+     "10d0eecea3821ce08c8d0c5d218383622ea9abca",
+     "[115, 167]",
+     "[175, 189]"
+    ],
+    [
+     "e2e",
+     "56db3b870cb63519e3adb17dadbdaeba9bbe2ebb",
+     "a1fb623f20b7595072f45373667288dc981506d5",
+     "a1fb623f20b7595072f45373667288dc981506d5",
+     "[115, 167]",
+     "[175, 189]"
+    ]
+   ]
+  },
+  {
+   "key": "hono|src/router/linear-router/router.ts:LinearRouter.match.for@1:block~src/router/reg-exp-router/prepared-router.ts:PreparedRegExpRouter.add.for@8:block",
+   "min_unproven": 0.7324929237365723,
+   "verdicts": [
+    "not_similar"
+   ],
+   "where": [
+    [
+     "repeat",
+     "63bbcf508c74d9fe7a3e20f4dfe7ffacc566dcce",
+     "a19462879716e7b600daed8eb3a1b2af4bd68feb",
+     "",
+     "[27, 147]",
+     "[77, 85]"
+    ],
+    [
+     "repeat",
+     "f5a53463ad2ff791fc02418b645750ce75a260ad",
+     "00ee875728e2369b98a9ab7dda0690b77afedcff",
+     "",
+     "[27, 148]",
+     "[77, 85]"
+    ],
+    [
+     "replay",
+     "63bbcf508c74d9fe7a3e20f4dfe7ffacc566dcce",
+     "a19462879716e7b600daed8eb3a1b2af4bd68feb",
+     "",
+     "[27, 147]",
+     "[77, 85]"
+    ],
+    [
+     "replay",
+     "f5a53463ad2ff791fc02418b645750ce75a260ad",
+     "00ee875728e2369b98a9ab7dda0690b77afedcff",
+     "",
+     "[27, 148]",
+     "[77, 85]"
+    ],
+    [
+     "trials",
+     "63bbcf508c74d9fe7a3e20f4dfe7ffacc566dcce",
+     "a19462879716e7b600daed8eb3a1b2af4bd68feb",
+     "",
+     "[27, 147]",
+     "[77, 85]"
+    ],
+    [
+     "trials",
+     "f5a53463ad2ff791fc02418b645750ce75a260ad",
+     "00ee875728e2369b98a9ab7dda0690b77afedcff",
+     "",
+     "[27, 148]",
+     "[77, 85]"
+    ]
+   ]
+  },
+  {
+   "key": "redis-py|redis/asyncio/cluster.py:NodesManager.__init__:function~redis/cluster.py:NodesManager._request_refresh:function",
+   "min_unproven": 0.7335753440856934,
+   "verdicts": [
+    "not_similar"
+   ],
+   "where": [
+    [
+     "p7",
+     "07b5485c16efc8173091e4fa23770fc0e0249bb2",
+     "2669787b7c4634314579493d6a762fb7f18426a2",
+     "",
+     "[3099, 3157]",
+     "[3899, 3926]"
+    ],
+    [
+     "replay",
+     "07b5485c16efc8173091e4fa23770fc0e0249bb2",
+     "2669787b7c4634314579493d6a762fb7f18426a2",
+     "",
+     "[3099, 3157]",
+     "[3899, 3926]"
+    ],
+    [
+     "trials",
+     "07b5485c16efc8173091e4fa23770fc0e0249bb2",
+     "2669787b7c4634314579493d6a762fb7f18426a2",
+     "",
+     "[3099, 3157]",
+     "[3899, 3926]"
+    ]
+   ]
+  },
+  {
+   "key": "redis-py|redis/asyncio/client.py:Pipeline._execute_pipeline.try@1:block~redis/asyncio/client.py:Pipeline._execute_transaction.if@13:block",
+   "min_unproven": 0.7198778986930847,
+   "verdicts": [
+    "not_similar"
+   ],
+   "where": [
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "989edbe1c4cdbd01274d69c5b27950772a8dbfdd",
+     "989edbe1c4cdbd01274d69c5b27950772a8dbfdd",
+     "[2189, 2196]",
+     "[2136, 2141]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "9ac8f0bbc5c49a503095d763d210ff8ca2e388a8",
+     "[2189, 2196]",
+     "[2136, 2141]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "9e7d72ffabb50118b034b1f80cc03582b94eeba3",
+     "9e7d72ffabb50118b034b1f80cc03582b94eeba3",
+     "[2189, 2196]",
+     "[2136, 2141]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "c48e8f7b1ea117df425f235a2c9036eb899f2d42",
+     "c48e8f7b1ea117df425f235a2c9036eb899f2d42",
+     "[2189, 2196]",
+     "[2136, 2141]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "cd31be3f09777e1bab98686689b4a96ec067224d",
+     "cd31be3f09777e1bab98686689b4a96ec067224d",
+     "[2189, 2196]",
+     "[2136, 2141]"
+    ],
+    [
+     "p7",
+     "59db57780b3ef1b6facac4bffea62ff79d9cfd4a",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "cef220b4daac6cb683e0de2822164d4f82dde0de",
+     "[2189, 2196]",
+     "[2136, 2141]"
+    ]
+   ]
+  },
+  {
+   "key": "toki|src/toki/adapters/claude_cli_judge.py:ClaudeCliJudge.__init__:function~src/toki/pipeline.py:make_judge:function",
+   "min_unproven": 0.7449996471405029,
+   "verdicts": [
+    "not_similar"
+   ],
+   "where": [
+    [
+     "repeat",
+     "ecc81b4aee45c56ac9867a9643b05b274bad6d20",
+     "c6eb9ae98876ffaa43fc53e80aa2cfcf8ef3441b",
+     "",
+     "[38, 56]",
+     "[954, 961]"
+    ],
+    [
+     "replay",
+     "ecc81b4aee45c56ac9867a9643b05b274bad6d20",
+     "c6eb9ae98876ffaa43fc53e80aa2cfcf8ef3441b",
+     "",
+     "[38, 56]",
+     "[954, 961]"
+    ],
+    [
+     "trials",
+     "ecc81b4aee45c56ac9867a9643b05b274bad6d20",
+     "c6eb9ae98876ffaa43fc53e80aa2cfcf8ef3441b",
+     "",
+     "[38, 56]",
+     "[954, 961]"
+    ]
+   ]
+  },
+  {
+   "key": "query|packages/query-core/src/utils.ts:matchQuery:function~packages/react-query/src/plantedHelpers.ts:mutationMatchesFilters:function",
+   "min_unproven": 0.7412976622581482,
+   "verdicts": [
+    "not_similar"
+   ],
+   "where": [
+    [
+     "repeat",
+     "e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881",
+     "ab57b9a80ed78bca09dcee99a732966141461f7d",
+     "",
+     "[56, 73]",
+     "[205, 251]"
+    ],
+    [
+     "replay",
+     "e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881",
+     "ab57b9a80ed78bca09dcee99a732966141461f7d",
+     "",
+     "[56, 73]",
+     "[205, 251]"
+    ],
+    [
+     "trials",
+     "e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881",
+     "ab57b9a80ed78bca09dcee99a732966141461f7d",
+     "",
+     "[56, 73]",
+     "[205, 251]"
+    ],
+    [
+     "trials",
+     "e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881",
+     "ab57b9a80ed78bca09dcee99a732966141461f7d",
+     "ab57b9a80ed78bca09dcee99a732966141461f7d",
+     "[56, 73]",
+     "[205, 251]"
+    ]
+   ]
+  },
+  {
+   "key": "redis-py|redis/asyncio/cluster.py:PipelineStrategy.execute:function~redis/asyncio/cluster.py:TransactionStrategy._execute_transaction:function",
+   "min_unproven": 0.7435371279716492,
+   "verdicts": [
+    "not_similar"
+   ],
+   "where": [
+    [
+     "e2e",
+     "6f5fd041a58faacd3156c79d802c277ef1252dd4",
+     "2d413e93adf56a4580864fd51636b00c6536b2fe",
+     "2d413e93adf56a4580864fd51636b00c6536b2fe",
+     "[5464, 5614]",
+     "[4404, 4508]"
+    ],
+    [
+     "e2e",
+     "6f5fd041a58faacd3156c79d802c277ef1252dd4",
+     "9b7ad09e305736ebb21de994860b32a2a0600ee1",
+     "9b7ad09e305736ebb21de994860b32a2a0600ee1",
+     "[5464, 5614]",
+     "[4404, 4508]"
+    ]
+   ]
+  }
+ ],
+ "rule_5_population": 434
+}

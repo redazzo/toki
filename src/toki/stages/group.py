@@ -1,4 +1,5 @@
-"""The sweep's grouping filter: copy groups and near-copy groups of one build (ADR-0015).
+"""The sweep's grouping filter: copy groups and near-copy groups of one build (ADR-0015;
+ADR-0027, decision 8).
 
 A unit is in scope when it is a function or block at the statement floors, lies under a
 `source_roots` entry at any depth (`under_root`), and matches no `exclude_globs`. Per level:
@@ -14,14 +15,14 @@ A unit is in scope when it is a function or block at the statement floors, lies 
   out; at block level, so are blocks whose function is in one function copy group with its
   function, whose likeness that group already reports.
 
-Each group is judged as pairs of its centre (the member with the highest summed cosine to
+Each group is listed as pairs of its centre (the member with the highest summed cosine to
 the others, ties by id) and each other member outside the centre's function, so no pair
 joins two units of one function. `new` is the unexported unit (a block takes its function's
-`exported`), else the later id, so a second run asks the verdict cache the same pairs. The
-queue is copies by size, then near-copies by best cosine (`CandidateGroup.rank`).
+`exported`), else the later id, so every run lists the same pairs (ADR-0027, decision 8).
+The queue is copies by size, then near-copies by best cosine (`CandidateGroup.rank`).
 
-Ported from `experiments/sweep.py` and `experiments/sweep_judge.py` (step 1). Brute-force
-cosines, O(n^2) per level in chunks of rows.
+Ported from `experiments/sweep.py` and the removed `experiments/sweep_judge.py` (step 1).
+Brute-force cosines, O(n^2) per level in chunks of rows.
 """
 
 from collections import defaultdict

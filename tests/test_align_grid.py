@@ -8,12 +8,14 @@ from pathlib import Path
 import pytest
 from fakes import FakeEmbedder
 from test_align import CLONE, FAKE_D, NO_TRANSFORM, _CountingEmbedder, _unit
-from test_pipeline import CONFIG
+from test_pipeline import CONFIG, World
 
 from experiments import align_bootstrap, align_grid, runner
 from experiments.align_grid import Scored
+from toki import pipeline
 from toki.model import VOYAGE_MODEL, ConfigError, LineRange, Pair, Representation, Scores, Unit
 from toki.stages.align import align
+from toki.stages.merge_emit import merge_emit
 
 UNRELATED = ["one two", "three four", "five six", "seven eight"]
 
@@ -261,13 +263,20 @@ def test_the_bootstrap_scores_both_settings_on_each_draw_of_cases() -> None:
     assert observed == pytest.approx(0.5) and low == high == pytest.approx(0.5)
 
 
-def test_capture_judge_groups_the_pairs_of_each_case() -> None:
-    judge = align_grid.CaptureJudge("flag-all")
-    a, b = _unit("f", 1, CLONE), _unit("g", 100, CLONE)
-    judge.classify(_pair(a, b), frozenset(), True)
-    judge.take()
-    judge.take()
-    assert [len(c) for c in judge.cases] == [1, 0]
+def test_capturing_pairs_keeps_what_each_check_hands_stage_8(tmp_path: Path) -> None:
+    """ADR-0027: with no judge to capture through, the pairs are caught at stage 8's input,
+    one tuple per check, and `merge_emit` is put back."""
+    world = World(tmp_path / "repo")
+    world.build()
+    with align_grid.capturing_pairs() as captured:
+        findings = world.check().findings
+        world.check()
+    assert len(captured) == 2 and captured[0] == captured[1]
+    assert {(p.new.symbol.split(".")[0], p.match.symbol) for p in captured[0]} >= {
+        ("orderTotal", "sumPrices")
+    }
+    assert len(findings) <= len(captured[0])  # stage 8 merges, never adds
+    assert pipeline.merge_emit is merge_emit
 
 
 def test_the_bootstrap_redraws_a_sample_with_no_right_pair() -> None:

@@ -1,16 +1,17 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-06
+updated: 2026-12-14
 ---
 
 # Run a sweep for copies and near-copies
 
 This guide lists the copies and near-copies already in a whole TypeScript or Python repository at one
 commit, with `toki sweep`. The sweep is report-only: it reads the report to a person or a
-coding session and changes nothing
-([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md)). How it
-groups, judges and ranks is in the
+coding session, which decides each group, and changes nothing
+([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md), decisions 8 to
+13). Nothing judges the groups. How it groups and ranks is in
+the
 [pipeline reference](../reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy),
 its settings in [configuration.md](../reference/configuration.md), the deliberate-copies file
 in [the sweep file](../reference/diff-check-pipeline.md#the-sweep-file) and the report's fields
@@ -19,14 +20,10 @@ only the steps.
 
 ## Before you start
 
-- toki [installed as a tool](./installing-toki.md) and the `claude` CLI logged in, as for
-  [checking a diff](./checking-a-diff.md#before-you-start).
-- The judge sends the repository's code to Anthropic: check the repository is cleared for
-  that ([where code leaves the machine](../reference/architecture.md#where-code-can-leave-the-machine)).
-  Write the report of a non-public repository outside every repository, this one included
+- toki [installed as a tool](./installing-toki.md).
+- The report quotes no code, but names files and functions: write the report of a non-public
+  repository outside every repository, this one included
   ([ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)).
-- A judged run takes time: hono's 98 judge calls took about 8 minutes. The run judges at most
-  `sweep_judge_budget` pairs (300 by default).
 
 ## Steps
 
@@ -79,15 +76,16 @@ exit codes are in the
 
 ### 4. Read the report
 
-Open `sweep.json`. `delivered` lists the groups with a pair judged `reuse_existing` or
-`extract_shared`, copies first by size, then near-copies by best cosine. Each pair gives the
-judge's reasoning and proposed change. Treat them as leads: no precision figure stands
-behind the report yet (ADR-0015, decision 6). Check that the two copies really mean the same
-thing before you merge them. `intentional` lists copy groups the judge called deliberate,
-and `unjudged` the groups no verdict covers.
+Open `sweep.json`. `groups` lists every group left after the deliberate copies and the
+suppression list, copies first by size, then near-copies by best cosine. Each group names its
+members, and each pair its two units and their cosine. Treat them as leads: no precision
+figure stands behind the report (ADR-0027, decision 12). Read both sides of a group in the
+repository and decide whether they do one job and whether one side has changed without the
+other (`git log -L`), as the check's findings are decided, before you merge them; change
+nothing without the user's yes.
 
-Start from `roll_up` when `delivered` is long. Its `findings` merge the groups whose
-confirmed code nests (a whole function and the blocks inside it), most groups first: such
+Start from `roll_up` when `groups` is long. Its `findings` merge the groups whose code
+nests (a whole function and the blocks inside it), most groups first: such
 groups are likely one problem, so read them together and check that before you fix them as
 one. Its `places` name the files that hold several findings: one refactor there may settle
 them all. The roll-up uses no model, and it does not join one shape of code repeated in
@@ -95,25 +93,10 @@ unrelated places; spot those yourself.
 
 ## Check it worked
 
-The report's head, from the hono run
-([log](../../experiments/logs/2026-11-30-sweep-step2-hono.md)):
-
-```json
-{
-  "commit": "92f4a6f5734a646bb97398759486a290e12b0422",
-  "config_version": "v1-sweep-hono",
-  "in_scope": {"function": 311, "block": 713},
-  "queue": 67,
-  "judged_groups": 67,
-  "calls": 98,
-  "left_out": 26
-}
-```
-
-That run predates the report's `built`, `skipped_groups`, `failed_calls` and `judge_stopped`
-fields. `judged_groups` equal to `queue` means every group was judged; a second run on the
-same index takes its verdicts from the cache and makes no judge call for them. Every field is
-in [the sweep report](../reference/diff-check-pipeline.md#the-sweep-report).
+The report starts with `"status": "ok"`, the commit, the config version and the embedding
+model, then `in_scope` and `built`: a level with units built but none in scope is swept for
+nothing ([Troubleshooting](#troubleshooting)). Every field is in
+[the sweep report](../reference/diff-check-pipeline.md#the-sweep-report).
 
 ## Troubleshooting
 
@@ -128,23 +111,6 @@ The index holds functions or blocks, but none lies under a `source_roots` entry,
 that level was swept. Name the repository's source folders in `source_roots`, in its
 `.toki/config.toml` (step 1).
 
-### "toki sweep: … groups left unjudged: a sweep makes at most … judge calls; …"
-
-A group whose uncached pairs did not fit in what was left of `sweep_judge_budget` was
-skipped, and listed under `unjudged`; the sweep went on with the groups after it that fit.
-Run the sweep again to judge further, after raising `sweep_judge_budget` in the
-repository's `.toki/config.toml`; cached pairs cost no call.
-
-### "toki sweep: … of … judge calls failed; the last: …"
-
-Those pairs are unjudged; the message ends with the last failure's reason. With "so judging
-stopped after 3 failures in a row", the judge is likely down or out of quota, and the groups
-not yet judged are `unjudged`. When every call failed, the first line says
-`toki sweep: every judge call failed (…), so nothing was judged: …`; the sweep still writes
-its report, with the reason in `judge_error`, and exits 1. Fix the judge (for the `cli`
-backend, run `claude -p hello` to see whether Claude Code works and is signed in) and run
-again; pairs already judged come from the cache.
-
 ### "toki sweep: nothing to sweep: … has no function large enough to index in a file toki parses …"
 
 The commit holds no function the index keeps in a TypeScript or Python file (tests and
@@ -157,7 +123,7 @@ The report could not be written where `--out` says. It is still printed, and the
 
 ## Related docs
 
-- [Check a diff](./checking-a-diff.md) — the judge setup, the home and the index
+- [Check a diff](./checking-a-diff.md) — the home and the index
 - [Changing the configuration](./changing-the-configuration.md) — a config with a version of
   its own
 - [The sweep design](../backlog/sweep-design.md) — the layers not built (containers) and why

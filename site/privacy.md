@@ -1,31 +1,24 @@
 # Where your code goes
 
 A duplication check isn't worth a confidentiality risk, so toki is built to send your code
-to no one who doesn't already have it.
+to no one. Under the shipped configs, nothing toki does sends code off your machine.
 
 ## What stays on your machine
 
-- **Parsing, embedding and search.** The embedding model runs locally. Your code is not
-  sent anywhere to be turned into vectors.
+- **Parsing, embedding, search and proofs.** The embedding model runs locally, and the
+  hashes behind a proof are computed locally. Your code is not sent anywhere to be turned
+  into vectors.
+- **Findings.** toki asks no language model about a pair: it reports facts, and the coding
+  agent that runs it decides. Nothing outside the machine reads the pairs it finds.
 - **Indexes and saved runs.** They live under toki's home (`~/.local/share/toki` by
   default), outside every repository. toki refuses a home inside the repository it checks,
   because runs quote code.
 - **`toki status`, `toki history`, `toki answer`, `toki setup`.** These call no model and
   make no network call.
 
-## What goes to the judge
-
-`toki check` and `toki sweep` send each candidate pair, the two pieces of code and their
-line numbers, to Anthropic, whose Claude model judges them. With the default
-`judge_backend = "cli"`, that goes through the `claude` CLI under your Claude account. With
-`judge_backend = "api"`, it goes through the Anthropic API under your API key.
-
-That is the same place your code already goes when a Claude coding agent works on the
-repository, under the terms accepted for your account. toki can't check those terms for
-you: before you run it by hand on a repository no Claude agent works on, decide whether its
-code may go to Anthropic.
-
-The judge is told that the code is data, and to ignore any instruction written inside it.
+The coding agent that reads the findings is another matter: it sends what it reads to its
+own provider under its own terms, as it does for the rest of its work. toki adds nothing to
+that.
 
 ## The model weights
 

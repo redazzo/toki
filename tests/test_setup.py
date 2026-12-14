@@ -1,5 +1,5 @@
-"""`toki setup` (A13): real git in a temporary repository; the judge's and embedder's
-readiness faked, as in `test_status`, so its closing checks load no model and call nothing."""
+"""`toki setup` (A13): real git in a temporary repository; the embedder's readiness
+faked, as in `test_status`, so its closing checks load no model and call nothing."""
 
 import io
 import json
@@ -44,7 +44,6 @@ class Repo:
 
 @pytest.fixture
 def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_embedder: None) -> Repo:
-    monkeypatch.setattr(pipeline, "judge_problem", lambda config: None)
     monkeypatch.setattr(pipeline, "embedder_readiness", lambda config: (True, None))
     return Repo(tmp_path)
 
@@ -66,15 +65,15 @@ def test_with_no_terminal_and_no_yes_it_prints_what_it_would_write_and_writes_no
     out = capsys.readouterr().out
     assert out.startswith("toki setup: wrote nothing, as no one could be asked")
     assert "toki setup --yes" in out.splitlines()[0]
-    assert 'extends = "v2"' in out and SECTION in out and "\ntoki status:" in out
-    assert "to Anthropic" in " ".join(out.split())
+    assert 'extends = "v6"' in out and SECTION in out and "\ntoki status:" in out
+    assert "uses the judge" not in " ".join(out.split())  # ADR-0027: no judge line
     assert repo.changed() == []
 
     code, document = repo.document(capsys)
     assert code == 0 and document["status"] == "not_written"
     assert document["main_branch"] == "main"
     assert document["source_roots"] == ["src", "packages"]
-    assert document["judge_sends_code_to"] == "Anthropic"
+    assert "judge_sends_code_to" not in document
     assert [(f["path"], f["action"], f["written"]) for f in document["files"]] == [
         (".toki/config.toml", "create", False),
         ("CLAUDE.md", "create", False),
@@ -95,12 +94,12 @@ def test_yes_writes_the_config_and_instructions_and_a_second_run_writes_nothing(
         "AGENTS.md",
     ]
     config = repo.text(".toki/config.toml")
-    assert 'extends = "v2"\nsource_roots = ["src", "packages"]\n' in config
+    assert 'extends = "v6"\nsource_roots = ["src", "packages"]\n' in config
     agents = repo.text("AGENTS.md")
     assert agents.startswith("# Agents\n\nBe kind.\n\n" + SECTION)
     assert agents.endswith(files.instructions_text().strip("\n") + "\n")
     # The closing checks read the file it wrote.
-    assert document["checks"]["items"]["config"]["found"].startswith("v2, from the repository's")
+    assert document["checks"]["items"]["config"]["found"].startswith("v6, from the repository's")
     assert repo.changed() == [".toki/config.toml", "AGENTS.md"]
     assert repo.fx._git("rev-parse", "HEAD") != repo.head  # the agents commit, none of setup's
     assert repo.fx._git("log", "--format=%s", "-1") == "agents"
@@ -143,7 +142,7 @@ def test_on_a_terminal_it_asks_before_each_file(
     err = _terminal(monkeypatch, "y", "n")
     assert repo.setup() == 0
     asked = err.getvalue()
-    assert "Write .toki/config.toml? [y/N]" in asked and 'extends = "v2"' in asked
+    assert "Write .toki/config.toml? [y/N]" in asked and 'extends = "v6"' in asked
     assert "Write CLAUDE.md? [y/N]" in asked and SECTION in asked
     out = capsys.readouterr().out
     assert out.startswith("toki setup: wrote .toki/config.toml\n")

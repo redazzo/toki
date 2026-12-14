@@ -8,7 +8,6 @@ from toki.model import (
     Event,
     FittedTransform,
     IndexInfo,
-    Judgement,
     StatementRun,
     Suppression,
     Unit,
@@ -60,13 +59,6 @@ class Store(Protocol):
     def add_suppression(self, entry: Suppression) -> None: ...
 
     def get_suppression(self, pair_fingerprint: str) -> Suppression | None: ...
-
-    def put_verdict(self, verdict_key: str, cache_version: str, judgement: Judgement) -> None:
-        """Cache a verdict under `Config.verdict_key` and `Config.verdict_cache_version`, the
-        config version and the judge's identity (N4)."""
-        ...
-
-    def get_verdict(self, verdict_key: str, cache_version: str) -> Judgement | None: ...
 
     def put_transform(self, key: BuildKey, transform: FittedTransform) -> None:
         """Keep the transform fitted for a build key, unless it already has one: it is never

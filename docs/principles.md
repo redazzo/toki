@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-06
+updated: 2026-12-14
 owns: [design-principles]
 ---
 
@@ -11,7 +11,7 @@ The broad approaches that guide how toki is thought about, designed and built. T
 above the [spec](./specifications/toki-diff-driven-similar-function-detection.md)'s
 requirements and the [ADRs](./decisions/README.md): a requirement or a decision is how a
 principle plays out in one place, and the problems a principle has to deal with (a noisy
-judge, a slow model call) belong there, not here.
+score, a slow model call) belong there, not here.
 
 The principles were drawn on 2026-12-06 from the design, the decisions and the results so
 far, rather than written up front.
