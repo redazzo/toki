@@ -180,7 +180,8 @@ the ones the config itself set in `LoadedConfig.ignored` (a file's own, not thos
 shipped config it extends). The command says so once, as a warning naming the config and the
 keys (`commands.ignored_keys_warning`; a file's warning asks to delete the lines, a shipped
 config's does not): `toki check` among its warnings (in its text, its JSON and `run.json`),
-every other command on stderr. `files.load_config`, the experiments' reader, drops them
+`toki status` and `toki setup` in the config item of their checks (a file's as its problem,
+a shipped config's in what was found), every other command on stderr. `files.load_config`, the experiments' reader, drops them
 without a word.
 
 Any other key needs a `version` of its own in the file (such as `version = "v2-shop"`), and
@@ -252,7 +253,7 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `alignment_tau` | `0.5` | stage 6 `align` | Match offset τ: an aligned node pair scores cosine − τ (−1 to 1; E3) |
 | `gap_open` | `1.0` | stage 6 `align` | Penalty for the first skipped node of a gap (not negative; E3) |
 | `gap_extend` | `0.5` | stage 6 `align` | Penalty for each further skipped node (not negative; E3) |
-| `module_map` | `"fallback"` | `pipeline.check` (reads the map and the modules' public surfaces, or not); stage 8 (where each unit sits, `company`'s modules, `existing`'s `importable`) | Where stage 8's module map comes from ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)): `fallback`, the first directory under a source root; or `repository`, the target repository's workspace manifests ([derived](./diff-check-pipeline.md#modules-derived-from-workspace-manifests)) and `.toki/modules.toml` ([format](./diff-check-pipeline.md#the-module-map-override-file)), falling back when the override is broken; a module with entry files gets a public surface that `public_api` reads. It changes scope, `public_api` and delivery, so a new value needs a new version |
+| `module_map` | `"fallback"` | `pipeline.check` (reads the map and the modules' public surfaces, or not); stage 8 (where each unit sits, `company`'s modules, `existing`'s `importable`) | Where stage 8's module map comes from ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)): `fallback`, the first directory under a source root; or `repository`, the target repository's workspace manifests ([derived](./diff-check-pipeline.md#modules-derived-from-workspace-manifests)) and `.toki/modules.toml` ([format](./diff-check-pipeline.md#the-module-map-override-file)), falling back when the override is broken; a module with entry files gets a public surface. It changes each finding's modules, `company`'s modules and `existing`'s `importable`, so a new value needs a new version |
 | `time_budget_s` | `120.0` | `pipeline.check` | Seconds one check may take, adapter setup included, before it fails open (N2, N6); positive |
 | `sweep_copy_nodes` | `20` | the sweep's `group` stage | Named syntax nodes a unit needs to join a copy group (at least 1); step 1's floor ([entry](../../experiments/logs/2026-11-29-sweep-step1.md)) |
 | `sweep_top_k` | `10` | the sweep's `group` stage | A near-copy pair is in each other's top `sweep_top_k` among in-scope units of other functions and other copy groups (at block level, also not in a function copied from its own) (at least 1); step 1's |

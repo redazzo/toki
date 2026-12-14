@@ -2,8 +2,8 @@
 
 A pure value. `adapters/module_map.py` builds it from the repository's declarations;
 `ModuleMap.fallback` builds today's F14 rule (`module_of`). `pipeline.py` adds each module's
-public surface with `resolve_public`. Stage 8 reads the map for scope, `public_api` and the
-`dependency` a finding needs.
+public surface with `resolve_public`. Stage 8 reads the map for where each unit sits, the
+modules `company` counts and whether both sides may import `existing` (ADR-0027, decision 18).
 The design is in `docs/records/2026/2026-11-27-module-map/design.md`, section 2.
 """
 

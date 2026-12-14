@@ -363,6 +363,24 @@ def test_events_are_stored_as_json_with_a_timestamp(tmp_path: Path) -> None:
     )
 
 
+def test_outcome_events_written_before_adr_0027_are_read_without_their_old_fields(
+    tmp_path: Path,
+) -> None:
+    """A store of this schema from 0.5.0 holds `scope_fallback` and `dependency`."""
+    path = tmp_path / "store.db"
+    with SqliteStore(path) as s:
+        s.log_event(OutcomeEvent("f-1", Outcome.DELIVERED, "v5"))
+    old = (
+        '{"finding_id": "f-1", "outcome": "delivered", "config_version": "v5", "detail": null,'
+        ' "new_module": "a", "match_module": "b", "scope_fallback": "cross_module",'
+        ' "dependency": "allowed"}'
+    )
+    with sqlite3.connect(path) as conn:
+        conn.execute("UPDATE events SET data = ?", [old])
+    with SqliteStore(path) as s:
+        assert s.events == [OutcomeEvent("f-1", Outcome.DELIVERED, "v5", None, "a", "b")]
+
+
 @pytest.mark.parametrize("version", [5, SCHEMA_VERSION + 1], ids=["older", "newer"])
 def test_a_store_of_another_schema_is_refused_and_left_as_it_was(
     tmp_path: Path, version: int

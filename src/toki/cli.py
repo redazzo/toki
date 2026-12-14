@@ -88,6 +88,10 @@ if TYPE_CHECKING:
 # The shipped config a command runs under without `--config`: the current one, not `Config`'s
 # own defaults (v0, the prototype).
 DEFAULT_CONFIG = "v6"
+# The commands that report a bad config, or ignored judge keys, themselves: `check` among its
+# warnings, `status` in its config item; every other one is stopped by a bad config and warns
+# of ignored keys on stderr.
+_REPORTS_CONFIG = ("check", "status")
 # What the hidden `review` prints: what replaced it (ADR-0021, decision 1).
 REVIEW_REPLACED = (
     "toki: `toki review` is now `toki check`, and `toki review --tally` is `toki history`;"
@@ -113,7 +117,8 @@ Low-level:
                      toki check
 
 The first run builds an index of the main branch, which takes a few minutes. Neither check
-nor sweep sends code to a model.
+nor sweep sends code to a model but the embedder; the shipped configs' local embedder sends
+nothing off the machine.
 
 Run `toki COMMAND --help` for a command's options and examples.
 """
@@ -160,12 +165,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ConfigError as e:
         # `check` is report-only, so a bad config fails it open (ADR-0021, d7); `status`
         # reports it with the rest.
-        if args.command not in ("check", "status"):
+        if args.command not in _REPORTS_CONFIG:
             message = f"toki {args.command}: bad config: {e}; {commands.FIX_CONFIG}"
             return _failed(args, 2, "bad_config", message)
         return _run(handlers[args.command], args, e)
     warning = commands.ignored_keys_warning(config)
-    if warning and args.command != "check":  # `check` reports it with its own warnings
+    if warning and args.command not in _REPORTS_CONFIG:
         print(f"toki {args.command}: warning: {warning}", file=sys.stderr)
     return _run(handlers[args.command], args, config)
 
@@ -1059,7 +1064,8 @@ def _parser() -> argparse.ArgumentParser:
         " replacing a toki section already there. It asks before each file on a terminal;"
         " with --yes it writes them all; with neither it writes nothing and prints what it"
         " would write. It never commits, and writes no data in the repository. It ends with"
-        " the checks of `toki status`. Neither check nor sweep sends code to a model.",
+        " the checks of `toki status`. Neither check nor sweep sends code to a model but the"
+        " embedder, and the shipped configs' local embedder sends nothing off the machine.",
         "  toki setup                       asks before each file\n"
         "  toki setup --yes                 writes both files without asking\n"
         "  toki setup --instructions AGENTS.md\n"
@@ -1167,7 +1173,7 @@ def _parser() -> argparse.ArgumentParser:
         "report copies and near-copies across one commit's code",
         "Report the copies and near-copies across one commit's code, in groups, each pair with"
         " its cosine; nothing judges them. Builds the commit's index first when it has none."
-        " Report-only, and sends no code to a model.",
+        " Report-only, and sends code to no model but the embedder.",
         "  toki sweep                       sweep HEAD, a text summary to stdout\n"
         "  toki sweep --json                sweep HEAD, the report to stdout\n"
         "  toki sweep --rev main --out ~/sweep.json\n"

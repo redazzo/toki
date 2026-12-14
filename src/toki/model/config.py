@@ -307,7 +307,9 @@ def _extend(
 def overrides_id(overrides: Mapping[str, object]) -> str | None:
     """A short id for a set of overrides (`resolve_config`), the same for the same keys and
     values in any order; None for none. Runs record the overrides, and `toki history` groups
-    them by version and this id."""
+    them by version and this id. `JUDGE_KEYS` are left out, as a config read now drops them:
+    a run saved before ADR-0027 may record one."""
+    overrides = without_judge_keys(overrides)
     if not overrides:
         return None
     text = json.dumps(dict(overrides), sort_keys=True)

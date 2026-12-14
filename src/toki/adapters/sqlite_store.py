@@ -366,6 +366,10 @@ class SqliteStore:
             cls = _EVENT_CLASSES.get(kind, FailureEvent)
             if cls is OutcomeEvent:
                 d["outcome"] = Outcome(d["outcome"])
+                # Written before ADR-0027 in a store of this schema: fields the event no
+                # longer has.
+                d.pop("scope_fallback", None)
+                d.pop("dependency", None)
             out.append(cls(**d))
         return out
 
