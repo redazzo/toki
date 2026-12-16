@@ -51,30 +51,51 @@ By the pre-registered rule: **a sound list, not shown useful to a caller**
   caller rerun's search-scope miss). By the model judges, most sampled groups were real
   copies, every copy group among them.
 - **The copies that mattered are buried.** On redis-py the sweep lists hundreds of groups a
-  commit, and three of the four redis-py targets came at ranks 251 to 459, behind groups that
+  commit, and three of the four redis-py targets it listed came at ranks 251 to 459, behind groups that
   mostly join the sync and async stacks.
 - **A caller did no better with the report.** Arms S and N each matched the maintainers on
   the same two of four extract cases (E1, E3) and kept both mirrors (K1, K2). No session
   given the report named E4's copies, which it listed at rank 302. One run per case and arm,
-  so this is a lead, not evidence.
+  so this is a lead, not evidence. And the test could hardly have passed: it needed arm S
+  to match two more extract cases than arm N, but the report listed only two of the four
+  (E1 and E4; the head foresaw the E2 miss), and N matched E1 without it. So the report
+  could add one case at most, and "not shown useful" is weak evidence either way. The
+  sharper finding is E4: listed, and not named.
 
 The figures are in the entry's Metrics; this record does not restate them.
 
 ## Decisions taken along the way
 
-- **The rerun's six cases plus two one-sided fixes** (redis-py's RESP2 race guard, toki's
-  `GitRepo._git`) as the commits to sweep; sweeps run locally and send no code to a model.
-- **Each sweep twice from a fresh home**, to see whether recall is stable; both runs agreed
-  exactly, so stability decided nothing.
-- **The shipped sweep defaults** (cut 0.85, top-k 10), unchanged; no setting changes on this
-  entry.
-- **Answers in a table in the run folder**, since `toki answer` cannot record an answer on a
-  sweep group.
-- **Model judges for the 100 groups, at the user's request** ("I trust the opus model"): a
-  prompt from the entry's definitions, two passes (the second in reverse order), and a third
-  agent on the items where they differed.
-- **All 117 X4 proposals accepted unread, at the user's request** ("For part 2 accept all"),
-  so the proposal count carries no information.
+The entry cites these by number (D1, D5, D6, D8, D9); the numbers are the effort's own and
+are not the phase 0 decisions of the same names. D1 to D6 were accepted as recommended when
+the user approved the plan (2026-12-15).
+
+- **D0. What it is for:** the user, after the caller rerun: "Lets complete sweep experiments
+  as well" (the rerun tested `check` only).
+- **D1. X4 included, one session per case and arm** (six cases, two arms, 12 sessions): the
+  only part that asks whether the report is useful to a caller.
+- **D2. The commits to sweep:** the rerun's six cases plus two one-sided fixes (redis-py's
+  RESP2 race guard, toki's `GitRepo._git`); sweeps run locally and send no code to a model.
+- **D3. A sample of 100 groups,** stratified by kind (copy or near) and by repository: N1's
+  bar for a precision claim.
+- **D4. Each sweep twice from a fresh home**, to see whether recall is stable; both runs
+  agreed exactly, so stability decided nothing.
+- **D5. The shipped sweep defaults** (cut 0.85, top-k 10), unchanged, and no cut measured;
+  no setting changes on this entry.
+- **D6. Answers in a table in the run folder**, since `toki answer` cannot record an answer
+  on a sweep group.
+- **D7. Autopilot,** on the user's yes to the plan.
+- **D8. All 117 X4 proposals accepted unread, at the user's request** ("For part 2 accept
+  all"), so the proposal count carries no information.
+- **D9. Model judges for the 100 groups, at the user's request** ("I trust the opus model"):
+  a prompt from the entry's definitions, two passes (the second in reverse order), and a
+  third agent on the items where they differed. Both prompts are in the run folder's
+  `review/` (`prompt.md`, `adjudicator-prompt.md`).
+
+**The caller rerun's D9**, which the entry also cites for the meaning of a yes on worth, is
+that effort's decision on what a yes meant: a sound reading of the code and a change the user
+would accept ([the caller rerun record](./2026-12-14-caller-rerun.md)). The entry quotes
+that meaning where it cites it.
 
 ## Changes from the plan
 
@@ -101,7 +122,10 @@ list them. In short:
   human-audited sample. After this experiment the user decided that an agent panel on Claude
   Opus 5.5 or above (two blind judges and an adjudicator) counts as the audit at every gate N1
   names: [ADR-0029](../../decisions/0029-an-agent-panel-may-audit-precision.md) (Accepted,
-  2026-12-16). By it, this experiment's panel is the sweep's first audit: 62 of 100 right.
+  2026-12-16). This experiment's panel predates the rule and misses two of its conditions
+  (no model id recorded for each judge; the adjudicator had a clarification of worth the
+  judges had not); the user decided (2026-12-17) that it counts all the same, as the sweep's
+  first audit: 62 of 100 right. The report stays leads (ADR-0029, decision 4).
 
 ## What is left
 
@@ -121,3 +145,8 @@ list them. In short:
   [backlog entry](../../backlog.md#the-full-repo-sweep)
 - Record each judge's model id in the next panel audit (ADR-0029, decision 1); this one
   recorded the session's model only.
+- Check a panel's answers against the user's on about 20 of the 100 groups —
+  [backlog entry](../../backlog.md#no-agent-panels-answers-have-been-checked-against-a-persons)
+- Next time, commit or push the entry's head before the first run, so that git shows the
+  order and the pre-registration is not only self-attested (`head.sha256`'s time is written
+  by the same session).

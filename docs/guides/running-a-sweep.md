@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 
 # Run a sweep for copies and near-copies
@@ -79,11 +79,11 @@ exit codes are in the
 Open `sweep.json`. `groups` lists every group left after the deliberate copies and the
 suppression list, copies first by size, then near-copies by best cosine. Each group names its
 members, and each pair its two units and their cosine. The order says nothing about which
-groups matter: on redis-py, where a sweep lists hundreds of groups, three of the four copies
-its maintainers later merged, kept or fixed on one side came 250 or more groups down
+groups matter: on redis-py, where a sweep lists hundreds of groups, three of the four copies it
+listed that its maintainers later merged, kept or fixed on one side came 250 or more groups down
 ([sweep usefulness experiment](../../experiments/logs/2026-12-15-phase1-sweep-usefulness.md#question-2-recall-x2)),
-so do not stop at the top. Treat the groups as leads: an agent panel, which counts as the audit under
-[ADR-0029](../decisions/0029-an-agent-panel-may-audit-precision.md), found 62 of a sample of
+so do not stop at the top. Treat the groups as leads: an agent panel, which the user counted as the audit under
+[ADR-0029](../decisions/0029-an-agent-panel-may-audit-precision.md) although it predates that rule, found 62 of a sample of
 100 groups right, all 17 sampled copy groups among them, and 28 wrong
 ([the sample](../../experiments/logs/2026-12-15-phase1-sweep-usefulness.md#question-3-precision-x3)).
 Read both sides of a group in the

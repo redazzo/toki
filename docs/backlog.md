@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-16
+updated: 2026-12-17
 owns: [open-work-register]
 ---
 
@@ -135,7 +135,7 @@ experiment](../experiments/logs/2026-12-15-phase1-sweep-usefulness.md), `v0.6.1`
 eight commits of hono, redis-py and toki, twice each). Two fresh sweeps of a commit gave
 byte-identical reports. A redis-py commit listed 398 to 834 groups (hono 56, toki 18), in 49
 to 127 s with the index build. Six of eight known targets were listed (E2 missed by the floor,
-E3 by the cut), but four at ranks 251 to 459. 62 of 100 sampled groups were real copies by a
+E3 by the cut), but three at ranks 251 to 459 (K1 at 51). 62 of 100 sampled groups were real copies by a
 model's reading (copies 17 of 17, near-copies 45 of 83), not a person's. A caller given the
 report matched the maintainers on 2 of 4 extract cases, as did one without it, and kept both
 mirrors in both arms: a sound list, not shown useful to a caller. Its parts below carry the
@@ -609,6 +609,23 @@ rule in the instruction text before any session reads it, and score each change 
 instruction or to what a finding shows against it, under a rule written first. The four
 2026-12-09 trial projects are development data. (This entry replaces *Verbatim copies judged
 `intentional`* and its parts, which were about the judge's prompt.)
+
+## No agent panel's answers have been checked against a person's
+
+- **Priority:** Medium
+- **Added:** 2026-12-17
+- **Trigger to act:** before a second panel audit is counted, or before any figure from one
+  is used at N1's phase 3 gate.
+
+[ADR-0029](./decisions/0029-an-agent-panel-may-audit-precision.md) lets an agent panel audit
+precision in place of a person. Its one panel so far, the
+[sweep usefulness experiment](../experiments/logs/2026-12-15-phase1-sweep-usefulness.md#question-3-precision-x3)'s,
+had two blind judges agree on 92 of 100 groups, but both run the same model on the same
+prompt: their agreement is not accuracy, and no panel answer has been compared with a
+person's. Have the user label about 20 of those 100 groups blind to the panel (the 8 where
+the judges' answers differed and a dozen they agreed on), by the entry's definitions, and
+record how many match the panel's final answers, with the agreed and disputed groups counted
+apart. Write the match test before the labels (raised in the review of PR #94).
 
 ## Separate toki's instruction text from its findings in a caller trial
 

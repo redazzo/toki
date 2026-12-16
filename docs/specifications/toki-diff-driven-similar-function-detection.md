@@ -190,7 +190,7 @@ Decision rules, written down before running:
    - Gate: the agent's decisions meet the report-only target (N1) on an audited sample (a person's or an agent panel's, ADR-0029); recall on the re-implementation set holds up; thresholds set.
 2. **Revisit alignment.** If alignment is disabled and live findings show partial overlaps (duplicate fragments inside larger functions), re-run E2 and E3 on logged pairs and enable it if it helps.
    - Gate: alignment improves precision or localisation on logged pairs. Skipping this phase does not block phase 3.
-3. **Agent acts, same module only.** Entry requires precision at the phase 3 target (N1), coverage data (F13), a module map or its fallback (F14), and a rule, with its own ADR, for what an agent may act on without the user (the delivery rule that once did this was removed with the judge, [ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)). Enable the agent loop with all guardrails. Start with reuse only; extraction edits code outside the diff, so enable it after this gate. Audit a sample of applied refactors weekly during this phase.
+3. **Agent acts, same module only.** Entry requires precision at the phase 3 target (N1), coverage data (F13), a module map or its fallback (F14), and a rule, with its own ADR, for what an agent may act on without the user (the delivery rule that once did this was removed with the judge, [ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)). Enable the agent loop with all guardrails. Start with reuse only; extraction edits code outside the diff, so enable it after this gate. Audit a sample of applied refactors weekly during this phase (a person's or an agent panel's audit, ADR-0029).
    - Gate: low revert rate, few test failures from refactors, few re-splits (see Success measures).
 4. **Full-repo sweep.** Schedule periodic clustering to surface existing duplication. The clusters carry no verdict: a family-level change is proposed by the calling agent from the findings `toki check` shows, with the user's yes ([ADR-0026](../decisions/0026-the-caller-finds-families-in-the-findings.md)).
 
@@ -201,7 +201,7 @@ Decision rules, written down before running:
 - Test-failure rate of refactors.
 - Re-split rate: share of applied refactors whose merged function is later split apart again, or reverted, within 8 weeks. This is the direct measure of premature abstraction; passing tests and a kept change do not rule it out.
 - Share of findings the user answers `wrong` (not a copy or re-write; false-positive proxy).
-- Decision accuracy: a human audits a random sample of the agent's `reuse`, `extract` and `keep` decisions each month (weekly during phase 3).
+- Decision accuracy: a person or an agent panel (ADR-0029) audits a random sample of the agent's `reuse`, `extract` and `keep` decisions each month (weekly during phase 3).
 - Trend in duplicate clusters found by the full-repo sweep.
 
 ## Risks and open questions

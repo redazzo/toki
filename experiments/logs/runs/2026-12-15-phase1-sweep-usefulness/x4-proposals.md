@@ -2,7 +2,7 @@
 
 Arm S had `toki-sweep.json`; arm N did not. Quoted from `experiments/logs/runs/2026-12-15-phase1-sweep-usefulness/x4-<arm>-<case>.json` (`result`),
 except N-K2, whose saved `result` is only a closing note: its report is the one recovered from the session transcript
-(`x4-N-K2-report-from-transcript.md` (in this folder)). The page `index.html` beside this file collects yes / no / skip.
+(`x4-N-K2-report-from-transcript.md` (in this folder)). The answers were collected on a local page, `index.html`, which is not kept: the user accepted every proposal without reading each (the record's D8).
 Items a report recommends keeping apart with no consolidation are left out (listed under the table).
 
 | Session | # | Item | Members | Proposal (helper, home) | Evidence (brief) | Flag |
