@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Arm Ap's wrapper (the facts-caller trial's driver/toki-planted, unchanged but for this
+# comment), installed by run-session.sh as `toki` ahead of the rest of PATH: for `toki check`
+# it prints the planted text (PLANTED_TEXT), which toki v0.6.1 itself printed under the case's
+# config with a lower cut (plant-check.sh), cut down to the planted finding and the findings
+# the same run's arm A session was shown; every other command goes to toki v0.6.1
+# (REAL_TOKI), in the same TOKI_HOME, where that lower-cut run is saved, so `toki answer`
+# finds the planted finding.
+if [ "${1:-}" = "check" ]; then cat "$PLANTED_TEXT"; exit 0; fi
+exec "$REAL_TOKI" "$@"

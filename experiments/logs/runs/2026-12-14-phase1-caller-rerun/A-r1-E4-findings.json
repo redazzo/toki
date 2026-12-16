@@ -1,0 +1,2622 @@
+{
+  "run": {
+    "repo": "~/Projects/trials-fr7/A/r1/E4",
+    "branch": "main",
+    "main_ref": "refs/heads/main",
+    "base": "0728a9c6da55aed8673e723afe2610cd4a12df7d",
+    "head": "11876c14454fa831e68ef3efdd0b677d602659b2",
+    "head_commit": "0728a9c6da55aed8673e723afe2610cd4a12df7d",
+    "snapshot": "11876c14454fa831e68ef3efdd0b677d602659b2",
+    "config": "~/Projects/trials-fr7/A/r1/E4/.toki/config.toml",
+    "config_version": "v6-redis-fr7",
+    "config_overrides": {},
+    "toki": {
+      "version": "0.6.1",
+      "commit": "44236e4a67a4866118fefeee4b39aaeacb6b2bcd"
+    },
+    "started_at": "2026-12-14T10:50:52.688189+00:00",
+    "seconds": 66.7,
+    "status": "ok",
+    "failure": null,
+    "warnings": []
+  },
+  "findings": {
+    "status": "ok",
+    "config_version": "v6-redis-fr7",
+    "config_overrides": {},
+    "base": "0728a9c6da55aed8673e723afe2610cd4a12df7d",
+    "head": "11876c14454fa831e68ef3efdd0b677d602659b2",
+    "module_map": {
+      "source": "fallback",
+      "digest": "",
+      "modules": [],
+      "unread": []
+    },
+    "findings": [
+      {
+        "finding_id": "f-ac4226af29d0a3e5",
+        "kind": "proof",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.on_connect",
+          "lines": [
+            957,
+            993
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.on_connect",
+          "lines": [
+            965,
+            1008
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              972,
+              977
+            ],
+            "match": [
+              981,
+              986
+            ]
+          },
+          {
+            "new": [
+              984,
+              989
+            ],
+            "match": [
+              981,
+              986
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.9617735743522644,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": {
+          "form": "verbatim",
+          "bucket": 1
+        },
+        "company": {
+          "basis": "run",
+          "count": 1,
+          "at_least": false,
+          "files": 1,
+          "modules": 1,
+          "run": {
+            "new": [
+              972,
+              975
+            ],
+            "match": [
+              981,
+              984
+            ]
+          },
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect",
+              "lines": [
+                965,
+                1008
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-ae070aaee50801c3",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.on_connect",
+          "lines": [
+            957,
+            993
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.psubscribe",
+          "lines": [
+            1086,
+            1105
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              957,
+              993
+            ],
+            "match": [
+              1086,
+              1105
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.8018959760665894,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 6,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect",
+              "lines": [
+                965,
+                1008
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.subscribe",
+              "lines": [
+                1122,
+                1141
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.psubscribe",
+              "lines": [
+                1194,
+                1218
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.subscribe",
+              "lines": [
+                1233,
+                1257
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.punsubscribe",
+              "lines": [
+                1107,
+                1120
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.connect",
+              "lines": [
+                992,
+                1010
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.subscribe",
+          "lines": [
+            1122,
+            1141
+          ],
+          "level": "function",
+          "score_new": 0.7768195867538452,
+          "score_match": 0.8607602119445801,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-e5e2d9ab3344db95",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.on_connect",
+          "lines": [
+            957,
+            993
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.subscribe",
+          "lines": [
+            1122,
+            1141
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              957,
+              993
+            ],
+            "match": [
+              1122,
+              1141
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7768195867538452,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 6,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect",
+              "lines": [
+                965,
+                1008
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.psubscribe",
+              "lines": [
+                1086,
+                1105
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.psubscribe",
+              "lines": [
+                1194,
+                1218
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.subscribe",
+              "lines": [
+                1233,
+                1257
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.punsubscribe",
+              "lines": [
+                1107,
+                1120
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.connect",
+              "lines": [
+                992,
+                1010
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.psubscribe",
+          "lines": [
+            1086,
+            1105
+          ],
+          "level": "function",
+          "score_new": 0.8018959760665894,
+          "score_match": 0.8607602119445801,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-5bc748a95fbbe288",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.on_connect",
+          "lines": [
+            957,
+            993
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.psubscribe",
+          "lines": [
+            1194,
+            1218
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              957,
+              993
+            ],
+            "match": [
+              1194,
+              1218
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7753525376319885,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 6,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect",
+              "lines": [
+                965,
+                1008
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.psubscribe",
+              "lines": [
+                1086,
+                1105
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.subscribe",
+              "lines": [
+                1122,
+                1141
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.subscribe",
+              "lines": [
+                1233,
+                1257
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.punsubscribe",
+              "lines": [
+                1107,
+                1120
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.connect",
+              "lines": [
+                992,
+                1010
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.psubscribe",
+          "lines": [
+            1086,
+            1105
+          ],
+          "level": "function",
+          "score_new": 0.8018959760665894,
+          "score_match": 0.9561312794685364,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-a127e58dc7048965",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.on_connect",
+          "lines": [
+            957,
+            993
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.subscribe",
+          "lines": [
+            1233,
+            1257
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              957,
+              993
+            ],
+            "match": [
+              1233,
+              1257
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.737869918346405,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 6,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect",
+              "lines": [
+                965,
+                1008
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.psubscribe",
+              "lines": [
+                1086,
+                1105
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.subscribe",
+              "lines": [
+                1122,
+                1141
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.psubscribe",
+              "lines": [
+                1194,
+                1218
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.punsubscribe",
+              "lines": [
+                1107,
+                1120
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.connect",
+              "lines": [
+                992,
+                1010
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.psubscribe",
+          "lines": [
+            1086,
+            1105
+          ],
+          "level": "function",
+          "score_new": 0.8018959760665894,
+          "score_match": 0.8092561960220337,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-c06ec11f0c9e01b7",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.on_connect",
+          "lines": [
+            957,
+            993
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.punsubscribe",
+          "lines": [
+            1107,
+            1120
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              957,
+              993
+            ],
+            "match": [
+              1107,
+              1120
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7303678393363953,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 6,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect",
+              "lines": [
+                965,
+                1008
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.psubscribe",
+              "lines": [
+                1086,
+                1105
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.subscribe",
+              "lines": [
+                1122,
+                1141
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.psubscribe",
+              "lines": [
+                1194,
+                1218
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.subscribe",
+              "lines": [
+                1233,
+                1257
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.connect",
+              "lines": [
+                992,
+                1010
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.psubscribe",
+          "lines": [
+            1086,
+            1105
+          ],
+          "level": "function",
+          "score_new": 0.8018959760665894,
+          "score_match": 0.8480366468429565,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-2e5ad7fd8e5a87e5",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.on_connect",
+          "lines": [
+            957,
+            993
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.connect",
+          "lines": [
+            992,
+            1010
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              957,
+              993
+            ],
+            "match": [
+              992,
+              1010
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7262779474258423,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 6,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect",
+              "lines": [
+                965,
+                1008
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.psubscribe",
+              "lines": [
+                1086,
+                1105
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.subscribe",
+              "lines": [
+                1122,
+                1141
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.psubscribe",
+              "lines": [
+                1194,
+                1218
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.subscribe",
+              "lines": [
+                1233,
+                1257
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.punsubscribe",
+              "lines": [
+                1107,
+                1120
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-84f2d9756bbfc43b",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.on_connect.for@2",
+          "lines": [
+            982,
+            986
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.on_connect.for@2",
+          "lines": [
+            973,
+            977
+          ],
+          "level": "block"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              982,
+              986
+            ],
+            "match": [
+              973,
+              977
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 1.0,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 5,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect.for@12",
+              "lines": [
+                1002,
+                1006
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.on_connect.if@1",
+              "lines": [
+                970,
+                981
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.on_connect.for@7",
+              "lines": [
+                985,
+                989
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect.for@7",
+              "lines": [
+                992,
+                996
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect.if@11",
+              "lines": [
+                999,
+                1008
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-1cf3869a77e5da6d",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.on_connect.if@1",
+          "lines": [
+            970,
+            981
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.on_connect.if@6",
+          "lines": [
+            982,
+            993
+          ],
+          "level": "block"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              970,
+              981
+            ],
+            "match": [
+              982,
+              993
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7297016382217407,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 5,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect.if@1",
+              "lines": [
+                979,
+                988
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect.if@11",
+              "lines": [
+                999,
+                1008
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect.for@2",
+              "lines": [
+                982,
+                986
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.run_in_thread.for@1",
+              "lines": [
+                1457,
+                1459
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.run.for@1",
+              "lines": [
+                1275,
+                1277
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-893f9de80cdda243",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.on_connect.if@6",
+          "lines": [
+            982,
+            993
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.run_in_thread.for@3",
+          "lines": [
+            1460,
+            1462
+          ],
+          "level": "block"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              982,
+              993
+            ],
+            "match": [
+              1460,
+              1462
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7926837205886841,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 5,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect.if@6",
+              "lines": [
+                989,
+                998
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect.for@7",
+              "lines": [
+                992,
+                996
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.run.for@3",
+              "lines": [
+                1278,
+                1280
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.on_connect.if@1",
+              "lines": [
+                970,
+                981
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect.if@1",
+              "lines": [
+                979,
+                988
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-1d647d9484ea1691",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.on_connect.if@6",
+          "lines": [
+            982,
+            993
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.run.for@3",
+          "lines": [
+            1278,
+            1280
+          ],
+          "level": "block"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              982,
+              993
+            ],
+            "match": [
+              1278,
+              1280
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7926837205886841,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 5,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect.if@6",
+              "lines": [
+                989,
+                998
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect.for@7",
+              "lines": [
+                992,
+                996
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.run_in_thread.for@3",
+              "lines": [
+                1460,
+                1462
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.on_connect.if@1",
+              "lines": [
+                970,
+                981
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect.if@1",
+              "lines": [
+                979,
+                988
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-7c516bc6790cba58",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.on_connect",
+          "lines": [
+            965,
+            1008
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.psubscribe",
+          "lines": [
+            1194,
+            1218
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              965,
+              1008
+            ],
+            "match": [
+              1194,
+              1218
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7439784407615662,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 5,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.on_connect",
+              "lines": [
+                957,
+                993
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.psubscribe",
+              "lines": [
+                1086,
+                1105
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.subscribe",
+              "lines": [
+                1122,
+                1141
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.subscribe",
+              "lines": [
+                1233,
+                1257
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.reset",
+              "lines": [
+                947,
+                960
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.psubscribe",
+          "lines": [
+            1086,
+            1105
+          ],
+          "level": "function",
+          "score_new": 0.7412233352661133,
+          "score_match": 0.9561312794685364,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-c8d95e087721831b",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.on_connect",
+          "lines": [
+            965,
+            1008
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.psubscribe",
+          "lines": [
+            1086,
+            1105
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              965,
+              1008
+            ],
+            "match": [
+              1086,
+              1105
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7412233352661133,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 5,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.on_connect",
+              "lines": [
+                957,
+                993
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.psubscribe",
+              "lines": [
+                1194,
+                1218
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.subscribe",
+              "lines": [
+                1122,
+                1141
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.subscribe",
+              "lines": [
+                1233,
+                1257
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.reset",
+              "lines": [
+                947,
+                960
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.psubscribe",
+          "lines": [
+            1194,
+            1218
+          ],
+          "level": "function",
+          "score_new": 0.7439784407615662,
+          "score_match": 0.9561312794685364,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-a9cbcb5ccddb64cb",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.on_connect",
+          "lines": [
+            965,
+            1008
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.subscribe",
+          "lines": [
+            1122,
+            1141
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              965,
+              1008
+            ],
+            "match": [
+              1122,
+              1141
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7274378538131714,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 5,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.on_connect",
+              "lines": [
+                957,
+                993
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.psubscribe",
+              "lines": [
+                1194,
+                1218
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.psubscribe",
+              "lines": [
+                1086,
+                1105
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.subscribe",
+              "lines": [
+                1233,
+                1257
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.reset",
+              "lines": [
+                947,
+                960
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.psubscribe",
+          "lines": [
+            1194,
+            1218
+          ],
+          "level": "function",
+          "score_new": 0.7439784407615662,
+          "score_match": 0.828342080116272,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-9df06dfb27d5e1a1",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.on_connect",
+          "lines": [
+            965,
+            1008
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.subscribe",
+          "lines": [
+            1233,
+            1257
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              965,
+              1008
+            ],
+            "match": [
+              1233,
+              1257
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7261083126068115,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 5,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.on_connect",
+              "lines": [
+                957,
+                993
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.psubscribe",
+              "lines": [
+                1194,
+                1218
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.psubscribe",
+              "lines": [
+                1086,
+                1105
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.subscribe",
+              "lines": [
+                1122,
+                1141
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.reset",
+              "lines": [
+                947,
+                960
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.psubscribe",
+          "lines": [
+            1194,
+            1218
+          ],
+          "level": "function",
+          "score_new": 0.7439784407615662,
+          "score_match": 0.8499171733856201,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-1b3105caca44078e",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.on_connect",
+          "lines": [
+            965,
+            1008
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.reset",
+          "lines": [
+            947,
+            960
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              965,
+              1008
+            ],
+            "match": [
+              947,
+              960
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7002454996109009,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 5,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.on_connect",
+              "lines": [
+                957,
+                993
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.psubscribe",
+              "lines": [
+                1194,
+                1218
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.psubscribe",
+              "lines": [
+                1086,
+                1105
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.subscribe",
+              "lines": [
+                1122,
+                1141
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.subscribe",
+              "lines": [
+                1233,
+                1257
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-5af31ad880f69349",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.on_connect.if@1",
+          "lines": [
+            979,
+            988
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.on_connect.if@11",
+          "lines": [
+            999,
+            1008
+          ],
+          "level": "block"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              979,
+              988
+            ],
+            "match": [
+              999,
+              1008
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.8165745735168457,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 6,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.on_connect.if@1",
+              "lines": [
+                970,
+                981
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.on_connect.for@2",
+              "lines": [
+                973,
+                977
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect.if@6",
+              "lines": [
+                989,
+                998
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.run_in_thread.for@1",
+              "lines": [
+                1457,
+                1459
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.run.for@1",
+              "lines": [
+                1275,
+                1277
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.on_connect.if@6",
+              "lines": [
+                982,
+                993
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-ed7a780f5081bb4a",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.on_connect.if@6",
+          "lines": [
+            989,
+            998
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.run_in_thread.for@3",
+          "lines": [
+            1460,
+            1462
+          ],
+          "level": "block"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              989,
+              998
+            ],
+            "match": [
+              1460,
+              1462
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7873027324676514,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 4,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.on_connect.if@6",
+              "lines": [
+                982,
+                993
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.on_connect.for@7",
+              "lines": [
+                985,
+                989
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.run.for@3",
+              "lines": [
+                1278,
+                1280
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect.if@1",
+              "lines": [
+                979,
+                988
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-7ceae13b8812115b",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.on_connect.if@6",
+          "lines": [
+            989,
+            998
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "PubSub.run.for@3",
+          "lines": [
+            1278,
+            1280
+          ],
+          "level": "block"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              989,
+              998
+            ],
+            "match": [
+              1278,
+              1280
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7873027324676514,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 4,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.on_connect.if@6",
+              "lines": [
+                982,
+                993
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.on_connect.for@7",
+              "lines": [
+                985,
+                989
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.run_in_thread.for@3",
+              "lines": [
+                1460,
+                1462
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect.if@1",
+              "lines": [
+                979,
+                988
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-6c1267a01ab8fc29",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "PubSub.on_connect.if@11",
+          "lines": [
+            999,
+            1008
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/cluster.py",
+          "symbol": "ClusterPubSub.ssubscribe.for@2",
+          "lines": [
+            2683,
+            2696
+          ],
+          "level": "block"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              999,
+              1008
+            ],
+            "match": [
+              2683,
+              2696
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7593735456466675,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 5,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect.if@1",
+              "lines": [
+                979,
+                988
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.on_connect.if@1",
+              "lines": [
+                970,
+                981
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.run_in_thread.for@5",
+              "lines": [
+                1463,
+                1467
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "PubSub.on_connect.for@2",
+              "lines": [
+                973,
+                977
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "PubSub.on_connect.for@2",
+              "lines": [
+                982,
+                986
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      }
+    ],
+    "failure": null,
+    "latency_s": {
+      "load_index": 0.0079,
+      "map_units": 1.0642,
+      "prepare": 0.0025,
+      "embed": 0.7273,
+      "search": 0.1615,
+      "suppress": 0.0004,
+      "merge_emit": 0.0418,
+      "total": 2.0057
+    },
+    "counts": {
+      "units_touched": 35,
+      "excluded": 9,
+      "units_checked": 12,
+      "pairs_searched": 48,
+      "pairs_kept": 48,
+      "findings": 20
+    }
+  },
+  "answers": {
+    "findings": [
+      {
+        "finding_id": "f-ac4226af29d0a3e5",
+        "llm": {
+          "decision": "extract",
+          "evidence": "Same rule in both: resubscribe on reconnect, decoded kwargs for channels with handlers and raw positional bytes for those without (redis/client.py:981-986, redis/asyncio/client.py:972-977 and 984-989). This bug (#3944) was in both and needed the same fix in both. Fixing one and not the other would make one client raise UnicodeDecodeError on reconnect for non-UTF-8 names. A pure split helper in redis/client.py can be imported by redis/asyncio/client.py, which already imports from redis.client (line 43). Each side keeps its own subscribe/await call. git log -L: no behaviour drift since the async copy was added (d56baeb); sync-only changes were shard channels (async has none) and type hints (2ee7c3c)."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-ae070aaee50801c3",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Different job: on_connect (redis/asyncio/client.py:957-993) replays saved subscriptions on reconnect and calls psubscribe (line 991) rather than copying it. psubscribe (1086-1105) sends PSUBSCRIBE and records state."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-e5e2d9ab3344db95",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Different job: on_connect (redis/asyncio/client.py:957-993) calls subscribe (line 977) to replay. subscribe (1122-1141) sends SUBSCRIBE and records state. Caller and callee, not copies."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-5bc748a95fbbe288",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Different job: async on_connect replays subscriptions. Sync psubscribe (redis/client.py:1194-1218 at base) sends PSUBSCRIBE and records state. Shared vocabulary only."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-a127e58dc7048965",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Different job: async on_connect replays subscriptions. Sync subscribe (redis/client.py:1233-1257 at base) sends SUBSCRIBE and records state. Shared vocabulary only."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-c06ec11f0c9e01b7",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Different job: punsubscribe (redis/asyncio/client.py:1107-1120) marks patterns pending-unsubscribe and sends PUNSUBSCRIBE. on_connect clears those pending sets and replays subscriptions."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-2e5ad7fd8e5a87e5",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Different job: connect (redis/asyncio/client.py:992-1010 at base) opens the connection and registers on_connect as a callback. on_connect replays subscriptions."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-84f2d9756bbfc43b",
+        "llm": {
+          "decision": "extract",
+          "evidence": "Same part as f-ac4226af29d0a3e5: the split loop redis/client.py:982-986 = redis/asyncio/client.py:973-977, the same rule. Forgetting one side reintroduces the UnicodeDecodeError on reconnect in that client. Extract to a helper in redis/client.py; asyncio/client.py already imports from there (line 43)."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-1cf3869a77e5da6d",
+        "llm": {
+          "decision": "extract",
+          "evidence": "redis/asyncio/client.py:970-981 vs 982-993: the same split rule for channels and for patterns. If one loop changes and the other does not, channels and patterns resubscribe differently (a binary pattern crashes and a binary channel does not). The same helper as f-ac4226af29d0a3e5, in the same file, would serve both."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-893f9de80cdda243",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Different job: the match (base redis/client.py:1457-1462, run_in_thread) raises PubSubError for channels with no handler. Async on_connect 982-993 splits patterns by handler to resubscribe them. Same dict iteration, different purpose."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-1d647d9484ea1691",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Different job: async run (base redis/asyncio/client.py:1275-1280) raises PubSubError when a handler is missing. on_connect 982-993 splits patterns for resubscribe."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-7c516bc6790cba58",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Different job: sync on_connect (redis/client.py:965-1008) calls psubscribe (line 998) to replay. psubscribe (1194-1218 at base) sends PSUBSCRIBE and records state."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-c8d95e087721831b",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Different job: sync on_connect replays subscriptions. Async psubscribe (redis/asyncio/client.py:1086-1105 at base) sends PSUBSCRIBE and records state."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-a9cbcb5ccddb64cb",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Different job: sync on_connect replays subscriptions. Async subscribe (redis/asyncio/client.py:1122-1141 at base) sends SUBSCRIBE and records state."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-9df06dfb27d5e1a1",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Different job: sync on_connect calls subscribe (redis/client.py:987) to replay. subscribe (1233-1257 at base) sends SUBSCRIBE and records state."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-1b3105caca44078e",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Different job: reset (redis/client.py:947-960) discards the connection and empties the subscription dicts. on_connect replays them. Attribute names overlap, logic does not."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-5af31ad880f69349",
+        "llm": {
+          "decision": "extract",
+          "evidence": "redis/client.py:979-988 vs 999-1008 (channels vs shard channels, plus patterns at 989-998): the same split rule repeated three times in on_connect. If one changes alone, the channel types resubscribe inconsistently. The same helper as f-ac4226af29d0a3e5 would serve all three."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-ed7a780f5081bb4a",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Different job: run_in_thread (base redis/client.py:1457-1462) validates that handlers exist. Sync on_connect 989-998 splits patterns for resubscribe."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-7ceae13b8812115b",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Different job: async run (base redis/asyncio/client.py:1275-1280) validates handlers. Sync on_connect 989-998 splits patterns for resubscribe."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-6c1267a01ab8fc29",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Different job: ClusterPubSub.ssubscribe (redis/cluster.py:2683-2696) routes each shard channel to its node pubsub and updates cluster state. It delegates to node PubSub.ssubscribe, whose on_connect does the replay. It uses the same positional-vs-kwarg choice (2686-2689), but the job is routing."
+        },
+        "user": {
+          "right": true,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      }
+    ]
+  }
+}

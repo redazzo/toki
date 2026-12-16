@@ -1,0 +1,1232 @@
+{
+  "run": {
+    "repo": "~/Projects/trials-fr7/A/r2/K1",
+    "branch": "main",
+    "main_ref": "refs/heads/main",
+    "base": "2a7a703390e7837fce1a557f380cc401afec0072",
+    "head": "98cf562eb78b65d1b2799ae6efc636a7be578f2f",
+    "head_commit": "2a7a703390e7837fce1a557f380cc401afec0072",
+    "snapshot": "98cf562eb78b65d1b2799ae6efc636a7be578f2f",
+    "config": "~/Projects/trials-fr7/A/r2/K1/.toki/config.toml",
+    "config_version": "v6-redis-fr7",
+    "config_overrides": {},
+    "toki": {
+      "version": "0.6.1",
+      "commit": "44236e4a67a4866118fefeee4b39aaeacb6b2bcd"
+    },
+    "started_at": "2026-12-14T11:15:48.993653+00:00",
+    "seconds": 119.1,
+    "status": "ok",
+    "failure": null,
+    "warnings": []
+  },
+  "findings": {
+    "status": "ok",
+    "config_version": "v6-redis-fr7",
+    "config_overrides": {},
+    "base": "2a7a703390e7837fce1a557f380cc401afec0072",
+    "head": "98cf562eb78b65d1b2799ae6efc636a7be578f2f",
+    "module_map": {
+      "source": "fallback",
+      "digest": "",
+      "modules": [],
+      "unread": []
+    },
+    "findings": [
+      {
+        "finding_id": "f-e5edc933c12a6910",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/sentinel.py",
+          "symbol": "Sentinel.discover_master",
+          "lines": [
+            324,
+            361
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/sentinel.py",
+          "symbol": "Sentinel.discover_master",
+          "lines": [
+            367,
+            404
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              324,
+              361
+            ],
+            "match": [
+              367,
+              404
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.9863886833190918,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 4,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "SentinelConnectionPool.get_master_address",
+              "lines": [
+                158,
+                166
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/sentinel.py",
+              "symbol": "SentinelConnectionPoolProxy.get_master_address",
+              "lines": [
+                135,
+                144
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "Sentinel.discover_slaves",
+              "lines": [
+                380,
+                392
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "Sentinel.master_for",
+              "lines": [
+                404,
+                453
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/asyncio/sentinel.py",
+          "symbol": "SentinelConnectionPool.get_master_address",
+          "lines": [
+            158,
+            166
+          ],
+          "level": "function",
+          "score_new": 0.8119485378265381,
+          "score_match": 0.787600576877594,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-4f06c5440560a676",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/sentinel.py",
+          "symbol": "Sentinel.discover_master",
+          "lines": [
+            324,
+            361
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/sentinel.py",
+          "symbol": "SentinelConnectionPool.get_master_address",
+          "lines": [
+            158,
+            166
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              324,
+              361
+            ],
+            "match": [
+              158,
+              166
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.8119485378265381,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 4,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/sentinel.py",
+              "symbol": "Sentinel.discover_master",
+              "lines": [
+                367,
+                404
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/sentinel.py",
+              "symbol": "SentinelConnectionPoolProxy.get_master_address",
+              "lines": [
+                135,
+                144
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "Sentinel.discover_slaves",
+              "lines": [
+                380,
+                392
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "Sentinel.master_for",
+              "lines": [
+                404,
+                453
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/sentinel.py",
+          "symbol": "SentinelConnectionPoolProxy.get_master_address",
+          "lines": [
+            135,
+            144
+          ],
+          "level": "function",
+          "score_new": 0.7560425996780396,
+          "score_match": 0.956794798374176,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-c609f4b7fbde6570",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/sentinel.py",
+          "symbol": "Sentinel.discover_master",
+          "lines": [
+            324,
+            361
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/sentinel.py",
+          "symbol": "SentinelConnectionPoolProxy.get_master_address",
+          "lines": [
+            135,
+            144
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              324,
+              361
+            ],
+            "match": [
+              135,
+              144
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7560425996780396,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 4,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/sentinel.py",
+              "symbol": "Sentinel.discover_master",
+              "lines": [
+                367,
+                404
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "SentinelConnectionPool.get_master_address",
+              "lines": [
+                158,
+                166
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "Sentinel.discover_slaves",
+              "lines": [
+                380,
+                392
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "Sentinel.master_for",
+              "lines": [
+                404,
+                453
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/asyncio/sentinel.py",
+          "symbol": "SentinelConnectionPool.get_master_address",
+          "lines": [
+            158,
+            166
+          ],
+          "level": "function",
+          "score_new": 0.8119485378265381,
+          "score_match": 0.956794798374176,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-bf1a678199ef5a8e",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/sentinel.py",
+          "symbol": "Sentinel.discover_master",
+          "lines": [
+            324,
+            361
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/sentinel.py",
+          "symbol": "Sentinel.discover_slaves",
+          "lines": [
+            380,
+            392
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              324,
+              361
+            ],
+            "match": [
+              380,
+              392
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7147805690765381,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 4,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/sentinel.py",
+              "symbol": "Sentinel.discover_master",
+              "lines": [
+                367,
+                404
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "SentinelConnectionPool.get_master_address",
+              "lines": [
+                158,
+                166
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/sentinel.py",
+              "symbol": "SentinelConnectionPoolProxy.get_master_address",
+              "lines": [
+                135,
+                144
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "Sentinel.master_for",
+              "lines": [
+                404,
+                453
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-d75e1f4d3c4678c5",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/sentinel.py",
+          "symbol": "Sentinel.discover_master",
+          "lines": [
+            324,
+            361
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/sentinel.py",
+          "symbol": "Sentinel.master_for",
+          "lines": [
+            404,
+            453
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              324,
+              361
+            ],
+            "match": [
+              404,
+              453
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.709816575050354,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 4,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/sentinel.py",
+              "symbol": "Sentinel.discover_master",
+              "lines": [
+                367,
+                404
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "SentinelConnectionPool.get_master_address",
+              "lines": [
+                158,
+                166
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/sentinel.py",
+              "symbol": "SentinelConnectionPoolProxy.get_master_address",
+              "lines": [
+                135,
+                144
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "Sentinel.discover_slaves",
+              "lines": [
+                380,
+                392
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-8667386a5928b540",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/sentinel.py",
+          "symbol": "Sentinel.discover_master.for@1",
+          "lines": [
+            333,
+            356
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/sentinel.py",
+          "symbol": "Sentinel.discover_slaves.for@1",
+          "lines": [
+            421,
+            428
+          ],
+          "level": "block"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              333,
+              356
+            ],
+            "match": [
+              421,
+              428
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7566629648208618,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 2,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/sentinel.py",
+              "symbol": "Sentinel.discover_master.for@1",
+              "lines": [
+                376,
+                399
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "Sentinel.discover_slaves.for@1",
+              "lines": [
+                384,
+                391
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-c71a134d596ba4c5",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/sentinel.py",
+          "symbol": "Sentinel.discover_master",
+          "lines": [
+            367,
+            404
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/sentinel.py",
+          "symbol": "SentinelConnectionPool.get_master_address",
+          "lines": [
+            158,
+            166
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              367,
+              404
+            ],
+            "match": [
+              158,
+              166
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.787600576877594,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 3,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "Sentinel.discover_master",
+              "lines": [
+                324,
+                361
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/sentinel.py",
+              "symbol": "SentinelConnectionPoolProxy.get_master_address",
+              "lines": [
+                135,
+                144
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "Sentinel.master_for",
+              "lines": [
+                404,
+                453
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/sentinel.py",
+          "symbol": "SentinelConnectionPoolProxy.get_master_address",
+          "lines": [
+            135,
+            144
+          ],
+          "level": "function",
+          "score_new": 0.7650647163391113,
+          "score_match": 0.956794798374176,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-2e0ac3aa8a683d89",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/sentinel.py",
+          "symbol": "Sentinel.discover_master",
+          "lines": [
+            367,
+            404
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/sentinel.py",
+          "symbol": "SentinelConnectionPoolProxy.get_master_address",
+          "lines": [
+            135,
+            144
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              367,
+              404
+            ],
+            "match": [
+              135,
+              144
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7650647163391113,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 3,
+          "at_least": false,
+          "files": 1,
+          "modules": 1,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "Sentinel.discover_master",
+              "lines": [
+                324,
+                361
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "SentinelConnectionPool.get_master_address",
+              "lines": [
+                158,
+                166
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "Sentinel.master_for",
+              "lines": [
+                404,
+                453
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/asyncio/sentinel.py",
+          "symbol": "SentinelConnectionPool.get_master_address",
+          "lines": [
+            158,
+            166
+          ],
+          "level": "function",
+          "score_new": 0.787600576877594,
+          "score_match": 0.956794798374176,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-92e3d83d594b15c9",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/sentinel.py",
+          "symbol": "Sentinel.discover_master",
+          "lines": [
+            367,
+            404
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/sentinel.py",
+          "symbol": "Sentinel.master_for",
+          "lines": [
+            404,
+            453
+          ],
+          "level": "function"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              367,
+              404
+            ],
+            "match": [
+              404,
+              453
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7043586373329163,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 3,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "Sentinel.discover_master",
+              "lines": [
+                324,
+                361
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "SentinelConnectionPool.get_master_address",
+              "lines": [
+                158,
+                166
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/sentinel.py",
+              "symbol": "SentinelConnectionPoolProxy.get_master_address",
+              "lines": [
+                135,
+                144
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-1b135ecda2f17ea9",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/sentinel.py",
+          "symbol": "Sentinel.discover_master.for@1",
+          "lines": [
+            376,
+            399
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/sentinel.py",
+          "symbol": "Sentinel.discover_slaves.for@1",
+          "lines": [
+            421,
+            428
+          ],
+          "level": "block"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              376,
+              399
+            ],
+            "match": [
+              421,
+              428
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.755043625831604,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 2,
+          "at_least": false,
+          "files": 1,
+          "modules": 1,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "Sentinel.discover_master.for@1",
+              "lines": [
+                333,
+                356
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "Sentinel.discover_slaves.for@1",
+              "lines": [
+                384,
+                391
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-542a1c48ef0a9dac",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/sentinel.py",
+          "symbol": "Sentinel.discover_master.for@1",
+          "lines": [
+            376,
+            399
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/sentinel.py",
+          "symbol": "Sentinel.discover_slaves.for@1",
+          "lines": [
+            384,
+            391
+          ],
+          "level": "block"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              376,
+              399
+            ],
+            "match": [
+              384,
+              391
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7496686577796936,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 2,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "Sentinel.discover_master.for@1",
+              "lines": [
+                333,
+                356
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/sentinel.py",
+              "symbol": "Sentinel.discover_slaves.for@1",
+              "lines": [
+                421,
+                428
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      }
+    ],
+    "failure": null,
+    "latency_s": {
+      "load_index": 0.0128,
+      "map_units": 0.262,
+      "prepare": 0.0019,
+      "embed": 0.3361,
+      "search": 0.0129,
+      "suppress": 0.0002,
+      "merge_emit": 0.0056,
+      "total": 0.6316
+    },
+    "counts": {
+      "units_touched": 22,
+      "excluded": 14,
+      "units_checked": 6,
+      "pairs_searched": 14,
+      "pairs_kept": 14,
+      "findings": 11
+    }
+  },
+  "answers": {
+    "findings": [
+      {
+        "finding_id": "f-e5edc933c12a6910",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Sync/async mirror of discover_master (redis/sentinel.py:367-404, redis/asyncio/sentinel.py:324-361); same rule. They have drifted: force_master_ip reached sync in 2e46613d (2024-09) but async only in dd0c4926 (2025-02). The whole method cannot be shared because one side awaits sentinel_masters(). The non-I/O tail (error format, state check, swap, ip pick) could go into a helper in redis/sentinel.py, which async already imports (asyncio/sentinel.py:20). Kept because AGENTS.md treats sync/async duplication as deliberate and forbids new abstractions; this diff keeps both sides identical. Extract offered to the user as an option."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-4f06c5440560a676",
+        "llm": {
+          "decision": "keep",
+          "evidence": "asyncio/sentinel.py:158-166 get_master_address calls discover_master and disconnects the pool when the master changes; it is a caller, not a copy, and shares no logic"
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-c609f4b7fbde6570",
+        "llm": {
+          "decision": "keep",
+          "evidence": "sentinel.py:135-144 get_master_address is a caller of discover_master (pool address update + disconnect), different job"
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-bf1a678199ef5a8e",
+        "llm": {
+          "decision": "keep",
+          "evidence": "asyncio/sentinel.py:380-392 discover_slaves queries SENTINEL SLAVES, filters replicas, does not collect errors or reorder sentinels; only the try/except-continue skeleton is common and its exception tuple already matches (391)"
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-d75e1f4d3c4678c5",
+        "llm": {
+          "decision": "keep",
+          "evidence": "asyncio/sentinel.py:404-453 master_for builds a Redis client bound to a SentinelConnectionPool; no master discovery logic in common"
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-8667386a5928b540",
+        "llm": {
+          "decision": "keep",
+          "evidence": "sentinel.py:421-428 discover_slaves loop: a different command, no error collection or reordering; the common try/except/continue is boilerplate, and the exception tuples already agree (sentinel.py:428)"
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-c71a134d596ba4c5",
+        "llm": {
+          "decision": "keep",
+          "evidence": "asyncio/sentinel.py:158-166 get_master_address is a caller of discover_master (pool address update + disconnect), different job"
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-2e0ac3aa8a683d89",
+        "llm": {
+          "decision": "keep",
+          "evidence": "sentinel.py:135-144 get_master_address is a caller of discover_master, different job"
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-92e3d83d594b15c9",
+        "llm": {
+          "decision": "keep",
+          "evidence": "asyncio/sentinel.py:404-453 master_for builds a client; different job from discover_master"
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-1b135ecda2f17ea9",
+        "llm": {
+          "decision": "keep",
+          "evidence": "sentinel.py:425-429 discover_slaves loop: different command and result handling; shared part is the except-continue guard, already aligned (ResponseError at 428)"
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-542a1c48ef0a9dac",
+        "llm": {
+          "decision": "keep",
+          "evidence": "asyncio/sentinel.py:384-391 discover_slaves loop: different command/result handling; shared except-continue guard already aligned (391)"
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      }
+    ]
+  }
+}

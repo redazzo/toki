@@ -1,0 +1,5 @@
+# Caller rerun (2026-12-14): the facts-caller trial's config-redis-py.toml (v6, source root
+# redis), renamed.
+extends = "v6"
+version = "v6-redis-fr7"
+source_roots = ["redis"]
