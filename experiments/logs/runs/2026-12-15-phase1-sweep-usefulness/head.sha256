@@ -1,0 +1,11 @@
+e29ae2d91f1aa6648024b95eecff8b65810b1ab938e74cda3ceadc9e8d20079b  experiments/logs/2026-12-15-phase1-sweep-usefulness.md
+2f86b78db8fcbe2f6fb0ae88c03031bf00224cbd8fb0ee592ef7db95a2870a16  experiments/logs/runs/2026-12-15-phase1-sweep-usefulness/config-hono.toml
+8c83e147cfcd94415d3fb7aaefcc59f99602d28ebc03a13cb510410777af703d  experiments/logs/runs/2026-12-15-phase1-sweep-usefulness/config-redis-py.toml
+c7e70ae3aa6fd65acec2d01185ca9fabd1d32eaf0e7511a1a33c393822706c30  experiments/logs/runs/2026-12-15-phase1-sweep-usefulness/config-toki.toml
+ecff3f638767e5b6ef8e2200993c146a1ec035bd74c018595b6ee7f69983c43f  experiments/logs/runs/2026-12-15-phase1-sweep-usefulness/ground-truth.json
+c7b7fcc77692d475d8b108526edc3b01de40255de9650d6b4896c18592bb161b  experiments/logs/runs/2026-12-15-phase1-sweep-usefulness/driver/collect-x4.sh
+7a744db2b1bedda3e0f76fdd4017b9808ecbdc14bf0cd5a492fd22065f45b408  experiments/logs/runs/2026-12-15-phase1-sweep-usefulness/driver/make-clones.sh
+d845415dc8c0bc8cb1e85c92656d06ab69d32851b0262b15303cb4a0f3bc1107  experiments/logs/runs/2026-12-15-phase1-sweep-usefulness/driver/run-sweep.sh
+1d1b9a88a709b0e45cfc334d58da60cfb6349096463c2cbdfd60015b4aa5b532  experiments/logs/runs/2026-12-15-phase1-sweep-usefulness/driver/run-x4.sh
+725801902fc3fd62addebfd98e62add4e69e7e071b48a1197f2f3dfbd4d2f1fc  experiments/logs/runs/2026-12-15-phase1-sweep-usefulness/driver/sweep_data.py
+2026-12-14T19:05:12Z

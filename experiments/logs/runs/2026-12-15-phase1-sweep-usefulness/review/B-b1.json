@@ -1,0 +1,170 @@
+[
+ {
+  "n": 1,
+  "group_id": "g-copies-44b7fa1a2d477fef",
+  "answer": "right",
+  "worth": "yes",
+  "evidence": "jwt.ts:99-110 and jwk.ts:98-109 are the same signed-cookie token lookup (getSignedCookie with or without prefixOptions), verbatim. The header/cookie token extraction is one rule in both auth middlewares; a fix to one (e.g. cookie handling) is needed in the other, and both could import a shared helper from src/middleware or utils.",
+  "confidence": "high"
+ },
+ {
+  "n": 2,
+  "group_id": "g-copies-4cfdfb8a8ef6948e",
+  "answer": "right",
+  "worth": "yes",
+  "evidence": "handler.ts:482-491 (EventV1Processor) and handler.ts:606-615 (LatticeV2Processor) are the same multi-value header merge with dedup and sanitizeHeaderValue, verbatim. Same class file, same rule; the sibling EventV2Processor.getHeaders (handler.ts:426-432) already drifted by not sanitizing, showing the risk; a module-level helper is trivial.",
+  "confidence": "medium"
+ },
+ {
+  "n": 3,
+  "group_id": "g-copies-98a7e1d6bcbd0abc",
+  "answer": "right",
+  "worth": "yes",
+  "evidence": "jwt.ts:81-96 and jwk.ts:80-95 are the same Authorization-header parse ('split on whitespace, 2 parts else 401 invalid_request') plus cookie fallback, verbatim. Same token-extraction rule in two auth middlewares; changing the scheme parsing in one and not the other would make them inconsistent; both can import shared code.",
+  "confidence": "high"
+ },
+ {
+  "n": 4,
+  "group_id": "g-copies-f9d8b9b41c1f4d41",
+  "answer": "right",
+  "worth": "yes",
+  "evidence": "jwt.ts:110-116 and jwk.ts:109-115 are the same unsigned-cookie lookup (getCookie with or without prefixOptions), verbatim; part of the same duplicated token-extraction rule as the surrounding blocks.",
+  "confidence": "high"
+ },
+ {
+  "n": 5,
+  "group_id": "g-copies-816302e442f73d8b",
+  "answer": "right",
+  "worth": "yes",
+  "evidence": "common.ts:211-220 (cssCommon) and common.ts:265-274 (keyframesCommon) resolve a custom slug the same way (call classNameSlug with hash and normalizeLabel(label), validate, else onInvalidSlug || defaultOnInvalidSlug); only the validator differs (isValidClassName vs isValidKeyframeName). Same rule in one file; a helper taking the validator would keep class and keyframe slug handling consistent.",
+  "confidence": "medium"
+ },
+ {
+  "n": 6,
+  "group_id": "g-copies-3ed2c04aace40835",
+  "answer": "right",
+  "worth": "yes",
+  "evidence": "jwt.ts:83-93 and jwk.ts:82-92 are the identical 'invalid credentials structure' 401 branch of the header parse. It is part of the duplicated token-extraction rule (not a generic guard): the error code and description must match across both middlewares; consolidating the extraction would cover it.",
+  "confidence": "medium"
+ },
+ {
+  "n": 7,
+  "group_id": "g-copies-75349935d1cc71e9",
+  "answer": "right",
+  "worth": "yes",
+  "evidence": "common.ts:213-219 and common.ts:267-273 are the inner validate-or-report step of the slug resolution, differing only in the validator function. Same rule as item 5's enclosing blocks; small, but consolidating with a validator parameter would be accepted.",
+  "confidence": "low"
+ },
+ {
+  "n": 8,
+  "group_id": "g-near_copies-be1b161153851c7b",
+  "answer": "right",
+  "worth": "no",
+  "evidence": "timing.ts:155-158, 187-190 and 208-211 are the identical 'metrics not initialized' warn-and-return guard in setMetric, startTime and endTime. Repeated verbatim, but it is a guard of boilerplate that has no logic to drift.",
+  "confidence": "high"
+ },
+ {
+  "n": 9,
+  "group_id": "g-near_copies-8714ca29ae9b30db",
+  "answer": "right",
+  "worth": "yes",
+  "evidence": "base.ts:187-198 (JSXNode.toStringToBuffer) and jsx-runtime.ts:21-31 (jsxAttr) both turn a style object into a 'prop:value;...' string with styleObjectForEach, skipping null values, and escape it into the attribute. Same serialization rule for the runtime and precompiled JSX paths; a change in one would make their HTML differ; both already import from ./utils, where a helper could live.",
+  "confidence": "medium"
+ },
+ {
+  "n": 10,
+  "group_id": "g-near_copies-f3e26cf4d6f264f2",
+  "answer": "right",
+  "worth": "no",
+  "evidence": "buffer.ts:76-96 timingSafeEqual's deprecated non-string path re-writes the prologue of timingSafeEqualString (buffer.ts:44-63: default sha256, hash both, reject non-strings) with a slightly different null check, then delegates to it. The re-written part is a deprecated legacy overload that already calls the shared function; consolidating more gains nothing.",
+  "confidence": "low"
+ },
+ {
+  "n": 11,
+  "group_id": "g-near_copies-e0e07b2d65ca0ddc",
+  "answer": "right",
+  "worth": "yes",
+  "evidence": "jwt.ts:99-110 and jwt.ts:110-116 (signed and unsigned cookie lookups) are verbatim copies of parts of jwk.ts:95-116 (the whole cookie branch of jwk). Same token-extraction rule duplicated across the two auth middlewares; worth sharing as for items 1, 3, 4.",
+  "confidence": "medium"
+ },
+ {
+  "n": 12,
+  "group_id": "g-near_copies-37465a7c7cfab629",
+  "answer": "wrong",
+  "worth": null,
+  "evidence": "trailing-slash/index.ts:46-57 and 61-72 (trimTrailingSlash) redirect by removing a trailing slash; 145-156 (appendTrailingSlash) redirects by adding one and honours a skip option. The GET/HEAD-and-301 skeleton matches but the condition and the URL transformation are opposite jobs, and 46-57 is the pre-handler branch, not the post-404 one.",
+  "confidence": "medium"
+ },
+ {
+  "n": 13,
+  "group_id": "g-near_copies-7dff7613156c1af5",
+  "answer": "right",
+  "worth": "no",
+  "evidence": "helper/css/index.ts:71-205 (SSR) and jsx/dom/css.ts:180-226 (DOM) both build a CSS context by wiring cssCommon, cxCommon, keyframesCommon and viewTransitionCommon the same way (index.ts:159-180 vs css.ts:196-217 nearly verbatim). The shared logic already lives in css/common.ts; what remains is thin wiring around environment-specific newCssClassNameObject/Style, a deliberate server/client mirror.",
+  "confidence": "low"
+ },
+ {
+  "n": 14,
+  "group_id": "g-near_copies-3e3ece09e94f8ec8",
+  "answer": "right",
+  "worth": "no",
+  "evidence": "intrinsic-element/components.ts:121-135 (SSR) and dom/intrinsic-element/components.ts:257-270 (DOM) implement title the same way: plain title inside svg, else documentMetadataTag('title', ..., no sort). They are deliberate server/DOM mirrors returning different node types, and the predicate already differs on purpose (SSR also skips hoisting in 'head').",
+  "confidence": "medium"
+ },
+ {
+  "n": 15,
+  "group_id": "g-near_copies-b9304aa8c7dd7ca2",
+  "answer": "wrong",
+  "worth": null,
+  "evidence": "jws.ts:54-76 importPrivateKey builds a signing key (rejects public CryptoKeys, imports pkcs8 PEM) while jws.ts:78-105 importPublicKey builds a verifying key (derives a public JWK from private keys, imports spki PEM). Same dispatch shape (CryptoKey / jwk / PEM / raw) but different jobs and rules per branch.",
+  "confidence": "medium"
+ },
+ {
+  "n": 16,
+  "group_id": "g-near_copies-173f815f525d0e9a",
+  "answer": "right",
+  "worth": "yes",
+  "evidence": "intrinsic-element/components.ts:151-161 (SSR) and dom/intrinsic-element/components.ts:284-296 (DOM) apply the same rule: a style is hoisted only with both href and precedence, renaming href to data-href and sorting by precedence. SSR and DOM must agree for hydration; the predicate could join isStylesheetLinkWithPrecedence in intrinsic-element/common.ts, which both already import. Only that rule, not the renderers, is worth sharing.",
+  "confidence": "low"
+ },
+ {
+  "n": 17,
+  "group_id": "g-near_copies-5e1a9fbbae947b41",
+  "answer": "partly",
+  "worth": "yes",
+  "evidence": "jwt.ts:76-157 (inner jwt handler) and jwk.ts:75-167 (inner jwk handler) are the same token extraction, 401 errors and payload set, differing only in the verify call and allow_anon; jwk.ts:75-167 vs jwt.ts:53-158 likewise. But the pair jwk.ts:75-167 vs jwk.ts:48-168 is the inner function against its own enclosing factory, containment rather than a repeat. The duplicated extraction (and unauthorizedResponse) is one rule worth sharing between the two middlewares.",
+  "confidence": "medium"
+ },
+ {
+  "n": 18,
+  "group_id": "g-near_copies-df798290cad1a635",
+  "answer": "partly",
+  "worth": "yes",
+  "evidence": "EventV2Processor.getHeaders (handler.ts:423-434) re-writes EventV1Processor's single-value loop (470-479) but without sanitizeHeaderValue, a drift; LatticeV2Processor.getHeaders (601-620) copies V1's multi-value merge (480-493) verbatim. ALBProcessor.getHeaders (507-527) shares the sanitized single-value loop but its multi-value rule differs (join with '; ', exclusive of headers). Header sanitizing and merging is one rule across processors in one file, worth a helper.",
+  "confidence": "medium"
+ },
+ {
+  "n": 19,
+  "group_id": "g-near_copies-7067964d7ac03752",
+  "answer": "right",
+  "worth": "no",
+  "evidence": "streaming.ts:83-130 (Suspense) and components.ts:102-227 (ErrorBoundary) both stream deferred children: Promise.all, flat, join, replace a template placeholder in the buffer or emit a template plus nonce script, then forward callbacks. ErrorBoundary adds error catching, a different placeholder protocol (E: vs H:) and its own scripts; they are separate components whose shared streaming skeleton would couple different DOM protocols.",
+  "confidence": "low"
+ },
+ {
+  "n": 20,
+  "group_id": "g-near_copies-d562052e09711931",
+  "answer": "right",
+  "worth": "no",
+  "evidence": "html/index.ts:23-48 (html template helper) and base.ts:98-117 (childrenToStringToBuffer) serialize children into a string buffer with the same type dispatch (string escaped, number appended, null/boolean skipped, Promise unshifted). They differ in escaped-object handling (callbacks/toString vs JSXNode/recursion) and in input (flattened template values vs Child[]), deliberately specialized per caller.",
+  "confidence": "low"
+ },
+ {
+  "n": 21,
+  "group_id": "g-near_copies-96298a3e4e1ac8bf",
+  "answer": "wrong",
+  "worth": null,
+  "evidence": "PatternRouter.match (pattern-router/router.ts:44-59) runs precompiled regexes; LinearRouter.match (linear-router/router.ts:25-143) parses route strings per request; Node.search (trie-router/node.ts:114-233) walks a trie. Same interface and result shape, but different routing algorithms: siblings, not copies.",
+  "confidence": "high"
+ }
+]

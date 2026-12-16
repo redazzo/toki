@@ -1,0 +1,6 @@
+# Sweep usefulness (2026-12-15): v6 with toki's own source root, as this repository's
+# .toki/config.toml sets it (tests are left out by v6's globs; experiments/ is indexed but lies
+# outside the source root, so it is not swept).
+extends = "v6"
+version = "v6-toki-sw"
+source_roots = ["src/toki"]

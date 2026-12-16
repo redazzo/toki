@@ -1,0 +1,164 @@
+[
+  {
+    "n": 6,
+    "group_id": "g-copies-3ed2c04aace40835",
+    "answer": "right",
+    "worth": "yes",
+    "evidence": "jwt.ts:83-93 and jwk.ts:82-92 are verbatim: split the Authorization header on whitespace, 401 'invalid credentials structure' unless two parts, else token = parts[1]. It is the token-from-header rule of a header-and-cookie extraction (jwt.ts:78-115, jwk.ts:77-114) copied whole between the two middlewares, not a generic guard; a change to how the header is parsed in one would make the two auth middlewares accept different credentials, and a shared extractor in src/middleware could serve both.",
+    "confidence": "medium",
+    "sided_with": "second"
+  },
+  {
+    "n": 10,
+    "group_id": "g-near_copies-f3e26cf4d6f264f2",
+    "answer": "right",
+    "worth": "no",
+    "evidence": "timingSafeEqual's non-string path (buffer.ts:85-95) re-writes the opening of timingSafeEqualString (buffer.ts:49-57): default to sha256, hash both inputs, return false on a non-string hash (null check slightly different), then delegates to timingSafeEqualString. More than a call is repeated, but it is the deprecated overload and already reuses the string function for the comparison; nothing worth consolidating.",
+    "confidence": "medium",
+    "sided_with": "second"
+  },
+  {
+    "n": 16,
+    "group_id": "g-near_copies-173f815f525d0e9a",
+    "answer": "right",
+    "worth": "yes",
+    "evidence": "intrinsic-element/components.ts:151-161 (SSR) and dom/intrinsic-element/components.ts:284-296 (DOM) apply one rule: a <style> is hoisted only with both href and precedence, renaming href to data-href (which deDupeKeyMap in intrinsic-element/common.ts:5 dedupes style by). SSR and DOM must agree for hydration, and common.ts already holds such shared predicates (isStylesheetLinkWithPrecedence) that both files import; the predicate and rename could join it, leaving each renderer's node construction alone.",
+    "confidence": "medium",
+    "sided_with": "second"
+  },
+  {
+    "n": 19,
+    "group_id": "g-near_copies-7067964d7ac03752",
+    "answer": "right",
+    "worth": "no",
+    "evidence": "streaming.ts:83-130 (Suspense) and components.ts:102-227 (ErrorBoundary) run the same deferred-streaming procedure: Promise.all over resArray, flat, join, replace the placeholder in the buffer or emit a data-hono-target template plus nonce script, flatten callbacks, resolveCallback in the Stream phase. ErrorBoundary re-writes it with E: markers, insert-not-replace scripts, error catching and callback counting; the DOM protocols differ by job, so sharing would couple the two components.",
+    "confidence": "low",
+    "sided_with": "second"
+  },
+  {
+    "n": 22,
+    "group_id": "g-near_copies-0ead6259b644a613",
+    "answer": "right",
+    "worth": "yes",
+    "evidence": "trimTrailingSlash (trailing-slash/index.ts:45-73) and appendTrailingSlash (:129-157) are the same middleware with the path test and edit swapped: identical redirect policy (alwaysRedirect before next(), else only on 404, GET/HEAD only, 301). The policy has already drifted (only append got `skip`, :134/:147), and changing it (methods, status, 404 trigger) in one and not the other would make the pair inconsistent; a helper in the same file taking the test and rewrite could serve both.",
+    "confidence": "medium",
+    "sided_with": "first"
+  },
+  {
+    "n": 38,
+    "group_id": "g-near_copies-00ad58c612f13765",
+    "answer": "right",
+    "worth": "no",
+    "evidence": "Suspense (streaming.ts:42-133) and ErrorBoundary (components.ts:52-230) share a re-written core: catch a thrown Promise and retry childrenToString, then the deferred-streaming path (Promise.all, flat, join, template data-hono-target plus nonce script, flatten callbacks, resolveCallback). ErrorBoundary adds fallback resolution, error catching, E: markers and different DOM scripts; the components do related but different jobs, so a shared streaming helper would couple separate protocols.",
+    "confidence": "low",
+    "sided_with": "second"
+  },
+  {
+    "n": 40,
+    "group_id": "g-near_copies-fbd879a479844acb",
+    "answer": "right",
+    "worth": "no",
+    "evidence": "streaming.ts:67-79 and components.ts:91-100 implement the same rule: a thrown Promise means retry children with childrenToString once it resolves. Suspense also re-pushes the use() stack and rethrows other errors; ErrorBoundary resolves the fallback and maps errors to it. The common part is a two-line idiom inside handling that differs by component, not worth sharing.",
+    "confidence": "low",
+    "sided_with": "first"
+  },
+  {
+    "n": 47,
+    "group_id": "g-copies-65c92b5befe9e0ed",
+    "answer": "right",
+    "worth": "no",
+    "evidence": "redis/_parsers/commands.py:578-581 and helpers.py:1398-1401, 1419-1422, 1439-1442 are verbatim: map COMMAND reply positions 7-9 to tips, key_specifications, subcommands. It is a three-line mapping of a layout fixed by the server, inside parsers that differ on purpose (lists vs sets, int arity); extracting it alone gains little and it has not drifted.",
+    "confidence": "medium",
+    "sided_with": "second"
+  },
+  {
+    "n": 49,
+    "group_id": "g-copies-e2658c13f61bb0b7",
+    "answer": "right",
+    "worth": "no",
+    "evidence": "redis/cluster.py:4318-4322 and redis/asyncio/cluster.py:3590-3594 are verbatim: move the last failed startup node to deferred_failed_nodes so it is queried last. A five-line step in sync/async twin initialize methods kept apart on purpose, with no drift between them.",
+    "confidence": "medium",
+    "sided_with": "second"
+  },
+  {
+    "n": 50,
+    "group_id": "g-copies-ee456f2013590764",
+    "answer": "right",
+    "worth": "no",
+    "evidence": "redis/commands/search/commands.py:1527-1529 and 2190-2192 are verbatim: build FT.AGGREGATE args and has_cursor from an AggregateRequest. Three lines inside sync/async twin aggregate methods (the async one overrides the whole method, as the module does throughout); no drift in these lines.",
+    "confidence": "medium",
+    "sided_with": "second"
+  },
+  {
+    "n": 53,
+    "group_id": "g-near_copies-96086a584f9e275b",
+    "answer": "right",
+    "worth": "no",
+    "evidence": "redis/connection.py:4643-4681 and redis/asyncio/connection.py:3560-3598 are sync/async twins of the pipelined re-auth (send AUTH to each connected free connection, read every reply, AuthenticationError first, disconnect unread on interruption); asyncio/cluster.py:3009-3068 re-writes it for a free queue, with prepare, should_reconnect and inverted pending-token handling. The twins have not drifted beyond the deliberate disconnect call, and the cluster variant differs by design per connection, so a shared helper is not a sound change.",
+    "confidence": "medium",
+    "sided_with": "first"
+  },
+  {
+    "n": 54,
+    "group_id": "g-near_copies-506371b04041aa77",
+    "answer": "partly",
+    "worth": "yes",
+    "evidence": "redis/cluster.py:567-574 (dict shards) is re-written at 589-601 (inside 587-602), differing only in whether node keys pass through str_if_bytes; the pairs with 537-547 and 605-615 join it to the flat-list RESP2 loops, a different input format and logic. The dict-shard extraction (b\"slots\"/\"slots\" fallback, _pair_cluster_slots) is one rule in one module and could be one helper with a node-transform argument.",
+    "confidence": "low",
+    "sided_with": "first"
+  },
+  {
+    "n": 58,
+    "group_id": "g-near_copies-0addb5cb3c273095",
+    "answer": "right",
+    "worth": "yes",
+    "evidence": "redis/keyspace_notifications.py:1902-1922 is the sync twin of asyncio/keyspace_notifications.py:734-754, and within each class the new-node catch-up (subscribe to _subscribed_patterns then _subscribed_channels, clean up on failure) is repeated in refresh_subscriptions (async 1003-1015, sync 2177-2189). The intra-class repeat is one rule: changing what a new node is caught up on in one place and not the other leaves nodes subscribed inconsistently, and a per-class helper is importable; the sync/async copies themselves would stay.",
+    "confidence": "low",
+    "sided_with": "first"
+  },
+  {
+    "n": 61,
+    "group_id": "g-near_copies-dfe0859f2be90c18",
+    "answer": "right",
+    "worth": "no",
+    "evidence": "redis/cluster.py:4176-4226 and redis/asyncio/cluster.py:3487-3520 implement the same ordering (unqueried nodes shuffled, connected first, last failed last), each written for its own node model: sync takes the lock, skips nodes without a redis_connection and reads pool connections; async reads node._connections. Sync/async twins with deliberate differences and no drift in the rule.",
+    "confidence": "medium",
+    "sided_with": "second"
+  },
+  {
+    "n": 70,
+    "group_id": "g-near_copies-ae4701bbd7010310",
+    "answer": "right",
+    "worth": "no",
+    "evidence": "redis/client.py:1859-1878 and redis/asyncio/client.py:1844-1859 repeat the unsubscribe bookkeeping verbatim (the sync one also clears subscribed_event, which the async client replaces with a property at 1387); the punsubscribe (1860-1864) and sunsubscribe (1865-1869) branches are verbatim copies contained in the async block. Sync/async twin, kept in step (same comment and discard change), not drifted.",
+    "confidence": "medium",
+    "sided_with": "second"
+  },
+  {
+    "n": 77,
+    "group_id": "g-near_copies-f10b4b04da96a016",
+    "answer": "right",
+    "worth": "no",
+    "evidence": "redis/observability/recorder.py:510-513 and asyncio/observability/recorder.py:515-521 apply the same hide_pubsub_channel_names rule; only the async one adds str_if_bytes, but every caller already passes str_if_bytes(channel) (client.py:1836, core.py:12162), so the difference breaks nothing. A four-line step in twin recorders whose config read is awaited in one; not worth coupling.",
+    "confidence": "medium",
+    "sided_with": "first"
+  },
+  {
+    "n": 83,
+    "group_id": "g-near_copies-fd4699e30348e734",
+    "answer": "wrong",
+    "worth": null,
+    "evidence": "commands.py:528-530 (tally: a run.json that cannot be read) and 718-720 (_answer: an answers file that cannot be read) are each `except ValueError as e: unreadable.append(...); continue`, recording different shapes (string vs (path, error) tuple) for different loops; only the error-skip skeleton matches.",
+    "confidence": "medium",
+    "sided_with": "first"
+  },
+  {
+    "n": 92,
+    "group_id": "g-near_copies-29d3a471ef6e03fd",
+    "answer": "right",
+    "worth": "no",
+    "evidence": "ts_parser.py:393-400 emits an if's header up to its consequence, then the consequence's and the alternative's statements; py_parser.py:253-259 does the same for Python's ifs and loops, and ts_parser.py:200-206 (block's if branch) emits the same header plus consequence statements for the if block, leaving out the alternative because the else is its own block. One header-then-body rule, written per grammar on the shared tsc.header; little left to share.",
+    "confidence": "medium",
+    "sided_with": "second"
+  }
+]

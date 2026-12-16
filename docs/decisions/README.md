@@ -58,6 +58,7 @@ of 2026-12-05).
 | [0026](./0026-the-caller-finds-families-in-the-findings.md) | The calling agent finds families of copies in toki's findings, and toki computes none | Accepted |
 | [0027](./0027-findings-are-facts-and-the-caller-decides.md) | Findings are facts: the judge is removed, and the caller decides every finding | Accepted |
 | [0028](./0028-the-caller-may-propose-a-shared-part-of-a-pair.md) | The caller may propose extracting a part that both sides of a pair share | Accepted |
+| [0029](./0029-an-agent-panel-may-audit-precision.md) | An agent panel on Opus 5.5 or above may audit precision in place of a person | Accepted |
 
 ### Superseded and withdrawn
 
