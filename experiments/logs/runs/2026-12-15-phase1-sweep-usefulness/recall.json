@@ -1,0 +1,1240 @@
+{
+ "cases": [
+  {
+   "case": "E1",
+   "kind": "extract",
+   "commit": "fa2c74fe5c3ce996d025d9d97bf5670c207bb82e",
+   "runs": [
+    {
+     "run": 1,
+     "exit": 0,
+     "wall_s": 29,
+     "clone": "as-found",
+     "report": "sweep-E1-r1.json.gz",
+     "status": "ok",
+     "commit": "fa2c74fe5c3ce996d025d9d97bf5670c207bb82e",
+     "config_version": "v6-hono-sw",
+     "in_scope": {
+      "function": 269,
+      "block": 575
+     },
+     "groups": 56,
+     "by_layer_level": {
+      "copies block": 9,
+      "near_copies block": 18,
+      "near_copies function": 29
+     },
+     "roll_up_findings": 33,
+     "hits": [
+      {
+       "group_id": "g-near_copies-8714ca29ae9b30db",
+       "rank": 12,
+       "rank_in_layer": 3,
+       "roll_up_finding": 2,
+       "layer": "near_copies",
+       "level": "block",
+       "best_cosine": 0.9836046099662781,
+       "members_on_sides": [
+        [
+         "src/jsx/base.ts",
+         "JSXNode.toStringToBuffer.if@3",
+         [
+          187,
+          198
+         ]
+        ],
+        [
+         "src/jsx/jsx-runtime.ts",
+         "jsxAttr.if@1",
+         [
+          21,
+          31
+         ]
+        ]
+       ]
+      }
+     ],
+     "best_rank": 12
+    },
+    {
+     "run": 2,
+     "exit": 0,
+     "wall_s": 30,
+     "clone": "as-found",
+     "report": "sweep-E1-r2.json.gz",
+     "status": "ok",
+     "commit": "fa2c74fe5c3ce996d025d9d97bf5670c207bb82e",
+     "config_version": "v6-hono-sw",
+     "in_scope": {
+      "function": 269,
+      "block": 575
+     },
+     "groups": 56,
+     "by_layer_level": {
+      "copies block": 9,
+      "near_copies block": 18,
+      "near_copies function": 29
+     },
+     "roll_up_findings": 33,
+     "hits": [
+      {
+       "group_id": "g-near_copies-8714ca29ae9b30db",
+       "rank": 12,
+       "rank_in_layer": 3,
+       "roll_up_finding": 2,
+       "layer": "near_copies",
+       "level": "block",
+       "best_cosine": 0.9836046099662781,
+       "members_on_sides": [
+        [
+         "src/jsx/base.ts",
+         "JSXNode.toStringToBuffer.if@3",
+         [
+          187,
+          198
+         ]
+        ],
+        [
+         "src/jsx/jsx-runtime.ts",
+         "jsxAttr.if@1",
+         [
+          21,
+          31
+         ]
+        ]
+       ]
+      }
+     ],
+     "best_rank": 12
+    }
+   ],
+   "listed_in_both": true,
+   "agreement": {
+    "both": 56,
+    "only_r1": 0,
+    "only_r2": 0,
+    "jaccard": 1.0
+   }
+  },
+  {
+   "case": "E2",
+   "kind": "extract",
+   "commit": "68483c138ce8e2ceba2bd123ee3d7490c8af4acf",
+   "runs": [
+    {
+     "run": 1,
+     "exit": 0,
+     "wall_s": 49,
+     "clone": "as-found",
+     "report": "sweep-E2-r1.json.gz",
+     "status": "ok",
+     "commit": "68483c138ce8e2ceba2bd123ee3d7490c8af4acf",
+     "config_version": "v6-redis-sw",
+     "in_scope": {
+      "function": 683,
+      "block": 1100
+     },
+     "groups": 398,
+     "by_layer_level": {
+      "copies block": 67,
+      "copies function": 21,
+      "near_copies block": 171,
+      "near_copies function": 139
+     },
+     "roll_up_findings": 160,
+     "hits": [],
+     "best_rank": null
+    },
+    {
+     "run": 2,
+     "exit": 0,
+     "wall_s": 51,
+     "clone": "as-found",
+     "report": "sweep-E2-r2.json.gz",
+     "status": "ok",
+     "commit": "68483c138ce8e2ceba2bd123ee3d7490c8af4acf",
+     "config_version": "v6-redis-sw",
+     "in_scope": {
+      "function": 683,
+      "block": 1100
+     },
+     "groups": 398,
+     "by_layer_level": {
+      "copies block": 67,
+      "copies function": 21,
+      "near_copies block": 171,
+      "near_copies function": 139
+     },
+     "roll_up_findings": 160,
+     "hits": [],
+     "best_rank": null
+    }
+   ],
+   "listed_in_both": false,
+   "agreement": {
+    "both": 398,
+    "only_r1": 0,
+    "only_r2": 0,
+    "jaccard": 1.0
+   }
+  },
+  {
+   "case": "E3",
+   "kind": "extract",
+   "commit": "2febde0673eeab3157e24791c4048c3852f50fec",
+   "runs": [
+    {
+     "run": 1,
+     "exit": 0,
+     "wall_s": 79,
+     "clone": "as-found",
+     "report": "sweep-E3-r1.json.gz",
+     "status": "ok",
+     "commit": "2febde0673eeab3157e24791c4048c3852f50fec",
+     "config_version": "v6-redis-sw",
+     "in_scope": {
+      "function": 999,
+      "block": 1656
+     },
+     "groups": 621,
+     "by_layer_level": {
+      "copies block": 112,
+      "copies function": 32,
+      "near_copies block": 265,
+      "near_copies function": 212
+     },
+     "roll_up_findings": 215,
+     "hits": [],
+     "best_rank": null
+    },
+    {
+     "run": 2,
+     "exit": 0,
+     "wall_s": 81,
+     "clone": "as-found",
+     "report": "sweep-E3-r2.json.gz",
+     "status": "ok",
+     "commit": "2febde0673eeab3157e24791c4048c3852f50fec",
+     "config_version": "v6-redis-sw",
+     "in_scope": {
+      "function": 999,
+      "block": 1656
+     },
+     "groups": 621,
+     "by_layer_level": {
+      "copies block": 112,
+      "copies function": 32,
+      "near_copies block": 265,
+      "near_copies function": 212
+     },
+     "roll_up_findings": 215,
+     "hits": [],
+     "best_rank": null
+    }
+   ],
+   "listed_in_both": false,
+   "agreement": {
+    "both": 621,
+    "only_r1": 0,
+    "only_r2": 0,
+    "jaccard": 1.0
+   }
+  },
+  {
+   "case": "E4",
+   "kind": "extract",
+   "commit": "30b1db510df7f5bf5e08be25190b3279dc92c524",
+   "runs": [
+    {
+     "run": 1,
+     "exit": 0,
+     "wall_s": 62,
+     "clone": "as-found",
+     "report": "sweep-E4-r1.json.gz",
+     "status": "ok",
+     "commit": "30b1db510df7f5bf5e08be25190b3279dc92c524",
+     "config_version": "v6-redis-sw",
+     "in_scope": {
+      "function": 795,
+      "block": 1327
+     },
+     "groups": 461,
+     "by_layer_level": {
+      "copies block": 81,
+      "copies function": 25,
+      "near_copies block": 194,
+      "near_copies function": 161
+     },
+     "roll_up_findings": 175,
+     "hits": [
+      {
+       "group_id": "g-near_copies-a3957f50c228415c",
+       "rank": 302,
+       "rank_in_layer": 196,
+       "roll_up_finding": 51,
+       "layer": "near_copies",
+       "level": "function",
+       "best_cosine": 0.9608474373817444,
+       "members_on_sides": [
+        [
+         "redis/asyncio/client.py",
+         "PubSub.on_connect",
+         [
+          957,
+          973
+         ]
+        ],
+        [
+         "redis/client.py",
+         "PubSub.on_connect",
+         [
+          965,
+          988
+         ]
+        ]
+       ]
+      },
+      {
+       "group_id": "g-near_copies-79c2f998043a38b6",
+       "rank": 316,
+       "rank_in_layer": 210,
+       "roll_up_finding": 51,
+       "layer": "near_copies",
+       "level": "block",
+       "best_cosine": 0.9543256163597107,
+       "members_on_sides": [
+        [
+         "redis/asyncio/client.py",
+         "PubSub.on_connect.if@3",
+         [
+          969,
+          973
+         ]
+        ],
+        [
+         "redis/client.py",
+         "PubSub.on_connect.if@2",
+         [
+          978,
+          982
+         ]
+        ]
+       ]
+      },
+      {
+       "group_id": "g-near_copies-36c1a134d5be385a",
+       "rank": 328,
+       "rank_in_layer": 222,
+       "roll_up_finding": 51,
+       "layer": "near_copies",
+       "level": "block",
+       "best_cosine": 0.9510930180549622,
+       "members_on_sides": [
+        [
+         "redis/asyncio/client.py",
+         "PubSub.on_connect.if@1",
+         [
+          964,
+          968
+         ]
+        ],
+        [
+         "redis/client.py",
+         "PubSub.on_connect.if@1",
+         [
+          973,
+          977
+         ]
+        ]
+       ]
+      }
+     ],
+     "best_rank": 302
+    },
+    {
+     "run": 2,
+     "exit": 0,
+     "wall_s": 65,
+     "clone": "as-found",
+     "report": "sweep-E4-r2.json.gz",
+     "status": "ok",
+     "commit": "30b1db510df7f5bf5e08be25190b3279dc92c524",
+     "config_version": "v6-redis-sw",
+     "in_scope": {
+      "function": 795,
+      "block": 1327
+     },
+     "groups": 461,
+     "by_layer_level": {
+      "copies block": 81,
+      "copies function": 25,
+      "near_copies block": 194,
+      "near_copies function": 161
+     },
+     "roll_up_findings": 175,
+     "hits": [
+      {
+       "group_id": "g-near_copies-a3957f50c228415c",
+       "rank": 302,
+       "rank_in_layer": 196,
+       "roll_up_finding": 51,
+       "layer": "near_copies",
+       "level": "function",
+       "best_cosine": 0.9608474373817444,
+       "members_on_sides": [
+        [
+         "redis/asyncio/client.py",
+         "PubSub.on_connect",
+         [
+          957,
+          973
+         ]
+        ],
+        [
+         "redis/client.py",
+         "PubSub.on_connect",
+         [
+          965,
+          988
+         ]
+        ]
+       ]
+      },
+      {
+       "group_id": "g-near_copies-79c2f998043a38b6",
+       "rank": 316,
+       "rank_in_layer": 210,
+       "roll_up_finding": 51,
+       "layer": "near_copies",
+       "level": "block",
+       "best_cosine": 0.9543256163597107,
+       "members_on_sides": [
+        [
+         "redis/asyncio/client.py",
+         "PubSub.on_connect.if@3",
+         [
+          969,
+          973
+         ]
+        ],
+        [
+         "redis/client.py",
+         "PubSub.on_connect.if@2",
+         [
+          978,
+          982
+         ]
+        ]
+       ]
+      },
+      {
+       "group_id": "g-near_copies-36c1a134d5be385a",
+       "rank": 328,
+       "rank_in_layer": 222,
+       "roll_up_finding": 51,
+       "layer": "near_copies",
+       "level": "block",
+       "best_cosine": 0.9510930180549622,
+       "members_on_sides": [
+        [
+         "redis/asyncio/client.py",
+         "PubSub.on_connect.if@1",
+         [
+          964,
+          968
+         ]
+        ],
+        [
+         "redis/client.py",
+         "PubSub.on_connect.if@1",
+         [
+          973,
+          977
+         ]
+        ]
+       ]
+      }
+     ],
+     "best_rank": 302
+    }
+   ],
+   "listed_in_both": true,
+   "agreement": {
+    "both": 461,
+    "only_r1": 0,
+    "only_r2": 0,
+    "jaccard": 1.0
+   }
+  },
+  {
+   "case": "K1",
+   "kind": "keep",
+   "commit": "0fe06b2e0142de5dcd119a1e74fa4e652d2e9e0b",
+   "runs": [
+    {
+     "run": 1,
+     "exit": 0,
+     "wall_s": 111,
+     "clone": "as-found",
+     "report": "sweep-K1-r1.json.gz",
+     "status": "ok",
+     "commit": "0fe06b2e0142de5dcd119a1e74fa4e652d2e9e0b",
+     "config_version": "v6-redis-sw",
+     "in_scope": {
+      "function": 1215,
+      "block": 2063
+     },
+     "groups": 770,
+     "by_layer_level": {
+      "copies block": 153,
+      "copies function": 39,
+      "near_copies block": 321,
+      "near_copies function": 257
+     },
+     "roll_up_findings": 257,
+     "hits": [
+      {
+       "group_id": "g-copies-6ac44700c463fb15",
+       "rank": 51,
+       "rank_in_layer": 51,
+       "roll_up_finding": 38,
+       "layer": "copies",
+       "level": "block",
+       "best_cosine": 1.0,
+       "members_on_sides": [
+        [
+         "redis/asyncio/sentinel.py",
+         "Sentinel.discover_master.if@4",
+         [
+          340,
+          352
+         ]
+        ],
+        [
+         "redis/sentinel.py",
+         "Sentinel.discover_master.if@4",
+         [
+          383,
+          395
+         ]
+        ]
+       ]
+      },
+      {
+       "group_id": "g-copies-a89cc3fde9d7c0e2",
+       "rank": 189,
+       "rank_in_layer": 189,
+       "roll_up_finding": 38,
+       "layer": "copies",
+       "level": "block",
+       "best_cosine": 1.0,
+       "members_on_sides": [
+        [
+         "redis/asyncio/sentinel.py",
+         "Sentinel.discover_master.except@3",
+         [
+          336,
+          338
+         ]
+        ],
+        [
+         "redis/sentinel.py",
+         "Sentinel.discover_master.except@3",
+         [
+          379,
+          381
+         ]
+        ]
+       ]
+      },
+      {
+       "group_id": "g-near_copies-a519a9cd59e572fe",
+       "rank": 266,
+       "rank_in_layer": 74,
+       "roll_up_finding": 38,
+       "layer": "near_copies",
+       "level": "block",
+       "best_cosine": 0.9955508708953857,
+       "members_on_sides": [
+        [
+         "redis/asyncio/sentinel.py",
+         "Sentinel.discover_master.for@1",
+         [
+          333,
+          352
+         ]
+        ],
+        [
+         "redis/asyncio/sentinel.py",
+         "Sentinel.discover_master.if@4",
+         [
+          340,
+          352
+         ]
+        ],
+        [
+         "redis/sentinel.py",
+         "Sentinel.discover_master.for@1",
+         [
+          376,
+          395
+         ]
+        ],
+        [
+         "redis/sentinel.py",
+         "Sentinel.discover_master.if@4",
+         [
+          383,
+          395
+         ]
+        ]
+       ]
+      },
+      {
+       "group_id": "g-near_copies-68639538f7863d36",
+       "rank": 350,
+       "rank_in_layer": 158,
+       "roll_up_finding": 38,
+       "layer": "near_copies",
+       "level": "function",
+       "best_cosine": 0.9879662990570068,
+       "members_on_sides": [
+        [
+         "redis/asyncio/sentinel.py",
+         "Sentinel.discover_master",
+         [
+          324,
+          357
+         ]
+        ],
+        [
+         "redis/sentinel.py",
+         "Sentinel.discover_master",
+         [
+          367,
+          400
+         ]
+        ]
+       ]
+      }
+     ],
+     "best_rank": 51
+    },
+    {
+     "run": 2,
+     "exit": 0,
+     "wall_s": 114,
+     "clone": "as-found",
+     "report": "sweep-K1-r2.json.gz",
+     "status": "ok",
+     "commit": "0fe06b2e0142de5dcd119a1e74fa4e652d2e9e0b",
+     "config_version": "v6-redis-sw",
+     "in_scope": {
+      "function": 1215,
+      "block": 2063
+     },
+     "groups": 770,
+     "by_layer_level": {
+      "copies block": 153,
+      "copies function": 39,
+      "near_copies block": 321,
+      "near_copies function": 257
+     },
+     "roll_up_findings": 257,
+     "hits": [
+      {
+       "group_id": "g-copies-6ac44700c463fb15",
+       "rank": 51,
+       "rank_in_layer": 51,
+       "roll_up_finding": 38,
+       "layer": "copies",
+       "level": "block",
+       "best_cosine": 1.0,
+       "members_on_sides": [
+        [
+         "redis/asyncio/sentinel.py",
+         "Sentinel.discover_master.if@4",
+         [
+          340,
+          352
+         ]
+        ],
+        [
+         "redis/sentinel.py",
+         "Sentinel.discover_master.if@4",
+         [
+          383,
+          395
+         ]
+        ]
+       ]
+      },
+      {
+       "group_id": "g-copies-a89cc3fde9d7c0e2",
+       "rank": 189,
+       "rank_in_layer": 189,
+       "roll_up_finding": 38,
+       "layer": "copies",
+       "level": "block",
+       "best_cosine": 1.0,
+       "members_on_sides": [
+        [
+         "redis/asyncio/sentinel.py",
+         "Sentinel.discover_master.except@3",
+         [
+          336,
+          338
+         ]
+        ],
+        [
+         "redis/sentinel.py",
+         "Sentinel.discover_master.except@3",
+         [
+          379,
+          381
+         ]
+        ]
+       ]
+      },
+      {
+       "group_id": "g-near_copies-a519a9cd59e572fe",
+       "rank": 266,
+       "rank_in_layer": 74,
+       "roll_up_finding": 38,
+       "layer": "near_copies",
+       "level": "block",
+       "best_cosine": 0.9955508708953857,
+       "members_on_sides": [
+        [
+         "redis/asyncio/sentinel.py",
+         "Sentinel.discover_master.for@1",
+         [
+          333,
+          352
+         ]
+        ],
+        [
+         "redis/asyncio/sentinel.py",
+         "Sentinel.discover_master.if@4",
+         [
+          340,
+          352
+         ]
+        ],
+        [
+         "redis/sentinel.py",
+         "Sentinel.discover_master.for@1",
+         [
+          376,
+          395
+         ]
+        ],
+        [
+         "redis/sentinel.py",
+         "Sentinel.discover_master.if@4",
+         [
+          383,
+          395
+         ]
+        ]
+       ]
+      },
+      {
+       "group_id": "g-near_copies-68639538f7863d36",
+       "rank": 350,
+       "rank_in_layer": 158,
+       "roll_up_finding": 38,
+       "layer": "near_copies",
+       "level": "function",
+       "best_cosine": 0.9879662990570068,
+       "members_on_sides": [
+        [
+         "redis/asyncio/sentinel.py",
+         "Sentinel.discover_master",
+         [
+          324,
+          357
+         ]
+        ],
+        [
+         "redis/sentinel.py",
+         "Sentinel.discover_master",
+         [
+          367,
+          400
+         ]
+        ]
+       ]
+      }
+     ],
+     "best_rank": 51
+    }
+   ],
+   "listed_in_both": true,
+   "agreement": {
+    "both": 770,
+    "only_r1": 0,
+    "only_r2": 0,
+    "jaccard": 1.0
+   }
+  },
+  {
+   "case": "K2",
+   "kind": "keep",
+   "commit": "324577328ea8284fa6d56d13dfdc858985cda0a8",
+   "runs": [
+    {
+     "run": 1,
+     "exit": 0,
+     "wall_s": 104,
+     "clone": "as-found",
+     "report": "sweep-K2-r1.json.gz",
+     "status": "ok",
+     "commit": "324577328ea8284fa6d56d13dfdc858985cda0a8",
+     "config_version": "v6-redis-sw",
+     "in_scope": {
+      "function": 1195,
+      "block": 1999
+     },
+     "groups": 758,
+     "by_layer_level": {
+      "copies block": 150,
+      "copies function": 39,
+      "near_copies block": 315,
+      "near_copies function": 254
+     },
+     "roll_up_findings": 257,
+     "hits": [
+      {
+       "group_id": "g-near_copies-ad6fe0f1589d2396",
+       "rank": 459,
+       "rank_in_layer": 270,
+       "roll_up_finding": 132,
+       "layer": "near_copies",
+       "level": "function",
+       "best_cosine": 0.9736286997795105,
+       "members_on_sides": [
+        [
+         "redis/asyncio/client.py",
+         "Pipeline._execute_pipeline",
+         [
+          2164,
+          2204
+         ]
+        ],
+        [
+         "redis/client.py",
+         "Pipeline._execute_pipeline",
+         [
+          2156,
+          2191
+         ]
+        ]
+       ]
+      },
+      {
+       "group_id": "g-near_copies-4b6931c8fda57bba",
+       "rank": 575,
+       "rank_in_layer": 386,
+       "roll_up_finding": 132,
+       "layer": "near_copies",
+       "level": "block",
+       "best_cosine": 0.9520846605300903,
+       "members_on_sides": [
+        [
+         "redis/asyncio/client.py",
+         "Pipeline._execute_pipeline.for@1",
+         [
+          2189,
+          2195
+         ]
+        ],
+        [
+         "redis/client.py",
+         "Pipeline._execute_pipeline.for@1",
+         [
+          2177,
+          2181
+         ]
+        ]
+       ]
+      }
+     ],
+     "best_rank": 459
+    },
+    {
+     "run": 2,
+     "exit": 0,
+     "wall_s": 106,
+     "clone": "as-found",
+     "report": "sweep-K2-r2.json.gz",
+     "status": "ok",
+     "commit": "324577328ea8284fa6d56d13dfdc858985cda0a8",
+     "config_version": "v6-redis-sw",
+     "in_scope": {
+      "function": 1195,
+      "block": 1999
+     },
+     "groups": 758,
+     "by_layer_level": {
+      "copies block": 150,
+      "copies function": 39,
+      "near_copies block": 315,
+      "near_copies function": 254
+     },
+     "roll_up_findings": 257,
+     "hits": [
+      {
+       "group_id": "g-near_copies-ad6fe0f1589d2396",
+       "rank": 459,
+       "rank_in_layer": 270,
+       "roll_up_finding": 132,
+       "layer": "near_copies",
+       "level": "function",
+       "best_cosine": 0.9736286997795105,
+       "members_on_sides": [
+        [
+         "redis/asyncio/client.py",
+         "Pipeline._execute_pipeline",
+         [
+          2164,
+          2204
+         ]
+        ],
+        [
+         "redis/client.py",
+         "Pipeline._execute_pipeline",
+         [
+          2156,
+          2191
+         ]
+        ]
+       ]
+      },
+      {
+       "group_id": "g-near_copies-4b6931c8fda57bba",
+       "rank": 575,
+       "rank_in_layer": 386,
+       "roll_up_finding": 132,
+       "layer": "near_copies",
+       "level": "block",
+       "best_cosine": 0.9520846605300903,
+       "members_on_sides": [
+        [
+         "redis/asyncio/client.py",
+         "Pipeline._execute_pipeline.for@1",
+         [
+          2189,
+          2195
+         ]
+        ],
+        [
+         "redis/client.py",
+         "Pipeline._execute_pipeline.for@1",
+         [
+          2177,
+          2181
+         ]
+        ]
+       ]
+      }
+     ],
+     "best_rank": 459
+    }
+   ],
+   "listed_in_both": true,
+   "agreement": {
+    "both": 758,
+    "only_r1": 0,
+    "only_r2": 0,
+    "jaccard": 1.0
+   }
+  },
+  {
+   "case": "L1",
+   "kind": "one-sided fix",
+   "commit": "4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec",
+   "runs": [
+    {
+     "run": 1,
+     "exit": 0,
+     "wall_s": 125,
+     "clone": "as-found",
+     "report": "sweep-L1-r1.json.gz",
+     "status": "ok",
+     "commit": "4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec",
+     "config_version": "v6-redis-sw",
+     "in_scope": {
+      "function": 1276,
+      "block": 2258
+     },
+     "groups": 834,
+     "by_layer_level": {
+      "copies block": 159,
+      "copies function": 39,
+      "near_copies block": 363,
+      "near_copies function": 273
+     },
+     "roll_up_findings": 270,
+     "hits": [
+      {
+       "group_id": "g-near_copies-73218f6eb2d9fa3e",
+       "rank": 251,
+       "rank_in_layer": 53,
+       "roll_up_finding": 108,
+       "layer": "near_copies",
+       "level": "block",
+       "best_cosine": 0.9984762072563171,
+       "members_on_sides": [
+        [
+         "redis/_parsers/resp2.py",
+         "_RESP2Parser.read_response.except@2",
+         [
+          21,
+          24
+         ]
+        ],
+        [
+         "redis/_parsers/resp3.py",
+         "_RESP3Parser.read_response.except@2",
+         [
+          47,
+          50
+         ]
+        ]
+       ]
+      },
+      {
+       "group_id": "g-near_copies-ac891d02cbea19e4",
+       "rank": 662,
+       "rank_in_layer": 464,
+       "roll_up_finding": 108,
+       "layer": "near_copies",
+       "level": "function",
+       "best_cosine": 0.940867006778717,
+       "members_on_sides": [
+        [
+         "redis/_parsers/resp2.py",
+         "_RESP2Parser.read_response",
+         [
+          13,
+          27
+         ]
+        ],
+        [
+         "redis/_parsers/resp3.py",
+         "_RESP3Parser.read_response",
+         [
+          34,
+          59
+         ]
+        ]
+       ]
+      }
+     ],
+     "best_rank": 251
+    },
+    {
+     "run": 2,
+     "exit": 0,
+     "wall_s": 127,
+     "clone": "as-found",
+     "report": "sweep-L1-r2.json.gz",
+     "status": "ok",
+     "commit": "4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec",
+     "config_version": "v6-redis-sw",
+     "in_scope": {
+      "function": 1276,
+      "block": 2258
+     },
+     "groups": 834,
+     "by_layer_level": {
+      "copies block": 159,
+      "copies function": 39,
+      "near_copies block": 363,
+      "near_copies function": 273
+     },
+     "roll_up_findings": 270,
+     "hits": [
+      {
+       "group_id": "g-near_copies-73218f6eb2d9fa3e",
+       "rank": 251,
+       "rank_in_layer": 53,
+       "roll_up_finding": 108,
+       "layer": "near_copies",
+       "level": "block",
+       "best_cosine": 0.9984762072563171,
+       "members_on_sides": [
+        [
+         "redis/_parsers/resp2.py",
+         "_RESP2Parser.read_response.except@2",
+         [
+          21,
+          24
+         ]
+        ],
+        [
+         "redis/_parsers/resp3.py",
+         "_RESP3Parser.read_response.except@2",
+         [
+          47,
+          50
+         ]
+        ]
+       ]
+      },
+      {
+       "group_id": "g-near_copies-ac891d02cbea19e4",
+       "rank": 662,
+       "rank_in_layer": 464,
+       "roll_up_finding": 108,
+       "layer": "near_copies",
+       "level": "function",
+       "best_cosine": 0.940867006778717,
+       "members_on_sides": [
+        [
+         "redis/_parsers/resp2.py",
+         "_RESP2Parser.read_response",
+         [
+          13,
+          27
+         ]
+        ],
+        [
+         "redis/_parsers/resp3.py",
+         "_RESP3Parser.read_response",
+         [
+          34,
+          59
+         ]
+        ]
+       ]
+      }
+     ],
+     "best_rank": 251
+    }
+   ],
+   "listed_in_both": true,
+   "agreement": {
+    "both": 834,
+    "only_r1": 0,
+    "only_r2": 0,
+    "jaccard": 1.0
+   }
+  },
+  {
+   "case": "L2",
+   "kind": "one-sided fix",
+   "commit": "591e9da6dea0f7a3be1b40e5c1eb921e99a86581",
+   "runs": [
+    {
+     "run": 1,
+     "exit": 0,
+     "wall_s": 47,
+     "clone": "as-found",
+     "report": "sweep-L2-r1.json.gz",
+     "status": "ok",
+     "commit": "591e9da6dea0f7a3be1b40e5c1eb921e99a86581",
+     "config_version": "v6-toki-sw",
+     "in_scope": {
+      "function": 278,
+      "block": 410
+     },
+     "groups": 18,
+     "by_layer_level": {
+      "near_copies block": 7,
+      "near_copies function": 11
+     },
+     "roll_up_findings": 14,
+     "hits": [
+      {
+       "group_id": "g-near_copies-4831457347f908f1",
+       "rank": 18,
+       "rank_in_layer": 18,
+       "roll_up_finding": 14,
+       "layer": "near_copies",
+       "level": "function",
+       "best_cosine": 0.8506905436515808,
+       "members_on_sides": [
+        [
+         "src/toki/adapters/git_repo.py",
+         "GitRepo._git",
+         [
+          46,
+          61
+         ]
+        ],
+        [
+         "src/toki/adapters/home.py",
+         "_git_bytes",
+         [
+          223,
+          240
+         ]
+        ]
+       ]
+      }
+     ],
+     "best_rank": 18
+    },
+    {
+     "run": 2,
+     "exit": 0,
+     "wall_s": 49,
+     "clone": "as-found",
+     "report": "sweep-L2-r2.json.gz",
+     "status": "ok",
+     "commit": "591e9da6dea0f7a3be1b40e5c1eb921e99a86581",
+     "config_version": "v6-toki-sw",
+     "in_scope": {
+      "function": 278,
+      "block": 410
+     },
+     "groups": 18,
+     "by_layer_level": {
+      "near_copies block": 7,
+      "near_copies function": 11
+     },
+     "roll_up_findings": 14,
+     "hits": [
+      {
+       "group_id": "g-near_copies-4831457347f908f1",
+       "rank": 18,
+       "rank_in_layer": 18,
+       "roll_up_finding": 14,
+       "layer": "near_copies",
+       "level": "function",
+       "best_cosine": 0.8506905436515808,
+       "members_on_sides": [
+        [
+         "src/toki/adapters/git_repo.py",
+         "GitRepo._git",
+         [
+          46,
+          61
+         ]
+        ],
+        [
+         "src/toki/adapters/home.py",
+         "_git_bytes",
+         [
+          223,
+          240
+         ]
+        ]
+       ]
+      }
+     ],
+     "best_rank": 18
+    }
+   ],
+   "listed_in_both": true,
+   "agreement": {
+    "both": 18,
+    "only_r1": 0,
+    "only_r2": 0,
+    "jaccard": 1.0
+   }
+  }
+ ]
+}

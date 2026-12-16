@@ -1,0 +1,80 @@
+{
+  "about": "Sweep usefulness (2026-12-15): each swept commit and the copies a sweep of it should list; later is the maintainers' later change to them (none for a kept mirror), one_sided the fix that reached one side only. Lines are 1-based and inclusive, at the swept commit. A group hits a target when two different members overlap two different sides (same file, at least one line in common): driver/sweep_data.py, recall.",
+  "targets": [
+    {
+      "case": "E1", "kind": "extract", "repo": "hono", "config": "config-hono.toml",
+      "commit": "fa2c74fe5c3ce996d025d9d97bf5670c207bb82e",
+      "sides": [
+        {"file": "src/jsx/base.ts", "unit": "JSXNode.toStringToBuffer, its props loop", "lines": [183, 229]},
+        {"file": "src/jsx/jsx-runtime.ts", "unit": "jsxAttr", "lines": [16, 46]}
+      ],
+      "later": "6cbe361b7ad2947fd672f23ed689eef81c2f0615"
+    },
+    {
+      "case": "E2", "kind": "extract", "repo": "redis-py", "config": "config-redis-py.toml",
+      "commit": "68483c138ce8e2ceba2bd123ee3d7490c8af4acf",
+      "sides": [
+        {"file": "redis/_parsers/helpers.py", "unit": "parse_client_list", "lines": [382, 387]},
+        {"file": "redis/_parsers/helpers.py", "unit": "parse_client_info", "lines": [685, 714]}
+      ],
+      "later": "a1822b56cc823d9345ae07d2650482c5c36983ee"
+    },
+    {
+      "case": "E3", "kind": "extract", "repo": "redis-py", "config": "config-redis-py.toml",
+      "commit": "2febde0673eeab3157e24791c4048c3852f50fec",
+      "sides": [
+        {"file": "redis/commands/search/result.py", "unit": "Result.__init__", "lines": [15, 89]},
+        {"file": "redis/commands/search/result.py", "unit": "Result.from_resp3", "lines": [92, 149]}
+      ],
+      "later": "f2c0ab71aff6e3c57929b5043f034a948a9aa98b"
+    },
+    {
+      "case": "E4", "kind": "extract", "repo": "redis-py", "config": "config-redis-py.toml",
+      "commit": "30b1db510df7f5bf5e08be25190b3279dc92c524",
+      "sides": [
+        {"file": "redis/client.py", "unit": "PubSub.on_connect, the channels block", "lines": [973, 977]},
+        {"file": "redis/client.py", "unit": "PubSub.on_connect, the patterns block", "lines": [978, 982]},
+        {"file": "redis/client.py", "unit": "PubSub.on_connect, the shard channels block", "lines": [983, 988]},
+        {"file": "redis/asyncio/client.py", "unit": "PubSub.on_connect, the channels block", "lines": [964, 968]},
+        {"file": "redis/asyncio/client.py", "unit": "PubSub.on_connect, the patterns block", "lines": [969, 973]}
+      ],
+      "later": "6d1dc8ce134e700ed5823637976fdb745cdd16c8"
+    },
+    {
+      "case": "K1", "kind": "keep", "repo": "redis-py", "config": "config-redis-py.toml",
+      "commit": "0fe06b2e0142de5dcd119a1e74fa4e652d2e9e0b",
+      "sides": [
+        {"file": "redis/sentinel.py", "unit": "Sentinel.discover_master", "lines": [367, 400]},
+        {"file": "redis/asyncio/sentinel.py", "unit": "Sentinel.discover_master", "lines": [324, 357]}
+      ],
+      "later": null
+    },
+    {
+      "case": "K2", "kind": "keep", "repo": "redis-py", "config": "config-redis-py.toml",
+      "commit": "324577328ea8284fa6d56d13dfdc858985cda0a8",
+      "sides": [
+        {"file": "redis/client.py", "unit": "Pipeline._execute_pipeline", "lines": [2156, 2191]},
+        {"file": "redis/asyncio/client.py", "unit": "Pipeline._execute_pipeline", "lines": [2164, 2204]}
+      ],
+      "later": null
+    },
+    {
+      "case": "L1", "kind": "one-sided fix", "repo": "redis-py", "config": "config-redis-py.toml",
+      "commit": "4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec",
+      "sides": [
+        {"file": "redis/_parsers/resp2.py", "unit": "_RESP2Parser.read_response", "lines": [13, 27]},
+        {"file": "redis/_parsers/resp3.py", "unit": "_RESP3Parser.read_response", "lines": [34, 59]}
+      ],
+      "one_sided": "5f4ded8294b8d8413a1479ea70012af3a5bbd149", "later": null
+    },
+    {
+      "case": "L2", "kind": "one-sided fix", "repo": "toki", "config": "config-toki.toml",
+      "commit": "591e9da6dea0f7a3be1b40e5c1eb921e99a86581",
+      "sides": [
+        {"file": "src/toki/adapters/git_repo.py", "unit": "GitRepo._git", "lines": [46, 61]},
+        {"file": "src/toki/adapters/home.py", "unit": "_git_bytes", "lines": [223, 240]}
+      ],
+      "one_sided": "3b90ee50db20e7e47eae51afea6138e831e62930", "later": "bb0947d3f9f86da72961861af51689a1539258a6"
+    }
+  ]
+}

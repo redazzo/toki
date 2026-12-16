@@ -1,0 +1,8845 @@
+{
+ "seed": 20261215,
+ "frame": {
+  "hono": "sweep-E1-r1.json.gz",
+  "redis-py": "sweep-L1-r1.json.gz",
+  "toki": "sweep-L2-r1.json.gz"
+ },
+ "population": {
+  "hono": {
+   "copies": 9,
+   "near_copies": 47
+  },
+  "redis-py": {
+   "copies": 198,
+   "near_copies": 636
+  },
+  "toki": {
+   "copies": 0,
+   "near_copies": 18
+  }
+ },
+ "allocation": {
+  "toki": {
+   "copies": 0,
+   "near_copies": 18
+  },
+  "hono": {
+   "copies": 7,
+   "near_copies": 34
+  },
+  "redis-py": {
+   "copies": 10,
+   "near_copies": 31
+  }
+ },
+ "groups": [
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "copies",
+   "rank": 2,
+   "group": {
+    "group_id": "g-copies-44b7fa1a2d477fef",
+    "layer": "copies",
+    "level": "block",
+    "nodes": 53,
+    "best_cosine": 1.000000238418579,
+    "centre": {
+     "file": "src/middleware/jwk/jwk.ts",
+     "symbol": "jwk.jwk.if@6",
+     "lines": [
+      98,
+      109
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/middleware/jwk/jwk.ts",
+      "symbol": "jwk.jwk.if@6",
+      "lines": [
+       98,
+       109
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/middleware/jwt/jwt.ts",
+      "symbol": "jwt.jwt.if@6",
+      "lines": [
+       99,
+       110
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/middleware/jwt/jwt.ts",
+       "symbol": "jwt.jwt.if@6",
+       "lines": [
+        99,
+        110
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/middleware/jwk/jwk.ts",
+       "symbol": "jwk.jwk.if@6",
+       "lines": [
+        98,
+        109
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 1.000000238418579
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "copies",
+   "rank": 3,
+   "group": {
+    "group_id": "g-copies-4cfdfb8a8ef6948e",
+    "layer": "copies",
+    "level": "block",
+    "nodes": 50,
+    "best_cosine": 0.9999998807907104,
+    "centre": {
+     "file": "src/adapter/aws-lambda/handler.ts",
+     "symbol": "EventV1Processor.getHeaders.if@6",
+     "lines": [
+      482,
+      491
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/adapter/aws-lambda/handler.ts",
+      "symbol": "EventV1Processor.getHeaders.if@6",
+      "lines": [
+       482,
+       491
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/adapter/aws-lambda/handler.ts",
+      "symbol": "LatticeV2Processor.getHeaders.if@3",
+      "lines": [
+       606,
+       615
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/adapter/aws-lambda/handler.ts",
+       "symbol": "LatticeV2Processor.getHeaders.if@3",
+       "lines": [
+        606,
+        615
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/adapter/aws-lambda/handler.ts",
+       "symbol": "EventV1Processor.getHeaders.if@6",
+       "lines": [
+        482,
+        491
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9999998807907104
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "copies",
+   "rank": 4,
+   "group": {
+    "group_id": "g-copies-98a7e1d6bcbd0abc",
+    "layer": "copies",
+    "level": "block",
+    "nodes": 50,
+    "best_cosine": 1.000000238418579,
+    "centre": {
+     "file": "src/middleware/jwk/jwk.ts",
+     "symbol": "jwk.jwk.if@1",
+     "lines": [
+      80,
+      95
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/middleware/jwk/jwk.ts",
+      "symbol": "jwk.jwk.if@1",
+      "lines": [
+       80,
+       95
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/middleware/jwt/jwt.ts",
+      "symbol": "jwt.jwt.if@1",
+      "lines": [
+       81,
+       96
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/middleware/jwt/jwt.ts",
+       "symbol": "jwt.jwt.if@1",
+       "lines": [
+        81,
+        96
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/middleware/jwk/jwk.ts",
+       "symbol": "jwk.jwk.if@1",
+       "lines": [
+        80,
+        95
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 1.000000238418579
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "copies",
+   "rank": 5,
+   "group": {
+    "group_id": "g-copies-f9d8b9b41c1f4d41",
+    "layer": "copies",
+    "level": "block",
+    "nodes": 35,
+    "best_cosine": 1.000000238418579,
+    "centre": {
+     "file": "src/middleware/jwk/jwk.ts",
+     "symbol": "jwk.jwk.else@9",
+     "lines": [
+      109,
+      115
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/middleware/jwk/jwk.ts",
+      "symbol": "jwk.jwk.else@9",
+      "lines": [
+       109,
+       115
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/middleware/jwt/jwt.ts",
+      "symbol": "jwt.jwt.else@9",
+      "lines": [
+       110,
+       116
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/middleware/jwt/jwt.ts",
+       "symbol": "jwt.jwt.else@9",
+       "lines": [
+        110,
+        116
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/middleware/jwk/jwk.ts",
+       "symbol": "jwk.jwk.else@9",
+       "lines": [
+        109,
+        115
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 1.000000238418579
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "copies",
+   "rank": 6,
+   "group": {
+    "group_id": "g-copies-816302e442f73d8b",
+    "layer": "copies",
+    "level": "block",
+    "nodes": 34,
+    "best_cosine": 0.9639835953712463,
+    "centre": {
+     "file": "src/helper/css/common.ts",
+     "symbol": "cssCommon.if@2",
+     "lines": [
+      211,
+      220
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/helper/css/common.ts",
+      "symbol": "cssCommon.if@2",
+      "lines": [
+       211,
+       220
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/helper/css/common.ts",
+      "symbol": "keyframesCommon.if@1",
+      "lines": [
+       265,
+       274
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/helper/css/common.ts",
+       "symbol": "keyframesCommon.if@1",
+       "lines": [
+        265,
+        274
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/helper/css/common.ts",
+       "symbol": "cssCommon.if@2",
+       "lines": [
+        211,
+        220
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9639835953712463
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "copies",
+   "rank": 7,
+   "group": {
+    "group_id": "g-copies-3ed2c04aace40835",
+    "layer": "copies",
+    "level": "block",
+    "nodes": 32,
+    "best_cosine": 0.9999999403953552,
+    "centre": {
+     "file": "src/middleware/jwk/jwk.ts",
+     "symbol": "jwk.jwk.if@2",
+     "lines": [
+      82,
+      92
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/middleware/jwk/jwk.ts",
+      "symbol": "jwk.jwk.if@2",
+      "lines": [
+       82,
+       92
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/middleware/jwt/jwt.ts",
+      "symbol": "jwt.jwt.if@2",
+      "lines": [
+       83,
+       93
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/middleware/jwt/jwt.ts",
+       "symbol": "jwt.jwt.if@2",
+       "lines": [
+        83,
+        93
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/middleware/jwk/jwk.ts",
+       "symbol": "jwk.jwk.if@2",
+       "lines": [
+        82,
+        92
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9999999403953552
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "copies",
+   "rank": 9,
+   "group": {
+    "group_id": "g-copies-75349935d1cc71e9",
+    "layer": "copies",
+    "level": "block",
+    "nodes": 20,
+    "best_cosine": 0.9084213972091675,
+    "centre": {
+     "file": "src/helper/css/common.ts",
+     "symbol": "cssCommon.if@3",
+     "lines": [
+      213,
+      219
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/helper/css/common.ts",
+      "symbol": "cssCommon.if@3",
+      "lines": [
+       213,
+       219
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/helper/css/common.ts",
+      "symbol": "keyframesCommon.if@2",
+      "lines": [
+       267,
+       273
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/helper/css/common.ts",
+       "symbol": "keyframesCommon.if@2",
+       "lines": [
+        267,
+        273
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/helper/css/common.ts",
+       "symbol": "cssCommon.if@3",
+       "lines": [
+        213,
+        219
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9084213972091675
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 11,
+   "group": {
+    "group_id": "g-near_copies-be1b161153851c7b",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 1.000000238418579,
+    "centre": {
+     "file": "src/middleware/timing/timing.ts",
+     "symbol": "endTime.if@1",
+     "lines": [
+      208,
+      211
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/middleware/timing/timing.ts",
+      "symbol": "endTime.if@1",
+      "lines": [
+       208,
+       211
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/middleware/timing/timing.ts",
+      "symbol": "setMetric.if@1",
+      "lines": [
+       155,
+       158
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/middleware/timing/timing.ts",
+      "symbol": "startTime.if@1",
+      "lines": [
+       187,
+       190
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/middleware/timing/timing.ts",
+       "symbol": "setMetric.if@1",
+       "lines": [
+        155,
+        158
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/middleware/timing/timing.ts",
+       "symbol": "endTime.if@1",
+       "lines": [
+        208,
+        211
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 1.000000238418579
+     },
+     {
+      "new_unit": {
+       "file": "src/middleware/timing/timing.ts",
+       "symbol": "startTime.if@1",
+       "lines": [
+        187,
+        190
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/middleware/timing/timing.ts",
+       "symbol": "endTime.if@1",
+       "lines": [
+        208,
+        211
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 1.000000238418579
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 12,
+   "group": {
+    "group_id": "g-near_copies-8714ca29ae9b30db",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.9836046099662781,
+    "centre": {
+     "file": "src/jsx/base.ts",
+     "symbol": "JSXNode.toStringToBuffer.if@3",
+     "lines": [
+      187,
+      198
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/jsx/base.ts",
+      "symbol": "JSXNode.toStringToBuffer.if@3",
+      "lines": [
+       187,
+       198
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/jsx/jsx-runtime.ts",
+      "symbol": "jsxAttr.if@1",
+      "lines": [
+       21,
+       31
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/jsx/jsx-runtime.ts",
+       "symbol": "jsxAttr.if@1",
+       "lines": [
+        21,
+        31
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/jsx/base.ts",
+       "symbol": "JSXNode.toStringToBuffer.if@3",
+       "lines": [
+        187,
+        198
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9836046099662781
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 14,
+   "group": {
+    "group_id": "g-near_copies-f3e26cf4d6f264f2",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9731502532958984,
+    "centre": {
+     "file": "src/utils/buffer.ts",
+     "symbol": "timingSafeEqual",
+     "lines": [
+      76,
+      96
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/utils/buffer.ts",
+      "symbol": "timingSafeEqual",
+      "lines": [
+       76,
+       96
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/utils/buffer.ts",
+      "symbol": "timingSafeEqualString",
+      "lines": [
+       44,
+       63
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/utils/buffer.ts",
+       "symbol": "timingSafeEqualString",
+       "lines": [
+        44,
+        63
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/utils/buffer.ts",
+       "symbol": "timingSafeEqual",
+       "lines": [
+        76,
+        96
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9731502532958984
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 15,
+   "group": {
+    "group_id": "g-near_copies-e0e07b2d65ca0ddc",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.9730807542800903,
+    "centre": {
+     "file": "src/middleware/jwk/jwk.ts",
+     "symbol": "jwk.jwk.if@4",
+     "lines": [
+      95,
+      116
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/middleware/jwk/jwk.ts",
+      "symbol": "jwk.jwk.else@9",
+      "lines": [
+       109,
+       115
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/middleware/jwk/jwk.ts",
+      "symbol": "jwk.jwk.if@4",
+      "lines": [
+       95,
+       116
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/middleware/jwk/jwk.ts",
+      "symbol": "jwk.jwk.if@6",
+      "lines": [
+       98,
+       109
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/middleware/jwt/jwt.ts",
+      "symbol": "jwt.jwt.else@9",
+      "lines": [
+       110,
+       116
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/middleware/jwt/jwt.ts",
+      "symbol": "jwt.jwt.if@4",
+      "lines": [
+       96,
+       117
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/middleware/jwt/jwt.ts",
+      "symbol": "jwt.jwt.if@6",
+      "lines": [
+       99,
+       110
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/middleware/jwt/jwt.ts",
+       "symbol": "jwt.jwt.else@9",
+       "lines": [
+        110,
+        116
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/middleware/jwk/jwk.ts",
+       "symbol": "jwk.jwk.if@4",
+       "lines": [
+        95,
+        116
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9154044389724731
+     },
+     {
+      "new_unit": {
+       "file": "src/middleware/jwt/jwt.ts",
+       "symbol": "jwt.jwt.if@6",
+       "lines": [
+        99,
+        110
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/middleware/jwk/jwk.ts",
+       "symbol": "jwk.jwk.if@4",
+       "lines": [
+        95,
+        116
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9730807542800903
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 16,
+   "group": {
+    "group_id": "g-near_copies-37465a7c7cfab629",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.9726307392120361,
+    "centre": {
+     "file": "src/middleware/trailing-slash/index.ts",
+     "symbol": "appendTrailingSlash.appendTrailingSlash.if@3",
+     "lines": [
+      145,
+      156
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/middleware/trailing-slash/index.ts",
+      "symbol": "appendTrailingSlash.appendTrailingSlash.if@1",
+      "lines": [
+       130,
+       141
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/middleware/trailing-slash/index.ts",
+      "symbol": "appendTrailingSlash.appendTrailingSlash.if@2",
+      "lines": [
+       131,
+       140
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/middleware/trailing-slash/index.ts",
+      "symbol": "appendTrailingSlash.appendTrailingSlash.if@3",
+      "lines": [
+       145,
+       156
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/middleware/trailing-slash/index.ts",
+      "symbol": "trimTrailingSlash.trimTrailingSlash.if@1",
+      "lines": [
+       46,
+       57
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/middleware/trailing-slash/index.ts",
+      "symbol": "trimTrailingSlash.trimTrailingSlash.if@2",
+      "lines": [
+       47,
+       56
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/middleware/trailing-slash/index.ts",
+      "symbol": "trimTrailingSlash.trimTrailingSlash.if@3",
+      "lines": [
+       61,
+       72
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/middleware/trailing-slash/index.ts",
+       "symbol": "trimTrailingSlash.trimTrailingSlash.if@1",
+       "lines": [
+        46,
+        57
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/middleware/trailing-slash/index.ts",
+       "symbol": "appendTrailingSlash.appendTrailingSlash.if@3",
+       "lines": [
+        145,
+        156
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.931999683380127
+     },
+     {
+      "new_unit": {
+       "file": "src/middleware/trailing-slash/index.ts",
+       "symbol": "trimTrailingSlash.trimTrailingSlash.if@2",
+       "lines": [
+        47,
+        56
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/middleware/trailing-slash/index.ts",
+       "symbol": "appendTrailingSlash.appendTrailingSlash.if@3",
+       "lines": [
+        145,
+        156
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8116906881332397
+     },
+     {
+      "new_unit": {
+       "file": "src/middleware/trailing-slash/index.ts",
+       "symbol": "trimTrailingSlash.trimTrailingSlash.if@3",
+       "lines": [
+        61,
+        72
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/middleware/trailing-slash/index.ts",
+       "symbol": "appendTrailingSlash.appendTrailingSlash.if@3",
+       "lines": [
+        145,
+        156
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9726307392120361
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 18,
+   "group": {
+    "group_id": "g-near_copies-7dff7613156c1af5",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9628627300262451,
+    "centre": {
+     "file": "src/helper/css/index.ts",
+     "symbol": "createCssContext",
+     "lines": [
+      71,
+      205
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/helper/css/index.ts",
+      "symbol": "createCssContext",
+      "lines": [
+       71,
+       205
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/jsx/dom/css.ts",
+      "symbol": "createCssContext",
+      "lines": [
+       180,
+       226
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/jsx/dom/css.ts",
+       "symbol": "createCssContext",
+       "lines": [
+        180,
+        226
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/helper/css/index.ts",
+       "symbol": "createCssContext",
+       "lines": [
+        71,
+        205
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9628627300262451
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 19,
+   "group": {
+    "group_id": "g-near_copies-3e3ece09e94f8ec8",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9529814124107361,
+    "centre": {
+     "file": "src/jsx/dom/intrinsic-element/components.ts",
+     "symbol": "title",
+     "lines": [
+      257,
+      270
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/jsx/dom/intrinsic-element/components.ts",
+      "symbol": "title",
+      "lines": [
+       257,
+       270
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/jsx/intrinsic-element/components.ts",
+      "symbol": "title",
+      "lines": [
+       121,
+       135
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/jsx/intrinsic-element/components.ts",
+       "symbol": "title",
+       "lines": [
+        121,
+        135
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/jsx/dom/intrinsic-element/components.ts",
+       "symbol": "title",
+       "lines": [
+        257,
+        270
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9529814124107361
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 20,
+   "group": {
+    "group_id": "g-near_copies-b9304aa8c7dd7ca2",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9489232301712036,
+    "centre": {
+     "file": "src/utils/jwt/jws.ts",
+     "symbol": "importPrivateKey",
+     "lines": [
+      54,
+      76
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/utils/jwt/jws.ts",
+      "symbol": "importPrivateKey",
+      "lines": [
+       54,
+       76
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/utils/jwt/jws.ts",
+      "symbol": "importPublicKey",
+      "lines": [
+       78,
+       105
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/utils/jwt/jws.ts",
+       "symbol": "importPublicKey",
+       "lines": [
+        78,
+        105
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/utils/jwt/jws.ts",
+       "symbol": "importPrivateKey",
+       "lines": [
+        54,
+        76
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9489232301712036
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 22,
+   "group": {
+    "group_id": "g-near_copies-173f815f525d0e9a",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9402254819869995,
+    "centre": {
+     "file": "src/jsx/dom/intrinsic-element/components.ts",
+     "symbol": "style",
+     "lines": [
+      284,
+      296
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/jsx/dom/intrinsic-element/components.ts",
+      "symbol": "style",
+      "lines": [
+       284,
+       296
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/jsx/intrinsic-element/components.ts",
+      "symbol": "style",
+      "lines": [
+       151,
+       161
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/jsx/intrinsic-element/components.ts",
+       "symbol": "style",
+       "lines": [
+        151,
+        161
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/jsx/dom/intrinsic-element/components.ts",
+       "symbol": "style",
+       "lines": [
+        284,
+        296
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9402254819869995
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 24,
+   "group": {
+    "group_id": "g-near_copies-5e1a9fbbae947b41",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9340201616287231,
+    "centre": {
+     "file": "src/middleware/jwk/jwk.ts",
+     "symbol": "jwk.jwk",
+     "lines": [
+      75,
+      167
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/middleware/jwk/jwk.ts",
+      "symbol": "jwk.jwk",
+      "lines": [
+       75,
+       167
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/middleware/jwk/jwk.ts",
+      "symbol": "jwk",
+      "lines": [
+       48,
+       168
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/middleware/jwt/jwt.ts",
+      "symbol": "jwt.jwt",
+      "lines": [
+       76,
+       157
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/middleware/jwt/jwt.ts",
+      "symbol": "jwt",
+      "lines": [
+       53,
+       158
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/middleware/jwk/jwk.ts",
+       "symbol": "jwk.jwk",
+       "lines": [
+        75,
+        167
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/middleware/jwk/jwk.ts",
+       "symbol": "jwk",
+       "lines": [
+        48,
+        168
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9340201616287231
+     },
+     {
+      "new_unit": {
+       "file": "src/middleware/jwt/jwt.ts",
+       "symbol": "jwt.jwt",
+       "lines": [
+        76,
+        157
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/middleware/jwk/jwk.ts",
+       "symbol": "jwk.jwk",
+       "lines": [
+        75,
+        167
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.930983304977417
+     },
+     {
+      "new_unit": {
+       "file": "src/middleware/jwk/jwk.ts",
+       "symbol": "jwk.jwk",
+       "lines": [
+        75,
+        167
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/middleware/jwt/jwt.ts",
+       "symbol": "jwt",
+       "lines": [
+        53,
+        158
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8785035014152527
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 25,
+   "group": {
+    "group_id": "g-near_copies-df798290cad1a635",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9318739175796509,
+    "centre": {
+     "file": "src/adapter/aws-lambda/handler.ts",
+     "symbol": "EventV1Processor.getHeaders",
+     "lines": [
+      470,
+      495
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/adapter/aws-lambda/handler.ts",
+      "symbol": "ALBProcessor.getHeaders",
+      "lines": [
+       507,
+       527
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/adapter/aws-lambda/handler.ts",
+      "symbol": "EventV1Processor.getHeaders",
+      "lines": [
+       470,
+       495
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/adapter/aws-lambda/handler.ts",
+      "symbol": "EventV2Processor.getHeaders",
+      "lines": [
+       423,
+       434
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/adapter/aws-lambda/handler.ts",
+      "symbol": "LatticeV2Processor.getHeaders",
+      "lines": [
+       601,
+       620
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/adapter/aws-lambda/handler.ts",
+       "symbol": "EventV1Processor.getHeaders",
+       "lines": [
+        470,
+        495
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/adapter/aws-lambda/handler.ts",
+       "symbol": "ALBProcessor.getHeaders",
+       "lines": [
+        507,
+        527
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8890096545219421
+     },
+     {
+      "new_unit": {
+       "file": "src/adapter/aws-lambda/handler.ts",
+       "symbol": "EventV2Processor.getHeaders",
+       "lines": [
+        423,
+        434
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/adapter/aws-lambda/handler.ts",
+       "symbol": "EventV1Processor.getHeaders",
+       "lines": [
+        470,
+        495
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9318739175796509
+     },
+     {
+      "new_unit": {
+       "file": "src/adapter/aws-lambda/handler.ts",
+       "symbol": "LatticeV2Processor.getHeaders",
+       "lines": [
+        601,
+        620
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/adapter/aws-lambda/handler.ts",
+       "symbol": "EventV1Processor.getHeaders",
+       "lines": [
+        470,
+        495
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.889410674571991
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 26,
+   "group": {
+    "group_id": "g-near_copies-7067964d7ac03752",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.9261003732681274,
+    "centre": {
+     "file": "src/jsx/components.ts",
+     "symbol": "ErrorBoundary.if@7",
+     "lines": [
+      102,
+      227
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/jsx/components.ts",
+      "symbol": "ErrorBoundary.if@7",
+      "lines": [
+       102,
+       227
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/jsx/streaming.ts",
+      "symbol": "Suspense.if@7",
+      "lines": [
+       83,
+       130
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/jsx/streaming.ts",
+       "symbol": "Suspense.if@7",
+       "lines": [
+        83,
+        130
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/jsx/components.ts",
+       "symbol": "ErrorBoundary.if@7",
+       "lines": [
+        102,
+        227
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9261003732681274
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 28,
+   "group": {
+    "group_id": "g-near_copies-d562052e09711931",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.9232061505317688,
+    "centre": {
+     "file": "src/helper/html/index.ts",
+     "symbol": "html.for@2",
+     "lines": [
+      23,
+      48
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/helper/html/index.ts",
+      "symbol": "html.for@2",
+      "lines": [
+       23,
+       48
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/jsx/base.ts",
+      "symbol": "childrenToStringToBuffer.for@1",
+      "lines": [
+       98,
+       117
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/jsx/base.ts",
+       "symbol": "childrenToStringToBuffer.for@1",
+       "lines": [
+        98,
+        117
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/helper/html/index.ts",
+       "symbol": "html.for@2",
+       "lines": [
+        23,
+        48
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9232061505317688
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 31,
+   "group": {
+    "group_id": "g-near_copies-96298a3e4e1ac8bf",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.916503369808197,
+    "centre": {
+     "file": "src/router/pattern-router/router.ts",
+     "symbol": "PatternRouter.match",
+     "lines": [
+      44,
+      59
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/router/linear-router/router.ts",
+      "symbol": "LinearRouter.match",
+      "lines": [
+       25,
+       143
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/router/pattern-router/router.ts",
+      "symbol": "PatternRouter.match",
+      "lines": [
+       44,
+       59
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/router/trie-router/node.ts",
+      "symbol": "Node.search",
+      "lines": [
+       114,
+       233
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/router/pattern-router/router.ts",
+       "symbol": "PatternRouter.match",
+       "lines": [
+        44,
+        59
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/router/linear-router/router.ts",
+       "symbol": "LinearRouter.match",
+       "lines": [
+        25,
+        143
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.916503369808197
+     },
+     {
+      "new_unit": {
+       "file": "src/router/trie-router/node.ts",
+       "symbol": "Node.search",
+       "lines": [
+        114,
+        233
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/router/pattern-router/router.ts",
+       "symbol": "PatternRouter.match",
+       "lines": [
+        44,
+        59
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8551210761070251
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 32,
+   "group": {
+    "group_id": "g-near_copies-0ead6259b644a613",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.909390926361084,
+    "centre": {
+     "file": "src/middleware/trailing-slash/index.ts",
+     "symbol": "appendTrailingSlash.appendTrailingSlash",
+     "lines": [
+      129,
+      157
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/middleware/trailing-slash/index.ts",
+      "symbol": "appendTrailingSlash.appendTrailingSlash",
+      "lines": [
+       129,
+       157
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/middleware/trailing-slash/index.ts",
+      "symbol": "trimTrailingSlash.trimTrailingSlash",
+      "lines": [
+       45,
+       73
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/middleware/trailing-slash/index.ts",
+       "symbol": "trimTrailingSlash.trimTrailingSlash",
+       "lines": [
+        45,
+        73
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/middleware/trailing-slash/index.ts",
+       "symbol": "appendTrailingSlash.appendTrailingSlash",
+       "lines": [
+        129,
+        157
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.909390926361084
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 34,
+   "group": {
+    "group_id": "g-near_copies-84a2246d6a545821",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.9062966704368591,
+    "centre": {
+     "file": "src/middleware/jwk/jwk.ts",
+     "symbol": "jwk.jwk.if@12",
+     "lines": [
+      118,
+      131
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/middleware/jwk/jwk.ts",
+      "symbol": "jwk.jwk.if@12",
+      "lines": [
+       118,
+       131
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/middleware/jwt/jwt.ts",
+      "symbol": "jwt.jwt.if@12",
+      "lines": [
+       119,
+       129
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/middleware/jwt/jwt.ts",
+       "symbol": "jwt.jwt.if@12",
+       "lines": [
+        119,
+        129
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/middleware/jwk/jwk.ts",
+       "symbol": "jwk.jwk.if@12",
+       "lines": [
+        118,
+        131
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9062966704368591
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 36,
+   "group": {
+    "group_id": "g-near_copies-c77a490a377868ff",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.902502179145813,
+    "centre": {
+     "file": "src/router/reg-exp-router/prepared-router.ts",
+     "symbol": "PreparedRegExpRouter.add",
+     "lines": [
+      47,
+      86
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/router/reg-exp-router/prepared-router.ts",
+      "symbol": "PreparedRegExpRouter.add",
+      "lines": [
+       47,
+       86
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/router/reg-exp-router/router.ts",
+      "symbol": "RegExpRouter.add",
+      "lines": [
+       132,
+       204
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/router/trie-router/router.ts",
+      "symbol": "TrieRouter.add",
+      "lines": [
+       13,
+       23
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/router/reg-exp-router/router.ts",
+       "symbol": "RegExpRouter.add",
+       "lines": [
+        132,
+        204
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/router/reg-exp-router/prepared-router.ts",
+       "symbol": "PreparedRegExpRouter.add",
+       "lines": [
+        47,
+        86
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.902502179145813
+     },
+     {
+      "new_unit": {
+       "file": "src/router/trie-router/router.ts",
+       "symbol": "TrieRouter.add",
+       "lines": [
+        13,
+        23
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/router/reg-exp-router/prepared-router.ts",
+       "symbol": "PreparedRegExpRouter.add",
+       "lines": [
+        47,
+        86
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8642107248306274
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 38,
+   "group": {
+    "group_id": "g-near_copies-7822b232edc8daea",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9005990028381348,
+    "centre": {
+     "file": "src/middleware/bearer-auth/index.ts",
+     "symbol": "bearerAuth.bearerAuth",
+     "lines": [
+      153,
+      217
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/middleware/bearer-auth/index.ts",
+      "symbol": "bearerAuth.bearerAuth",
+      "lines": [
+       153,
+       217
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/middleware/bearer-auth/index.ts",
+      "symbol": "bearerAuth",
+      "lines": [
+       103,
+       218
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/middleware/bearer-auth/index.ts",
+       "symbol": "bearerAuth.bearerAuth",
+       "lines": [
+        153,
+        217
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/middleware/bearer-auth/index.ts",
+       "symbol": "bearerAuth",
+       "lines": [
+        103,
+        218
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9005990028381348
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 39,
+   "group": {
+    "group_id": "g-near_copies-56edee85d2b2f476",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.896509051322937,
+    "centre": {
+     "file": "src/utils/filepath.ts",
+     "symbol": "getFilePath",
+     "lines": [
+      12,
+      30
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/utils/filepath.ts",
+      "symbol": "getFilePath",
+      "lines": [
+       12,
+       30
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/utils/filepath.ts",
+      "symbol": "getFilePathWithoutDefaultDocument",
+      "lines": [
+       32,
+       60
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/utils/filepath.ts",
+       "symbol": "getFilePathWithoutDefaultDocument",
+       "lines": [
+        32,
+        60
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/utils/filepath.ts",
+       "symbol": "getFilePath",
+       "lines": [
+        12,
+        30
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.896509051322937
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 40,
+   "group": {
+    "group_id": "g-near_copies-a15952f8060dcfac",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8956900835037231,
+    "centre": {
+     "file": "src/middleware/ip-restriction/index.ts",
+     "symbol": "ipRestriction.ipRestriction",
+     "lines": [
+      213,
+      242
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/middleware/ip-restriction/index.ts",
+      "symbol": "ipRestriction.ipRestriction",
+      "lines": [
+       213,
+       242
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/middleware/ip-restriction/index.ts",
+      "symbol": "ipRestriction",
+      "lines": [
+       193,
+       243
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/middleware/ip-restriction/index.ts",
+       "symbol": "ipRestriction.ipRestriction",
+       "lines": [
+        213,
+        242
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/middleware/ip-restriction/index.ts",
+       "symbol": "ipRestriction",
+       "lines": [
+        193,
+        243
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8956900835037231
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 41,
+   "group": {
+    "group_id": "g-near_copies-75e84f2f31986e86",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8944452404975891,
+    "centre": {
+     "file": "src/middleware/basic-auth/index.ts",
+     "symbol": "basicAuth.basicAuth",
+     "lines": [
+      105,
+      152
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/middleware/basic-auth/index.ts",
+      "symbol": "basicAuth.basicAuth",
+      "lines": [
+       105,
+       152
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/middleware/basic-auth/index.ts",
+      "symbol": "basicAuth",
+      "lines": [
+       80,
+       153
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/middleware/basic-auth/index.ts",
+       "symbol": "basicAuth.basicAuth",
+       "lines": [
+        105,
+        152
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/middleware/basic-auth/index.ts",
+       "symbol": "basicAuth",
+       "lines": [
+        80,
+        153
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8944452404975891
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 43,
+   "group": {
+    "group_id": "g-near_copies-712a41ade5d57ad1",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8914145231246948,
+    "centre": {
+     "file": "src/utils/accept.ts",
+     "symbol": "getNextParam",
+     "lines": [
+      66,
+      157
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/utils/accept.ts",
+      "symbol": "getNextAcceptValue",
+      "lines": [
+       159,
+       209
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/utils/accept.ts",
+      "symbol": "getNextParam",
+      "lines": [
+       66,
+       157
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/utils/accept.ts",
+      "symbol": "skipInvalidParam",
+      "lines": [
+       30,
+       44
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/utils/accept.ts",
+       "symbol": "getNextParam",
+       "lines": [
+        66,
+        157
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/utils/accept.ts",
+       "symbol": "getNextAcceptValue",
+       "lines": [
+        159,
+        209
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8846173286437988
+     },
+     {
+      "new_unit": {
+       "file": "src/utils/accept.ts",
+       "symbol": "skipInvalidParam",
+       "lines": [
+        30,
+        44
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/utils/accept.ts",
+       "symbol": "getNextParam",
+       "lines": [
+        66,
+        157
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8914145231246948
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 44,
+   "group": {
+    "group_id": "g-near_copies-626001d95eea9ee0",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8900083303451538,
+    "centre": {
+     "file": "src/middleware/timing/timing.ts",
+     "symbol": "endTime",
+     "lines": [
+      206,
+      223
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/middleware/timing/timing.ts",
+      "symbol": "endTime",
+      "lines": [
+       206,
+       223
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/middleware/timing/timing.ts",
+      "symbol": "startTime",
+      "lines": [
+       185,
+       192
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/middleware/timing/timing.ts",
+       "symbol": "startTime",
+       "lines": [
+        185,
+        192
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/middleware/timing/timing.ts",
+       "symbol": "endTime",
+       "lines": [
+        206,
+        223
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8900083303451538
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 45,
+   "group": {
+    "group_id": "g-near_copies-23e7313f2a4fe485",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8895589113235474,
+    "centre": {
+     "file": "src/jsx/base.ts",
+     "symbol": "jsx",
+     "lines": [
+      294,
+      310
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/jsx/base.ts",
+      "symbol": "jsx",
+      "lines": [
+       294,
+       310
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/jsx/jsx-dev-runtime.ts",
+      "symbol": "jsxDEV",
+      "lines": [
+       12,
+       26
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/jsx/jsx-dev-runtime.ts",
+       "symbol": "jsxDEV",
+       "lines": [
+        12,
+        26
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/jsx/base.ts",
+       "symbol": "jsx",
+       "lines": [
+        294,
+        310
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8895589113235474
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 47,
+   "group": {
+    "group_id": "g-near_copies-b17196b772c08a50",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8814386129379272,
+    "centre": {
+     "file": "src/helper/streaming/sse.ts",
+     "symbol": "streamSSE",
+     "lines": [
+      72,
+      100
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/helper/streaming/sse.ts",
+      "symbol": "streamSSE",
+      "lines": [
+       72,
+       100
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/helper/streaming/stream.ts",
+      "symbol": "stream",
+      "lines": [
+       7,
+       45
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/helper/streaming/stream.ts",
+       "symbol": "stream",
+       "lines": [
+        7,
+        45
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/helper/streaming/sse.ts",
+       "symbol": "streamSSE",
+       "lines": [
+        72,
+        100
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8814386129379272
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 48,
+   "group": {
+    "group_id": "g-near_copies-82fc7dcffe6e9c3c",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8809939622879028,
+    "centre": {
+     "file": "src/jsx/base.ts",
+     "symbol": "JSXFunctionNode.toStringToBuffer",
+     "lines": [
+      245,
+      285
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/jsx/base.ts",
+      "symbol": "JSXFunctionNode.toStringToBuffer",
+      "lines": [
+       245,
+       285
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/jsx/base.ts",
+      "symbol": "JSXNode.toStringToBuffer",
+      "lines": [
+       172,
+       241
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/jsx/base.ts",
+      "symbol": "childrenToStringToBuffer",
+      "lines": [
+       97,
+       118
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/jsx/base.ts",
+       "symbol": "JSXFunctionNode.toStringToBuffer",
+       "lines": [
+        245,
+        285
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/jsx/base.ts",
+       "symbol": "JSXNode.toStringToBuffer",
+       "lines": [
+        172,
+        241
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8809939622879028
+     },
+     {
+      "new_unit": {
+       "file": "src/jsx/base.ts",
+       "symbol": "childrenToStringToBuffer",
+       "lines": [
+        97,
+        118
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/jsx/base.ts",
+       "symbol": "JSXFunctionNode.toStringToBuffer",
+       "lines": [
+        245,
+        285
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8615948557853699
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 49,
+   "group": {
+    "group_id": "g-near_copies-7981640a2afd71b6",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.8727322816848755,
+    "centre": {
+     "file": "src/router/linear-router/router.ts",
+     "symbol": "LinearRouter.match.if@2",
+     "lines": [
+      29,
+      139
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/router/linear-router/router.ts",
+      "symbol": "LinearRouter.match.if@2",
+      "lines": [
+       29,
+       139
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/router/pattern-router/router.ts",
+      "symbol": "PatternRouter.match.if@2",
+      "lines": [
+       50,
+       55
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/router/pattern-router/router.ts",
+       "symbol": "PatternRouter.match.if@2",
+       "lines": [
+        50,
+        55
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/router/linear-router/router.ts",
+       "symbol": "LinearRouter.match.if@2",
+       "lines": [
+        29,
+        139
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8727322816848755
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 50,
+   "group": {
+    "group_id": "g-near_copies-1c9eb9123f22ba7f",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8615202307701111,
+    "centre": {
+     "file": "src/helper/cookie/index.ts",
+     "symbol": "getSignedCookie",
+     "lines": [
+      50,
+      76
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/helper/cookie/index.ts",
+      "symbol": "getSignedCookie",
+      "lines": [
+       50,
+       76
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/utils/cookie.ts",
+      "symbol": "parseSigned",
+      "lines": [
+       136,
+       161
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/utils/cookie.ts",
+       "symbol": "parseSigned",
+       "lines": [
+        136,
+        161
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/helper/cookie/index.ts",
+       "symbol": "getSignedCookie",
+       "lines": [
+        50,
+        76
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8615202307701111
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 51,
+   "group": {
+    "group_id": "g-near_copies-5f2fbe92560c61ff",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8571526408195496,
+    "centre": {
+     "file": "src/utils/html.ts",
+     "symbol": "resolveCallback",
+     "lines": [
+      142,
+      182
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/utils/html.ts",
+      "symbol": "resolveCallback",
+      "lines": [
+       142,
+       182
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/utils/html.ts",
+      "symbol": "resolveCallbackSync",
+      "lines": [
+       129,
+       140
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/utils/html.ts",
+       "symbol": "resolveCallbackSync",
+       "lines": [
+        129,
+        140
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/utils/html.ts",
+       "symbol": "resolveCallback",
+       "lines": [
+        142,
+        182
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8571526408195496
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 52,
+   "group": {
+    "group_id": "g-near_copies-ec56bbe5b6fcf199",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8531326055526733,
+    "centre": {
+     "file": "src/utils/concurrent.ts",
+     "symbol": "createPool.run",
+     "lines": [
+      29,
+      53
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/utils/concurrent.ts",
+      "symbol": "createPool.run",
+      "lines": [
+       29,
+       53
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/utils/concurrent.ts",
+      "symbol": "createPool",
+      "lines": [
+       12,
+       55
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/utils/concurrent.ts",
+       "symbol": "createPool.run",
+       "lines": [
+        29,
+        53
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/utils/concurrent.ts",
+       "symbol": "createPool",
+       "lines": [
+        12,
+        55
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8531326055526733
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 53,
+   "group": {
+    "group_id": "g-near_copies-00ad58c612f13765",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8523949980735779,
+    "centre": {
+     "file": "src/jsx/components.ts",
+     "symbol": "ErrorBoundary",
+     "lines": [
+      52,
+      230
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/jsx/components.ts",
+      "symbol": "ErrorBoundary",
+      "lines": [
+       52,
+       230
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/jsx/streaming.ts",
+      "symbol": "Suspense",
+      "lines": [
+       42,
+       133
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/jsx/streaming.ts",
+       "symbol": "Suspense",
+       "lines": [
+        42,
+        133
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/jsx/components.ts",
+       "symbol": "ErrorBoundary",
+       "lines": [
+        52,
+        230
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8523949980735779
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 54,
+   "group": {
+    "group_id": "g-near_copies-b92fa32d2cd73d46",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8522367477416992,
+    "centre": {
+     "file": "src/helper/css/index.ts",
+     "symbol": "createCssContext.newCssClassNameObject.addClassNameToContext",
+     "lines": [
+      123,
+      146
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/helper/css/index.ts",
+      "symbol": "createCssContext.newCssClassNameObject.addClassNameToContext",
+      "lines": [
+       123,
+       146
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/helper/css/index.ts",
+      "symbol": "createCssContext.newCssClassNameObject.appendStyle",
+      "lines": [
+       88,
+       121
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/helper/css/index.ts",
+      "symbol": "createCssContext.newCssClassNameObject",
+      "lines": [
+       87,
+       157
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/helper/css/index.ts",
+       "symbol": "createCssContext.newCssClassNameObject.appendStyle",
+       "lines": [
+        88,
+        121
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/helper/css/index.ts",
+       "symbol": "createCssContext.newCssClassNameObject.addClassNameToContext",
+       "lines": [
+        123,
+        146
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8510687351226807
+     },
+     {
+      "new_unit": {
+       "file": "src/helper/css/index.ts",
+       "symbol": "createCssContext.newCssClassNameObject",
+       "lines": [
+        87,
+        157
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/helper/css/index.ts",
+       "symbol": "createCssContext.newCssClassNameObject.addClassNameToContext",
+       "lines": [
+        123,
+        146
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8522367477416992
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 55,
+   "group": {
+    "group_id": "g-near_copies-fbd879a479844acb",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.8518728017807007,
+    "centre": {
+     "file": "src/jsx/components.ts",
+     "symbol": "ErrorBoundary.catch@4",
+     "lines": [
+      91,
+      100
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/jsx/components.ts",
+      "symbol": "ErrorBoundary.catch@4",
+      "lines": [
+       91,
+       100
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/jsx/streaming.ts",
+      "symbol": "Suspense.catch@3",
+      "lines": [
+       67,
+       79
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/jsx/streaming.ts",
+       "symbol": "Suspense.catch@3",
+       "lines": [
+        67,
+        79
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/jsx/components.ts",
+       "symbol": "ErrorBoundary.catch@4",
+       "lines": [
+        91,
+        100
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8518728017807007
+     }
+    ]
+   }
+  },
+  {
+   "repo": "hono",
+   "case": "E1",
+   "layer": "near_copies",
+   "rank": 56,
+   "group": {
+    "group_id": "g-near_copies-4a5b30c87f9a5853",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.850821852684021,
+    "centre": {
+     "file": "src/utils/ipaddr.ts",
+     "symbol": "convertIPv6BinaryToString",
+     "lines": [
+      115,
+      154
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/utils/ipaddr.ts",
+      "symbol": "convertIPv6BinaryToString",
+      "lines": [
+       115,
+       154
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/utils/ipaddr.ts",
+      "symbol": "convertIPv6ToBinary",
+      "lines": [
+       73,
+       81
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/utils/ipaddr.ts",
+       "symbol": "convertIPv6ToBinary",
+       "lines": [
+        73,
+        81
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/utils/ipaddr.ts",
+       "symbol": "convertIPv6BinaryToString",
+       "lines": [
+        115,
+        154
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.850821852684021
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "copies",
+   "rank": 21,
+   "group": {
+    "group_id": "g-copies-f68f270df71a6e9e",
+    "layer": "copies",
+    "level": "function",
+    "nodes": 71,
+    "best_cosine": 0.8841379880905151,
+    "centre": {
+     "file": "redis/client.py",
+     "symbol": "PubSub.psubscribe",
+     "lines": [
+      1615,
+      1641
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "redis/client.py",
+      "symbol": "PubSub.psubscribe",
+      "lines": [
+       1615,
+       1641
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/client.py",
+      "symbol": "PubSub.subscribe",
+      "lines": [
+       1656,
+       1682
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/client.py",
+       "symbol": "PubSub.subscribe",
+       "lines": [
+        1656,
+        1682
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/client.py",
+       "symbol": "PubSub.psubscribe",
+       "lines": [
+        1615,
+        1641
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8841379880905151
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "copies",
+   "rank": 48,
+   "group": {
+    "group_id": "g-copies-c02f4def1416a16e",
+    "layer": "copies",
+    "level": "function",
+    "nodes": 53,
+    "best_cosine": 0.831485390663147,
+    "centre": {
+     "file": "redis/client.py",
+     "symbol": "PubSub.punsubscribe",
+     "lines": [
+      1643,
+      1654
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "redis/client.py",
+      "symbol": "PubSub.punsubscribe",
+      "lines": [
+       1643,
+       1654
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/client.py",
+      "symbol": "PubSub.unsubscribe",
+      "lines": [
+       1684,
+       1695
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/client.py",
+       "symbol": "PubSub.unsubscribe",
+       "lines": [
+        1684,
+        1695
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/client.py",
+       "symbol": "PubSub.punsubscribe",
+       "lines": [
+        1643,
+        1654
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.831485390663147
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "copies",
+   "rank": 57,
+   "group": {
+    "group_id": "g-copies-f900338a5ad98bca",
+    "layer": "copies",
+    "level": "block",
+    "nodes": 49,
+    "best_cosine": 1.000000238418579,
+    "centre": {
+     "file": "redis/asyncio/observability/recorder.py",
+     "symbol": "record_streaming_lag_from_response.for@10",
+     "lines": [
+      612,
+      621
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/observability/recorder.py",
+      "symbol": "record_streaming_lag_from_response.for@10",
+      "lines": [
+       612,
+       621
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/observability/recorder.py",
+      "symbol": "record_streaming_lag_from_response.for@10",
+      "lines": [
+       619,
+       628
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/observability/recorder.py",
+       "symbol": "record_streaming_lag_from_response.for@10",
+       "lines": [
+        619,
+        628
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/observability/recorder.py",
+       "symbol": "record_streaming_lag_from_response.for@10",
+       "lines": [
+        612,
+        621
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 1.000000238418579
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "copies",
+   "rank": 61,
+   "group": {
+    "group_id": "g-copies-c23e772e7343b9c0",
+    "layer": "copies",
+    "level": "block",
+    "nodes": 47,
+    "best_cosine": 1.0,
+    "centre": {
+     "file": "redis/asyncio/cluster.py",
+     "symbol": "ClusterPubSub._handle_moved_on_read.for@2",
+     "lines": [
+      6442,
+      6447
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "ClusterPubSub._handle_moved_on_read.for@2",
+      "lines": [
+       6442,
+       6447
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "ClusterPubSub._handle_moved_on_read.for@2",
+      "lines": [
+       5441,
+       5446
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "ClusterPubSub._handle_moved_on_read.for@2",
+       "lines": [
+        5441,
+        5446
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub._handle_moved_on_read.for@2",
+       "lines": [
+        6442,
+        6447
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "copies",
+   "rank": 81,
+   "group": {
+    "group_id": "g-copies-14b35422479087de",
+    "layer": "copies",
+    "level": "block",
+    "nodes": 40,
+    "best_cosine": 1.0000003576278687,
+    "centre": {
+     "file": "redis/asyncio/multidb/client.py",
+     "symbol": "MultiDBClient._check_databases_health.if@3",
+     "lines": [
+      464,
+      473
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/multidb/client.py",
+      "symbol": "MultiDBClient._check_databases_health.if@3",
+      "lines": [
+       464,
+       473
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/multidb/client.py",
+      "symbol": "MultiDBClient._check_databases_health.if@3",
+      "lines": [
+       504,
+       513
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/multidb/client.py",
+       "symbol": "MultiDBClient._check_databases_health.if@3",
+       "lines": [
+        504,
+        513
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/multidb/client.py",
+       "symbol": "MultiDBClient._check_databases_health.if@3",
+       "lines": [
+        464,
+        473
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 1.0000003576278687
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "copies",
+   "rank": 108,
+   "group": {
+    "group_id": "g-copies-65c92b5befe9e0ed",
+    "layer": "copies",
+    "level": "block",
+    "nodes": 33,
+    "best_cosine": 1.000000238418579,
+    "centre": {
+     "file": "redis/_parsers/helpers.py",
+     "symbol": "parse_command.if@3",
+     "lines": [
+      1398,
+      1401
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/_parsers/commands.py",
+      "symbol": "_parse_subcommand.if@1",
+      "lines": [
+       578,
+       581
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/_parsers/helpers.py",
+      "symbol": "parse_command.if@3",
+      "lines": [
+       1398,
+       1401
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/_parsers/helpers.py",
+      "symbol": "parse_command_resp3.if@2",
+      "lines": [
+       1439,
+       1442
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/_parsers/helpers.py",
+      "symbol": "parse_command_unified.if@3",
+      "lines": [
+       1419,
+       1422
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/_parsers/commands.py",
+       "symbol": "_parse_subcommand.if@1",
+       "lines": [
+        578,
+        581
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/_parsers/helpers.py",
+       "symbol": "parse_command.if@3",
+       "lines": [
+        1398,
+        1401
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9922609925270081
+     },
+     {
+      "new_unit": {
+       "file": "redis/_parsers/helpers.py",
+       "symbol": "parse_command_resp3.if@2",
+       "lines": [
+        1439,
+        1442
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/_parsers/helpers.py",
+       "symbol": "parse_command.if@3",
+       "lines": [
+        1398,
+        1401
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 1.000000238418579
+     },
+     {
+      "new_unit": {
+       "file": "redis/_parsers/helpers.py",
+       "symbol": "parse_command_unified.if@3",
+       "lines": [
+        1419,
+        1422
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/_parsers/helpers.py",
+       "symbol": "parse_command.if@3",
+       "lines": [
+        1398,
+        1401
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 1.000000238418579
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "copies",
+   "rank": 112,
+   "group": {
+    "group_id": "g-copies-1fc7f92ed209c875",
+    "layer": "copies",
+    "level": "block",
+    "nodes": 33,
+    "best_cosine": 1.0,
+    "centre": {
+     "file": "redis/asyncio/multidb/client.py",
+     "symbol": "MultiDBClient._check_db_health.if@1",
+     "lines": [
+      510,
+      516
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/multidb/client.py",
+      "symbol": "MultiDBClient._check_db_health.if@1",
+      "lines": [
+       510,
+       516
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/multidb/client.py",
+      "symbol": "MultiDBClient._check_db_health.if@2",
+      "lines": [
+       468,
+       474
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/multidb/client.py",
+       "symbol": "MultiDBClient._check_db_health.if@2",
+       "lines": [
+        468,
+        474
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/multidb/client.py",
+       "symbol": "MultiDBClient._check_db_health.if@1",
+       "lines": [
+        510,
+        516
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "copies",
+   "rank": 138,
+   "group": {
+    "group_id": "g-copies-e2658c13f61bb0b7",
+    "layer": "copies",
+    "level": "block",
+    "nodes": 28,
+    "best_cosine": 1.000000238418579,
+    "centre": {
+     "file": "redis/asyncio/cluster.py",
+     "symbol": "NodesManager.initialize.if@6",
+     "lines": [
+      3590,
+      3594
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "NodesManager.initialize.if@6",
+      "lines": [
+       3590,
+       3594
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "NodesManager.initialize.if@8",
+      "lines": [
+       4318,
+       4322
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "NodesManager.initialize.if@8",
+       "lines": [
+        4318,
+        4322
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "NodesManager.initialize.if@6",
+       "lines": [
+        3590,
+        3594
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 1.000000238418579
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "copies",
+   "rank": 143,
+   "group": {
+    "group_id": "g-copies-ee456f2013590764",
+    "layer": "copies",
+    "level": "block",
+    "nodes": 28,
+    "best_cosine": 1.000000238418579,
+    "centre": {
+     "file": "redis/commands/search/commands.py",
+     "symbol": "AsyncSearchCommands.aggregate.if@1",
+     "lines": [
+      2190,
+      2192
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/commands/search/commands.py",
+      "symbol": "AsyncSearchCommands.aggregate.if@1",
+      "lines": [
+       2190,
+       2192
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/commands/search/commands.py",
+      "symbol": "SearchCommands.aggregate.if@1",
+      "lines": [
+       1527,
+       1529
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands.aggregate.if@1",
+       "lines": [
+        1527,
+        1529
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "AsyncSearchCommands.aggregate.if@1",
+       "lines": [
+        2190,
+        2192
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 1.000000238418579
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "copies",
+   "rank": 165,
+   "group": {
+    "group_id": "g-copies-e0e457239a894401",
+    "layer": "copies",
+    "level": "block",
+    "nodes": 24,
+    "best_cosine": 1.0000003576278687,
+    "centre": {
+     "file": "redis/asyncio/client.py",
+     "symbol": "PubSub.handle_message.if@11",
+     "lines": [
+      1847,
+      1849
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/client.py",
+      "symbol": "PubSub.handle_message.if@11",
+      "lines": [
+       1847,
+       1849
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/client.py",
+      "symbol": "PubSub.handle_message.if@15",
+      "lines": [
+       1857,
+       1859
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/client.py",
+      "symbol": "PubSub.handle_message.if@11",
+      "lines": [
+       1862,
+       1864
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/client.py",
+      "symbol": "PubSub.handle_message.if@15",
+      "lines": [
+       1872,
+       1874
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/client.py",
+       "symbol": "PubSub.handle_message.if@11",
+       "lines": [
+        1862,
+        1864
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/client.py",
+       "symbol": "PubSub.handle_message.if@11",
+       "lines": [
+        1847,
+        1849
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 1.0000003576278687
+     },
+     {
+      "new_unit": {
+       "file": "redis/client.py",
+       "symbol": "PubSub.handle_message.if@15",
+       "lines": [
+        1872,
+        1874
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/client.py",
+       "symbol": "PubSub.handle_message.if@11",
+       "lines": [
+        1847,
+        1849
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.692048966884613
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 232,
+   "group": {
+    "group_id": "g-near_copies-a44870067cdc309b",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 1.0,
+    "centre": {
+     "file": "redis/auth/token_manager.py",
+     "symbol": "TokenManager._renew_token.if@3",
+     "lines": [
+      308,
+      312
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/auth/token_manager.py",
+      "symbol": "TokenManager._renew_token.if@3",
+      "lines": [
+       308,
+       312
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/auth/token_manager.py",
+      "symbol": "TokenManager._renew_token_async.if@3",
+      "lines": [
+       354,
+       358
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/auth/token_manager.py",
+       "symbol": "TokenManager._renew_token_async.if@3",
+       "lines": [
+        354,
+        358
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/auth/token_manager.py",
+       "symbol": "TokenManager._renew_token.if@3",
+       "lines": [
+        308,
+        312
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 1.0
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 258,
+   "group": {
+    "group_id": "g-near_copies-96086a584f9e275b",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.9977591633796692,
+    "centre": {
+     "file": "redis/asyncio/connection.py",
+     "symbol": "ConnectionPool.re_auth_callback.try@2",
+     "lines": [
+      3560,
+      3598
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "ClusterNode.re_auth_callback.for@9",
+      "lines": [
+       3047,
+       3064
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "ClusterNode.re_auth_callback.try@1",
+      "lines": [
+       3009,
+       3068
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "ClusterNode.re_auth_callback.while@2",
+      "lines": [
+       3016,
+       3046
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/connection.py",
+      "symbol": "ConnectionPool.re_auth_callback.for@3",
+      "lines": [
+       3561,
+       3580
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/connection.py",
+      "symbol": "ConnectionPool.re_auth_callback.for@9",
+      "lines": [
+       3581,
+       3598
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/connection.py",
+      "symbol": "ConnectionPool.re_auth_callback.try@2",
+      "lines": [
+       3560,
+       3598
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/connection.py",
+      "symbol": "ConnectionPool.re_auth_callback.with@1",
+      "lines": [
+       3554,
+       3606
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/connection.py",
+      "symbol": "ConnectionPool._re_auth_connections.for@3",
+      "lines": [
+       4644,
+       4663
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/connection.py",
+      "symbol": "ConnectionPool._re_auth_connections.for@9",
+      "lines": [
+       4664,
+       4681
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/connection.py",
+      "symbol": "ConnectionPool._re_auth_connections.try@2",
+      "lines": [
+       4643,
+       4681
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/connection.py",
+      "symbol": "ConnectionPool._re_auth_connections.with@1",
+      "lines": [
+       4637,
+       4689
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/asyncio/connection.py",
+       "symbol": "ConnectionPool.re_auth_callback.try@2",
+       "lines": [
+        3560,
+        3598
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterNode.re_auth_callback.for@9",
+       "lines": [
+        3047,
+        3064
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9206274747848511
+     },
+     {
+      "new_unit": {
+       "file": "redis/asyncio/connection.py",
+       "symbol": "ConnectionPool.re_auth_callback.try@2",
+       "lines": [
+        3560,
+        3598
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterNode.re_auth_callback.try@1",
+       "lines": [
+        3009,
+        3068
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.877129316329956
+     },
+     {
+      "new_unit": {
+       "file": "redis/asyncio/connection.py",
+       "symbol": "ConnectionPool.re_auth_callback.try@2",
+       "lines": [
+        3560,
+        3598
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterNode.re_auth_callback.while@2",
+       "lines": [
+        3016,
+        3046
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8763269186019897
+     },
+     {
+      "new_unit": {
+       "file": "redis/connection.py",
+       "symbol": "ConnectionPool._re_auth_connections.for@3",
+       "lines": [
+        4644,
+        4663
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/connection.py",
+       "symbol": "ConnectionPool.re_auth_callback.try@2",
+       "lines": [
+        3560,
+        3598
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9010629057884216
+     },
+     {
+      "new_unit": {
+       "file": "redis/connection.py",
+       "symbol": "ConnectionPool._re_auth_connections.for@9",
+       "lines": [
+        4664,
+        4681
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/connection.py",
+       "symbol": "ConnectionPool.re_auth_callback.try@2",
+       "lines": [
+        3560,
+        3598
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8890862464904785
+     },
+     {
+      "new_unit": {
+       "file": "redis/connection.py",
+       "symbol": "ConnectionPool._re_auth_connections.try@2",
+       "lines": [
+        4643,
+        4681
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/connection.py",
+       "symbol": "ConnectionPool.re_auth_callback.try@2",
+       "lines": [
+        3560,
+        3598
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9603374600410461
+     },
+     {
+      "new_unit": {
+       "file": "redis/connection.py",
+       "symbol": "ConnectionPool._re_auth_connections.with@1",
+       "lines": [
+        4637,
+        4689
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/connection.py",
+       "symbol": "ConnectionPool.re_auth_callback.try@2",
+       "lines": [
+        3560,
+        3598
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8835784196853638
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 259,
+   "group": {
+    "group_id": "g-near_copies-506371b04041aa77",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.9976800680160522,
+    "centre": {
+     "file": "redis/cluster.py",
+     "symbol": "parse_cluster_shards_with_str_keys.for@3",
+     "lines": [
+      567,
+      574
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/cluster.py",
+      "symbol": "parse_cluster_shards.for@3",
+      "lines": [
+       537,
+       547
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "parse_cluster_shards_unified.for@3",
+      "lines": [
+       589,
+       601
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "parse_cluster_shards_unified.for@4",
+      "lines": [
+       605,
+       615
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "parse_cluster_shards_unified.if@2",
+      "lines": [
+       587,
+       602
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "parse_cluster_shards_with_str_keys.for@3",
+      "lines": [
+       567,
+       574
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "parse_cluster_shards_with_str_keys.for@3",
+       "lines": [
+        567,
+        574
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "parse_cluster_shards.for@3",
+       "lines": [
+        537,
+        547
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9153060913085938
+     },
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "parse_cluster_shards_with_str_keys.for@3",
+       "lines": [
+        567,
+        574
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "parse_cluster_shards_unified.for@3",
+       "lines": [
+        589,
+        601
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9959524273872375
+     },
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "parse_cluster_shards_with_str_keys.for@3",
+       "lines": [
+        567,
+        574
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "parse_cluster_shards_unified.for@4",
+       "lines": [
+        605,
+        615
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9218261241912842
+     },
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "parse_cluster_shards_with_str_keys.for@3",
+       "lines": [
+        567,
+        574
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "parse_cluster_shards_unified.if@2",
+       "lines": [
+        587,
+        602
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9391785860061646
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 274,
+   "group": {
+    "group_id": "g-near_copies-ea0d462ba6f96ea9",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.996191143989563,
+    "centre": {
+     "file": "redis/asyncio/cluster.py",
+     "symbol": "RedisCluster.execute_command.if@12",
+     "lines": [
+      1879,
+      1906
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "PipelineStrategy._execute.else@4",
+      "lines": [
+       4539,
+       4562
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "PipelineStrategy._execute.if@7",
+      "lines": [
+       4551,
+       4562
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "RedisCluster.execute_command.if@12",
+      "lines": [
+       1879,
+       1906
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "RedisCluster.execute_command.if@13",
+      "lines": [
+       1880,
+       1891
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "RedisCluster.execute_command.try@11",
+      "lines": [
+       1878,
+       1952
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "PipelineStrategy._send_cluster_commands.else@4",
+      "lines": [
+       6889,
+       6959
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "PipelineStrategy._send_cluster_commands.if@21",
+      "lines": [
+       6948,
+       6959
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "RedisCluster._internal_execute_command.if@11",
+      "lines": [
+       2627,
+       2663
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "RedisCluster._internal_execute_command.if@12",
+      "lines": [
+       2628,
+       2639
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "RedisCluster._internal_execute_command.try@10",
+      "lines": [
+       2625,
+       2707
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "PipelineStrategy._execute.else@4",
+       "lines": [
+        4539,
+        4562
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "RedisCluster.execute_command.if@12",
+       "lines": [
+        1879,
+        1906
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9150996804237366
+     },
+     {
+      "new_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "PipelineStrategy._execute.if@7",
+       "lines": [
+        4551,
+        4562
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "RedisCluster.execute_command.if@12",
+       "lines": [
+        1879,
+        1906
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9061152935028076
+     },
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "PipelineStrategy._send_cluster_commands.else@4",
+       "lines": [
+        6889,
+        6959
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "RedisCluster.execute_command.if@12",
+       "lines": [
+        1879,
+        1906
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8525956869125366
+     },
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "PipelineStrategy._send_cluster_commands.if@21",
+       "lines": [
+        6948,
+        6959
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "RedisCluster.execute_command.if@12",
+       "lines": [
+        1879,
+        1906
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8818604946136475
+     },
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "RedisCluster._internal_execute_command.if@11",
+       "lines": [
+        2627,
+        2663
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "RedisCluster.execute_command.if@12",
+       "lines": [
+        1879,
+        1906
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9572943449020386
+     },
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "RedisCluster._internal_execute_command.if@12",
+       "lines": [
+        2628,
+        2639
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "RedisCluster.execute_command.if@12",
+       "lines": [
+        1879,
+        1906
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.928521454334259
+     },
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "RedisCluster._internal_execute_command.try@10",
+       "lines": [
+        2625,
+        2707
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "RedisCluster.execute_command.if@12",
+       "lines": [
+        1879,
+        1906
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8874175548553467
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 287,
+   "group": {
+    "group_id": "g-near_copies-679279af0422cd3f",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.9947224259376526,
+    "centre": {
+     "file": "redis/asyncio/cluster.py",
+     "symbol": "ClusterPubSub.ssubscribe.with@2",
+     "lines": [
+      6612,
+      6643
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "ClusterPubSub.reinitialize_shard_subscriptions.except@10",
+      "lines": [
+       6742,
+       6757
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "ClusterPubSub.reinitialize_shard_subscriptions.for@2",
+      "lines": [
+       6697,
+       6757
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "ClusterPubSub.reinitialize_shard_subscriptions.with@1",
+      "lines": [
+       6696,
+       6762
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "ClusterPubSub.ssubscribe.for@3",
+      "lines": [
+       6613,
+       6643
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "ClusterPubSub.ssubscribe.with@2",
+      "lines": [
+       6612,
+       6643
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "ClusterPubSub.sunsubscribe.for@5",
+      "lines": [
+       6666,
+       6683
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "ClusterPubSub.sunsubscribe.with@4",
+      "lines": [
+       6665,
+       6683
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "ClusterPubSub.reinitialize_shard_subscriptions.except@10",
+      "lines": [
+       5727,
+       5742
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "ClusterPubSub.reinitialize_shard_subscriptions.for@2",
+      "lines": [
+       5684,
+       5742
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "ClusterPubSub.reinitialize_shard_subscriptions.with@1",
+      "lines": [
+       5683,
+       5747
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "ClusterPubSub.ssubscribe.for@2",
+      "lines": [
+       5608,
+       5641
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "ClusterPubSub.ssubscribe.with@1",
+      "lines": [
+       5607,
+       5641
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "ClusterPubSub.sunsubscribe.for@4",
+      "lines": [
+       5653,
+       5670
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "ClusterPubSub.sunsubscribe.with@3",
+      "lines": [
+       5652,
+       5670
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub.ssubscribe.with@2",
+       "lines": [
+        6612,
+        6643
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub.reinitialize_shard_subscriptions.except@10",
+       "lines": [
+        6742,
+        6757
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.6898922920227051
+     },
+     {
+      "new_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub.ssubscribe.with@2",
+       "lines": [
+        6612,
+        6643
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub.reinitialize_shard_subscriptions.for@2",
+       "lines": [
+        6697,
+        6757
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8419220447540283
+     },
+     {
+      "new_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub.ssubscribe.with@2",
+       "lines": [
+        6612,
+        6643
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub.reinitialize_shard_subscriptions.with@1",
+       "lines": [
+        6696,
+        6762
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8616465926170349
+     },
+     {
+      "new_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub.sunsubscribe.for@5",
+       "lines": [
+        6666,
+        6683
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub.ssubscribe.with@2",
+       "lines": [
+        6612,
+        6643
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.869727373123169
+     },
+     {
+      "new_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub.sunsubscribe.with@4",
+       "lines": [
+        6665,
+        6683
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub.ssubscribe.with@2",
+       "lines": [
+        6612,
+        6643
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8551761507987976
+     },
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "ClusterPubSub.reinitialize_shard_subscriptions.except@10",
+       "lines": [
+        5727,
+        5742
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub.ssubscribe.with@2",
+       "lines": [
+        6612,
+        6643
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.6898922920227051
+     },
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "ClusterPubSub.reinitialize_shard_subscriptions.for@2",
+       "lines": [
+        5684,
+        5742
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub.ssubscribe.with@2",
+       "lines": [
+        6612,
+        6643
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8329071998596191
+     },
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "ClusterPubSub.reinitialize_shard_subscriptions.with@1",
+       "lines": [
+        5683,
+        5747
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub.ssubscribe.with@2",
+       "lines": [
+        6612,
+        6643
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8497282266616821
+     },
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "ClusterPubSub.ssubscribe.for@2",
+       "lines": [
+        5608,
+        5641
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub.ssubscribe.with@2",
+       "lines": [
+        6612,
+        6643
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9671031832695007
+     },
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "ClusterPubSub.ssubscribe.with@1",
+       "lines": [
+        5607,
+        5641
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub.ssubscribe.with@2",
+       "lines": [
+        6612,
+        6643
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9809787273406982
+     },
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "ClusterPubSub.sunsubscribe.for@4",
+       "lines": [
+        5653,
+        5670
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub.ssubscribe.with@2",
+       "lines": [
+        6612,
+        6643
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8526577949523926
+     },
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "ClusterPubSub.sunsubscribe.with@3",
+       "lines": [
+        5652,
+        5670
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub.ssubscribe.with@2",
+       "lines": [
+        6612,
+        6643
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8309828639030457
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 294,
+   "group": {
+    "group_id": "g-near_copies-8fee62ec2e18ec22",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.9942383766174316,
+    "centre": {
+     "file": "redis/asyncio/cluster.py",
+     "symbol": "ClusterPubSub._sharded_pass.if@21",
+     "lines": [
+      6252,
+      6262
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "ClusterPubSub._sharded_pass.if@20",
+      "lines": [
+       6251,
+       6263
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "ClusterPubSub._sharded_pass.if@21",
+      "lines": [
+       6252,
+       6262
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "ClusterPubSub._sharded_pass.if@19",
+      "lines": [
+       5220,
+       5231
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "ClusterPubSub._sharded_pass.if@20",
+      "lines": [
+       5221,
+       5230
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "ClusterPubSub._sharded_pass.if@19",
+       "lines": [
+        5220,
+        5231
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub._sharded_pass.if@21",
+       "lines": [
+        6252,
+        6262
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9355022311210632
+     },
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "ClusterPubSub._sharded_pass.if@20",
+       "lines": [
+        5221,
+        5230
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "ClusterPubSub._sharded_pass.if@21",
+       "lines": [
+        6252,
+        6262
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9942383766174316
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 314,
+   "group": {
+    "group_id": "g-near_copies-0addb5cb3c273095",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.992882251739502,
+    "centre": {
+     "file": "redis/asyncio/keyspace_notifications.py",
+     "symbol": "AsyncClusterKeyspaceNotifications._execute_subscribe.for@2",
+     "lines": [
+      734,
+      754
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/keyspace_notifications.py",
+      "symbol": "AsyncClusterKeyspaceNotifications._execute_subscribe.for@2",
+      "lines": [
+       734,
+       754
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/keyspace_notifications.py",
+      "symbol": "AsyncClusterKeyspaceNotifications._execute_subscribe.if@4",
+      "lines": [
+       740,
+       744
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/keyspace_notifications.py",
+      "symbol": "AsyncClusterKeyspaceNotifications._execute_subscribe.try@3",
+      "lines": [
+       737,
+       749
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/keyspace_notifications.py",
+      "symbol": "AsyncClusterKeyspaceNotifications.refresh_subscriptions.for@5",
+      "lines": [
+       1003,
+       1015
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/keyspace_notifications.py",
+      "symbol": "ClusterKeyspaceNotifications._execute_subscribe.for@2",
+      "lines": [
+       1902,
+       1922
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/keyspace_notifications.py",
+      "symbol": "ClusterKeyspaceNotifications._execute_subscribe.if@4",
+      "lines": [
+       1908,
+       1912
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/keyspace_notifications.py",
+      "symbol": "ClusterKeyspaceNotifications._execute_subscribe.try@3",
+      "lines": [
+       1905,
+       1917
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/keyspace_notifications.py",
+      "symbol": "ClusterKeyspaceNotifications.refresh_subscriptions.for@5",
+      "lines": [
+       2177,
+       2189
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/asyncio/keyspace_notifications.py",
+       "symbol": "AsyncClusterKeyspaceNotifications._execute_subscribe.for@2",
+       "lines": [
+        734,
+        754
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/keyspace_notifications.py",
+       "symbol": "AsyncClusterKeyspaceNotifications.refresh_subscriptions.for@5",
+       "lines": [
+        1003,
+        1015
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8835289478302002
+     },
+     {
+      "new_unit": {
+       "file": "redis/keyspace_notifications.py",
+       "symbol": "ClusterKeyspaceNotifications._execute_subscribe.for@2",
+       "lines": [
+        1902,
+        1922
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/keyspace_notifications.py",
+       "symbol": "AsyncClusterKeyspaceNotifications._execute_subscribe.for@2",
+       "lines": [
+        734,
+        754
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9862073659896851
+     },
+     {
+      "new_unit": {
+       "file": "redis/keyspace_notifications.py",
+       "symbol": "ClusterKeyspaceNotifications._execute_subscribe.if@4",
+       "lines": [
+        1908,
+        1912
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/keyspace_notifications.py",
+       "symbol": "AsyncClusterKeyspaceNotifications._execute_subscribe.for@2",
+       "lines": [
+        734,
+        754
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8018511533737183
+     },
+     {
+      "new_unit": {
+       "file": "redis/keyspace_notifications.py",
+       "symbol": "ClusterKeyspaceNotifications._execute_subscribe.try@3",
+       "lines": [
+        1905,
+        1917
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/keyspace_notifications.py",
+       "symbol": "AsyncClusterKeyspaceNotifications._execute_subscribe.for@2",
+       "lines": [
+        734,
+        754
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8986716270446777
+     },
+     {
+      "new_unit": {
+       "file": "redis/asyncio/keyspace_notifications.py",
+       "symbol": "AsyncClusterKeyspaceNotifications._execute_subscribe.for@2",
+       "lines": [
+        734,
+        754
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/keyspace_notifications.py",
+       "symbol": "ClusterKeyspaceNotifications.refresh_subscriptions.for@5",
+       "lines": [
+        2177,
+        2189
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8767385482788086
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 334,
+   "group": {
+    "group_id": "g-near_copies-8bbd6a117bb2ccd2",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.9915068745613098,
+    "centre": {
+     "file": "redis/asyncio/keyspace_notifications.py",
+     "symbol": "AsyncClusterKeyspaceNotifications.refresh_subscriptions.except@9",
+     "lines": [
+      1012,
+      1015
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/keyspace_notifications.py",
+      "symbol": "AsyncClusterKeyspaceNotifications._execute_subscribe.except@9",
+      "lines": [
+       750,
+       754
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/keyspace_notifications.py",
+      "symbol": "AsyncClusterKeyspaceNotifications._unsubscribe_from_all_nodes.except@6",
+      "lines": [
+       795,
+       797
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/keyspace_notifications.py",
+      "symbol": "AsyncClusterKeyspaceNotifications.refresh_subscriptions.except@9",
+      "lines": [
+       1012,
+       1015
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/keyspace_notifications.py",
+      "symbol": "ClusterKeyspaceNotifications._execute_subscribe.except@9",
+      "lines": [
+       1918,
+       1922
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/keyspace_notifications.py",
+      "symbol": "ClusterKeyspaceNotifications._unsubscribe_from_all_nodes.except@5",
+      "lines": [
+       1956,
+       1958
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/keyspace_notifications.py",
+      "symbol": "ClusterKeyspaceNotifications.refresh_subscriptions.except@9",
+      "lines": [
+       2186,
+       2189
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/asyncio/keyspace_notifications.py",
+       "symbol": "AsyncClusterKeyspaceNotifications._execute_subscribe.except@9",
+       "lines": [
+        750,
+        754
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/keyspace_notifications.py",
+       "symbol": "AsyncClusterKeyspaceNotifications.refresh_subscriptions.except@9",
+       "lines": [
+        1012,
+        1015
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8868885636329651
+     },
+     {
+      "new_unit": {
+       "file": "redis/asyncio/keyspace_notifications.py",
+       "symbol": "AsyncClusterKeyspaceNotifications._unsubscribe_from_all_nodes.except@6",
+       "lines": [
+        795,
+        797
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/keyspace_notifications.py",
+       "symbol": "AsyncClusterKeyspaceNotifications.refresh_subscriptions.except@9",
+       "lines": [
+        1012,
+        1015
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9196850061416626
+     },
+     {
+      "new_unit": {
+       "file": "redis/keyspace_notifications.py",
+       "symbol": "ClusterKeyspaceNotifications._execute_subscribe.except@9",
+       "lines": [
+        1918,
+        1922
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/keyspace_notifications.py",
+       "symbol": "AsyncClusterKeyspaceNotifications.refresh_subscriptions.except@9",
+       "lines": [
+        1012,
+        1015
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.876023530960083
+     },
+     {
+      "new_unit": {
+       "file": "redis/keyspace_notifications.py",
+       "symbol": "ClusterKeyspaceNotifications._unsubscribe_from_all_nodes.except@5",
+       "lines": [
+        1956,
+        1958
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/keyspace_notifications.py",
+       "symbol": "AsyncClusterKeyspaceNotifications.refresh_subscriptions.except@9",
+       "lines": [
+        1012,
+        1015
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9080023765563965
+     },
+     {
+      "new_unit": {
+       "file": "redis/keyspace_notifications.py",
+       "symbol": "ClusterKeyspaceNotifications.refresh_subscriptions.except@9",
+       "lines": [
+        2186,
+        2189
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/keyspace_notifications.py",
+       "symbol": "AsyncClusterKeyspaceNotifications.refresh_subscriptions.except@9",
+       "lines": [
+        1012,
+        1015
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9915068745613098
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 354,
+   "group": {
+    "group_id": "g-near_copies-4e703b5117191cf9",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9900249242782593,
+    "centre": {
+     "file": "redis/asyncio/connection.py",
+     "symbol": "AsyncMaintNotificationsAbstractConnectionPool._should_update_connection",
+     "lines": [
+      2685,
+      2707
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/connection.py",
+      "symbol": "AsyncMaintNotificationsAbstractConnectionPool._should_update_connection",
+      "lines": [
+       2685,
+       2707
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/connection.py",
+      "symbol": "MaintNotificationsAbstractConnectionPool._should_update_connection",
+      "lines": [
+       3743,
+       3767
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/connection.py",
+       "symbol": "MaintNotificationsAbstractConnectionPool._should_update_connection",
+       "lines": [
+        3743,
+        3767
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/connection.py",
+       "symbol": "AsyncMaintNotificationsAbstractConnectionPool._should_update_connection",
+       "lines": [
+        2685,
+        2707
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9900249242782593
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 377,
+   "group": {
+    "group_id": "g-near_copies-dfe0859f2be90c18",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9878790378570557,
+    "centre": {
+     "file": "redis/asyncio/cluster.py",
+     "symbol": "NodesManager._current_topology_nodes",
+     "lines": [
+      3487,
+      3520
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "NodesManager._current_topology_nodes",
+      "lines": [
+       3487,
+       3520
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "NodesManager._current_topology_nodes",
+      "lines": [
+       4176,
+       4226
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "NodesManager._current_topology_nodes",
+       "lines": [
+        4176,
+        4226
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "NodesManager._current_topology_nodes",
+       "lines": [
+        3487,
+        3520
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9878790378570557
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 409,
+   "group": {
+    "group_id": "g-near_copies-efc8f6067b83a71d",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9841753840446472,
+    "centre": {
+     "file": "redis/asyncio/client.py",
+     "symbol": "Pipeline.immediate_execute_command",
+     "lines": [
+      2165,
+      2221
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/client.py",
+      "symbol": "Pipeline.immediate_execute_command",
+      "lines": [
+       2165,
+       2221
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/client.py",
+      "symbol": "Pipeline.immediate_execute_command",
+      "lines": [
+       2136,
+       2191
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/client.py",
+       "symbol": "Pipeline.immediate_execute_command",
+       "lines": [
+        2136,
+        2191
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/client.py",
+       "symbol": "Pipeline.immediate_execute_command",
+       "lines": [
+        2165,
+        2221
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9841753840446472
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 468,
+   "group": {
+    "group_id": "g-near_copies-c9b78908a3315cf5",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9791543483734131,
+    "centre": {
+     "file": "redis/asyncio/lock.py",
+     "symbol": "Lock.owned",
+     "lines": [
+      265,
+      279
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/lock.py",
+      "symbol": "Lock.owned",
+      "lines": [
+       265,
+       279
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/lock.py",
+      "symbol": "Lock.owned",
+      "lines": [
+       258,
+       268
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/lock.py",
+       "symbol": "Lock.owned",
+       "lines": [
+        258,
+        268
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/lock.py",
+       "symbol": "Lock.owned",
+       "lines": [
+        265,
+        279
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9791543483734131
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 476,
+   "group": {
+    "group_id": "g-near_copies-d3f518ea23ab155a",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9782825112342834,
+    "centre": {
+     "file": "redis/asyncio/multidb/client.py",
+     "symbol": "MultiDBClient._on_circuit_state_change_callback",
+     "lines": [
+      522,
+      540
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/multidb/client.py",
+      "symbol": "MultiDBClient._on_circuit_state_change_callback",
+      "lines": [
+       522,
+       540
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/multidb/client.py",
+      "symbol": "MultiDBClient._on_circuit_state_change_callback",
+      "lines": [
+       541,
+       560
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/multidb/client.py",
+       "symbol": "MultiDBClient._on_circuit_state_change_callback",
+       "lines": [
+        541,
+        560
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/multidb/client.py",
+       "symbol": "MultiDBClient._on_circuit_state_change_callback",
+       "lines": [
+        522,
+        540
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9782825112342834
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 483,
+   "group": {
+    "group_id": "g-near_copies-43158a94d39a8862",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9773516058921814,
+    "centre": {
+     "file": "redis/asyncio/maint_notifications.py",
+     "symbol": "AsyncMaintNotificationsConnectionHandler.handle_notification",
+     "lines": [
+      377,
+      401
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/maint_notifications.py",
+      "symbol": "AsyncMaintNotificationsConnectionHandler.handle_notification",
+      "lines": [
+       377,
+       401
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/maint_notifications.py",
+      "symbol": "MaintNotificationsConnectionHandler.handle_notification",
+      "lines": [
+       1197,
+       1220
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/maint_notifications.py",
+       "symbol": "MaintNotificationsConnectionHandler.handle_notification",
+       "lines": [
+        1197,
+        1220
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/maint_notifications.py",
+       "symbol": "AsyncMaintNotificationsConnectionHandler.handle_notification",
+       "lines": [
+        377,
+        401
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9773516058921814
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 488,
+   "group": {
+    "group_id": "g-near_copies-fc9d1bbf8d353594",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9767213463783264,
+    "centre": {
+     "file": "redis/asyncio/observability/recorder.py",
+     "symbol": "record_connection_create_time",
+     "lines": [
+      180,
+      205
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/observability/recorder.py",
+      "symbol": "record_connection_create_time",
+      "lines": [
+       180,
+       205
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/observability/recorder.py",
+      "symbol": "record_connection_create_time",
+      "lines": [
+       132,
+       162
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/observability/recorder.py",
+       "symbol": "record_connection_create_time",
+       "lines": [
+        132,
+        162
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/observability/recorder.py",
+       "symbol": "record_connection_create_time",
+       "lines": [
+        180,
+        205
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9767213463783264
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 504,
+   "group": {
+    "group_id": "g-near_copies-50f5916c12a9d603",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9743572473526001,
+    "centre": {
+     "file": "redis/asyncio/connection.py",
+     "symbol": "ConnectionPool.set_retry",
+     "lines": [
+      3535,
+      3541
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/connection.py",
+      "symbol": "ConnectionPool.set_retry",
+      "lines": [
+       3535,
+       3541
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/connection.py",
+      "symbol": "ConnectionPool.set_retry",
+      "lines": [
+       4608,
+       4613
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/connection.py",
+       "symbol": "ConnectionPool.set_retry",
+       "lines": [
+        4608,
+        4613
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/connection.py",
+       "symbol": "ConnectionPool.set_retry",
+       "lines": [
+        3535,
+        3541
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9743572473526001
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 513,
+   "group": {
+    "group_id": "g-near_copies-f4141a1ee8679420",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.972755491733551,
+    "centre": {
+     "file": "redis/asyncio/connection.py",
+     "symbol": "AbstractConnection.send_packed_command.except@10",
+     "lines": [
+      1552,
+      1562
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/connection.py",
+      "symbol": "AbstractConnection.send_packed_command.except@10",
+      "lines": [
+       1552,
+       1562
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/connection.py",
+      "symbol": "AbstractConnection.send_packed_command.except@13",
+      "lines": [
+       1563,
+       1570
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/connection.py",
+      "symbol": "AbstractConnection.send_packed_command.except@8",
+      "lines": [
+       1543,
+       1551
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/connection.py",
+      "symbol": "AbstractConnection.send_packed_command.except@11",
+      "lines": [
+       1716,
+       1723
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/connection.py",
+      "symbol": "AbstractConnection.send_packed_command.except@6",
+      "lines": [
+       1696,
+       1704
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/connection.py",
+      "symbol": "AbstractConnection.send_packed_command.except@8",
+      "lines": [
+       1705,
+       1715
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/connection.py",
+       "symbol": "AbstractConnection.send_packed_command.except@11",
+       "lines": [
+        1716,
+        1723
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/connection.py",
+       "symbol": "AbstractConnection.send_packed_command.except@10",
+       "lines": [
+        1552,
+        1562
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8586553335189819
+     },
+     {
+      "new_unit": {
+       "file": "redis/connection.py",
+       "symbol": "AbstractConnection.send_packed_command.except@6",
+       "lines": [
+        1696,
+        1704
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/connection.py",
+       "symbol": "AbstractConnection.send_packed_command.except@10",
+       "lines": [
+        1552,
+        1562
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8847826719284058
+     },
+     {
+      "new_unit": {
+       "file": "redis/connection.py",
+       "symbol": "AbstractConnection.send_packed_command.except@8",
+       "lines": [
+        1705,
+        1715
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/connection.py",
+       "symbol": "AbstractConnection.send_packed_command.except@10",
+       "lines": [
+        1552,
+        1562
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.972755491733551
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 530,
+   "group": {
+    "group_id": "g-near_copies-41b9d70c0516260c",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9703842401504517,
+    "centre": {
+     "file": "redis/asyncio/cluster.py",
+     "symbol": "NodesManager.move_slot",
+     "lines": [
+      3261,
+      3319
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "NodesManager.move_slot",
+      "lines": [
+       3261,
+       3319
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "NodesManager.move_slot",
+      "lines": [
+       3561,
+       3623
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "NodesManager.move_slot",
+       "lines": [
+        3561,
+        3623
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "NodesManager.move_slot",
+       "lines": [
+        3261,
+        3319
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9703842401504517
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 555,
+   "group": {
+    "group_id": "g-near_copies-ae4701bbd7010310",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.9675898551940918,
+    "centre": {
+     "file": "redis/asyncio/client.py",
+     "symbol": "PubSub.handle_message.if@9",
+     "lines": [
+      1844,
+      1859
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/client.py",
+      "symbol": "PubSub.handle_message.if@10",
+      "lines": [
+       1845,
+       1849
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/client.py",
+      "symbol": "PubSub.handle_message.if@12",
+      "lines": [
+       1850,
+       1854
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/asyncio/client.py",
+      "symbol": "PubSub.handle_message.if@9",
+      "lines": [
+       1844,
+       1859
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/client.py",
+      "symbol": "PubSub.handle_message.if@10",
+      "lines": [
+       1860,
+       1864
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/client.py",
+      "symbol": "PubSub.handle_message.if@12",
+      "lines": [
+       1865,
+       1869
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/client.py",
+      "symbol": "PubSub.handle_message.if@9",
+      "lines": [
+       1859,
+       1878
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/client.py",
+       "symbol": "PubSub.handle_message.if@10",
+       "lines": [
+        1860,
+        1864
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/client.py",
+       "symbol": "PubSub.handle_message.if@9",
+       "lines": [
+        1844,
+        1859
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9145578742027283
+     },
+     {
+      "new_unit": {
+       "file": "redis/client.py",
+       "symbol": "PubSub.handle_message.if@12",
+       "lines": [
+        1865,
+        1869
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/client.py",
+       "symbol": "PubSub.handle_message.if@9",
+       "lines": [
+        1844,
+        1859
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8984715938568115
+     },
+     {
+      "new_unit": {
+       "file": "redis/client.py",
+       "symbol": "PubSub.handle_message.if@9",
+       "lines": [
+        1859,
+        1878
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/client.py",
+       "symbol": "PubSub.handle_message.if@9",
+       "lines": [
+        1844,
+        1859
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9675898551940918
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 565,
+   "group": {
+    "group_id": "g-near_copies-903486f28f247ac1",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9660202264785767,
+    "centre": {
+     "file": "redis/asyncio/multidb/command_executor.py",
+     "symbol": "DefaultCommandExecutor.execute_pipeline.callback",
+     "lines": [
+      240,
+      247
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/multidb/command_executor.py",
+      "symbol": "DefaultCommandExecutor.execute_pipeline.callback",
+      "lines": [
+       240,
+       247
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/multidb/command_executor.py",
+      "symbol": "DefaultCommandExecutor.execute_pipeline.callback",
+      "lines": [
+       264,
+       271
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/multidb/command_executor.py",
+       "symbol": "DefaultCommandExecutor.execute_pipeline.callback",
+       "lines": [
+        264,
+        271
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/multidb/command_executor.py",
+       "symbol": "DefaultCommandExecutor.execute_pipeline.callback",
+       "lines": [
+        240,
+        247
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9660202264785767
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 616,
+   "group": {
+    "group_id": "g-near_copies-7da41cfad29e0705",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9540218114852905,
+    "centre": {
+     "file": "redis/commands/search/commands.py",
+     "symbol": "SearchCommands._parse_hybrid_search_resp3",
+     "lines": [
+      622,
+      652
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "redis/commands/search/commands.py",
+      "symbol": "SearchCommands._parse_hybrid_search",
+      "lines": [
+       304,
+       327
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/commands/search/commands.py",
+      "symbol": "SearchCommands._parse_hybrid_search_resp3",
+      "lines": [
+       622,
+       652
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/commands/search/commands.py",
+      "symbol": "SearchCommands._parse_hybrid_search_resp3_native",
+      "lines": [
+       734,
+       755
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/commands/search/commands.py",
+      "symbol": "SearchCommands._parse_hybrid_search_resp3_unified",
+      "lines": [
+       654,
+       695
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/commands/search/commands.py",
+      "symbol": "SearchCommands._parse_hybrid_search_unified",
+      "lines": [
+       443,
+       471
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/commands/search/commands.py",
+      "symbol": "SearchCommands._parse_search_resp3_native",
+      "lines": [
+       532,
+       569
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/commands/search/commands.py",
+      "symbol": "SearchCommands._pipeline_parse_hybrid_search_resp3_to_legacy",
+      "lines": [
+       255,
+       276
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/commands/search/commands.py",
+      "symbol": "SearchCommands._pipeline_parse_search_resp3_to_legacy",
+      "lines": [
+       234,
+       253
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._parse_hybrid_search_resp3",
+       "lines": [
+        622,
+        652
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._parse_hybrid_search",
+       "lines": [
+        304,
+        327
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9215528964996338
+     },
+     {
+      "new_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._parse_hybrid_search_resp3_native",
+       "lines": [
+        734,
+        755
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._parse_hybrid_search_resp3",
+       "lines": [
+        622,
+        652
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8690822124481201
+     },
+     {
+      "new_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._parse_hybrid_search_resp3_unified",
+       "lines": [
+        654,
+        695
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._parse_hybrid_search_resp3",
+       "lines": [
+        622,
+        652
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9493157863616943
+     },
+     {
+      "new_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._parse_hybrid_search_unified",
+       "lines": [
+        443,
+        471
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._parse_hybrid_search_resp3",
+       "lines": [
+        622,
+        652
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8948626518249512
+     },
+     {
+      "new_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._parse_search_resp3_native",
+       "lines": [
+        532,
+        569
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._parse_hybrid_search_resp3",
+       "lines": [
+        622,
+        652
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.7289749383926392
+     },
+     {
+      "new_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._pipeline_parse_hybrid_search_resp3_to_legacy",
+       "lines": [
+        255,
+        276
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._parse_hybrid_search_resp3",
+       "lines": [
+        622,
+        652
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8805780410766602
+     },
+     {
+      "new_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._pipeline_parse_search_resp3_to_legacy",
+       "lines": [
+        234,
+        253
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._parse_hybrid_search_resp3",
+       "lines": [
+        622,
+        652
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.7402797937393188
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 620,
+   "group": {
+    "group_id": "g-near_copies-7e898a7913b8f9c0",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9530642032623291,
+    "centre": {
+     "file": "redis/auth/token_manager.py",
+     "symbol": "TokenManager.acquire_token",
+     "lines": [
+      236,
+      248
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "redis/auth/token_manager.py",
+      "symbol": "TokenManager.acquire_token",
+      "lines": [
+       236,
+       248
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/auth/token_manager.py",
+      "symbol": "TokenManager.acquire_token_async",
+      "lines": [
+       250,
+       264
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/auth/token_manager.py",
+       "symbol": "TokenManager.acquire_token_async",
+       "lines": [
+        250,
+        264
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/auth/token_manager.py",
+       "symbol": "TokenManager.acquire_token",
+       "lines": [
+        236,
+        248
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9530642032623291
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 649,
+   "group": {
+    "group_id": "g-near_copies-739045fe91411807",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.9478621482849121,
+    "centre": {
+     "file": "redis/asyncio/connection.py",
+     "symbol": "Connection._connect.try@3",
+     "lines": [
+      1901,
+      1906
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/connection.py",
+      "symbol": "Connection._connect.try@3",
+      "lines": [
+       1901,
+       1906
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/connection.py",
+      "symbol": "Connection._connect.if@3",
+      "lines": [
+       2038,
+       2041
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/connection.py",
+       "symbol": "Connection._connect.if@3",
+       "lines": [
+        2038,
+        2041
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/connection.py",
+       "symbol": "Connection._connect.try@3",
+       "lines": [
+        1901,
+        1906
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9478621482849121
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 665,
+   "group": {
+    "group_id": "g-near_copies-60edbfbc13366dcc",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9405723214149475,
+    "centre": {
+     "file": "redis/commands/search/commands.py",
+     "symbol": "SearchCommands._parse_profile_unified",
+     "lines": [
+      473,
+      502
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "redis/commands/search/commands.py",
+      "symbol": "SearchCommands._extract_resp3_profile_parts",
+      "lines": [
+       799,
+       848
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/commands/search/commands.py",
+      "symbol": "SearchCommands._parse_profile",
+      "lines": [
+       332,
+       346
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/commands/search/commands.py",
+      "symbol": "SearchCommands._parse_profile_resp3",
+      "lines": [
+       850,
+       876
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/commands/search/commands.py",
+      "symbol": "SearchCommands._parse_profile_resp3_unified",
+      "lines": [
+       878,
+       896
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/commands/search/commands.py",
+      "symbol": "SearchCommands._parse_profile_unified",
+      "lines": [
+       473,
+       502
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._parse_profile_unified",
+       "lines": [
+        473,
+        502
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._extract_resp3_profile_parts",
+       "lines": [
+        799,
+        848
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8643806576728821
+     },
+     {
+      "new_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._parse_profile_unified",
+       "lines": [
+        473,
+        502
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._parse_profile",
+       "lines": [
+        332,
+        346
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8713043332099915
+     },
+     {
+      "new_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._parse_profile_unified",
+       "lines": [
+        473,
+        502
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._parse_profile_resp3",
+       "lines": [
+        850,
+        876
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.854410707950592
+     },
+     {
+      "new_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._parse_profile_unified",
+       "lines": [
+        473,
+        502
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/commands/search/commands.py",
+       "symbol": "SearchCommands._parse_profile_resp3_unified",
+       "lines": [
+        878,
+        896
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8789552450180054
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 672,
+   "group": {
+    "group_id": "g-near_copies-4eae365b26a94cc4",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.9386603832244873,
+    "centre": {
+     "file": "redis/_parsers/hiredis.py",
+     "symbol": "_AsyncHiredisParser.read_response.while@1",
+     "lines": [
+      385,
+      412
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/_parsers/hiredis.py",
+      "symbol": "_AsyncHiredisParser.read_response.while@1",
+      "lines": [
+       385,
+       412
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/_parsers/hiredis.py",
+      "symbol": "_HiredisParser.read_response.while@1",
+      "lines": [
+       256,
+       285
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/_parsers/hiredis.py",
+       "symbol": "_HiredisParser.read_response.while@1",
+       "lines": [
+        256,
+        285
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/_parsers/hiredis.py",
+       "symbol": "_AsyncHiredisParser.read_response.while@1",
+       "lines": [
+        385,
+        412
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9386603832244873
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 692,
+   "group": {
+    "group_id": "g-near_copies-f10b4b04da96a016",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.9302679300308228,
+    "centre": {
+     "file": "redis/asyncio/observability/recorder.py",
+     "symbol": "record_pubsub_message.if@4",
+     "lines": [
+      515,
+      521
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/observability/recorder.py",
+      "symbol": "record_pubsub_message.if@4",
+      "lines": [
+       515,
+       521
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/observability/recorder.py",
+      "symbol": "record_pubsub_message.if@4",
+      "lines": [
+       510,
+       513
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/observability/recorder.py",
+       "symbol": "record_pubsub_message.if@4",
+       "lines": [
+        510,
+        513
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/observability/recorder.py",
+       "symbol": "record_pubsub_message.if@4",
+       "lines": [
+        515,
+        521
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9302679300308228
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 701,
+   "group": {
+    "group_id": "g-near_copies-187e77567871c6f7",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.9246461987495422,
+    "centre": {
+     "file": "redis/_parsers/helpers.py",
+     "symbol": "parse_function_list_resp3_to_resp2_legacy.for@2",
+     "lines": [
+      1684,
+      1702
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/_parsers/helpers.py",
+      "symbol": "parse_function_list_resp3_to_resp2_legacy.for@2",
+      "lines": [
+       1684,
+       1702
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/_parsers/helpers.py",
+      "symbol": "parse_function_list_unified.for@2",
+      "lines": [
+       1658,
+       1670
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/_parsers/helpers.py",
+       "symbol": "parse_function_list_unified.for@2",
+       "lines": [
+        1658,
+        1670
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/_parsers/helpers.py",
+       "symbol": "parse_function_list_resp3_to_resp2_legacy.for@2",
+       "lines": [
+        1684,
+        1702
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9246461987495422
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 704,
+   "group": {
+    "group_id": "g-near_copies-552945e3c268e7be",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9229320287704468,
+    "centre": {
+     "file": "redis/connection.py",
+     "symbol": "ConnectionPool.disconnect",
+     "lines": [
+      4572,
+      4590
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/connection.py",
+      "symbol": "ConnectionPool.disconnect",
+      "lines": [
+       3485,
+       3506
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/connection.py",
+      "symbol": "BlockingConnectionPool.disconnect",
+      "lines": [
+       5124,
+       5144
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/connection.py",
+      "symbol": "ConnectionPool.disconnect",
+      "lines": [
+       4572,
+       4590
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/connection.py",
+       "symbol": "ConnectionPool.disconnect",
+       "lines": [
+        4572,
+        4590
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/connection.py",
+       "symbol": "ConnectionPool.disconnect",
+       "lines": [
+        3485,
+        3506
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9117065668106079
+     },
+     {
+      "new_unit": {
+       "file": "redis/connection.py",
+       "symbol": "ConnectionPool.disconnect",
+       "lines": [
+        4572,
+        4590
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/connection.py",
+       "symbol": "BlockingConnectionPool.disconnect",
+       "lines": [
+        5124,
+        5144
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9229320287704468
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 729,
+   "group": {
+    "group_id": "g-near_copies-592636a988a09acf",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9089109301567078,
+    "centre": {
+     "file": "redis/commands/core.py",
+     "symbol": "SortedSetCommands.bzmpop",
+     "lines": [
+      9685,
+      9716
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "redis/commands/core.py",
+      "symbol": "SortedSetCommands.bzmpop",
+      "lines": [
+       9685,
+       9716
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/commands/core.py",
+      "symbol": "SortedSetCommands.bzpopmax",
+      "lines": [
+       9566,
+       9585
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/commands/core.py",
+      "symbol": "SortedSetCommands.bzpopmin",
+      "lines": [
+       9597,
+       9616
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/commands/core.py",
+      "symbol": "SortedSetCommands.zmpop",
+      "lines": [
+       9638,
+       9661
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/commands/core.py",
+       "symbol": "SortedSetCommands.bzpopmax",
+       "lines": [
+        9566,
+        9585
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/commands/core.py",
+       "symbol": "SortedSetCommands.bzmpop",
+       "lines": [
+        9685,
+        9716
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.869941771030426
+     },
+     {
+      "new_unit": {
+       "file": "redis/commands/core.py",
+       "symbol": "SortedSetCommands.bzpopmin",
+       "lines": [
+        9597,
+        9616
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/commands/core.py",
+       "symbol": "SortedSetCommands.bzmpop",
+       "lines": [
+        9685,
+        9716
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8979195356369019
+     },
+     {
+      "new_unit": {
+       "file": "redis/commands/core.py",
+       "symbol": "SortedSetCommands.zmpop",
+       "lines": [
+        9638,
+        9661
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/commands/core.py",
+       "symbol": "SortedSetCommands.bzmpop",
+       "lines": [
+        9685,
+        9716
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9089109301567078
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 810,
+   "group": {
+    "group_id": "g-near_copies-e615daeb003c9698",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.8681190609931946,
+    "centre": {
+     "file": "redis/asyncio/cluster.py",
+     "symbol": "TransactionStrategy.reset.if@11",
+     "lines": [
+      5628,
+      5633
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/cluster.py",
+      "symbol": "TransactionStrategy.reset.if@11",
+      "lines": [
+       5628,
+       5633
+      ],
+      "level": "block"
+     },
+     {
+      "file": "redis/cluster.py",
+      "symbol": "TransactionStrategy.reset.if@5",
+      "lines": [
+       8061,
+       8063
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/cluster.py",
+       "symbol": "TransactionStrategy.reset.if@5",
+       "lines": [
+        8061,
+        8063
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/cluster.py",
+       "symbol": "TransactionStrategy.reset.if@11",
+       "lines": [
+        5628,
+        5633
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8681190609931946
+     }
+    ]
+   }
+  },
+  {
+   "repo": "redis-py",
+   "case": "L1",
+   "layer": "near_copies",
+   "rank": 832,
+   "group": {
+    "group_id": "g-near_copies-e41d205186a9d55f",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8533862233161926,
+    "centre": {
+     "file": "redis/asyncio/connection.py",
+     "symbol": "AsyncMaintNotificationsAbstractConnectionPool._maintenance_notifications_connection_class_supported",
+     "lines": [
+      2446,
+      2455
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "redis/asyncio/connection.py",
+      "symbol": "AsyncMaintNotificationsAbstractConnectionPool._maintenance_notifications_connection_class_supported",
+      "lines": [
+       2446,
+       2455
+      ],
+      "level": "function"
+     },
+     {
+      "file": "redis/asyncio/connection.py",
+      "symbol": "AsyncMaintNotificationsAbstractConnectionPool._maintenance_notifications_supported",
+      "lines": [
+       2439,
+       2444
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "redis/asyncio/connection.py",
+       "symbol": "AsyncMaintNotificationsAbstractConnectionPool._maintenance_notifications_supported",
+       "lines": [
+        2439,
+        2444
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "redis/asyncio/connection.py",
+       "symbol": "AsyncMaintNotificationsAbstractConnectionPool._maintenance_notifications_connection_class_supported",
+       "lines": [
+        2446,
+        2455
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8533862233161926
+     }
+    ]
+   }
+  },
+  {
+   "repo": "toki",
+   "case": "L2",
+   "layer": "near_copies",
+   "rank": 1,
+   "group": {
+    "group_id": "g-near_copies-fd4699e30348e734",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.9877663850784302,
+    "centre": {
+     "file": "src/toki/commands.py",
+     "symbol": "_answer.except@6",
+     "lines": [
+      718,
+      720
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/toki/commands.py",
+      "symbol": "_answer.except@6",
+      "lines": [
+       718,
+       720
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/toki/commands.py",
+      "symbol": "tally.except@5",
+      "lines": [
+       528,
+       530
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/toki/commands.py",
+       "symbol": "_answer.except@6",
+       "lines": [
+        718,
+        720
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/toki/commands.py",
+       "symbol": "tally.except@5",
+       "lines": [
+        528,
+        530
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9877663850784302
+     }
+    ]
+   }
+  },
+  {
+   "repo": "toki",
+   "case": "L2",
+   "layer": "near_copies",
+   "rank": 2,
+   "group": {
+    "group_id": "g-near_copies-e557bbd4441594c5",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.9754343628883362,
+    "centre": {
+     "file": "src/toki/adapters/ts_parser.py",
+     "symbol": "_statements.if@1",
+     "lines": [
+      389,
+      392
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/toki/adapters/py_parser.py",
+      "symbol": "_statements.for@2",
+      "lines": [
+       250,
+       252
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/toki/adapters/py_parser.py",
+      "symbol": "_statements.for@9",
+      "lines": [
+       266,
+       268
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/toki/adapters/py_parser.py",
+      "symbol": "_statements.if@1",
+      "lines": [
+       249,
+       252
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/toki/adapters/ts_parser.py",
+      "symbol": "_statements.for@11",
+      "lines": [
+       409,
+       412
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/toki/adapters/ts_parser.py",
+      "symbol": "_statements.for@2",
+      "lines": [
+       390,
+       392
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/toki/adapters/ts_parser.py",
+      "symbol": "_statements.if@10",
+      "lines": [
+       408,
+       412
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/toki/adapters/ts_parser.py",
+      "symbol": "_statements.if@1",
+      "lines": [
+       389,
+       392
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/toki/adapters/ts_parser.py",
+       "symbol": "_statements.if@1",
+       "lines": [
+        389,
+        392
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/toki/adapters/py_parser.py",
+       "symbol": "_statements.for@2",
+       "lines": [
+        250,
+        252
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9122208952903748
+     },
+     {
+      "new_unit": {
+       "file": "src/toki/adapters/ts_parser.py",
+       "symbol": "_statements.if@1",
+       "lines": [
+        389,
+        392
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/toki/adapters/py_parser.py",
+       "symbol": "_statements.for@9",
+       "lines": [
+        266,
+        268
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9000295400619507
+     },
+     {
+      "new_unit": {
+       "file": "src/toki/adapters/ts_parser.py",
+       "symbol": "_statements.if@1",
+       "lines": [
+        389,
+        392
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/toki/adapters/py_parser.py",
+       "symbol": "_statements.if@1",
+       "lines": [
+        249,
+        252
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9697954058647156
+     }
+    ]
+   }
+  },
+  {
+   "repo": "toki",
+   "case": "L2",
+   "layer": "near_copies",
+   "rank": 3,
+   "group": {
+    "group_id": "g-near_copies-d75abe53105ad19a",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9681384563446045,
+    "centre": {
+     "file": "src/toki/adapters/py_parser.py",
+     "symbol": "_statements",
+     "lines": [
+      239,
+      270
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/toki/adapters/py_parser.py",
+      "symbol": "_statements",
+      "lines": [
+       239,
+       270
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/toki/adapters/ts_parser.py",
+      "symbol": "_statements",
+      "lines": [
+       380,
+       428
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/toki/adapters/ts_parser.py",
+       "symbol": "_statements",
+       "lines": [
+        380,
+        428
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/toki/adapters/py_parser.py",
+       "symbol": "_statements",
+       "lines": [
+        239,
+        270
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9681384563446045
+     }
+    ]
+   }
+  },
+  {
+   "repo": "toki",
+   "case": "L2",
+   "layer": "near_copies",
+   "rank": 4,
+   "group": {
+    "group_id": "g-near_copies-930d64b51325d036",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9543476700782776,
+    "centre": {
+     "file": "src/toki/adapters/py_parser.py",
+     "symbol": "_FileParse.block",
+     "lines": [
+      165,
+      181
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/toki/adapters/py_parser.py",
+      "symbol": "_FileParse.block",
+      "lines": [
+       165,
+       181
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/toki/adapters/ts_parser.py",
+      "symbol": "_FileParse.block",
+      "lines": [
+       195,
+       223
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/toki/adapters/ts_parser.py",
+       "symbol": "_FileParse.block",
+       "lines": [
+        195,
+        223
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/toki/adapters/py_parser.py",
+       "symbol": "_FileParse.block",
+       "lines": [
+        165,
+        181
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9543476700782776
+     }
+    ]
+   }
+  },
+  {
+   "repo": "toki",
+   "case": "L2",
+   "layer": "near_copies",
+   "rank": 5,
+   "group": {
+    "group_id": "g-near_copies-ff8d60f226a1e306",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9535979628562927,
+    "centre": {
+     "file": "src/toki/adapters/hf_embedder.py",
+     "symbol": "HuggingFaceEmbedder.embed",
+     "lines": [
+      299,
+      310
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/toki/adapters/hf_embedder.py",
+      "symbol": "HuggingFaceEmbedder.embed",
+      "lines": [
+       299,
+       310
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/toki/adapters/voyage_embedder.py",
+      "symbol": "VoyageEmbedder.embed",
+      "lines": [
+       124,
+       139
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/toki/adapters/voyage_embedder.py",
+       "symbol": "VoyageEmbedder.embed",
+       "lines": [
+        124,
+        139
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/toki/adapters/hf_embedder.py",
+       "symbol": "HuggingFaceEmbedder.embed",
+       "lines": [
+        299,
+        310
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9535979628562927
+     }
+    ]
+   }
+  },
+  {
+   "repo": "toki",
+   "case": "L2",
+   "layer": "near_copies",
+   "rank": 6,
+   "group": {
+    "group_id": "g-near_copies-d9db06902d2ebd20",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.9461581110954285,
+    "centre": {
+     "file": "src/toki/adapters/faiss_index.py",
+     "symbol": "FaissVectorIndex.load.for@2",
+     "lines": [
+      143,
+      148
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/toki/adapters/faiss_index.py",
+      "symbol": "FaissVectorIndex.load.for@2",
+      "lines": [
+       143,
+       148
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/toki/adapters/faiss_index.py",
+      "symbol": "FaissVectorIndex.load.try@1",
+      "lines": [
+       142,
+       148
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/toki/adapters/faiss_index.py",
+      "symbol": "FaissVectorIndex.save.for@2",
+      "lines": [
+       121,
+       128
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/toki/adapters/faiss_index.py",
+       "symbol": "FaissVectorIndex.save.for@2",
+       "lines": [
+        121,
+        128
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/toki/adapters/faiss_index.py",
+       "symbol": "FaissVectorIndex.load.for@2",
+       "lines": [
+        143,
+        148
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.9461581110954285
+     }
+    ]
+   }
+  },
+  {
+   "repo": "toki",
+   "case": "L2",
+   "layer": "near_copies",
+   "rank": 7,
+   "group": {
+    "group_id": "g-near_copies-2611477d665f2681",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.9281975030899048,
+    "centre": {
+     "file": "src/toki/adapters/py_parser.py",
+     "symbol": "_FileParse.function_unit",
+     "lines": [
+      151,
+      159
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/toki/adapters/py_parser.py",
+      "symbol": "_FileParse.function_unit",
+      "lines": [
+       151,
+       159
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/toki/adapters/ts_parser.py",
+      "symbol": "_FileParse.function_unit",
+      "lines": [
+       120,
+       153
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/toki/adapters/ts_parser.py",
+       "symbol": "_FileParse.function_unit",
+       "lines": [
+        120,
+        153
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/toki/adapters/py_parser.py",
+       "symbol": "_FileParse.function_unit",
+       "lines": [
+        151,
+        159
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.9281975030899048
+     }
+    ]
+   }
+  },
+  {
+   "repo": "toki",
+   "case": "L2",
+   "layer": "near_copies",
+   "rank": 8,
+   "group": {
+    "group_id": "g-near_copies-8af77e85fa81770c",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.896115779876709,
+    "centre": {
+     "file": "src/toki/adapters/py_parser.py",
+     "symbol": "_FileParse.block.if@3",
+     "lines": [
+      174,
+      178
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/toki/adapters/py_parser.py",
+      "symbol": "_FileParse.block.if@3",
+      "lines": [
+       174,
+       178
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/toki/adapters/ts_parser.py",
+      "symbol": "_FileParse.block.if@6",
+      "lines": [
+       212,
+       217
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/toki/adapters/ts_parser.py",
+       "symbol": "_FileParse.block.if@6",
+       "lines": [
+        212,
+        217
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/toki/adapters/py_parser.py",
+       "symbol": "_FileParse.block.if@3",
+       "lines": [
+        174,
+        178
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.896115779876709
+     }
+    ]
+   }
+  },
+  {
+   "repo": "toki",
+   "case": "L2",
+   "layer": "near_copies",
+   "rank": 9,
+   "group": {
+    "group_id": "g-near_copies-7ae5c15e497e045a",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8797538876533508,
+    "centre": {
+     "file": "src/toki/stages/search.py",
+     "symbol": "_cosine_pairs",
+     "lines": [
+      84,
+      126
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/toki/stages/search.py",
+      "symbol": "_cosine_pairs",
+      "lines": [
+       84,
+       126
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/toki/stages/search.py",
+      "symbol": "search",
+      "lines": [
+       50,
+       81
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/toki/stages/search.py",
+       "symbol": "_cosine_pairs",
+       "lines": [
+        84,
+        126
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/toki/stages/search.py",
+       "symbol": "search",
+       "lines": [
+        50,
+        81
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8797538876533508
+     }
+    ]
+   }
+  },
+  {
+   "repo": "toki",
+   "case": "L2",
+   "layer": "near_copies",
+   "rank": 10,
+   "group": {
+    "group_id": "g-near_copies-29d3a471ef6e03fd",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.8764523267745972,
+    "centre": {
+     "file": "src/toki/adapters/ts_parser.py",
+     "symbol": "_statements.if@4",
+     "lines": [
+      393,
+      400
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/toki/adapters/py_parser.py",
+      "symbol": "_statements.if@4",
+      "lines": [
+       253,
+       259
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/toki/adapters/ts_parser.py",
+      "symbol": "_FileParse.block.if@2",
+      "lines": [
+       200,
+       206
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/toki/adapters/ts_parser.py",
+      "symbol": "_statements.if@4",
+      "lines": [
+       393,
+       400
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/toki/adapters/ts_parser.py",
+       "symbol": "_statements.if@4",
+       "lines": [
+        393,
+        400
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/toki/adapters/py_parser.py",
+       "symbol": "_statements.if@4",
+       "lines": [
+        253,
+        259
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8764523267745972
+     },
+     {
+      "new_unit": {
+       "file": "src/toki/adapters/ts_parser.py",
+       "symbol": "_statements.if@4",
+       "lines": [
+        393,
+        400
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/toki/adapters/ts_parser.py",
+       "symbol": "_FileParse.block.if@2",
+       "lines": [
+        200,
+        206
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8559312224388123
+     }
+    ]
+   }
+  },
+  {
+   "repo": "toki",
+   "case": "L2",
+   "layer": "near_copies",
+   "rank": 11,
+   "group": {
+    "group_id": "g-near_copies-93ff955a4318bc08",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8760735988616943,
+    "centre": {
+     "file": "src/toki/adapters/claude_cli.py",
+     "symbol": "_ask_once",
+     "lines": [
+      125,
+      160
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/toki/adapters/claude_cli.py",
+      "symbol": "_ask_once",
+      "lines": [
+       125,
+       160
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/toki/adapters/claude_cli.py",
+      "symbol": "cli_ask",
+      "lines": [
+       104,
+       122
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/toki/adapters/claude_cli.py",
+       "symbol": "_ask_once",
+       "lines": [
+        125,
+        160
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/toki/adapters/claude_cli.py",
+       "symbol": "cli_ask",
+       "lines": [
+        104,
+        122
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8760735988616943
+     }
+    ]
+   }
+  },
+  {
+   "repo": "toki",
+   "case": "L2",
+   "layer": "near_copies",
+   "rank": 12,
+   "group": {
+    "group_id": "g-near_copies-3a58d865641643bb",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8755420446395874,
+    "centre": {
+     "file": "src/toki/model/config.py",
+     "symbol": "_extend",
+     "lines": [
+      292,
+      318
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/toki/model/config.py",
+      "symbol": "_extend",
+      "lines": [
+       292,
+       318
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/toki/model/config.py",
+      "symbol": "resolve_config",
+      "lines": [
+       265,
+       289
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/toki/model/config.py",
+       "symbol": "_extend",
+       "lines": [
+        292,
+        318
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/toki/model/config.py",
+       "symbol": "resolve_config",
+       "lines": [
+        265,
+        289
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8755420446395874
+     }
+    ]
+   }
+  },
+  {
+   "repo": "toki",
+   "case": "L2",
+   "layer": "near_copies",
+   "rank": 13,
+   "group": {
+    "group_id": "g-near_copies-7a926affa60b5fec",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.8741248846054077,
+    "centre": {
+     "file": "src/toki/adapters/module_map.py",
+     "symbol": "_module.for@5",
+     "lines": [
+      440,
+      442
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/toki/adapters/module_map.py",
+      "symbol": "_module.for@5",
+      "lines": [
+       440,
+       442
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/toki/adapters/sweep_file.py",
+      "symbol": "_entry.for@4",
+      "lines": [
+       71,
+       73
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/toki/adapters/sweep_file.py",
+       "symbol": "_entry.for@4",
+       "lines": [
+        71,
+        73
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/toki/adapters/module_map.py",
+       "symbol": "_module.for@5",
+       "lines": [
+        440,
+        442
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8741248846054077
+     }
+    ]
+   }
+  },
+  {
+   "repo": "toki",
+   "case": "L2",
+   "layer": "near_copies",
+   "rank": 14,
+   "group": {
+    "group_id": "g-near_copies-b049f71ce0e3cd03",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8738421201705933,
+    "centre": {
+     "file": "src/toki/stages/judge.py",
+     "symbol": "check_ranges",
+     "lines": [
+      114,
+      131
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/toki/stages/judge.py",
+      "symbol": "check_ranges",
+      "lines": [
+       114,
+       131
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/toki/stages/merge_emit.py",
+      "symbol": "check_ranges",
+      "lines": [
+       147,
+       171
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/toki/stages/merge_emit.py",
+       "symbol": "check_ranges",
+       "lines": [
+        147,
+        171
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/toki/stages/judge.py",
+       "symbol": "check_ranges",
+       "lines": [
+        114,
+        131
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8738421201705933
+     }
+    ]
+   }
+  },
+  {
+   "repo": "toki",
+   "case": "L2",
+   "layer": "near_copies",
+   "rank": 15,
+   "group": {
+    "group_id": "g-near_copies-e8608fe387520159",
+    "layer": "near_copies",
+    "level": "block",
+    "nodes": 0,
+    "best_cosine": 0.8656120300292969,
+    "centre": {
+     "file": "src/toki/pipeline.py",
+     "symbol": "judge_problem.if@2",
+     "lines": [
+      1049,
+      1052
+     ],
+     "level": "block"
+    },
+    "members": [
+     {
+      "file": "src/toki/pipeline.py",
+      "symbol": "judge_problem.if@2",
+      "lines": [
+       1049,
+       1052
+      ],
+      "level": "block"
+     },
+     {
+      "file": "src/toki/pipeline.py",
+      "symbol": "make_judge.if@1",
+      "lines": [
+       1019,
+       1022
+      ],
+      "level": "block"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/toki/pipeline.py",
+       "symbol": "make_judge.if@1",
+       "lines": [
+        1019,
+        1022
+       ],
+       "level": "block"
+      },
+      "match_unit": {
+       "file": "src/toki/pipeline.py",
+       "symbol": "judge_problem.if@2",
+       "lines": [
+        1049,
+        1052
+       ],
+       "level": "block"
+      },
+      "embedding_cosine": 0.8656120300292969
+     }
+    ]
+   }
+  },
+  {
+   "repo": "toki",
+   "case": "L2",
+   "layer": "near_copies",
+   "rank": 16,
+   "group": {
+    "group_id": "g-near_copies-e5e42378cfeb5c8d",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8649140000343323,
+    "centre": {
+     "file": "src/toki/stages/search.py",
+     "symbol": "_vector_of",
+     "lines": [
+      384,
+      389
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/toki/stages/search.py",
+      "symbol": "_vector_of",
+      "lines": [
+       384,
+       389
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/toki/stages/suppress.py",
+      "symbol": "_vector",
+      "lines": [
+       107,
+       113
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/toki/stages/suppress.py",
+       "symbol": "_vector",
+       "lines": [
+        107,
+        113
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/toki/stages/search.py",
+       "symbol": "_vector_of",
+       "lines": [
+        384,
+        389
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8649140000343323
+     }
+    ]
+   }
+  },
+  {
+   "repo": "toki",
+   "case": "L2",
+   "layer": "near_copies",
+   "rank": 17,
+   "group": {
+    "group_id": "g-near_copies-b39772367edf234a",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8636107444763184,
+    "centre": {
+     "file": "src/toki/pipeline.py",
+     "symbol": "_ReportingEmbedder.embed",
+     "lines": [
+      740,
+      745
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/toki/pipeline.py",
+      "symbol": "_ReportingEmbedder.embed",
+      "lines": [
+       740,
+       745
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/toki/stages/embed.py",
+      "symbol": "VectorCache.embed",
+      "lines": [
+       76,
+       96
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/toki/pipeline.py",
+       "symbol": "_ReportingEmbedder.embed",
+       "lines": [
+        740,
+        745
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/toki/stages/embed.py",
+       "symbol": "VectorCache.embed",
+       "lines": [
+        76,
+        96
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8636107444763184
+     }
+    ]
+   }
+  },
+  {
+   "repo": "toki",
+   "case": "L2",
+   "layer": "near_copies",
+   "rank": 18,
+   "group": {
+    "group_id": "g-near_copies-4831457347f908f1",
+    "layer": "near_copies",
+    "level": "function",
+    "nodes": 0,
+    "best_cosine": 0.8506905436515808,
+    "centre": {
+     "file": "src/toki/adapters/git_repo.py",
+     "symbol": "GitRepo._git",
+     "lines": [
+      46,
+      61
+     ],
+     "level": "function"
+    },
+    "members": [
+     {
+      "file": "src/toki/adapters/git_repo.py",
+      "symbol": "GitRepo._git",
+      "lines": [
+       46,
+       61
+      ],
+      "level": "function"
+     },
+     {
+      "file": "src/toki/adapters/home.py",
+      "symbol": "_git_bytes",
+      "lines": [
+       223,
+       240
+      ],
+      "level": "function"
+     }
+    ],
+    "pairs": [
+     {
+      "new_unit": {
+       "file": "src/toki/adapters/home.py",
+       "symbol": "_git_bytes",
+       "lines": [
+        223,
+        240
+       ],
+       "level": "function"
+      },
+      "match_unit": {
+       "file": "src/toki/adapters/git_repo.py",
+       "symbol": "GitRepo._git",
+       "lines": [
+        46,
+        61
+       ],
+       "level": "function"
+      },
+      "embedding_cosine": 0.8506905436515808
+     }
+    ]
+   }
+  }
+ ]
+}

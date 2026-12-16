@@ -18,6 +18,7 @@ run `node scripts/docs/generate-records-index.mjs` after adding one.
 
 | Started | Record |
 |---|---|
+| 2026-12-15 | [The sweep experiments: is `toki sweep` useful under v0.6.1 with no judge](./2026/2026-12-15-sweep-usefulness.md) |
 | 2026-12-14 | [The caller rerun: six cases with toki v0.6.1 and without toki](./2026/2026-12-14-caller-rerun.md) |
 | 2026-12-14 | [The judge removed: findings state facts, and the caller decides](./2026/2026-12-14-remove-the-judge.md) |
 | 2026-12-13 | [Families of copies as facts in `toki check`: built, measured, removed; the family rule ships alone](./2026/2026-12-13-families-as-facts.md) |

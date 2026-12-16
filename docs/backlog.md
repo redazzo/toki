@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-15
+updated: 2026-12-17
 owns: [open-work-register]
 ---
 
@@ -130,6 +130,17 @@ unjudged, naming a helper in the judge's proposal, judging one call at a time) w
 [ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md). Rolling up a report's related groups is its own entry,
 [The sweep report does not roll up related groups](#the-sweep-report-does-not-roll-up-related-groups).
 
+The first sweeps with no judge ran on 2026-12-15 ([the sweep usefulness
+experiment](../experiments/logs/2026-12-15-phase1-sweep-usefulness.md), `v0.6.1`,
+eight commits of hono, redis-py and toki, twice each). Two fresh sweeps of a commit gave
+byte-identical reports. A redis-py commit listed 398 to 834 groups (hono 56, toki 18), in 49
+to 127 s with the index build. Six of eight known targets were listed (E2 missed by the floor,
+E3 by the cut), but three at ranks 251 to 459 (K1 at 51). 62 of 100 sampled groups were real copies by a
+model's reading (copies 17 of 17, near-copies 45 of 83), not a person's. A caller given the
+report matched the maintainers on 2 of 4 extract cases, as did one without it, and kept both
+mirrors in both arms: a sound list, not shown useful to a caller. Its parts below carry the
+counts.
+
 ### The sweep can pair a function with a function nested in it
 
 - **Added:** 2026-12-09
@@ -155,6 +166,15 @@ The trigger was met on 2026-12-09 on hono 5.0.0 ([hono trial](./records/2026/202
 with the handler it returns, `jwk.jwk` (lines 78-173), at 0.929. The judge then called
 that pair `not_similar`; since [ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md) nothing judges a group, so such a pair is
 reported to the reader as it stands.
+
+In the [sweep usefulness experiment](../experiments/logs/2026-12-15-phase1-sweep-usefulness.md#question-3-precision-x3)
+(2026-12-15, no judge), 5 of the 28 sampled groups judged wrong paired a function with one
+nested in it, all on hono at `fa2c74fe` (`bearerAuth`, `ipRestriction` and `basicAuth` with
+the handler each returns, `createPool` with `run`, and one in `newCssClassNameObject`), and
+one group judged partly held such a pair: 6 of hono's 34 sampled near-copy groups. 7 more
+wrong groups paired a caller with a callee it holds only as a call (`getSignedCookie` with
+`parseSigned`, `search` with `_cosine_pairs`), which the containment rule would not catch: a
+call is not nested text.
 
 <a id="a-sweep-can-judge-one-pair-twice-or-send-one-verdict-key-twice"></a>
 
@@ -201,6 +221,37 @@ Also, a group's `best_cosine` after `deliberate` is that of the pairs it kept, a
 the best among its remaining members, so it can rank lower than it should. On hono the entry
 dropped 30 whole groups, none of them such a star
 ([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)).
+
+### The sweep's order buries the copies that mattered
+
+- **Added:** 2026-12-16
+- **Trigger to act:** a change to how `group` orders its queue or the roll-up orders its
+  findings, or a second sweep experiment that scores ranks.
+
+A sweep lists its groups as `group` queues them: copies by size, then near-copies by best
+cosine (`src/toki/stages/group.py`). On redis-py nothing else orders them, and the
+[sweep usefulness experiment](../experiments/logs/2026-12-15-phase1-sweep-usefulness.md#question-2-recall-x2)
+found three of its four listed targets late: E4 at rank 302 of 461, K2 at 459 of 758, L1 (the
+RESP2 parser that lacks RESP3's race guard) at 251 of 834; K1 came at 51 of 770. Of the groups
+before each, 27 to 324 joined the sync and async stacks. No caller given the report named E4's
+copies. A lead, not a measured gain: order by something that says a pair matters (a drift
+between the two sides, a one-sided change in history, or a mirror family folded into one
+entry), and score the targets' ranks again.
+
+### `toki answer` cannot record an answer on a sweep group
+
+- **Added:** 2026-12-16
+- **Trigger to act:** a person or session that reads a sweep report wants to record what they
+  decided, or the next sweep experiment that asks for a person's answers.
+
+A sweep group has an id (`g-<layer>-<16 hex>`, logged as a `delivered` event by
+`src/toki/stages/emit_groups.py`), but the sweep saves no run folder or `answers.json`, and
+`toki answer` searches only saved check runs (`src/toki/commands.py`). So `toki history`
+never counts what a sweep's reader decided. The
+[sweep usefulness experiment](../experiments/logs/2026-12-15-phase1-sweep-usefulness.md)
+kept its 100 answers in a table in its run folder instead. Saving a sweep as a run, with its
+groups as answerable findings, is the change; it touches the saved-run format that
+`toki history` reads.
 
 ### Match abstractions by purpose, not by parts
 
@@ -558,6 +609,23 @@ rule in the instruction text before any session reads it, and score each change 
 instruction or to what a finding shows against it, under a rule written first. The four
 2026-12-09 trial projects are development data. (This entry replaces *Verbatim copies judged
 `intentional`* and its parts, which were about the judge's prompt.)
+
+## No agent panel's answers have been checked against a person's
+
+- **Priority:** Medium
+- **Added:** 2026-12-17
+- **Trigger to act:** before a second panel audit is counted, or before any figure from one
+  is used at N1's phase 3 gate.
+
+[ADR-0029](./decisions/0029-an-agent-panel-may-audit-precision.md) lets an agent panel audit
+precision in place of a person. Its one panel so far, the
+[sweep usefulness experiment](../experiments/logs/2026-12-15-phase1-sweep-usefulness.md#question-3-precision-x3)'s,
+had two blind judges agree on 92 of 100 groups, but both run the same model on the same
+prompt: their agreement is not accuracy, and no panel answer has been compared with a
+person's. Have the user label about 20 of those 100 groups blind to the panel (the 8 where
+the judges' answers differed and a dozen they agreed on), by the entry's definitions, and
+record how many match the panel's final answers, with the agreed and disputed groups counted
+apart. Write the match test before the labels (raised in the review of PR #94).
 
 ## Separate toki's instruction text from its findings in a caller trial
 
@@ -1215,6 +1283,12 @@ two of them delivered. The groups run right down to the cut, and the checks judg
 between 0.70 and 0.85 on the same embeddings: a lead that near-copies go on below 0.85, not
 a reading of the grey band.
 
+Under `v6` with no judge ([sweep usefulness
+experiment](../experiments/logs/2026-12-15-phase1-sweep-usefulness.md#question-2-recall-x2),
+2026-12-15), L2's pair (`GitRepo._git` ~ `home._git_bytes`) sat at 0.851 again, listed in
+both runs, and last of toki's 18 groups. E3 (`Result.__init__` ~ `Result.from_resp3`, 0.771
+in the checks) was missed by the cut: the one miss the cut caused among eight targets.
+
 ## A re-implementation set for Python
 
 - **Added:** 2026-12-07
@@ -1577,6 +1651,11 @@ findings' question. The third stands:
 And most consolidations found for the trial merged helpers of one or two statements, below the
 floors ([F4 drops short re-implementations](#f4-drops-short-re-implementations)). Each case is
 in the log with its commits, so a later arm can replay them.
+
+A sweep misses E2 at its parent for the same reason: `parse_client_list` has four statements
+there, so no unit on that side is in scope (the
+[sweep usefulness experiment](../experiments/logs/2026-12-15-phase1-sweep-usefulness.md#question-2-recall-x2),
+2026-12-15).
 
 <a id="a-run-does-not-save-its-dropped-pairs-or-what-it-marked"></a>
 
@@ -1992,6 +2071,17 @@ clearing only `runs/` between cuts, not the whole home and its index; and `toki-
 firing on `check` anywhere among the leading arguments, not only the first (`toki -C . check`
 would bypass it; neither Ap session did).
 
+The [sweep usefulness experiment's](../experiments/logs/runs/2026-12-15-phase1-sweep-usefulness/)
+`driver/run-x4.sh`, a copy of the rerun's, adds one more: its allow-list did not disallow the
+`Agent` tool, so three of its twelve sessions started subagents, and the twelve cost $35.91
+against an estimate of $6–10 (those three $24.26). Give the session's tools outright
+(`--tools Read,Glob,Grep,Bash`): `--allowedTools` only pre-approves, so a deny list breaks
+again with the next tool. Its review also found: keep every assistant message, not the CLI's
+`result` alone (`--output-format stream-json --verbose`), since N-K2's `result` held only a
+closing note and its report was recovered from the transcript by hand; and record each
+ground-truth side's toki symbol, so recall matches the unit and not any one-line overlap
+(L1's first hit was a 4-line `except` block; the functions came at rank 662).
+
 ## Experiment data directories keyed by every config field
 
 - **Added:** 2026-11-24
@@ -2102,8 +2192,8 @@ separate matching region in the same function is lost.
   its precision split turned on one to three flags, but arm (b) also lost hits and
   localisation, so a precision gain of a flag or two at lower recall would not have counted
   as an improvement (a judgement; E2 log, "Decision"). S18b's threshold did not turn on precision either
-  (no cut below 0.65 drops a wrong flag), so phase 1's human-audited sample (N1) is now the
-  trigger. S18b's judge check found both models keep flagging sibling pairs a reader would
+  (no cut below 0.65 drops a wrong flag), so phase 1's audited sample (N1; a person's or an
+  agent panel's, ADR-0029) is now the trigger. S18b's judge check found both models keep flagging sibling pairs a reader would
   call duplicates (`jwt`/`jwk`, `stream`/`streamSSE`).
 
 The re-implementation sets name only the seed as the original, so a flag on a real

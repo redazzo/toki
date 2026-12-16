@@ -1,0 +1,5 @@
+# Sweep usefulness (2026-12-15): the caller rerun's config-redis-py.toml (v6, source root
+# redis), renamed.
+extends = "v6"
+version = "v6-redis-sw"
+source_roots = ["redis"]
