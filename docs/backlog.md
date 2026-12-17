@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-17
+updated: 2026-12-18
 owns: [open-work-register]
 ---
 
@@ -28,29 +28,28 @@ its entry absorbs, or that shares its trigger; it keeps its own trigger.
 
 ## Run the installed `toki check` end to end in the trial repository
 
-- **Added:** 2026-12-05 (updated 2026-12-12, after the upgrade to v0.5.0 and the trial
-  repeat)
+- **Added:** 2026-12-05 (updated 2026-12-18, after the first session under `v0.6.1`)
 - **Priority:** High
 - **Trigger to act:** the next session in the trial repository (yotate-video-vault) that
-  changes code and so runs `toki check`, once that repository is upgraded to the first
-  release without the judge ([ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md)) and its `.toki/config.toml` extends `v6`.
+  writes new code and so runs `toki check`.
 
-Where it stands on 2026-12-12. The installed tool is upgraded to `v0.5.0`, and `toki status`
-there says ready: its home is not refused (no store to delete) and holds a built index.
-Its `.toki/config.toml` (`extends = "v2"`) and a `## Duplicate check (toki)` section came in
-an earlier commit there, and v2 runs already counted 4 runs over 2 sessions, 4 findings, all
-read by a person and all right, none leading to a change. On 2026-12-12 `toki setup --yes`
-replaced that section with the current text, and the older `### Duplicate check (toki)`
-section, which still named `toki review`, was removed by hand (see
-[the entry on stale copies](#a-stale-toki-section-under-another-heading-is-left-in-place)).
-Neither change is committed there yet: that is the user's.
+Where it stands on 2026-12-18. That repository runs `v0.6.1` with a `.toki/config.toml` that
+extends `v6`, and the current instruction text is committed there. The first session under
+the judge-free release ran `toki check` on four branches on 2026-12-16
+([record](./records/2026/2026-12-16-first-use-without-the-judge.md)): the embedder ran, no
+run failed open, the runs landed under toki's home, the session decided all 35 findings
+(all `keep`) with `toki answer`, and `toki history` counts them.
 
-What is left: the first session there that follows the current text and runs `toki check`
-on real work under the judge-free release. Check that the embedder runs and no model call is
-made, that the run lands under toki's home, that the session decides each factual finding
-and `toki answer` records the answers and `toki history` counts the run, and note whether
-the session follows the text. (The v2 runs above were judged; their counts are not
-comparable with runs under `v6`, where every pair over the cut is shown.) Copy counts only into this repository
+What is left:
+
+- a session that writes new code: three of the four branches took duplication out, so they
+  did not test whether the check finds a copy;
+- a person's answer to each finding, which none has yet
+  ([the report left them out](#a-session-can-leave-its-findings-out-of-the-report));
+- the nine findings with an `existing` pointer, read against the code as below.
+
+(The v2 runs before were judged; their counts are not comparable with runs under `v6`, where
+every pair over the cut is shown.) Copy counts only into this repository
 ([ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)). Each step
 that changes that repository is the user's to approve.
 
@@ -92,7 +91,7 @@ any scratchpad.
 - **Added:** 2026-11-24
 - **Priority:** High (ranked 2026-12-10, re-ranked 2026-12-11 and 2026-12-14, for its part
   on sweep output that is wrong: *The sweep can pair a function with a function nested in
-  it*)
+  it*; and on 2026-12-18 for *The sweep's order buries the copies that mattered*)
 - **Trigger to act:** the spec's sweep phase is planned, or phase 1 asks for existing
   duplicates beside new ones. The trigger covers the design notes' first step, the
   experiment, as well as the build.
@@ -225,8 +224,9 @@ dropped 30 whole groups, none of them such a star
 ### The sweep's order buries the copies that mattered
 
 - **Added:** 2026-12-16
-- **Trigger to act:** a change to how `group` orders its queue or the roll-up orders its
-  findings, or a second sweep experiment that scores ranks.
+- **Priority:** High (raised 2026-12-18: drift is what a real session acted on)
+- **Trigger to act:** met on 2026-12-16, when a session on the trial repository fixed three
+  drifted copies that the order did not put first.
 
 A sweep lists its groups as `group` queues them: copies by size, then near-copies by best
 cosine (`src/toki/stages/group.py`). On redis-py nothing else orders them, and the
@@ -237,6 +237,14 @@ before each, 27 to 324 joined the sync and async stacks. No caller given the rep
 copies. A lead, not a measured gain: order by something that says a pair matters (a drift
 between the two sides, a one-sided change in history, or a mirror family folded into one
 entry), and score the targets' ranks again.
+
+The [first use without the judge](./records/2026/2026-12-16-first-use-without-the-judge.md) points at
+drift: the sweep led to three fixes there, each of a copy whose other side had got a change
+it needed, from groups at places 2 to 5, 9 and 36, and 52 of 93. The session found the drift
+by reading the code and its history, and judged many groups by name only. An order by drift
+needs each side's history (`git log -L`), which the sweep does not read today: settle its
+cost on hundreds of groups, and where it fits the design, before building. One session on
+one repository; write the rule for the ranks first.
 
 ### `toki answer` cannot record an answer on a sweep group
 
@@ -249,7 +257,9 @@ A sweep group has an id (`g-<layer>-<16 hex>`, logged as a `delivered` event by
 `toki answer` searches only saved check runs (`src/toki/commands.py`). So `toki history`
 never counts what a sweep's reader decided. The
 [sweep usefulness experiment](../experiments/logs/2026-12-15-phase1-sweep-usefulness.md)
-kept its 100 answers in a table in its run folder instead. Saving a sweep as a run, with its
+kept its 100 answers in a table in its run folder instead, and in the
+[first use without the judge](./records/2026/2026-12-16-first-use-without-the-judge.md) the user's yes
+to two groups was recorded nowhere. Saving a sweep as a run, with its
 groups as answerable findings, is the change; it touches the saved-run format that
 `toki history` reads.
 
@@ -609,6 +619,23 @@ rule in the instruction text before any session reads it, and score each change 
 instruction or to what a finding shows against it, under a rule written first. The four
 2026-12-09 trial projects are development data. (This entry replaces *Verbatim copies judged
 `intentional`* and its parts, which were about the judge's prompt.)
+
+## A session can leave its findings out of the report
+
+- **Added:** 2026-12-18
+- **Trigger to act:** a second session that decides its findings and does not list them, or
+  the next change to `src/toki/instructions.md`.
+
+The instruction text says to list every finding in the report, with the decision and its
+evidence, and to ask the user whether each is right. In the
+[first use without the judge](./records/2026/2026-12-16-first-use-without-the-judge.md) the session
+recorded `keep` for all 35 findings, and its report said only that the checks found no copies
+worth merging. So the user had nothing to answer, and `toki history` counts 0 of 35 read by a
+person: N1's figures get no data, and a wrong `keep` goes unseen. The user had asked not to be
+asked to validate anything overnight, so this may be one session's reading of that. Two ways to
+go: say in the text that a session working unattended still lists the findings, in its last
+report; or shorten what it must list when every decision is `keep`, since 35 entries with
+evidence is a lot to read ([More findings to read under `v6`](#more-findings-to-read-under-v6)).
 
 ## No agent panel's answers have been checked against a person's
 
