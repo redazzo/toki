@@ -30,8 +30,9 @@ its entry absorbs, or that shares its trigger; it keeps its own trigger.
 
 - **Added:** 2026-12-05 (updated 2026-12-18, after the first session under `v0.6.1`)
 - **Priority:** High
-- **Trigger to act:** the next session in the trial repository (yotate-video-vault) that
-  writes new code and so runs `toki check`.
+- **Trigger to act:** now, for reading the saved runs' findings (the second and third items
+  under *What is left*); for the first item, the next session in the trial repository
+  (yotate-video-vault) that writes new code and so runs `toki check`.
 
 Where it stands on 2026-12-18. That repository runs `v0.6.1` with a `.toki/config.toml` that
 extends `v6`, and the current instruction text is committed there. The first session under
@@ -45,8 +46,11 @@ What is left:
 - a session that writes new code: three of the four branches took duplication out, so they
   did not test whether the check finds a copy;
 - a person's answer to each finding, which none has yet
-  ([the report left them out](#a-session-can-leave-its-findings-out-of-the-report));
-- the nine findings with an `existing` pointer, read against the code as below.
+  ([the report left them out](#a-session-can-leave-its-findings-out-of-the-report)); if only
+  a few are read, start with the two proven copies, kept on a branch that set out to remove a
+  copy;
+- the nine findings with an `existing` pointer, read against the code as below. They are in
+  the saved runs; the session ran the check without `--json`, so it never saw them.
 
 (The v2 runs before were judged; their counts are not comparable with runs under `v6`, where
 every pair over the cut is shown.) Copy counts only into this repository
@@ -224,9 +228,11 @@ dropped 30 whole groups, none of them such a star
 ### The sweep's order buries the copies that mattered
 
 - **Added:** 2026-12-16
-- **Priority:** High (raised 2026-12-18: drift is what a real session acted on)
-- **Trigger to act:** met on 2026-12-16, when a session on the trial repository fixed three
-  drifted copies that the order did not put first.
+- **Priority:** High (raised 2026-12-18, by the user's decision: drift is what a real session
+  acted on; that the order buries it rests on the experiment and one group of that session)
+- **Trigger to act:** next in line, by the same decision. First measure what reading each
+  side's history costs on a sweep of hundreds of groups, and write the rule that scores the
+  ranks; build only after both.
 
 A sweep lists its groups as `group` queues them: copies by size, then near-copies by best
 cosine (`src/toki/stages/group.py`). On redis-py nothing else orders them, and the
@@ -239,12 +245,15 @@ between the two sides, a one-sided change in history, or a mirror family folded 
 entry), and score the targets' ranks again.
 
 The [first use without the judge](./records/2026/2026-12-16-first-use-without-the-judge.md) points at
-drift: the sweep led to three fixes there, each of a copy whose other side had got a change
-it needed, from groups at places 2 to 5, 9 and 36, and 52 of 93. The session found the drift
-by reading the code and its history, and judged many groups by name only. An order by drift
-needs each side's history (`git log -L`), which the sweep does not read today: settle its
-cost on hundreds of groups, and where it fits the design, before building. One session on
-one repository; write the rule for the ranks first.
+drift as what is worth acting on: the sweep led to three fixes there, each of a copy whose
+other side had got a change it needed. It is weaker evidence that the order buries them: of
+93 groups, the first fix had places 2, 3 and 5 (and was already in a judged report that the
+session read), the second 9 and 36, and only the third, at 52, sat deep. One session on one
+repository. An order by drift needs each side's history, which the sweep does not read
+today. Part 2 of [the kept copy that had already
+drifted](#the-coding-agent-kept-a-real-copy-whose-two-sides-had-already-drifted) owns that
+fact: how it would be read (`git log -L` through the `Repo` port), where that fails (a moved
+file, a shallow clone) and the decision it needs. Settle it there, once for both.
 
 ### `toki answer` cannot record an answer on a sweep group
 

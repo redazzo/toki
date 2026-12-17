@@ -49,8 +49,9 @@ change that the other needed:
   in folders that sweep did not cover.
 - The fourth fix is not toki's: the session saw an unrelated timer bug while reading code
   near a group.
-- The order did not put drift first. The session reached place 52 by going down the list,
-  and said that it judged many groups by their names only, so drift may be left in them.
+- The order buried one of the three: the first two fixes each had a group in the top ten,
+  and the third came from place 52. The session said that it judged many groups by their
+  names only, so drift may be left in them.
 
 **The check gave nothing to act on.** Its runs took 5 to 11 seconds each with the index
 built, and none failed open:
@@ -63,7 +64,8 @@ built, and none failed open:
 | Timer | 6 | 6 keep |
 
 Most were a caller and its callee, the two ends of one request, or a component and its
-parent. The first three branches took duplication out, so this says little about whether
+parent. The two proven copies, kept on a branch that set out to remove a copy, are the ones
+to read first. The first three branches took duplication out, so this says little about whether
 the check finds a copy in new code. The agent's decisions were not audited.
 
 **How far the session followed the instruction text** (the current text, which it had
@@ -77,8 +79,11 @@ before its first check):
   list. `toki history` counts 0 of the 35 read by a person.
 - The transcript shows no `git log -L` after the checks began; the history it cites for a
   finding came from its earlier reading of the sweep.
-- Nine of the 35 findings named an existing abstraction (`existing`). Nothing shows that the
-  session weighed them, and they have not been read by hand.
+
+**What the session could not see.** Nine of the 35 findings carry a pointer to an existing
+abstraction (`existing`) in the saved runs. The session ran `toki check` without `--json`, and
+the text output does not print `existing`, nor does the instruction text mention it, so the
+session had nothing to weigh. The nine have not been read by hand.
 
 ## What it means
 
