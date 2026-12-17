@@ -30,9 +30,8 @@ its entry absorbs, or that shares its trigger; it keeps its own trigger.
 
 - **Added:** 2026-12-05 (updated 2026-12-18, after the first session under `v0.6.1`)
 - **Priority:** High
-- **Trigger to act:** now, for reading the saved runs' findings (the second and third items
-  under *What is left*); for the first item, the next session in the trial repository
-  (yotate-video-vault) that writes new code and so runs `toki check`.
+- **Trigger to act:** the next session in the trial repository (yotate-video-vault) that
+  writes new code and so runs `toki check`.
 
 Where it stands on 2026-12-18. That repository runs `v0.6.1` with a `.toki/config.toml` that
 extends `v6`, and the current instruction text is committed there. The first session under
@@ -41,16 +40,16 @@ the judge-free release ran `toki check` on four branches on 2026-12-16
 run failed open, the runs landed under toki's home, the session decided all 35 findings
 (all `keep`) with `toki answer`, and `toki history` counts them.
 
-What is left:
+On 2026-12-18 the user answered 11 of the 35, chosen and not sampled: the two proven copies and
+the nine findings with an `existing` pointer. Three are right (both proven copies and one of
+the nine cosine findings) and eight wrong, all `keep`, as the agent had decided. They agreed
+with a recommendation shown beside each finding, so the answers are not blind, and 3 of 11 is
+no precision figure. The other 24, all cosine findings, are unread and can stay so. What the
+`existing` read showed is in
+[its entry](#point-a-finding-at-the-abstraction-that-already-exists).
 
-- a session that writes new code: three of the four branches took duplication out, so they
-  did not test whether the check finds a copy;
-- a person's answer to each finding, which none has yet
-  ([the report left them out](#a-session-can-leave-its-findings-out-of-the-report)); if only
-  a few are read, start with the two proven copies, kept on a branch that set out to remove a
-  copy;
-- the nine findings with an `existing` pointer, read against the code as below. They are in
-  the saved runs; the session ran the check without `--json`, so it never saw them.
+What is left: a session that writes new code. Three of the four branches took duplication
+out, so they did not test whether the check finds a copy.
 
 (The v2 runs before were judged; their counts are not comparable with runs under `v6`, where
 every pair over the cut is shown.) Copy counts only into this repository
@@ -62,14 +61,6 @@ repeat](../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md) of 2026-
 four 2026-12-09 trials re-run under v0.5.0 and the committed `p6`, with four planted
 `existing` positives) replaced it. This session still stands: the repeat re-ran saved
 commits, while this is a coding session on new work, following the current text.
-
-The repeat was the hand read of `existing` that stage 2 of the
-[abstractions design](./backlog/abstractions-design.md#stage-2--built-existing) waited for
-(see [the existing-abstraction entry](#point-a-finding-at-the-abstraction-that-already-exists)).
-Here, run the checks with `--json` too, and read each finding's `existing` against the code
-in the same way (a helper the new code could have called, a third near-copy, or noise): the
-repeat found no helper outside its plants, so a real one here would be stage 2's first
-unplanted positive.
 
 ### Pin a trial's snapshot commits with a ref
 
@@ -639,8 +630,9 @@ The instruction text says to list every finding in the report, with the decision
 evidence, and to ask the user whether each is right. In the
 [first use without the judge](./records/2026/2026-12-16-first-use-without-the-judge.md) the session
 recorded `keep` for all 35 findings, and its report said only that the checks found no copies
-worth merging. So the user had nothing to answer, and `toki history` counts 0 of 35 read by a
-person: N1's figures get no data, and a wrong `keep` goes unseen. The user had asked not to be
+worth merging. So the user had nothing to answer, and none of the 35 was read by a person
+until they asked to see 11 of them two days later: N1's figures get no data, and a wrong
+`keep` goes unseen. The user had asked not to be
 asked to validate anything overnight, so this may be one session's reading of that. Two ways to
 go: say in the text that a session working unattended still lists the findings, in its last
 report; or shorten what it must list when every decision is `keep`, since 35 entries with
@@ -1070,20 +1062,28 @@ pre-registration froze the files `under_roots` picked
 
 ## Match line numbers in a file the branch also changed
 
-- **Added:** 2026-12-07
-- **Trigger to act:** the next change to `src/toki/instructions.md`, or a finding whose
-  match lines point at the wrong code.
+- **Added:** 2026-12-07 (updated 2026-12-18: the cause is known)
+- **Trigger to act:** met on 2026-12-18 (below); do it before an order or a `drift:` line reads
+  history from a finding's line ranges.
 
-`src/toki/instructions.md` says a finding's match line numbers refer to the base commit. For
-a match in a file the branch also changed, they appeared to follow the snapshot instead (seen
-on finding `f-2611477d665f2681`, 2026-12-07). Not checked in toki's code: read how stage 8
-writes a match's lines, then correct the instruction or the code. Seen again in the
-[caller rerun](../experiments/logs/2026-12-14-phase1-caller-rerun.md#beside-the-score): 8 of
-its 89 run-1 findings matched code the fix also changed, and gave the fix's lines; the
-user's review page had to show the base's code by hand.
+`src/toki/instructions.md` says a finding's match line numbers refer to the base commit. That
+is wrong when the match is itself a unit of the diff: search scores the diff's units against
+each other ([pipeline reference](./reference/diff-check-pipeline.md)), and such a match has
+the snapshot's lines. A match the branch did not change has the base's lines, in a changed file
+too. The text tells the agent to run `git log -L` on the base with those lines, so for such a
+pair it reads the history of the wrong code, and nothing in the text output says which case
+it is.
 
-A pair of two new units is another case (search scores diff units against each other;
-[pipeline reference](./reference/diff-check-pipeline.md)): on TanStack Query,
+Seen on finding `f-2611477d665f2681` (2026-12-07); in the
+[caller rerun](../experiments/logs/2026-12-14-phase1-caller-rerun.md#beside-the-score), where 8
+of 89 run-1 findings gave the fix's lines and the user's review page had to show the base's
+code by hand; and in the
+[first use without the judge](./records/2026/2026-12-16-first-use-without-the-judge.md), in 7 of
+35, both proven copies among them. To settle: have the finding say that its match is in the
+diff and which commit its lines are from (and, where the unit was modified, its base lines),
+then correct the instruction to fit.
+
+When the match is a unit the diff added, it has no base lines to give: on TanStack Query,
 `toki check --commits 1f8d134ea^..1f8d134ea` matched preact-query's new
 `createSnapshotFactory.if@1` with react-query's, lines 91-107 of a function the base commit
 does not have ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)).
@@ -1384,7 +1384,7 @@ nondeterminism moves the vectors is not separated. Either make build vectors det
 
 ## Point a finding at the abstraction that already exists
 
-- **Added:** 2026-12-07 (updated 2026-12-12, after the trial repeat's read of `existing`)
+- **Added:** 2026-12-07 (updated 2026-12-18, after a second read of `existing`)
 - **Trigger to act:** a second finding whose decision turned on code neither unit shows (an
   existing helper that already does the shared job, or a callee whose default erases a
   difference).
@@ -1408,6 +1408,15 @@ nondeterminism moves the vectors is not separated. Either make build vectors det
   drops only one both sides call); and `in_company` was true on 117 of 119, whatever the
   class, while importable `unknown` was wrong on a candidate in the same file and on two
   whose module other code already imports. Whether to print it is a session of its own.
+- **Keep it or remove it (2026-12-18).** A second read, of the
+  [first use without the judge](./records/2026/2026-12-16-first-use-without-the-judge.md), found
+  no helper either: of 9 `existing` on 35 findings, 2 were third near-copies and 7 noise. Each
+  named a unit that another finding of the same new function already gave as its match, and
+  `in_company` was true on all 9. So over both reads 128 pointers gave one helper that was not
+  planted, and the new code already called it. The nine are few and from three new functions,
+  but they point the same way. Recommendation: do not print it, and decide whether to remove
+  it, in a session of its own. Removing it changes what a finding's JSON carries, so it needs
+  the user's yes and a look at who reads the field.
 
 On 2026-12-07 `toki check` found a proven copy, `f-b74ca9c0`: two experiment scripts
 that find, build and load an index (see
