@@ -1,0 +1,6 @@
+stratum,layer,sampled,population,right,partly,wrong
+hono copies,copies,7,9,7,0,0
+redis-py copies,copies,10,198,10,0,0
+hono near-copies,near,34,47,15,3,16
+redis-py near-copies,near,31,636,22,6,3
+toki near-copies,near,18,18,8,1,9

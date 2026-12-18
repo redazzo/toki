@@ -8,14 +8,16 @@ status: current
 
 [README.md](./README.md) is the paper's single source. `toki-white-paper.html` and
 `toki-white-paper.pdf` are built from it with the commands below and never edited by hand.
-Nothing here is part of the toki package or of `scripts/check`.
+Nothing here is part of the toki package; `scripts/check` only lints and formats `build/figures.py`.
 
 ## Files
 
 | File | What |
 |---|---|
 | `README.md` | The paper, in pandoc Markdown that GitHub also renders |
-| `figures/fig-*.svg` | One SVG per figure, written by hand (no drawing tool, so no other source) |
+| `figures/fig-*.svg` | One SVG per figure. Figures 1–8 are written by hand (no drawing tool, so no other source); figures 9–14 are written by `build/figures.py` |
+| `build/figures.py` | Writes figures 9–14 from `build/data/*.csv` (Python 3, standard library only) |
+| `build/data/*.csv` | The values behind figures 9–14, taken from Table 2, its experiment logs and the first-use record |
 | `build/paper.lua` | Pandoc filter: inlines each SVG in a `<figure>` with its caption, captions the tables, and turns links to repository files into plain text |
 | `build/paper.css` | The one layout for screen and print: text column, A4 pages, page numbers, no figure or table split across pages |
 | `toki-white-paper.html` | Self-contained: inline CSS and SVG, system fonts, no script or network request |
@@ -30,7 +32,14 @@ Nothing here is part of the toki package or of `scripts/check`.
 
 ## Commands
 
-Run from this folder:
+Run from this folder. After a change to `build/data/*.csv` or `build/figures.py`, first
+redraw figures 9–14 (it overwrites them):
+
+```bash
+python3 build/figures.py
+```
+
+Then build the HTML and the PDF:
 
 ```bash
 pandoc README.md --from markdown --to html5 --standalone --embed-resources \

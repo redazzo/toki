@@ -1,0 +1,13 @@
+cosine,pair,kind
+0.611,E1's copied block (its functions),real
+0.659,toki planted re-write,planted
+0.7004,hono restoreGroups ~ replaceGroupMarks,planted
+0.7085,redis-py parse_client_info ~ parse_client_list,real
+0.7188,toki company_size.resolve ~ families_found.source_members,real
+0.7208,redis-py _determine_slot ~ _send_cluster_commands,real
+0.7344,redis-py execute_command ~ send_cluster_commands,real
+0.7406,toki boilerplate_ids (two loops),real
+0.7478,hono readSessionCookie ~ parseSigned,planted
+0.765,toki proof_of ~ search._proof,real
+0.774,redis-py combine_key_args,planted
+0.783,hono createResult (Lambda adapters; four pairs),real

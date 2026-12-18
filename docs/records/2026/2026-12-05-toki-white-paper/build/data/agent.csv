@@ -1,0 +1,10 @@
+study,measure,arm,arm_group,matched,cases
+Trial,Matched the maintainers,toki,with,6,6
+Rerun,Consolidations matched,with toki,with,4,8
+Rerun,Consolidations matched,without,without,2,8
+Rerun,Mirrors kept,with toki,with,2,4
+Rerun,Mirrors kept,without,without,4,4
+X4,Consolidations matched,with report,with,2,4
+X4,Consolidations matched,without,without,2,4
+X4,Mirrors kept,with report,with,2,2
+X4,Mirrors kept,without,without,2,2

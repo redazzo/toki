@@ -1,0 +1,4 @@
+repo,extra_pairs_per_patch,worth_reached,worth_dropped_by_floor
+typeorm,0.242,12,14
+mikro-orm,0.063,12,14
+ionic-framework,0.089,12,14

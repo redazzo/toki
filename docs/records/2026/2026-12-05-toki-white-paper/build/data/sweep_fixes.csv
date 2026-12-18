@@ -1,0 +1,7 @@
+fix,place,groups,effect,confirmed_copy
+Request timeout,2,93,a hung save leaves a control disabled,not answered (fix approved)
+Request timeout,3,93,a hung save leaves a control disabled,not answered (fix approved)
+Request timeout,5,93,a hung save leaves a control disabled,not answered (fix approved)
+Evaluation model client,9,93,a dropped connection counts as a failed task,yes
+Evaluation model client,36,93,a dropped connection counts as a failed task,yes
+Job error handlers,52,93,the user sees a generic failure,yes
