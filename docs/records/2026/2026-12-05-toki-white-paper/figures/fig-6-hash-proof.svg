@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 600" width="720" height="600" role="img" aria-labelledby="f6-title f6-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
   <title id="f6-title">Figure 6. Hash proof</title>
-  <desc id="f6-desc">Read top to bottom. Function A has seven statements and function B eight. A run of four consecutive statements slides one statement at a time over each function, and each run of at least 30 named nodes is normalised and hashed. Run 3 of A, statements 3 to 6, and run 2 of B, statements 2 to 5, have equal hashes, shown in the accent colour. The equal hash proves the two functions a copy, verbatim or renamed, whatever their cosine. The pair still goes to the judge, which is told the proof; a verbatim proof rules out not_similar.</desc>
+  <desc id="f6-desc">Read top to bottom. Function A has seven statements and function B eight. A run of four consecutive statements slides one statement at a time over each function, and each run of at least 30 named nodes is normalised and hashed. Run 3 of A, statements 3 to 6, and run 2 of B, statements 2 to 5, have equal hashes, shown in the accent colour. The equal hash proves the two functions a copy, verbatim or renamed, whatever their cosine. The finding names the proof, and the caller decides whether the copy is worth sharing.</desc>
   <defs><marker id="f6-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3e4c59"/></marker></defs>
   <rect x="0" y="0" width="720" height="600" fill="#ffffff"/>
   <text x="20" y="176" font-size="15" font-weight="bold" fill="#1f2933">Function A</text>
@@ -64,6 +64,6 @@
   <text x="360.0" y="481" text-anchor="middle" font-size="13" fill="#52606d">verbatim if the tokens are equal as written, else renamed</text>
   <line x1="360.0" y1="492" x2="360.0" y2="520" stroke="#3e4c59" stroke-width="1.5" marker-end="url(#f6-arrow)"/>
   <rect x="150.0" y="522" width="420" height="52" rx="10" fill="#eef1f4" stroke="#3e4c59" stroke-width="1.5"/>
-  <text x="360.0" y="544" text-anchor="middle" font-size="15" fill="#1f2933">Judge told the proof, decides if it is worth acting on</text>
-  <text x="360.0" y="563" text-anchor="middle" font-size="13" fill="#52606d">a verbatim proof rules out not_similar</text>
+  <text x="360.0" y="544" text-anchor="middle" font-size="15" fill="#1f2933">Shown to the caller with its proof, whatever the cosine</text>
+  <text x="360.0" y="563" text-anchor="middle" font-size="13" fill="#52606d">the caller decides whether to share the code</text>
 </svg>

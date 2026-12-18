@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 650" width="720" height="650" role="img" aria-labelledby="f13-title f13-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <title id="f13-title">Figure 13. The sweep's precision and recall</title>
+  <desc id="f13-desc">Two panels. a, precision (X3): 100 groups sampled by repository and layer, each judged right, partly right or wrong: hono copies, 7 of 9 sampled: 7 right, 0 partly, 0 wrong; redis-py copies, 10 of 198 sampled: 10 right, 0 partly, 0 wrong; hono near-copies, 34 of 47 sampled: 15 right, 3 partly, 16 wrong; redis-py near-copies, 31 of 636 sampled: 22 right, 6 partly, 3 wrong; toki near-copies, 18 of 18 sampled: 8 right, 1 partly, 9 wrong. Every copy group was right. b, recall (X2): for each of eight commits, the rank of the first group that holds the target among all the groups the sweep listed: E1 (hono, later consolidated) rank 12 of 56; E2 (redis-py, later consolidated) not listed, statement floor; E3 (redis-py, later consolidated) not listed, cut and top-k; E4 (redis-py, later consolidated) rank 302 of 461; K1 (redis-py, mirror kept) rank 51 of 770; K2 (redis-py, mirror kept) rank 459 of 758; L1 (redis-py, fixed on one side) rank 251 of 834; L2 (toki, fixed on one side) rank 18 of 18. Six of eight listed.</desc>
+  <rect x="0" y="0" width="720" height="650" fill="#ffffff"/>
+
+  <!-- a. precision; 11px per group -->
+  <text x="20" y="26" font-size="15" font-weight="bold" fill="#1f2933">a. Precision (X3): 100 sampled groups</text>
+  <rect x="200" y="36" width="14" height="12" fill="#c2410c"/>
+  <text x="220" y="47" font-size="12" fill="#1f2933">right</text>
+  <rect x="267.5" y="36" width="14" height="12" fill="#cbd2d9"/>
+  <text x="287.5" y="47" font-size="12" fill="#1f2933">partly right</text>
+  <rect x="387.5" y="36" width="14" height="12" fill="#3e4c59"/>
+  <text x="407.5" y="47" font-size="12" fill="#1f2933">wrong</text>
+  <text x="20" y="78" font-size="13" fill="#1f2933">hono copies</text>
+  <text x="20" y="93" font-size="11" fill="#7b8794">7 of 9 groups</text>
+  <rect x="200" y="64" width="77" height="20" fill="#c2410c"/>
+  <text x="238.5" y="79" font-size="12" text-anchor="middle" fill="#ffffff">7</text>
+  <text x="285" y="79" font-size="12" fill="#52606d">7 of 7 right</text>
+  <text x="20" y="116" font-size="13" fill="#1f2933">redis-py copies</text>
+  <text x="20" y="131" font-size="11" fill="#7b8794">10 of 198 groups</text>
+  <rect x="200" y="102" width="110" height="20" fill="#c2410c"/>
+  <text x="255" y="117" font-size="12" text-anchor="middle" fill="#ffffff">10</text>
+  <text x="318" y="117" font-size="12" fill="#52606d">10 of 10 right</text>
+  <text x="20" y="154" font-size="13" fill="#1f2933">hono near-copies</text>
+  <text x="20" y="169" font-size="11" fill="#7b8794">34 of 47 groups</text>
+  <rect x="200" y="140" width="165" height="20" fill="#c2410c"/>
+  <text x="282.5" y="155" font-size="12" text-anchor="middle" fill="#ffffff">15</text>
+  <rect x="367" y="140" width="33" height="20" fill="#cbd2d9"/>
+  <text x="383.5" y="155" font-size="12" text-anchor="middle" fill="#1f2933">3</text>
+  <rect x="402" y="140" width="176" height="20" fill="#3e4c59"/>
+  <text x="490" y="155" font-size="12" text-anchor="middle" fill="#ffffff">16</text>
+  <text x="586" y="155" font-size="12" fill="#52606d">15 of 34 right</text>
+  <text x="20" y="192" font-size="13" fill="#1f2933">redis-py near-copies</text>
+  <text x="20" y="207" font-size="11" fill="#7b8794">31 of 636 groups</text>
+  <rect x="200" y="178" width="242" height="20" fill="#c2410c"/>
+  <text x="321" y="193" font-size="12" text-anchor="middle" fill="#ffffff">22</text>
+  <rect x="444" y="178" width="66" height="20" fill="#cbd2d9"/>
+  <text x="477" y="193" font-size="12" text-anchor="middle" fill="#1f2933">6</text>
+  <rect x="512" y="178" width="33" height="20" fill="#3e4c59"/>
+  <text x="528.5" y="193" font-size="12" text-anchor="middle" fill="#ffffff">3</text>
+  <text x="553" y="193" font-size="12" fill="#52606d">22 of 31 right</text>
+  <text x="20" y="230" font-size="13" fill="#1f2933">toki near-copies</text>
+  <text x="20" y="245" font-size="11" fill="#7b8794">18 of 18 groups</text>
+  <rect x="200" y="216" width="88" height="20" fill="#c2410c"/>
+  <text x="244" y="231" font-size="12" text-anchor="middle" fill="#ffffff">8</text>
+  <rect x="290" y="216" width="11" height="20" fill="#cbd2d9"/>
+  <text x="295.5" y="231" font-size="12" text-anchor="middle" fill="#1f2933">1</text>
+  <rect x="303" y="216" width="99" height="20" fill="#3e4c59"/>
+  <text x="352.5" y="231" font-size="12" text-anchor="middle" fill="#ffffff">9</text>
+  <text x="410" y="231" font-size="12" fill="#52606d">8 of 18 right</text>
+  <text x="20" y="264" font-size="12" fill="#52606d">All: 62 right, 10 partly right, 28 wrong. Copy groups 17 of 17 right; near-copy groups 45 of 83.</text>
+  <line x1="20" y1="282" x2="700" y2="282" stroke="#cbd2d9" stroke-width="1" stroke-dasharray="4 4"/>
+
+  <!-- b. recall; track length = groups listed, 834 = 360px -->
+  <text x="20" y="310" font-size="15" font-weight="bold" fill="#1f2933">b. Recall (X2): rank of the first group holding the target</text>
+  <text x="20" y="345" font-size="13" fill="#1f2933">E1  hono</text>
+  <text x="20" y="359" font-size="11" fill="#7b8794">later consolidated</text>
+  <rect x="200" y="338" width="24.1727" height="6" fill="#cbd2d9"/>
+  <circle cx="205.18" cy="341" r="6" fill="#c2410c"/>
+  <text x="234.173" y="346" font-size="12" fill="#1f2933">rank 12 of 56</text>
+  <text x="20" y="379" font-size="13" fill="#1f2933">E2  redis-py</text>
+  <text x="20" y="393" font-size="11" fill="#7b8794">later consolidated</text>
+  <text x="200" y="380" font-size="12" font-style="italic" fill="#3e4c59">not listed: missed by the statement floor</text>
+  <text x="20" y="413" font-size="13" fill="#1f2933">E3  redis-py</text>
+  <text x="20" y="427" font-size="11" fill="#7b8794">later consolidated</text>
+  <text x="200" y="414" font-size="12" font-style="italic" fill="#3e4c59">not listed: missed by the cut and top-k</text>
+  <text x="20" y="447" font-size="13" fill="#1f2933">E4  redis-py</text>
+  <text x="20" y="461" font-size="11" fill="#7b8794">later consolidated</text>
+  <rect x="200" y="440" width="198.993" height="6" fill="#cbd2d9"/>
+  <circle cx="330.36" cy="443" r="6" fill="#c2410c"/>
+  <text x="408.993" y="448" font-size="12" fill="#1f2933">rank 302 of 461</text>
+  <text x="20" y="481" font-size="13" fill="#1f2933">K1  redis-py</text>
+  <text x="20" y="495" font-size="11" fill="#7b8794">mirror kept</text>
+  <rect x="200" y="474" width="332.374" height="6" fill="#cbd2d9"/>
+  <circle cx="222.014" cy="477" r="6" fill="#c2410c"/>
+  <text x="542.374" y="482" font-size="12" fill="#1f2933">rank 51 of 770</text>
+  <text x="20" y="515" font-size="13" fill="#1f2933">K2  redis-py</text>
+  <text x="20" y="529" font-size="11" fill="#7b8794">mirror kept</text>
+  <rect x="200" y="508" width="327.194" height="6" fill="#cbd2d9"/>
+  <circle cx="398.129" cy="511" r="6" fill="#c2410c"/>
+  <text x="537.194" y="516" font-size="12" fill="#1f2933">rank 459 of 758</text>
+  <text x="20" y="549" font-size="13" fill="#1f2933">L1  redis-py</text>
+  <text x="20" y="563" font-size="11" fill="#7b8794">fixed on one side</text>
+  <rect x="200" y="542" width="360" height="6" fill="#cbd2d9"/>
+  <circle cx="308.345" cy="545" r="6" fill="#c2410c"/>
+  <text x="570" y="550" font-size="12" fill="#1f2933">rank 251 of 834</text>
+  <text x="20" y="583" font-size="13" fill="#1f2933">L2  toki</text>
+  <text x="20" y="597" font-size="11" fill="#7b8794">fixed on one side</text>
+  <rect x="200" y="576" width="7.76978" height="6" fill="#cbd2d9"/>
+  <circle cx="207.77" cy="579" r="6" fill="#c2410c"/>
+  <text x="223.77" y="584" font-size="12" fill="#1f2933">rank 18 of 18</text>
+  <circle cx="206" cy="610" r="6" fill="#c2410c"/>
+  <text x="218" y="614" font-size="12" fill="#1f2933">first group holding the target</text>
+  <rect x="440" y="607" width="30" height="6" fill="#cbd2d9"/>
+  <text x="478" y="614" font-size="12" fill="#1f2933">all groups, in report order</text>
+  <text x="20" y="636" font-size="12" fill="#7b8794">Six of the eight targets listed, in both of two runs.</text>
+</svg>
