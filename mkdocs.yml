@@ -1,7 +1,7 @@
 # The public site: source in site/, built into _site/ (git-ignored).
 # How to preview and publish it: docs/README.md, "Public site".
 site_name: toki
-site_description: Find new code that copies or re-writes code already in your repository.
+site_description: Find code that copies or re-writes code already in your repository.
 site_url: https://redazzo.github.io/toki/
 repo_url: https://github.com/redazzo/toki
 edit_uri: blob/main/site/
@@ -66,9 +66,11 @@ nav:
   - Getting started: getting-started.md
   - Commands: commands.md
   - Reading findings: findings.md
+  - Sweeping a repository: sweep.md
   - How it works: how-it-works.md
   - Configuration: configuration.md
   - Where your code goes: privacy.md
+  - Evidence and limits: evidence.md
   - FAQ: faq.md
 
 copyright: Copyright &copy; 2026 Redazzo
