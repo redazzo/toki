@@ -1,0 +1,3 @@
+model,map_r_poj104,hono_recall_hits,hono_recall_of
+Qwen3-0.6B,0.974,29,30
+UniXcoder,0.326,28,30

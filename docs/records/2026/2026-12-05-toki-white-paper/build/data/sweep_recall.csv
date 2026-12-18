@@ -1,0 +1,9 @@
+case,listed,first_hit_rank,groups,miss_reason
+E1,yes,12,56,
+E2,no,,,statement floor
+E3,no,,,cut and top-k
+E4,yes,302,461,
+K1,yes,51,770,
+K2,yes,459,758,
+L1,yes,251,834,
+L2,yes,18,18,
