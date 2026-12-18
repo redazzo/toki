@@ -71,12 +71,12 @@ is real code to compare, and the check can run every time.
 
 ## Further reading
 
-The [toki white paper](https://redazzo.github.io/toki/white-paper.html), still a draft,
-tells the whole story: why toki works this way, the sweep that lists the
-copies a codebase already has, the evidence so far, and its limits. The
+The [toki white paper](https://redazzo.github.io/toki/white-paper.html) tells the whole
+story of toki as it is: why it works this way, the sweep that lists the copies a codebase
+already has, the evidence so far, and its limits. The
 [experiments report](https://redazzo.github.io/toki/experiments-report.html) covers the 37
 experiments behind the shipped configs: what was tried, what worked, and what each result
-changed. Both were written while toki still asked a language model to judge each pair; the
+changed. It was written while toki still asked a language model to judge each pair; the
 [decision to remove the judge](https://github.com/redazzo/toki/blob/main/docs/decisions/0027-findings-are-facts-and-the-caller-decides.md)
 says why it went. The design as built is in the
 [architecture reference](https://github.com/redazzo/toki/blob/main/docs/reference/architecture.md) and the

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 616" width="720" height="616" role="img" aria-labelledby="f9-title f9-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <title id="f9-title">Figure 9. The choices behind the pipeline</title>
+  <desc id="f9-desc">Three panels, read top to bottom. a, the embedding model (E4): Qwen3-0.6B scored MAP@R 0.974 on POJ-104 against UniXcoder's 0.326, and found 29 of 30 hits on hono's re-implementation sets against 28 of 30. b, the embedding instruction (EI): pairs at the cut that keeps every hit, plain and with the instruction: reimpl-v1 (hono) 1,590 and 1,214, 24% fewer; reimpl-v2 (hono) 1,358 and 942, 31% fewer; partial-toki-v1 (Python) 1,010 and 542, 46% fewer; no hit lost. c, hash proof (S1): extra pairs per patch with runs at 30 nodes: typeorm 0.242, mikro-orm 0.063, ionic-framework 0.089; the runs reach 12 of the 14 worth copies that the statement floor drops.</desc>
+  <rect x="0" y="0" width="720" height="616" fill="#ffffff"/>
+
+  <!-- a. embedding model; MAP@R 1.0 = 220px, hits 30 = 200px -->
+  <text x="20" y="26" font-size="15" font-weight="bold" fill="#1f2933">a. Embedding model (E4)</text>
+  <text x="150" y="52" font-size="13" fill="#52606d">MAP@R on POJ-104</text>
+  <text x="450" y="52" font-size="13" fill="#52606d">Hits found on hono (of 30)</text>
+  <text x="20" y="80" font-size="13" fill="#1f2933">Qwen3-0.6B</text>
+  <rect x="150" y="66" width="214.28" height="18" fill="#c2410c"/>
+  <text x="370.28" y="80" font-size="13" fill="#1f2933">0.974</text>
+  <rect x="450" y="66" width="200" height="18" fill="#eef1f4"/>
+  <rect x="450" y="66" width="193.333" height="18" fill="#c2410c"/>
+  <text x="656" y="80" font-size="13" fill="#1f2933">29</text>
+  <text x="20" y="110" font-size="13" fill="#1f2933">UniXcoder</text>
+  <rect x="150" y="96" width="71.72" height="18" fill="#3e4c59"/>
+  <text x="227.72" y="110" font-size="13" fill="#1f2933">0.326</text>
+  <rect x="450" y="96" width="200" height="18" fill="#eef1f4"/>
+  <rect x="450" y="96" width="186.667" height="18" fill="#3e4c59"/>
+  <text x="656" y="110" font-size="13" fill="#1f2933">28</text>
+  <line x1="150" y1="60" x2="150" y2="132" stroke="#52606d" stroke-width="1"/>
+  <line x1="450" y1="60" x2="450" y2="132" stroke="#52606d" stroke-width="1"/>
+  <line x1="20" y1="152" x2="700" y2="152" stroke="#cbd2d9" stroke-width="1" stroke-dasharray="4 4"/>
+
+  <!-- b. embedding instruction; 1,600 pairs = 330px -->
+  <text x="20" y="180" font-size="15" font-weight="bold" fill="#1f2933">b. Embedding instruction (EI): pairs at the cut that keeps every hit</text>
+  <rect x="220" y="194" width="14" height="12" fill="#3e4c59"/>
+  <text x="240" y="205" font-size="13" fill="#1f2933">plain code</text>
+  <rect x="340" y="194" width="14" height="12" fill="#c2410c"/>
+  <text x="360" y="205" font-size="13" fill="#1f2933">with the instruction</text>
+  <text x="20" y="246" font-size="13" fill="#1f2933">reimpl-v1 (hono)</text>
+  <rect x="220" y="224" width="327.938" height="16" fill="#3e4c59"/>
+  <text x="553.938" y="237" font-size="12" fill="#52606d">1,590</text>
+  <rect x="220" y="244" width="250.387" height="16" fill="#c2410c"/>
+  <text x="476.387" y="257" font-size="12" fill="#52606d">1,214</text>
+  <text x="700" y="257" font-size="13" text-anchor="end" font-weight="bold" fill="#c2410c">24% fewer</text>
+  <text x="20" y="298" font-size="13" fill="#1f2933">reimpl-v2 (hono)</text>
+  <rect x="220" y="276" width="280.087" height="16" fill="#3e4c59"/>
+  <text x="506.087" y="289" font-size="12" fill="#52606d">1,358</text>
+  <rect x="220" y="296" width="194.287" height="16" fill="#c2410c"/>
+  <text x="420.288" y="309" font-size="12" fill="#52606d">942</text>
+  <text x="700" y="309" font-size="13" text-anchor="end" font-weight="bold" fill="#c2410c">31% fewer</text>
+  <text x="20" y="350" font-size="13" fill="#1f2933">partial-toki-v1 (Python)</text>
+  <rect x="220" y="328" width="208.312" height="16" fill="#3e4c59"/>
+  <text x="434.312" y="341" font-size="12" fill="#52606d">1,010</text>
+  <rect x="220" y="348" width="111.787" height="16" fill="#c2410c"/>
+  <text x="337.788" y="361" font-size="12" fill="#52606d">542</text>
+  <text x="700" y="361" font-size="13" text-anchor="end" font-weight="bold" fill="#c2410c">46% fewer</text>
+  <line x1="220" y1="218" x2="220" y2="370" stroke="#52606d" stroke-width="1"/>
+  <text x="20" y="388" font-size="12" fill="#7b8794">No hit lost on any set.</text>
+  <line x1="20" y1="404" x2="700" y2="404" stroke="#cbd2d9" stroke-width="1" stroke-dasharray="4 4"/>
+
+  <!-- c. hash proof; 0.25 extra pairs per patch = 300px -->
+  <text x="20" y="432" font-size="15" font-weight="bold" fill="#1f2933">c. Hash proof (S1): runs at 30 nodes</text>
+  <text x="150" y="458" font-size="13" fill="#52606d">Extra pairs per patch</text>
+  <text x="20" y="483" font-size="13" fill="#1f2933">typeorm</text>
+  <rect x="150" y="470" width="290.4" height="16" fill="#3e4c59"/>
+  <text x="446.4" y="483" font-size="13" fill="#1f2933">0.242</text>
+  <text x="20" y="509" font-size="13" fill="#1f2933">mikro-orm</text>
+  <rect x="150" y="496" width="75.6" height="16" fill="#3e4c59"/>
+  <text x="231.6" y="509" font-size="13" fill="#1f2933">0.063</text>
+  <text x="20" y="535" font-size="13" fill="#1f2933">ionic-framework</text>
+  <rect x="150" y="522" width="106.8" height="16" fill="#3e4c59"/>
+  <text x="262.8" y="535" font-size="13" fill="#1f2933">0.089</text>
+  <line x1="150" y1="466" x2="150" y2="548" stroke="#52606d" stroke-width="1"/>
+  <text x="20" y="572" font-size="13" fill="#52606d">Worth copies the statement floor drops: the runs reach 12 of 14</text>
+  <rect x="20" y="584" width="16" height="16" fill="#c2410c"/>
+  <rect x="42" y="584" width="16" height="16" fill="#c2410c"/>
+  <rect x="64" y="584" width="16" height="16" fill="#c2410c"/>
+  <rect x="86" y="584" width="16" height="16" fill="#c2410c"/>
+  <rect x="108" y="584" width="16" height="16" fill="#c2410c"/>
+  <rect x="130" y="584" width="16" height="16" fill="#c2410c"/>
+  <rect x="152" y="584" width="16" height="16" fill="#c2410c"/>
+  <rect x="174" y="584" width="16" height="16" fill="#c2410c"/>
+  <rect x="196" y="584" width="16" height="16" fill="#c2410c"/>
+  <rect x="218" y="584" width="16" height="16" fill="#c2410c"/>
+  <rect x="240" y="584" width="16" height="16" fill="#c2410c"/>
+  <rect x="262" y="584" width="16" height="16" fill="#c2410c"/>
+  <rect x="284.75" y="584.75" width="14.5" height="14.5" fill="#ffffff" stroke="#c2410c" stroke-width="1.5"/>
+  <rect x="306.75" y="584.75" width="14.5" height="14.5" fill="#ffffff" stroke="#c2410c" stroke-width="1.5"/>
+  <text x="336" y="597" font-size="12" fill="#52606d">filled: reached (12); open: not reached (2)</text>
+</svg>

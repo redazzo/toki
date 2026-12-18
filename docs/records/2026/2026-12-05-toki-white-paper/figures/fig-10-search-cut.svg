@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 524" width="720" height="524" role="img" aria-labelledby="f10-title f10-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <title id="f10-title">Figure 10. What each search cut drops and loses</title>
+  <desc id="f10-desc">Two bar charts over the same eleven search cuts, 0.70 to 0.80, measured on 1,124 distinct pairs from 296 saved check runs on four public repositories. Top, the pairs each cut drops: 0.70 0 (0%), 0.71 103 (9%), 0.72 198 (18%), 0.73 285 (25%), 0.74 368 (33%), 0.75 457 (41%), 0.76 533 (47%), 0.77 601 (53%), 0.78 671 (60%), 0.79 729 (65%), 0.80 787 (70%). Bottom, the real copies each cut loses, planted copies included: 0.70 0, 0.71 2, 0.72 3, 0.73 4, 0.74 5, 0.75 7, 0.76 7, 0.77 9, 0.78 10, 0.79 15, 0.80 17; without the planted ones: 0, 1, 2, 3, 4, 5, 5, 7, 7, 12, 14. The chosen cut, 0.70, is marked in the accent colour; it loses none. Over 0.75 the losses are a floor, since the unlabelled pairs lost there were not read.</desc>
+  <rect x="0" y="0" width="720" height="524" fill="#ffffff"/>
+  <rect x="90" y="34" width="55" height="432" fill="#fbe7d8"/>
+  <text x="117.5" y="26" font-size="12" text-anchor="middle" font-weight="bold" fill="#c2410c">chosen</text>
+
+  <!-- top: pairs dropped, 787 = 120px -->
+  <text x="20" y="56" font-size="13" fill="#52606d">Pairs</text>
+  <text x="20" y="72" font-size="13" fill="#52606d">dropped</text>
+  <text x="20" y="88" font-size="12" fill="#7b8794">(of 1,124)</text>
+  <text x="117.5" y="188" font-size="12" text-anchor="middle" fill="#1f2933">0</text>
+  <text x="117.5" y="202" font-size="11" text-anchor="middle" fill="#52606d">0%</text>
+  <rect x="157.5" y="192.295" width="30" height="15.7052" fill="#3e4c59"/>
+  <text x="172.5" y="172.295" font-size="12" text-anchor="middle" fill="#1f2933">103</text>
+  <text x="172.5" y="186.295" font-size="11" text-anchor="middle" fill="#52606d">9%</text>
+  <rect x="212.5" y="177.809" width="30" height="30.1906" fill="#3e4c59"/>
+  <text x="227.5" y="157.809" font-size="12" text-anchor="middle" fill="#1f2933">198</text>
+  <text x="227.5" y="171.809" font-size="11" text-anchor="middle" fill="#52606d">18%</text>
+  <rect x="267.5" y="164.544" width="30" height="43.4562" fill="#3e4c59"/>
+  <text x="282.5" y="144.544" font-size="12" text-anchor="middle" fill="#1f2933">285</text>
+  <text x="282.5" y="158.544" font-size="11" text-anchor="middle" fill="#52606d">25%</text>
+  <rect x="322.5" y="151.888" width="30" height="56.1118" fill="#3e4c59"/>
+  <text x="337.5" y="131.888" font-size="12" text-anchor="middle" fill="#1f2933">368</text>
+  <text x="337.5" y="145.888" font-size="11" text-anchor="middle" fill="#52606d">33%</text>
+  <rect x="377.5" y="138.318" width="30" height="69.6823" fill="#3e4c59"/>
+  <text x="392.5" y="118.318" font-size="12" text-anchor="middle" fill="#1f2933">457</text>
+  <text x="392.5" y="132.318" font-size="11" text-anchor="middle" fill="#52606d">41%</text>
+  <rect x="432.5" y="126.729" width="30" height="81.2706" fill="#3e4c59"/>
+  <text x="447.5" y="106.729" font-size="12" text-anchor="middle" fill="#1f2933">533</text>
+  <text x="447.5" y="120.729" font-size="11" text-anchor="middle" fill="#52606d">47%</text>
+  <rect x="487.5" y="116.361" width="30" height="91.6391" fill="#3e4c59"/>
+  <text x="502.5" y="96.3609" font-size="12" text-anchor="middle" fill="#1f2933">601</text>
+  <text x="502.5" y="110.361" font-size="11" text-anchor="middle" fill="#52606d">53%</text>
+  <rect x="542.5" y="105.687" width="30" height="102.313" fill="#3e4c59"/>
+  <text x="557.5" y="85.6874" font-size="12" text-anchor="middle" fill="#1f2933">671</text>
+  <text x="557.5" y="99.6874" font-size="11" text-anchor="middle" fill="#52606d">60%</text>
+  <rect x="597.5" y="96.8437" width="30" height="111.156" fill="#3e4c59"/>
+  <text x="612.5" y="76.8437" font-size="12" text-anchor="middle" fill="#1f2933">729</text>
+  <text x="612.5" y="90.8437" font-size="11" text-anchor="middle" fill="#52606d">65%</text>
+  <rect x="652.5" y="88" width="30" height="120" fill="#3e4c59"/>
+  <text x="667.5" y="68" font-size="12" text-anchor="middle" fill="#1f2933">787</text>
+  <text x="667.5" y="82" font-size="11" text-anchor="middle" fill="#52606d">70%</text>
+  <line x1="90" y1="208" x2="695" y2="208" stroke="#52606d" stroke-width="1"/>
+  <text x="117.5" y="226" font-size="12" text-anchor="middle" fill="#1f2933">0.70</text>
+  <text x="172.5" y="226" font-size="12" text-anchor="middle" fill="#1f2933">0.71</text>
+  <text x="227.5" y="226" font-size="12" text-anchor="middle" fill="#1f2933">0.72</text>
+  <text x="282.5" y="226" font-size="12" text-anchor="middle" fill="#1f2933">0.73</text>
+  <text x="337.5" y="226" font-size="12" text-anchor="middle" fill="#1f2933">0.74</text>
+  <text x="392.5" y="226" font-size="12" text-anchor="middle" fill="#1f2933">0.75</text>
+  <text x="447.5" y="226" font-size="12" text-anchor="middle" fill="#1f2933">0.76</text>
+  <text x="502.5" y="226" font-size="12" text-anchor="middle" fill="#1f2933">0.77</text>
+  <text x="557.5" y="226" font-size="12" text-anchor="middle" fill="#1f2933">0.78</text>
+  <text x="612.5" y="226" font-size="12" text-anchor="middle" fill="#1f2933">0.79</text>
+  <text x="667.5" y="226" font-size="12" text-anchor="middle" fill="#1f2933">0.80</text>
+
+  <!-- bottom: real copies lost, 17 = 130px; slate not planted, grey planted -->
+  <text x="20" y="266" font-size="13" fill="#52606d">Real</text>
+  <text x="20" y="282" font-size="13" fill="#52606d">copies</text>
+  <text x="20" y="298" font-size="13" fill="#52606d">lost</text>
+  <text x="117.5" y="434" font-size="12" text-anchor="middle" font-weight="bold" fill="#c2410c">none</text>
+  <rect x="157.5" y="432.353" width="30" height="7.64706" fill="#3e4c59"/>
+  <rect x="157.5" y="422.706" width="30" height="7.64706" fill="#cbd2d9"/>
+  <text x="172.5" y="416.706" font-size="12" text-anchor="middle" fill="#1f2933">2</text>
+  <rect x="212.5" y="424.706" width="30" height="15.2941" fill="#3e4c59"/>
+  <rect x="212.5" y="415.059" width="30" height="7.64706" fill="#cbd2d9"/>
+  <text x="227.5" y="409.059" font-size="12" text-anchor="middle" fill="#1f2933">3</text>
+  <rect x="267.5" y="417.059" width="30" height="22.9412" fill="#3e4c59"/>
+  <rect x="267.5" y="407.412" width="30" height="7.64706" fill="#cbd2d9"/>
+  <text x="282.5" y="401.412" font-size="12" text-anchor="middle" fill="#1f2933">4</text>
+  <rect x="322.5" y="409.412" width="30" height="30.5882" fill="#3e4c59"/>
+  <rect x="322.5" y="399.765" width="30" height="7.64706" fill="#cbd2d9"/>
+  <text x="337.5" y="393.765" font-size="12" text-anchor="middle" fill="#1f2933">5</text>
+  <rect x="377.5" y="401.765" width="30" height="38.2353" fill="#3e4c59"/>
+  <rect x="377.5" y="384.471" width="30" height="15.2941" fill="#cbd2d9"/>
+  <text x="392.5" y="378.471" font-size="12" text-anchor="middle" fill="#1f2933">7</text>
+  <rect x="432.5" y="401.765" width="30" height="38.2353" fill="#3e4c59"/>
+  <rect x="432.5" y="384.471" width="30" height="15.2941" fill="#cbd2d9"/>
+  <text x="447.5" y="378.471" font-size="12" text-anchor="middle" fill="#1f2933">7</text>
+  <rect x="487.5" y="386.471" width="30" height="53.5294" fill="#3e4c59"/>
+  <rect x="487.5" y="369.176" width="30" height="15.2941" fill="#cbd2d9"/>
+  <text x="502.5" y="363.176" font-size="12" text-anchor="middle" fill="#1f2933">9</text>
+  <rect x="542.5" y="386.471" width="30" height="53.5294" fill="#3e4c59"/>
+  <rect x="542.5" y="361.529" width="30" height="22.9412" fill="#cbd2d9"/>
+  <text x="557.5" y="355.529" font-size="12" text-anchor="middle" fill="#1f2933">10</text>
+  <rect x="597.5" y="348.235" width="30" height="91.7647" fill="#3e4c59"/>
+  <rect x="597.5" y="323.294" width="30" height="22.9412" fill="#cbd2d9"/>
+  <text x="612.5" y="317.294" font-size="12" text-anchor="middle" fill="#1f2933">15</text>
+  <rect x="652.5" y="332.941" width="30" height="107.059" fill="#3e4c59"/>
+  <rect x="652.5" y="308" width="30" height="22.9412" fill="#cbd2d9"/>
+  <text x="667.5" y="302" font-size="12" text-anchor="middle" fill="#1f2933">17</text>
+  <line x1="90" y1="440" x2="695" y2="440" stroke="#52606d" stroke-width="1"/>
+  <text x="117.5" y="458" font-size="12" text-anchor="middle" fill="#1f2933">0.70</text>
+  <text x="172.5" y="458" font-size="12" text-anchor="middle" fill="#1f2933">0.71</text>
+  <text x="227.5" y="458" font-size="12" text-anchor="middle" fill="#1f2933">0.72</text>
+  <text x="282.5" y="458" font-size="12" text-anchor="middle" fill="#1f2933">0.73</text>
+  <text x="337.5" y="458" font-size="12" text-anchor="middle" fill="#1f2933">0.74</text>
+  <text x="392.5" y="458" font-size="12" text-anchor="middle" fill="#1f2933">0.75</text>
+  <text x="447.5" y="458" font-size="12" text-anchor="middle" fill="#1f2933">0.76</text>
+  <text x="502.5" y="458" font-size="12" text-anchor="middle" fill="#1f2933">0.77</text>
+  <text x="557.5" y="458" font-size="12" text-anchor="middle" fill="#1f2933">0.78</text>
+  <text x="612.5" y="458" font-size="12" text-anchor="middle" fill="#1f2933">0.79</text>
+  <text x="667.5" y="458" font-size="12" text-anchor="middle" fill="#1f2933">0.80</text>
+  <line x1="424" y1="252" x2="691" y2="252" stroke="#7b8794" stroke-width="1"/>
+  <line x1="424" y1="252" x2="424" y2="258" stroke="#7b8794" stroke-width="1"/>
+  <line x1="691" y1="252" x2="691" y2="258" stroke="#7b8794" stroke-width="1"/>
+  <text x="557.5" y="246" font-size="11" text-anchor="middle" fill="#7b8794">a floor: unlabelled pairs lost here were not read</text>
+  <text x="392.5" y="488" font-size="13" text-anchor="middle" fill="#52606d">Search cut (cosine)</text>
+  <rect x="90" y="500" width="14" height="12" fill="#3e4c59"/>
+  <text x="110" y="511" font-size="12" fill="#1f2933">real copy</text>
+  <rect x="190" y="500" width="14" height="12" fill="#cbd2d9"/>
+  <text x="210" y="511" font-size="12" fill="#1f2933">planted copy</text>
+</svg>
