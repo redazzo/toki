@@ -12,7 +12,8 @@ Pairs become findings, facts only (ADR-0027, decision 2), in three steps:
 2. **Merging (F9).** Pairs that share a *target* are merged into one finding for the *widest*
    matched region (see `target_of` and `width`); a proven pair (ADR-0017) is preferred over
    any other.
-3. **Facts.** The finding gets the embedding model behind its cosine, and its `existing`: the
+3. **Facts.** The finding gets each unit's place in the base commit (`Unit.base_place`), the
+   embedding model behind its cosine, and its `existing`: the
    pair's first `Existing` candidate that both sides may import (`existing_of`), report-only.
    `pipeline.py` passes the module map: the F14 fallback (each file's top-level source
    directory) or one read from the repository.
@@ -238,6 +239,8 @@ def _finding(
         finding_id=fid,
         new_unit=p.new.ref,
         match_unit=p.match.ref,
+        new_base=p.new.base_place,
+        match_base=p.match.base_place,
         matched_ranges=p.matched_ranges,
         scores=p.scores,
         embedding_model=None if p.scores.embedding_cosine is None else config.embedding_model,

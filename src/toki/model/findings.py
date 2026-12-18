@@ -6,7 +6,7 @@ from enum import StrEnum
 from toki.model.fingerprint import location_id, pair_fingerprint
 from toki.model.modules import Dependency
 from toki.model.ranges import LineRange
-from toki.model.units import Unit, UnitRef, fingerprint_of, location_of
+from toki.model.units import BasePlace, Unit, UnitRef, fingerprint_of, location_of
 
 
 def is_shown(verdict: object) -> bool:
@@ -311,6 +311,9 @@ class Finding:
     scores: Scores
     # The model behind `scores.embedding_cosine`; None when the pair has no cosine
     embedding_model: str | None
+    # Each unit's place in the base commit (`Unit.base_place`); None when all its lines are new
+    new_base: BasePlace | None
+    match_base: BasePlace | None
     proof: Proof | None = None  # a proven pair's proof (ADR-0017); None for a cosine pair
     company: Company | None = None  # the pair's company, report-only (`Company`)
     # The pair's first `Existing` candidate that both sides may import, report-only, with
@@ -328,6 +331,8 @@ class Finding:
             "kind": self.kind.value,
             "new_unit": self.new_unit.to_dict(),
             "match_unit": self.match_unit.to_dict(),
+            "new_base": None if self.new_base is None else self.new_base.to_dict(),
+            "match_base": None if self.match_base is None else self.match_base.to_dict(),
             "matched_ranges": [r.to_dict() for r in self.matched_ranges],
             "scores": self.scores.to_dict(),
             "embedding_model": self.embedding_model,

@@ -8,7 +8,7 @@ from fixtures import GitFixture
 
 from toki.adapters.git_repo import GitRepo
 from toki.adapters.ts_parser import TypeScriptParser
-from toki.model import Change, Config, DiffUnits, FileDiff, Hunk, Level, LineRange
+from toki.model import BasePlace, Change, Config, DiffUnits, FileDiff, Hunk, Level, LineRange
 from toki.stages.map_units import map_units
 
 # Lines 1-9: `total` (a `for` block on 3-5); lines 11-14: `label`.
@@ -186,6 +186,20 @@ def test_renamed_and_edited_file_checks_only_the_edited_units(fx: GitFixture) ->
         ("src/lib/util.ts:label:function:11-14", Level.FUNCTION)
     ]
     assert result.excluded == {TOTAL, FOR, LABEL}
+
+
+def test_a_modified_unit_carries_its_place_in_the_base(fx: GitFixture) -> None:
+    """Lines added above `label` move it down: `git log -L` on the base needs the old lines."""
+    base = fx.commit()
+    fx.move("src/util.ts", "src/lib/util.ts")
+    fx.write(
+        "src/lib/util.ts", EXTRA + "\n" + UTIL.replace("  return s;", "  void s;\n  return s;")
+    )
+    result = _run(fx, base, fx.commit())
+    assert {u.symbol: (u.lines, u.base) for u in result.units} == {
+        "double": (LineRange(1, 3), None),  # added: the base holds none of it
+        "label": (LineRange(15, 19), BasePlace("src/util.ts", LineRange(11, 14))),
+    }
 
 
 def test_keep_drops_units_on_both_sides() -> None:

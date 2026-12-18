@@ -258,7 +258,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   `tokens_fingerprint`, `raw_fingerprint` in `model/fingerprint.py`), the F14 module fallback (`module_of`) and the module map, with whether modules may import a module (`ModuleMap.importable`; `model/modules.py`), a unit's statement runs with their tokens (`statement_runs`), a unit's tokens
   in a span (`tokens_in`, `within`), a unit's function and size (`function_of`, `named_nodes`), a sub-block's symbol and whether it is a callback's body (`block_symbol`, `block_kind`, `is_callback`), the names a unit calls (`callees`), the units that have a
   vector (`with_vectors`), roots
-  at any depth (`under_root` in `model/paths.py`), location ids (`location_id`, `finding_id`) and a unit's place (`place_of`),
+  at any depth (`under_root` in `model/paths.py`), location ids (`location_id`, `finding_id`), a unit's place (`place_of`) and where it is in the base commit (`Unit.base_place`, mapped by `FileDiff.base_lines`),
   the vector transform
   (`apply_transform` in `model/records.py`), the sweep's groups and connected components (`components` in `model/sweep.py`), and whether a saved run showed a finding (`is_shown` in `model/findings.py`: every one since ADR-0027, all but `not_similar` before). Port fakes
   for tests in `tests/fakes/`. The
@@ -313,22 +313,28 @@ normalised code prove that the run it names was copied, verbatim or with names o
 changed, not that sharing is right, so the rules below still decide. A `company:` line counts
 other code that matches what the pair shares: the functions that share a proven run (the
 match among them), or other code near the new one; a large company says the pair is one of a
-family, but the rules below still judge the pair alone. Match line numbers refer to the
-commit on the `compared with` line, and `new` ones to the tree when the run started.
+family, but the rules below still judge the pair alone. The line numbers printed for a piece
+your work touched, on either side, are from the tree when the run started; `(base 43-60)`
+after them, with the file's old path if it was renamed, says where that piece is in the
+commit on the `compared with` line. With nothing after them, they are its lines in that
+commit too. `(all lines new)` means that commit does not have the piece there: it is new, or
+was moved or wholly re-written. A `lines:` or `company:` line is never converted.
 
 Look at the repository and choose `reuse` (call the existing code), `extract` (move one
 implementation somewhere both can use) or `keep` (keep both). Keep both is the default.
 
 Before you choose, answer two questions about the pair, with evidence. Do the two pieces do
 the same job, not just look alike? Has one side ever been changed without the other, or
-written without something the other already had? Run
-`git log -L <start>,<end>:<file> <base>` on each side that the base commit holds, with its
-lines there, and look at what this branch changes on each side. A change made to one side
-that the other needed too, then or later, is the failure that (1) below asks you to name,
-already seen: it meets (1), and common code that has drifted this way is not boilerplate. A
-history that starts at a commit adding the whole range (a moved file, or a shallow clone:
-`git rev-parse --is-shallow-repository` prints `true`) shows nothing either way: say that
-the question is not verified, not that the code never drifted.
+written without something the other already had? Run `git log -L <start>,<end>:<file> <base>`
+on each side, where `<base>` is the commit on the `compared with` line: use the side's `base`
+lines (and path) where it shows them, else its printed lines, and skip a side marked
+`(all lines new)`. `base` lines can be a few lines wide of the piece. Then look at what this
+branch changes on each side. A change made to one side that the other needed too, then or later, is
+the failure that (1) below asks you to name, already seen: it meets (1), and common code that
+has drifted this way is not boilerplate. A history that starts at a commit adding the whole
+range (a moved file, or a shallow clone: `git rev-parse --is-shallow-repository` prints
+`true`) shows nothing either way: say that the question is not verified, not that the code
+never drifted.
 
 - Recommend reuse or extract only when both hold, with evidence (file and line), for the
   two pieces or, as below, for a part of each: (1) the two pieces implement the same rule or

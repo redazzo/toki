@@ -9,7 +9,16 @@ at `base`, so excluded ids are `base` unit ids.
 import dataclasses
 from collections.abc import Callable, Iterable, Sequence
 
-from toki.model import Change, DiffUnits, FileDiff, LineRange, Unit, merge_ranges, overlaps_any
+from toki.model import (
+    BasePlace,
+    Change,
+    DiffUnits,
+    FileDiff,
+    LineRange,
+    Unit,
+    merge_ranges,
+    overlaps_any,
+)
 from toki.ports import Parser, Repo
 
 
@@ -25,8 +34,9 @@ def map_units(
     A unit is touched when it holds at least one added or changed line; a unit that only lost
     lines has nothing to check, though its pre-change version is still excluded. Each touched
     unit carries `changed_lines`, and `change` is `ADDED` when every line of it is changed,
-    else `MODIFIED`. Files the parser does not support are skipped, and so is a unit `keep`
-    rejects, on either side (the check passes `Config.keeps_kind`).
+    else `MODIFIED`; a `MODIFIED` one carries its place in `base` too. Files the
+    parser does not support are skipped, and so is a unit `keep` rejects, on either side (the
+    check passes `Config.keeps_kind`).
     """
     units: list[Unit] = []
     excluded: set[str] = set()
@@ -71,8 +81,15 @@ def _touched(fd: FileDiff, new_units: Iterable[Unit]) -> list[Unit]:
         if not changed:
             continue
         change = Change.ADDED if changed == (u.lines,) else Change.MODIFIED
-        touched.append(dataclasses.replace(u, change=change, changed_lines=changed))
+        base = _base_place(fd, u) if change is Change.MODIFIED else None
+        touched.append(dataclasses.replace(u, change=change, changed_lines=changed, base=base))
     return touched
+
+
+def _base_place(fd: FileDiff, unit: Unit) -> BasePlace | None:
+    """Where a `head` unit of the file is in `base`, under the file's old name."""
+    lines = fd.base_lines(unit.lines)
+    return None if fd.old_path is None or lines is None else BasePlace(fd.old_path, lines)
 
 
 def _intersect(lines: LineRange, ranges: Sequence[LineRange]) -> tuple[LineRange, ...]:

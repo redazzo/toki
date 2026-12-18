@@ -101,14 +101,25 @@ class UnitRef:
 
 
 @dataclass(frozen=True, slots=True)
+class BasePlace:
+    """Where a unit's code is in the base commit: what `git log -L` on the base takes."""
+
+    file: str
+    lines: LineRange
+
+    def to_dict(self) -> dict[str, object]:
+        return {"file": self.file, "lines": self.lines.to_list()}
+
+
+@dataclass(frozen=True, slots=True)
 class Unit:
     """A function or sub-block, as the parser finds it and later stages enrich it.
 
-    The parser fills the location, code, tokens and statements. `map_units` sets `change`
-    and `changed_lines`; `prepare` sets `normalised` and `fingerprint`, and with hash proof on
-    `runs` (the statement runs that reach `Config.hash_min_nodes`) and `hash_only` (a unit
-    under F4's statement floor kept for its runs alone, or for its sub-blocks' runs: it gets
-    no vector). Stages enrich a
+    The parser fills the location, code, tokens and statements. `map_units` sets `change`,
+    `changed_lines` and, on a `modified` unit, `base`; `prepare` sets `normalised` and
+    `fingerprint`, and with hash proof on `runs` (the statement runs that reach
+    `Config.hash_min_nodes`) and `hash_only` (a unit under F4's statement floor kept for its
+    runs alone, or for its sub-blocks' runs: it gets no vector). Stages enrich a
     unit with `dataclasses.replace`, never by mutation.
     """
 
@@ -123,6 +134,7 @@ class Unit:
     parent: str | None = None  # id of the enclosing function, for a BLOCK
     change: Change | None = None
     changed_lines: tuple[LineRange, ...] = ()
+    base: BasePlace | None = None  # a diff unit's only, so never stored; read `base_place`
     normalised: str | None = None
     fingerprint: str | None = None
     runs: tuple[StatementRun, ...] = ()
@@ -141,6 +153,12 @@ class Unit:
     @property
     def ref(self) -> UnitRef:
         return UnitRef(self.file, self.symbol, self.lines, self.level)
+
+    @property
+    def base_place(self) -> BasePlace | None:
+        """Where the unit is in the base commit: its own place for an index unit, `base` for
+        one of the diff's, `None` when every line of it is new."""
+        return BasePlace(self.file, self.lines) if self.change is None else self.base
 
 
 @dataclass(frozen=True, slots=True)
@@ -193,6 +211,28 @@ class FileDiff:
     @property
     def is_rename(self) -> bool:
         return None not in (self.old_path, self.new_path) and self.old_path != self.new_path
+
+    def base_lines(self, lines: LineRange) -> LineRange | None:
+        """The old side's lines for `lines` of the new side: from the line its first line was
+        to the line its last line was. An end inside a rewritten hunk takes the hunk's whole
+        old side, so the range can be a few lines wide of the code. `None` when every line
+        was inserted. Expects zero-context hunks in order, as `Repo.diff` gives them."""
+        start, end = self._old_line(lines.start, last=False), self._old_line(lines.end, last=True)
+        return LineRange(start, end) if start <= end else None
+
+    def _old_line(self, line: int, *, last: bool) -> int:
+        """The old line of one new line. In a hunk: the first line of its old side, or the
+        `last`; when that side is empty, the line after the insertion, or the one before."""
+        shift = 0
+        for h in self.hunks:
+            if (new := h.new_lines) is not None and new.start <= line <= new.end:
+                if (old := h.old_lines) is not None:
+                    return old.end if last else old.start
+                return h.old_start if last else h.old_start + 1
+            if h.new_start >= line:
+                break
+            shift += h.old_count - h.new_count
+        return line + shift
 
 
 @dataclass(frozen=True, slots=True)

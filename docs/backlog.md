@@ -1060,34 +1060,6 @@ would make it one rule. It was left as two because the Python threshold check's
 pre-registration froze the files `under_roots` picked
 ([entry](../experiments/logs/2026-12-07-phase1-python-thresholds.md)).
 
-## Match line numbers in a file the branch also changed
-
-- **Added:** 2026-12-07 (updated 2026-12-18: the cause is known)
-- **Trigger to act:** met on 2026-12-18 (below); do it before an order or a `drift:` line reads
-  history from a finding's line ranges.
-
-`src/toki/instructions.md` says a finding's match line numbers refer to the base commit. That
-is wrong when the match is itself a unit of the diff: search scores the diff's units against
-each other ([pipeline reference](./reference/diff-check-pipeline.md)), and such a match has
-the snapshot's lines. A match the branch did not change has the base's lines, in a changed file
-too. The text tells the agent to run `git log -L` on the base with those lines, so for such a
-pair it reads the history of the wrong code, and nothing in the text output says which case
-it is.
-
-Seen on finding `f-2611477d665f2681` (2026-12-07); in the
-[caller rerun](../experiments/logs/2026-12-14-phase1-caller-rerun.md#beside-the-score), where 8
-of 89 run-1 findings gave the fix's lines and the user's review page had to show the base's
-code by hand; and in the
-[first use without the judge](./records/2026/2026-12-16-first-use-without-the-judge.md), in 7 of
-35, both proven copies among them. To settle: have the finding say that its match is in the
-diff and which commit its lines are from (and, where the unit was modified, its base lines),
-then correct the instruction to fit.
-
-When the match is a unit the diff added, it has no base lines to give: on TanStack Query,
-`toki check --commits 1f8d134ea^..1f8d134ea` matched preact-query's new
-`createSnapshotFactory.if@1` with react-query's, lines 91-107 of a function the base commit
-does not have ([TanStack Query trial](./records/2026/2026-12-09-tanstack-query-trial/README.md)).
-
 ## F4 drops short re-implementations
 
 - **Added:** 2026-11-22
@@ -2535,12 +2507,12 @@ are a declaration that could be read without running JavaScript
 - **Trigger to act:** E2 or S18 shows a missed duplicate of an inner function or block
   whose enclosing unit the same diff changed, or recall work in phase 1.
 
-`map_units._gone_or_changed` (`src/toki/stages/map_units.py:52`) excludes every base
+`map_units._gone_or_changed` (`src/toki/stages/map_units.py`) excludes every base
 unit nested in a changed unit, so a head unit cannot match its own base copy. An untouched
 nested unit has no head copy among the diff units, so other new code cannot match it for
 that check (a recall cost, accepted under N1). The more general fix: keep those units in
 the index and, in `search`, drop a stored hit only when it lies inside the query's own
-base location (same file, base lines mapped from the hunks `map_units` already reads).
+base location (`Unit.base_place`).
 
 ## The experiment harness after the Python check
 

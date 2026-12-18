@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-14
+updated: 2026-12-18
 ---
 
 # Upgrade toki on a repository in use
@@ -97,6 +97,18 @@ Reinstall the old toki
 checkout, `git checkout <old commit>`, then `uv sync`). The store the new toki made has its
 schema, so the old one refuses it: delete it, as `toki status` says, and move back the files
 you moved aside in step 2. Checks run since the upgrade lose their events.
+
+## Across base lines in findings
+
+On 2026-12-18 a finding began to say where each side is in the base commit
+([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md), amendment).
+Coming from a toki before it:
+
+- **Run `toki setup` in each repository** (step 3). The old section tells a session to give
+  `git log -L` the printed lines, which are the wrong ones for code the branch changed.
+- **`--json` findings gain `new_base` and `match_base`**, and the text's `new:` and `match:`
+  lines may end in `(base 43-60)` or `(all lines new)`: a script that reads those lines must
+  allow for it. Saved runs, finding ids, the store and the index need nothing.
 
 ## Across the removal of the judge
 

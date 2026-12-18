@@ -618,6 +618,9 @@ def test_findings_and_events_match_pinned_literals(world: World) -> None:
                 "lines": [1, 10],
                 "level": "function",
             },
+            # Where each side is in the base: the new function is not, the match is indexed
+            "new_base": None,
+            "match_base": {"file": "src/cart/total.ts", "lines": [1, 10]},
             # ADR-0027: both units' whole ranges
             "matched_ranges": [{"new": [1, 10], "match": [1, 10]}],
             "scores": {"embedding_cosine": pytest.approx(0.99949, abs=1e-5), "alignment": None},
@@ -850,6 +853,8 @@ def test_check_writes_the_findings_document_of_the_schema(world: World) -> None:
         "kind",
         "new_unit",
         "match_unit",
+        "new_base",
+        "match_base",
         "matched_ranges",
         "scores",
         "embedding_model",

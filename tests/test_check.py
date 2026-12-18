@@ -150,6 +150,23 @@ def test_every_finding_is_printed_with_no_judge(
     assert "reasoning:" not in out and "proposed:" not in out
 
 
+def _printed(**fields: Any) -> list[str]:
+    """The lines printed for one cosine finding, with `fields` set on it."""
+    unit = {"file": "src/a.ts", "lines": [1, 9], "symbol": "f"}
+    finding = {
+        "finding_id": "f-1",
+        "kind": "cosine",
+        "new_unit": unit,
+        "match_unit": unit,
+        "matched_ranges": [],
+        "scores": {"embedding_cosine": 0.9, "alignment": None},
+        "embedding_model": "m",
+        "proof": None,
+        **fields,
+    }
+    return cli._findings([finding], "").splitlines()
+
+
 @pytest.mark.parametrize(
     ("proof", "expected"),
     [
@@ -165,19 +182,29 @@ def test_every_finding_is_printed_with_no_judge(
     ],
 )
 def test_prints_a_proven_pairs_form(proof: Proof | None, expected: list[str]) -> None:
-    unit = {"file": "src/a.ts", "lines": [1, 9], "symbol": "f"}
-    finding = {
-        "finding_id": "f-1",
-        "kind": "cosine",
-        "new_unit": unit,
-        "match_unit": unit,
-        "matched_ranges": [],
-        "scores": {"embedding_cosine": 0.9, "alignment": None},
-        "embedding_model": "m",
-        "proof": None if proof is None else proof.to_dict(),
-    }
-    proof_lines = [line for line in cli._findings([finding], "").splitlines() if "proof:" in line]
+    shown = _printed(proof=None if proof is None else proof.to_dict())
+    proof_lines = [line for line in shown if "proof:" in line]
     assert proof_lines == expected
+
+
+@pytest.mark.parametrize(
+    ("base", "suffix"),
+    [
+        ({"file": "src/a.ts", "lines": [1, 9]}, ""),  # the same place there
+        ({"file": "src/a.ts", "lines": [43, 60]}, " (base 43-60)"),
+        ({"file": "src/b.ts", "lines": [1, 9]}, " (base src/b.ts:1-9)"),
+        (None, " (all lines new)"),
+    ],
+)
+def test_prints_where_each_side_is_in_the_base(base: dict[str, Any] | None, suffix: str) -> None:
+    assert _printed(new_base=base, match_base=base)[-2:] == [
+        f"  new:   src/a.ts:1-9 f{suffix}",
+        f"  match: src/a.ts:1-9 f{suffix}",
+    ]
+
+
+def test_prints_no_base_place_for_a_finding_saved_without_one() -> None:
+    assert _printed()[-2:] == ["  new:   src/a.ts:1-9 f", "  match: src/a.ts:1-9 f"]
 
 
 def _member(file: str, module: str) -> Member:
@@ -211,19 +238,8 @@ def _member(file: str, module: str) -> Member:
 def test_prints_a_findings_company(company: Company | None, expected: list[str]) -> None:
     """The abstractions design, stage 1: a company with nothing beyond the pair prints
     nothing."""
-    unit = {"file": "src/a.ts", "lines": [1, 9], "symbol": "f"}
-    finding = {
-        "finding_id": "f-1",
-        "kind": "cosine",
-        "new_unit": unit,
-        "match_unit": unit,
-        "matched_ranges": [],
-        "proof": None,
-        "scores": {"embedding_cosine": 0.9, "alignment": None},
-        "embedding_model": "m",
-        "company": None if company is None else company.to_dict(),
-    }
-    lines = [line for line in cli._findings([finding], "").splitlines() if "company:" in line]
+    shown = _printed(company=None if company is None else company.to_dict())
+    lines = [line for line in shown if "company:" in line]
     assert lines == expected
 
 
