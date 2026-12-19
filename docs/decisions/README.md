@@ -58,7 +58,7 @@ of 2026-12-05).
 | [0027](./0027-findings-are-facts-and-the-caller-decides.md) | Findings are facts: the judge is removed, and the caller decides every finding | Accepted |
 | [0028](./0028-the-caller-may-propose-a-shared-part-of-a-pair.md) | The caller may propose extracting a part that both sides of a pair share | Accepted |
 | [0029](./0029-an-agent-panel-may-audit-precision.md) | An agent panel on Opus 5.5 or above may audit precision in place of a person | Accepted |
-| [0031](./0031-hosted-embedders-need-the-users-approval.md) | A hosted embedder sends code only to a service the user approved for the repository, under a token limit toki knows or the config sets | Accepted |
+| [0032](./0032-hosted-embedders-are-reported-not-approved.md) | A hosted embedder sends code to the service its config names, which toki reports on every run, under a token limit toki knows or the config sets | Accepted |
 
 ### Superseded and withdrawn
 
@@ -81,6 +81,7 @@ of 2026-12-05).
 | [0024](./0024-intentional-pair-without-ranges-passes-f1-on-its-units.md) | The judge filters, the invoking LLM decides, and an `intentional` pair without ranges is checked on its whole units | Superseded by [0027](./0027-findings-are-facts-and-the-caller-decides.md) |
 | [0025](./0025-families-are-facts-for-the-caller.md) | toki tells the calling agent the families of copies it finds, and the agent decides on an abstraction | Superseded by [0026](./0026-the-caller-finds-families-in-the-findings.md) |
 | [0030](./0030-hosted-embedders-for-any-target.md) | Any OpenAI-compatible embedding API is an embedder backend, through one adapter, for any target whose config names it | Superseded by [0031](./0031-hosted-embedders-need-the-users-approval.md) |
+| [0031](./0031-hosted-embedders-need-the-users-approval.md) | A hosted embedder sends code only to a service the user approved for the repository, under a token limit toki knows or the config sets | Superseded by [0032](./0032-hosted-embedders-are-reported-not-approved.md) |
 
 ## Template
 

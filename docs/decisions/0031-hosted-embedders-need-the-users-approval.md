@@ -1,14 +1,14 @@
 ---
 kind: decision
 date: 2026-12-19
-status: current
+status: superseded
 ---
 
 # ADR-0031: A hosted embedder sends code only to a service the user approved for the repository, under a token limit toki knows or the config sets
 
-- **Status:** Accepted (2026-12-19), on the user's decisions of that day in the PR #97 review
-  fixes (D0 and D0b; D1 to D4 taken as recommended under autopilot, then accepted with the
-  ADR). Written before any code moved.
+- **Status:** Superseded by [ADR-0032](./0032-hosted-embedders-are-reported-not-approved.md)
+  (2026-12-19); accepted 2026-12-19, on the user's decisions of that day in the PR #97
+  review fixes.
 - **Date:** 2026-12-19
 - **Supersedes:** [ADR-0030](./0030-hosted-embedders-for-any-target.md): its
   decision 2 (naming the service in a config is the consent) is replaced by decision 2 here,
