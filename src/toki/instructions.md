@@ -34,12 +34,11 @@ normalised code prove that the run it names was copied, verbatim or with names o
 changed, not that sharing is right, so the rules below still decide. A `company:` line counts
 other code that matches what the pair shares: the functions that share a proven run (the
 match among them), or other code near the new one; a large company says the pair is one of a
-family, but the rules below still judge the pair alone. The line numbers printed for a piece
-your work touched, on either side, are from the tree when the run started; `(base 43-60)`
-after them, with the file's old path if it was renamed, says where that piece is in the
-commit on the `compared with` line. With nothing after them, they are its lines in that
-commit too. `(all lines new)` means that commit does not have the piece there: it is new, or
-was moved or wholly re-written. A `lines:` or `company:` line is never converted.
+family, but the rules below still judge the pair alone. Every line number printed is from
+the tree when the run started. `(base 43-60)` after a `new:` or `match:` line, with the
+file's old path if it was renamed, says where that piece is in the commit on the `compared
+with` line; with nothing after it, its lines there are the same. `(all lines new)` means that
+commit does not have the piece there: it is new, or was moved or wholly re-written.
 
 Look at the repository and choose `reuse` (call the existing code), `extract` (move one
 implementation somewhere both can use) or `keep` (keep both). Keep both is the default.

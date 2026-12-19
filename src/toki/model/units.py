@@ -1,7 +1,7 @@
 """Units of comparison (functions and sub-blocks) and the diff they come from (stage 1)."""
 
 from bisect import bisect_left, bisect_right
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from itertools import pairwise
@@ -222,6 +222,12 @@ class FileDiff:
         start, end = self._old_line(lines.start, last=False), self._old_line(lines.end, last=True)
         return LineRange(start, end) if start <= end else None
 
+    def head_lines(self, lines: LineRange) -> LineRange | None:
+        """The new side's lines for `lines` of the old side: `base_lines` the other way, so
+        exact for a range no hunk falls inside. `None` when every line was deleted."""
+        flipped = (Hunk(h.new_start, h.new_count, h.old_start, h.old_count) for h in self.hunks)
+        return FileDiff(self.new_path, self.old_path, tuple(flipped)).base_lines(lines)
+
     def _old_line(self, line: int, *, last: bool) -> int:
         """The old line of one new line. In a hunk: the first line of its old side, or the
         `last`; when that side is empty, the line after the insertion, or the one before."""
@@ -239,10 +245,42 @@ class FileDiff:
 
 @dataclass(frozen=True, slots=True)
 class DiffUnits:
-    """Stage 1's output: the units to check, and the index ids never to match (F3)."""
+    """Stage 1's output: the units to check, the index ids never to match (F3), and the
+    diff's files, for `ToHead`."""
 
     units: tuple[Unit, ...]
     excluded: frozenset[str] = field(default_factory=frozenset)
+    diffs: tuple[FileDiff, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class ToHead:
+    """Moves a place in the base commit to the tree that was checked, through the diff's
+    files: for an indexed unit, whose lines are the base's. Exact for every unit a search can
+    return, since stage 1 excludes each one a hunk falls inside and every unit of a deleted
+    or renamed file; a place it cannot move (its file deleted, its lines gone) is kept."""
+
+    diffs: Mapping[str, FileDiff]
+
+    @classmethod
+    def of(cls, diffs: Iterable[FileDiff]) -> "ToHead":
+        """The diff's files by their path in the base commit."""
+        return cls({fd.old_path: fd for fd in diffs if fd.old_path is not None})
+
+    def lines(self, file: str, lines: LineRange) -> LineRange:
+        """`lines` of `file` in the base, in the tree."""
+        return self._move(file, lines)[1]
+
+    def ref(self, ref: UnitRef) -> UnitRef:
+        """A base unit's place, in the tree: its file's new path, if renamed, and lines."""
+        file, lines = self._move(ref.file, ref.lines)
+        return replace(ref, file=file, lines=lines)
+
+    def _move(self, file: str, lines: LineRange) -> tuple[str, LineRange]:
+        fd = self.diffs.get(file)
+        if fd is None or fd.new_path is None or (moved := fd.head_lines(lines)) is None:
+            return file, lines
+        return fd.new_path, moved
 
 
 def with_vectors(units: Iterable[Unit]) -> tuple[Unit, ...]:

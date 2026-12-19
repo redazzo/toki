@@ -108,8 +108,10 @@ Coming from a toki before it:
   `git log -L` the printed lines, which are the wrong ones for code the branch changed.
 - **`--json` findings gain `new_base` and `match_base`**, and the text's `new:` and `match:`
   lines may end in `(base 43-60)`, `(base 43-60 alpha)` or `(all lines new)`: a script that
-  reads those lines must allow for it. From 2026-12-19 each base place has a `symbol` too.
-  Saved runs, finding ids, the store and the index need nothing.
+  reads those lines must allow for it. From 2026-12-19 each base place has a `symbol` too,
+  and every other line number in a finding is the checked tree's: a match the work did not
+  touch, in a file it changed, no longer gives the base commit's lines there. Saved runs,
+  finding ids, the store and the index need nothing.
 
 ## Across the removal of the judge
 

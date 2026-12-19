@@ -2,6 +2,7 @@ import dataclasses
 import difflib
 import json
 import random
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -23,6 +24,7 @@ from toki.model import (
     Scores,
     StageError,
     Suppression,
+    ToHead,
     Token,
     TokenKind,
     TransformKind,
@@ -267,6 +269,37 @@ def test_a_range_with_an_unchanged_line_always_has_base_lines() -> None:
                 assert base.contains(LineRange(unchanged[0], unchanged[-1]))
                 assert start not in kept or base.start == kept[start]
                 assert end not in kept or base.end == kept[end]
+
+
+@pytest.mark.parametrize(
+    ("hunks", "lines", "expected"),
+    [
+        ((), (5, 9), (5, 9)),  # no change
+        ((Hunk(2, 0, 3, 3),), (5, 9), (8, 12)),  # 3 lines inserted above
+        ((Hunk(2, 2, 1, 0),), (5, 9), (3, 7)),  # 2 lines deleted above
+        ((Hunk(12, 1, 12, 4),), (5, 9), (5, 9)),  # a change below
+        ((Hunk(5, 5, 4, 0),), (5, 9), None),  # every line deleted
+    ],
+)
+def test_a_files_diff_gives_a_base_ranges_lines_in_the_tree(
+    hunks: tuple[Hunk, ...], lines: tuple[int, int], expected: tuple[int, int] | None
+) -> None:
+    head = FileDiff("a.ts", "a.ts", hunks).head_lines(LineRange(*lines))
+    assert head == (None if expected is None else LineRange(*expected))
+
+
+def test_to_head_moves_a_base_place_through_its_files_diff() -> None:
+    to_head = ToHead.of(
+        (
+            FileDiff("a.ts", "b.ts", (Hunk(0, 0, 1, 2),)),  # renamed, 2 lines added at the top
+            FileDiff("gone.ts", None, (Hunk(1, 9, 0, 0),)),  # deleted
+        )
+    )
+    ref = UnitRef("a.ts", "f", LineRange(3, 5), Level.FUNCTION)
+    assert to_head.ref(ref) == UnitRef("b.ts", "f", LineRange(5, 7), Level.FUNCTION)
+    untouched = replace(ref, file="c.ts")
+    assert to_head.ref(untouched) == untouched
+    assert to_head.lines("gone.ts", LineRange(3, 5)) == LineRange(3, 5)  # kept: nowhere to go
 
 
 def test_finding_serialises_to_the_schema() -> None:

@@ -12,7 +12,9 @@ Pairs become findings, facts only (ADR-0027, decision 2), in three steps:
 2. **Merging (F9).** Pairs that share a *target* are merged into one finding for the *widest*
    matched region (see `target_of` and `width`); a proven pair (ADR-0017) is preferred over
    any other.
-3. **Facts.** The finding gets each unit's place in the base commit (`Unit.base_place`), the
+3. **Facts.** Every line number in the finding is the checked tree's: an indexed unit's,
+   which are the base commit's, are moved through the diff's files (`_in_head`). The finding
+   gets each unit's place in the base commit (`Unit.base_place`), the
    embedding model behind its cosine, and its `existing`: the
    pair's first `Existing` candidate that both sides may import (`existing_of`), report-only.
    `pipeline.py` passes the module map: the F14 fallback (each file's top-level source
@@ -32,6 +34,7 @@ from toki.model import (
     Config,
     Dependency,
     Existing,
+    FileDiff,
     Finding,
     Level,
     LineRange,
@@ -41,6 +44,7 @@ from toki.model import (
     OutcomeEvent,
     Pair,
     RangeSource,
+    ToHead,
     Unit,
     finding_id,
     merge_ranges,
@@ -56,13 +60,18 @@ OUTSIDE_CHANGED_LINES = "outside_changed_lines"
 
 
 def merge_emit(
-    pairs: Sequence[Pair], store: Store, config: Config, module_map: ModuleMap
+    pairs: Sequence[Pair],
+    store: Store,
+    config: Config,
+    module_map: ModuleMap,
+    diffs: Sequence[FileDiff] = (),
 ) -> tuple[Finding, ...]:
     """The findings for the pairs that reach stage 8.
 
     Findings keep the order of the first input pair of their merge group. Every finding, and
     every pair dropped by a range check, is logged through `store` (F12). `module_map` gives
-    each event's modules and decides which `Existing` candidate both sides may import.
+    each event's modules and decides which `Existing` candidate both sides may import;
+    `diffs`, stage 1's (`DiffUnits.diffs`), move indexed units' lines to the checked tree.
 
     Raises `StageError` when a unit has no fingerprint.
     """
@@ -82,6 +91,7 @@ def merge_emit(
             continue
         kept.append(pair)
 
+    to_head = ToHead.of(diffs)
     findings: list[Finding] = []
     seen: dict[str, int] = {}
     for group in _groups(kept):
@@ -101,7 +111,8 @@ def merge_emit(
                 match_module=match_module,
             )
         )
-        findings.append(_finding(fid, best, config, module_map, new_module, match_module))
+        finding = _finding(fid, best, config, module_map, new_module, match_module)
+        findings.append(_in_head(finding, best.match.change is None, to_head))
     return tuple(findings)
 
 
@@ -229,6 +240,39 @@ def _best(group: list[Pair]) -> Pair:
         )
 
     return min(group, key=key)
+
+
+def _in_head(f: Finding, indexed: bool, to_head: ToHead) -> Finding:
+    """`f` with every indexed unit's lines in the checked tree: the match's when `indexed`
+    (with the match side of its ranges, its proof's region and its company's run), and its
+    company's members not in the diff and its `existing`, which are always indexed. Base
+    places are kept; the id and the event were made before, from the base's lines."""
+    match, match_to = f.match_unit, to_head if indexed else ToHead({})
+
+    def moved(r: MatchedRange) -> MatchedRange:
+        return replace(r, match=match_to.lines(match.file, r.match))
+
+    company = f.company
+    if company is not None:
+        members = tuple(
+            m if m.in_diff else replace(m, unit=to_head.ref(m.unit)) for m in company.members
+        )
+        run = None if company.run is None else moved(company.run)
+        company = replace(company, members=members, run=run)
+    existing = f.existing
+    if existing is not None:
+        existing = replace(existing, unit=to_head.ref(existing.unit))
+    proof = f.proof
+    if proof is not None:
+        proof = replace(proof, region=moved(proof.region))
+    return replace(
+        f,
+        match_unit=match_to.ref(match),
+        matched_ranges=tuple(map(moved, f.matched_ranges)),
+        proof=proof,
+        company=company,
+        existing=existing,
+    )
 
 
 def _finding(

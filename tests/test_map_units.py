@@ -104,9 +104,10 @@ def test_a_unit_that_only_lost_lines_is_excluded_but_not_checked() -> None:
 def test_unsupported_files_are_skipped() -> None:
     repo = FakeRepo(
         {"b": {}, "h": {"README.md": "function f() {\n}\n"}},
-        {("b", "h"): [FileDiff(None, "README.md", (Hunk(0, 0, 1, 2),))]},
+        {("b", "h"): [readme := FileDiff(None, "README.md", (Hunk(0, 0, 1, 2),))]},
     )
-    assert map_units(repo, FakeParser(), "b", "h") == DiffUnits((), frozenset())
+    # The diff's files are kept whatever the parser reads: stage 8 moves lines through them.
+    assert map_units(repo, FakeParser(), "b", "h") == DiffUnits((), frozenset(), (readme,))
 
 
 # Against real git history: GitRepo, the fixture builder and the toy parser together.

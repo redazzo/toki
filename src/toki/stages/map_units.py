@@ -29,7 +29,8 @@ def map_units(
     head: str,
     keep: Callable[[Unit], bool] = lambda _: True,
 ) -> DiffUnits:
-    """The units of `head` the diff touches, and the `base` unit ids to exclude.
+    """The units of `head` the diff touches, the `base` unit ids to exclude, and the diff's
+    files (for stage 8, which moves indexed units' lines to `head`).
 
     A unit is touched when it holds at least one added or changed line; a unit that only lost
     lines has nothing to check, though its pre-change version is still excluded. Each touched
@@ -40,7 +41,8 @@ def map_units(
     """
     units: list[Unit] = []
     excluded: set[str] = set()
-    for fd in repo.diff(base, head):
+    diffs = tuple(repo.diff(base, head))
+    for fd in diffs:
         old_units: list[Unit] = []
         if fd.old_path is not None and parser.supports(fd.old_path):
             parsed = parser.parse(fd.old_path, repo.read_file(base, fd.old_path))
@@ -49,7 +51,7 @@ def map_units(
         if fd.new_path is not None and parser.supports(fd.new_path):
             new_units = filter(keep, parser.parse(fd.new_path, repo.read_file(head, fd.new_path)))
             units.extend(_touched(fd, new_units, old_units))
-    return DiffUnits(tuple(units), frozenset(excluded))
+    return DiffUnits(tuple(units), frozenset(excluded), diffs)
 
 
 def _gone_or_changed(fd: FileDiff, old_units: Iterable[Unit]) -> list[Unit]:

@@ -42,6 +42,7 @@ from toki import pipeline
 from toki.model import (
     Config,
     ConfigError,
+    FileDiff,
     Finding,
     FittedTransform,
     LineRange,
@@ -73,10 +74,14 @@ def capturing_pairs() -> Iterator[list[tuple[Pair, ...]]]:
     captured: list[tuple[Pair, ...]] = []
 
     def capture(
-        pairs: Sequence[Pair], store: Store, config: Config, module_map: ModuleMap
+        pairs: Sequence[Pair],
+        store: Store,
+        config: Config,
+        module_map: ModuleMap,
+        diffs: Sequence[FileDiff] = (),
     ) -> tuple[Finding, ...]:
         captured.append(tuple(pairs))
-        return merge_emit(pairs, store, config, module_map)
+        return merge_emit(pairs, store, config, module_map, diffs)
 
     with patch.object(pipeline, "merge_emit", capture):
         yield captured

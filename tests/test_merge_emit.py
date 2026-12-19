@@ -18,6 +18,8 @@ from toki.model import (
     Config,
     Dependency,
     Existing,
+    FileDiff,
+    Hunk,
     Level,
     LineRange,
     MapSource,
@@ -34,6 +36,7 @@ from toki.model import (
     Scores,
     StageError,
     Unit,
+    UnitRef,
 )
 from toki.model import finding_id as model_finding_id
 from toki.stages.merge_emit import (
@@ -418,6 +421,47 @@ def test_the_finding_carries_its_pairs_company() -> None:
     company = Company(CompanyBasis.HITS, (Member(OLD.ref, "m", False),), at_least=True)
     (finding,) = merge_emit([replace(GOOD, company=company)], FakeStore(), CONFIG, F14)
     assert finding.company == company
+
+
+# The diff added 5 lines above `kept` in its file, and renamed the file `src/a/tsv.ts`.
+ABOVE = (FileDiff("src/a/old.ts", "src/a/old.ts", (Hunk(40, 0, 41, 5),)),)
+RENAMED = (FileDiff("src/a/tsv.ts", "src/a/csv.ts"),)
+
+
+def test_an_indexed_units_lines_are_moved_to_the_checked_tree() -> None:
+    """Every line number in a finding is the tree's; the base place keeps the base's."""
+    other = UnitRef("src/a/old.ts", "other", LineRange(50, 60), Level.FUNCTION)
+    company = Company(
+        CompanyBasis.RUN,
+        (Member(OLD.ref, "a", False), Member(other, "a", False), Member(NEW.ref, "a", True)),
+        run=mr((12, 15), (102, 105)),
+    )
+    helper = Existing(
+        UnitRef("src/a/tsv.ts", "h", LineRange(3, 9), Level.FUNCTION), 0.9, 0.9, False
+    )
+    pair = replace(GOOD, company=company, existing=(helper,))
+    (finding,) = merge_emit([pair], FakeStore(), CONFIG, F14, ABOVE + RENAMED)
+    assert finding.match_unit == replace(OLD.ref, lines=LineRange(105, 135))
+    assert finding.match_base == BasePlace(OLD.file, OLD.lines, OLD.symbol)
+    assert finding.matched_ranges == (mr((12, 20), (107, 115)),)
+    assert finding.company is not None and finding.company.run == mr((12, 15), (107, 110))
+    assert [m.unit.lines for m in finding.company.members] == [
+        LineRange(105, 135),
+        LineRange(55, 65),
+        NEW.lines,  # a unit of the diff: the tree's already
+    ]
+    assert finding.existing is not None
+    assert finding.existing.unit == replace(helper.unit, file="src/a/csv.ts")
+    assert finding.finding_id == merge_emit([pair], FakeStore(), CONFIG, F14)[0].finding_id
+    (proven,) = merge_emit([PROVEN], FakeStore(), CONFIG, F14, ABOVE)
+    assert proven.proof is not None and proven.proof.region == mr((12, 15), (107, 110))
+
+
+def test_a_match_in_the_diff_is_not_moved() -> None:
+    modified = replace(OLD, change=Change.MODIFIED, changed_lines=(LineRange(100, 100),))
+    (finding,) = merge_emit([_pair(NEW, modified, source=None)], FakeStore(), CONFIG, F14, ABOVE)
+    assert finding.match_unit == modified.ref
+    assert finding.matched_ranges == (MatchedRange(NEW.lines, modified.lines),)
 
 
 def test_reference_doc_schema_matches_to_dict() -> None:
