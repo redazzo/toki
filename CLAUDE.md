@@ -249,8 +249,8 @@ not list stops before any edit and is raised with the user, whoever asked for it
   Only `experiments/claude_cli.py` runs the `claude` CLI; nothing in the package does
   (ADR-0027, decision 20). The package sends code off the machine only through an embedder
   that does so: only the hosted embedder adapter calls an embedding API, and only the
-  service a config names, from any target whose config names it, once the user approved
-  that service for the repository, an approval kept in its home (ADR-0031); with a local
+  service a config names, from any target whose config names it, which `toki status` and
+  every run that sends code name (ADR-0032); with a local
   embedder nothing leaves (N5).
 - **Shared code:** `model/` for the types passed between stages, and beside them the pure
   helpers several stages need: line ranges (`model/ranges.py`), the normalised-code

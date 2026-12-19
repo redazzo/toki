@@ -4,7 +4,7 @@ command and prints what it says (ADR-0021, decision 3).
     toki [GLOBAL OPTIONS] COMMAND [OPTIONS]
     toki check [--commits A..B]
     toki status
-    toki setup [--yes] [--approve HOST] [--instructions CLAUDE.md|AGENTS.md]
+    toki setup [--yes] [--instructions CLAUDE.md|AGENTS.md]
     toki history
     toki answer FINDING (right|wrong [--changed|--no-change] [--note TEXT] [--planted] |
                          --agent --decision DECISION --evidence TEXT) [--run RUN]
@@ -42,11 +42,10 @@ refused home with the rest, then exits 2; any other problem it finds is its job 
 `setup` is the one command that asks (ADR-0021, decision 9): before each file it would write
 in the repository, when stdin and stderr are terminals and neither `--yes` nor `--json` is
 given; the question and the text it would write go to stderr. Otherwise it writes every file
-with `--yes`, and none without, printing what it would write. It also asks, the same way, to
-approve the hosted embedding service the config names for the repository, unless approved
-already; `--approve HOST` approves it without asking, and `--yes` never does (ADR-0031,
-decision 2). Without that approval `check` fails open, and `index` and `sweep` refuse; with
-it, each names the service's host on stderr before it starts.
+with `--yes`, and none without, printing what it would write.
+
+`check`, `index` and `sweep` name a hosted embedding service's host, address and key variable
+on stderr before they start (ADR-0032, decision 2).
 """
 
 import argparse
@@ -233,8 +232,7 @@ def _index(args: argparse.Namespace, loaded: LoadedConfig) -> int:
 
     config = loaded.config
     root, own = home.repo_home_for(args.repo, args.home)
-    if (refused := _unapproved(args, config, own)) is not None:
-        return refused
+    _say_sending(args, config)
     try:
         with _progress(args) as progress:
             result = pipeline.run_index(
@@ -260,23 +258,10 @@ def _index(args: argparse.Namespace, loaded: LoadedConfig) -> int:
     return 0
 
 
-def _unapproved(args: argparse.Namespace, config: Config, own: Path) -> int | None:
-    """For `index` and `sweep`: refuse a hosted embedding service the user has not approved
-    for the repository, as `check` fails open for it (ADR-0031, decision 2), returning the
-    exit code; else name an approved one's host on stderr before any code is sent, and
-    return None."""
-    if (approval := commands.hosted_approval(config, own)) is None:
-        return None
-    host, problem = approval
-    if problem is not None:
-        return _failed(args, 1, "failed", f"toki {args.command}: {problem}")
-    print(f"toki {args.command}: {_sending(host)}", file=sys.stderr)
-    return None
-
-
-def _sending(host: str) -> str:
-    """What a run says before it sends code to the approved hosted service at `host`."""
-    return f"sending code to {host}, approved for this repository, to embed it"
+def _say_sending(args: argparse.Namespace, config: Config) -> None:
+    """Name a hosted embedding service on stderr before a run starts (ADR-0032, decision 2)."""
+    if (said := commands.sending_to(config)) is not None:
+        print(f"toki {args.command}: {said}", file=sys.stderr)
 
 
 def _check(args: argparse.Namespace, config: LoadedConfig | ConfigError) -> int:
@@ -291,6 +276,8 @@ def _check(args: argparse.Namespace, config: LoadedConfig | ConfigError) -> int:
         home=args.home,
         wait_s=args.wait,
     )
+    if isinstance(config, LoadedConfig):
+        _say_sending(args, config.config)
     with _progress(args) as progress:
         outcome = commands.check(
             request,
@@ -298,7 +285,6 @@ def _check(args: argparse.Namespace, config: LoadedConfig | ConfigError) -> int:
             waiting=progress.waiting,
             progress=progress,
             show_bars=progress.live,
-            sending=lambda host: progress.note(f"toki check: {_sending(host)}"),
         )
     tone = {"failed_open": "bad", "not_checked": "warn"}.get(outcome.status)
     tone = tone or ("warn" if outcome.findings else "good")
@@ -328,9 +314,7 @@ def _setup(args: argparse.Namespace, _: None) -> int:
         )
         return _failed(args, 2, "bad_command_line", message)
     root = home.repo_root(args.repo)
-    chosen = home.home_for(args.home, root)  # a refused home writes nothing (ADR-0021, d2, d7)
-    if args.approve is not None and (wrong := _wrong_approve(args.approve, root)) is not None:
-        return _failed(args, 2, "bad_command_line", f"toki setup: {wrong}")
+    home.home_for(args.home, root)  # a refused home writes nothing (ADR-0021, decisions 2, 7)
     asking = not (args.yes or args.json) and _is_terminal(sys.stdin) and _is_terminal(sys.stderr)
     approved: set[str] = set()
     try:
@@ -363,61 +347,14 @@ def _setup(args: argparse.Namespace, _: None) -> int:
         loaded: LoadedConfig | ConfigError = _config_of(None, root)
     except ConfigError as e:
         loaded = e
-    service = None if isinstance(loaded, ConfigError) else commands.hosted_service(loaded.config)
-    approved_host = None
-    own = chosen / home.repo_key(root)  # made by repo_home only when an approval is written
-    if (
-        service is not None
-        and not home.is_approved(own, service.url, service.key_env)
-        and (args.approve == service.host or (asking and _approves(*service)))
-    ):
-        try:
-            home.approve(home.repo_home(chosen, root), service.url, service.key_env)
-        except OSError as e:
-            return _failed(args, 1, "failed", f"toki setup: cannot record the approval: {e}")
-        approved_host = service.host
     # Without --main: the checks show what later commands meet, the saved main branch or none.
     request = commands.StatusRequest(args.repo, _main_of(None, root), args.home, root)
     checks = commands.status(request, loaded)
     unasked = not (asking or args.yes)
-    outcome = commands.SetupOutcome(plan, tuple(written), unasked, checks, approved_host)
+    outcome = commands.SetupOutcome(plan, tuple(written), unasked, checks)
     good = outcome.status == "ok" and checks.status == "ok"
     _print(args, outcome.to_dict(), _setup_text(outcome), "good" if good else "warn")
     return 2 if checks.bad_setup else 0
-
-
-def _wrong_approve(host: str, root: Path) -> str | None:
-    """What is wrong with `--approve host`, checked before setup writes anything: the host
-    must be the one of the hosted service the repository's own config names (a config setup
-    writes extends a shipped one, which embeds locally). None when it is."""
-    try:
-        loaded = repository_config(root)
-    except ConfigError as e:
-        return f"--approve {host}: the repository's {REPOSITORY_CONFIG} cannot be read: {e}"
-    service = None if loaded is None else commands.hosted_service(loaded.config)
-    if service is None:
-        return (
-            f"--approve {host}: the repository's config names no hosted embedding service to"
-            " approve; leave --approve out"
-        )
-    if service.host != host:
-        return (
-            f"--approve {host}: the repository's config sends its code to {service.host}, not"
-            f" {host}; name {service.host} to approve it"
-        )
-    return None
-
-
-def _approves(url: str, host: str, key_env: str) -> bool:
-    """Say, on stderr, where the config sends the repository's code and which key goes with
-    it, and ask whether to approve that service for this repository (ADR-0031, decision 2)."""
-    key = f", with the key in {key_env}" if key_env else ", with no key"
-    print(
-        f"toki setup: the config sends this repository's code to {host} ({url}){key}, to embed"
-        " it. Once approved, toki check, index and sweep send it there from this repository.",
-        file=sys.stderr,
-    )
-    return _asked_yes(f"Approve {host} for this repository?")
 
 
 def _cannot(e: OSError, done: str) -> str:
@@ -461,12 +398,7 @@ def _yes_to(planned: commands.SetupFile) -> bool:
     doing = (commands.SETUP_ACTIONS[planned.action].asks or "").format(name=planned.name)
     print(f"toki setup would {doing}:\n", file=sys.stderr)
     print(textwrap.indent(planned.shown, "    "), file=sys.stderr)
-    return _asked_yes(f"Write {planned.name}?")
-
-
-def _asked_yes(question: str) -> bool:
-    """Ask `question` with `[y/N]`; True only for y or yes."""
-    return _ask(f"{question} [y/N]").lower() in ("y", "yes")
+    return _ask(f"Write {planned.name}? [y/N]").lower() in ("y", "yes")
 
 
 def _history(args: argparse.Namespace, config: LoadedConfig) -> int:
@@ -647,8 +579,7 @@ def _sweep(args: argparse.Namespace, loaded: LoadedConfig) -> int:
 
     config = loaded.config
     root, own = home.repo_home_for(args.repo, args.home)
-    if (refused := _unapproved(args, config, own)) is not None:
-        return refused
+    _say_sending(args, config)
     try:
         with _progress(args) as progress:
             result = pipeline.run_sweep(
@@ -714,7 +645,6 @@ def _write_error(command: str, document: dict[str, object], out: Path) -> str | 
 # What a check was doing when it failed, by the step its failure names.
 _DOING = {
     "config": "reading the config",
-    "approval": "looking for your approval of the embedding service",
     "git": "reading the repository",
     "setup": "starting up",
     "index": "finding or building the index of the commit your work is compared with",
@@ -888,8 +818,6 @@ def _setup_text(o: commands.SetupOutcome) -> str:
     else:
         head = "toki setup: nothing to write; this repository is set up"
     lines = [head, f"  main branch:    {p.main or 'not found; ' + str(p.main_problem)}"]
-    if o.approved is not None:
-        lines.append(f"  embedding service: {o.approved} approved for this repository")
     roots = ", ".join(p.source_roots) or "none of " + ", ".join(commands.SOURCE_FOLDERS)
     lines.append(f"  source folders: {roots}")
     for f in p.files:
@@ -1154,9 +1082,7 @@ def _parser() -> argparse.ArgumentParser:
         " replacing a toki section already there. It asks before each file on a terminal;"
         " with --yes it writes them all; with neither it writes nothing and prints what it"
         " would write. It never commits, and writes no data in the repository. It ends with"
-        " the checks of `toki status`. A hosted embedding service the config names gets code"
-        " only once approved for the repository: setup asks on a terminal, or --approve HOST"
-        " approves it; --yes does not. Neither check nor sweep sends code to a model but the"
+        " the checks of `toki status`. Neither check nor sweep sends code to a model but the"
         " embedder, and the shipped configs' local embedder sends nothing off the machine.",
         "  toki setup                       asks before each file\n"
         "  toki setup --yes                 writes both files without asking\n"
@@ -1168,12 +1094,6 @@ def _parser() -> argparse.ArgumentParser:
         " home, reported by its last checks.",
     )
     setup.add_argument("--yes", action="store_true", help="write every file without asking")
-    setup.add_argument(
-        "--approve",
-        metavar="HOST",
-        help="approve sending this repository's code to the hosted embedding service at HOST,"
-        " the one its config names, without asking; --yes approves no service",
-    )
     setup.add_argument(
         "--instructions",
         choices=INSTRUCTION_FILES,

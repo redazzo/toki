@@ -835,7 +835,7 @@ def _embedder_adapter(
     """A factory for `config.embedding_model`'s embedder, taking the model name and
     `show_bars`, its `identity_of`, its readiness check, and the suffix the instruction gives
     an identity, each but the factory taking the model name: a hosted embedding API for a
-    `config.hosted_embedder` (ADR-0031; no suffix), else a local Hugging Face model, whose
+    `config.hosted_embedder` (ADR-0032; no suffix), else a local Hugging Face model, whose
     four all take `config.embedding_instruction` (ADR-0022's amendment of 2026-12-08).
     The one place an embedder is chosen; imports its adapter. A hosted API downloads nothing,
     so it ignores `show_bars`, and its check gives None after checking for its key; a local
@@ -939,7 +939,7 @@ def embedder_readiness(config: Config) -> tuple[bool | None, str | None]:
 
 def embedder_limit(config: Config) -> tuple[int, str] | None:
     """A hosted model's token limit, and where it came from: the config, toki's table of known
-    models' contexts, or Voyage's tokenizer (ADR-0031, decision 3); None for a local model.
+    models' contexts, or Voyage's tokenizer (ADR-0032, decision 3); None for a local model.
     Raises `AdapterError` as `make_embedder(config)` would for its service."""
     if not config.hosted_embedder:
         return None
@@ -950,9 +950,8 @@ def embedder_limit(config: Config) -> tuple[int, str] | None:
 
 
 class HostedService(NamedTuple):
-    """Where a hosted model's service is called: its address, its host (as `toki status` and a
-    run name it) and its key variable (empty: none), which the user's approval names
-    (ADR-0031, decision 2)."""
+    """Where a hosted model's service is called: its address, its host and its key variable
+    (empty: none), as `toki status` and a run name them (ADR-0032, decision 2)."""
 
     url: str
     host: str

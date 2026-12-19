@@ -816,16 +816,13 @@ when the line is live) down the same way, through `commands.check` and the `run_
 functions to `make_embedder` and `HuggingFaceEmbedder`, so they stay off with `--json` and
 off a terminal.
 
-**Hosted services' approval** (ADR-0031, decision 2). `commands.hosted_approval(config,
-own)` gives a hosted model's host and, unless the user approved its address and key variable
-for the repository (`home.is_approved`, reading `approved-services.json` in the repository's
-own directory under the home), the problem with its fix, `toki setup`; None for a local
-model. `check` fails open at `approval` on that problem; `index` and `sweep` refuse with it
-(exit 1, `failed`). Each names an approved service's host on stderr before it starts ("toki
-check: sending code to openrouter.ai, approved for this repository, to embed it"). `setup`
-records an approval (`home.approve`) after an interactive yes to a question on stderr that
-names the host, the address and the key variable, or with `--approve HOST`; `--yes` approves
-nothing.
+**Hosted services, reported** (ADR-0032, decision 2). Naming a hosted service in the config
+is the consent: no command asks or refuses. `commands.hosted_service(config)` gives
+`pipeline.HostedService` (`url`, `host`, `key_env`), or None for a local model or an address
+the embedder refuses, whose own error says why. `commands.sending_to(config)` gives what
+`check`, `index` and `sweep` print on stderr before they start ("toki check: sending code to
+openrouter.ai (https://openrouter.ai/api/v1/embeddings, the key in OPENROUTER_API_KEY), to
+embed it"; "no key" for a service with no key variable); None for a local model.
 
 `index --rev` and `sweep --rev` default to `HEAD`. `check`, `index` and `sweep` wait up to
 `--wait` seconds (default 2400, `home.DEFAULT_WAIT_S`) for the lock, and say on stderr when
@@ -926,9 +923,7 @@ shown, filled in by `toki answer`, below). The check's text lists the files save
 when it showed a finding, with the two `toki answer` forms (`commands.RECORD`). Things it
 reports itself, each in one line: no main branch (`home.main_ref` gives
 None; the message names `--main`) or a `--commits` side that names no commit (it fails open
-at `git` with no run saved); a bad config (it fails open at `config`, the run saved); a hosted
-embedding service the user has not approved for the repository (it fails open at `approval`,
-the run saved, before anything is sent; ADR-0031, decision 2); a base build that left old builds
+at `git` with no run saved); a bad config (it fails open at `config`, the run saved); a base build that left old builds
 unpruned, a snapshot with no file under any `Config.source_roots` entry at any depth
 (`home.files_at`, `under_root`), and one where no file under them (every file, when the config
 names no root) is a file toki parses that `exclude_globs` keeps (`pipeline.source_files`),
@@ -1009,9 +1004,9 @@ Anthropic (ADR-0027, decision 20). `embedding_model`: whether the pinned weights
 Hugging Face cache (`pipeline.embedder_readiness`, `hf_embedder.weights_cached`, a look at
 files), or for a hosted API its token limit and where it came from
 (`pipeline.embedder_limit`), or what stops it: a missing key, or a model of unknown context
-with no `embedding_max_tokens`. `embedding_service`, for a hosted model only: its host and
-whether the user approved it for the repository (`commands.hosted_approval`); not approved
-is a problem whose fix is `toki setup`. `source_roots`: how many of HEAD's files are under the
+with no `embedding_max_tokens`. `embedding_service`, for a hosted model only: its host, address and key variable
+(`commands.hosted_service`, "openrouter.ai (https://openrouter.ai/api/v1/embeddings, the key
+in OPENROUTER_API_KEY)"), never a problem (ADR-0032, decision 2). `source_roots`: how many of HEAD's files are under the
 config's source folders, and how many of those a parser reads and `exclude_globs` keeps
 (`pipeline.source_files`, through a parser that tells a suffix without loading a grammar);
 none under them, or none of them parseable, is the check's warning with its fix. A bad config leaves
@@ -1021,9 +1016,7 @@ repository it cannot find is exit 1.
 `toki setup` is the one command that writes in the repository it works on, and it writes
 config and instructions only, never data, and never commits (ADR-0021, decision 9). It takes
 the global `-C PATH`, `--home`, `--main` and `--json`, `--config` naming the shipped config
-the file extends (default `v6`; a file's path is a bad command line, exit 2), `--yes`,
-`--approve HOST` (exit 2, before any write, unless HOST is the host of the hosted service the
-repository's own config names), and `--instructions CLAUDE.md|AGENTS.md`. `commands.setup_plan` finds the main branch (as
+the file extends (default `v6`; a file's path is a bad command line, exit 2), `--yes`, and `--instructions CLAUDE.md|AGENTS.md`. `commands.setup_plan` finds the main branch (as
 `status` does; none found is reported with its `--main` fix) and the source folders: each of
 `commands.SOURCE_FOLDERS` (`src`, `lib`, `app`, `apps`, `packages`, `source`) that is a
 top-level folder holding a file at HEAD that toki parses and the shipped config's
@@ -1042,10 +1035,7 @@ before each file (its text and the question on stderr) when stdin and stderr are
 and neither `--yes` nor `--json` is given; with `--yes` it writes every file; otherwise it
 writes none and prints each file's text (`status` `not_written`). Files are written whole,
 through a temporary file, keeping the mode of the one replaced
-(`files.write_repository_file`). When the config now on disk names a hosted service the user
-has not approved for the repository, it asks to approve it, or approves it for `--approve`
-(above); `SetupOutcome.approved`, `approved_service` in JSON, is the host it approved. It
-then runs `commands.status` under the config now on disk and prints
+(`files.write_repository_file`). It then runs `commands.status` under the config now on disk and prints
 its report under the plan (in JSON, `checks`). It exits as `status` does (2 for a bad config
 or refused home; a refused home is found before any write, so nothing is written), and 1
 when a file cannot be read or written, naming what it wrote before.
@@ -1074,7 +1064,7 @@ It names the installed command and no path. How to add it is in the
 | `py_parser.PythonParser()` | `Parser` | py-tree-sitter with tree-sitter-python; `.py` and `.pyi`. Served through `multi_parser.MultiParser`. What it emits is below. Built on `tree_sitter_common`, as the TypeScript parser is |
 | `multi_parser.MultiParser(languages=LANGUAGES)` | `Parser` | What `pipeline.make_parser` gives: one parser over TypeScript and Python. `parse` and `exports` go to the first language in `LANGUAGES` whose suffixes the path ends with; `supports` is that suffix test. Each language's parser is built when a file of it is first parsed, so `supports` alone (`toki status`, `pipeline.source_files`) loads no grammar. `LANGUAGES` restates each parser's suffixes for that reason; a test holds them equal |
 | `hf_embedder.HuggingFaceEmbedder(model="microsoft/unixcoder-base", device=None, batch_size=16, show_bars=None)` | `Embedder` | Below. `pipeline.make_embedder` builds it unless `Config.hosted_embedder` |
-| `openai_embedder.OpenAICompatibleEmbedder(model, service=VOYAGE)` | `Embedder` | Below. Built when `Config.hosted_embedder`: `embedding_url` is set, or the model is `voyage-code-3` (`VOYAGE_MODEL`); a `Config` refuses it with alignment on; any target whose config names it, once the user approved it for the repository (ADR-0031) |
+| `openai_embedder.OpenAICompatibleEmbedder(model, service=VOYAGE)` | `Embedder` | Below. Built when `Config.hosted_embedder`: `embedding_url` is set, or the model is `voyage-code-3` (`VOYAGE_MODEL`); a `Config` refuses it with alignment on; any target whose config names it (ADR-0032) |
 | `faiss_index.FaissVectorIndex(directory=None)` | `VectorIndex` | Below |
 | `sqlite_store.SqliteStore(path)` | `Store` | Below |
 | `module_map.read_module_map(repo, rev, source_roots, files=None)` | none | The module map at `rev`, read through the `Repo` port, each file once; it never runs a file. `files` are the files at `rev` when the caller has listed them (`pipeline.check` lists them once for the map and the public surfaces). Modules derived from the workspace manifests (below), merged with the override file, `.toki/modules.toml` in the target repository (format below); with neither, the fallback map. A derived file that cannot be read loses only its facts, listed in `unread`. Any error in the override (not TOML, an unknown key, `version` other than 1, a name starting `dir:`, no `paths`, a path glob that is absolute or holds `..`, a module declared twice, a `depends_on` naming no module in the merged map, an entry naming no source file) raises `OverrideError` (an `AdapterError`) naming the file; the whole file is refused, never half applied. The `digest` is `model.extend_digest("", ...)` over every file read: a SHA-256 over each path and the SHA-256 of its text (`text_hash`), in path order; `pipeline.with_public_surfaces` extends it the same way with the surface files. The source is `derived`, `override` or `derived+override`, or `fallback` when no module was declared. Called only by `pipeline.check` (ADR-0012) |
@@ -1321,10 +1311,9 @@ request shape (a model and a list of texts in, rows of `index` and `embedding` o
 HTTP(S) with `urllib.request` (no client library), with no `input_type` (so the service
 prepends no retrieval prompt; `Config` refuses `embedding_instruction` with a hosted model).
 It is the one module that sends code to an embedding service, from any target whose config
-names it, once the user approved the service for the repository (ADR-0031, decision 2; the
-gate is in `commands.hosted_approval`, below, as the adapter knows no repository).
-`address_of(config)` gives what an approval names, the address and key variable, with the
-host, before any limit is looked at. A `Service` says where and how:
+names it (ADR-0032, decision 2). `address_of(config)` gives the address, host and key
+variable that `toki status` and each run name (`pipeline.hosted_service`), before any limit
+is looked at. A `Service` says where and how:
 `service_for(config)` gives `VOYAGE` for `voyage-code-3` with no `embedding_url` or at
 Voyage's own address (whatever the case of its host, or a trailing slash); another model at
 Voyage's address gets Voyage's label, key variable and `truncation: false`, but not
@@ -1348,12 +1337,13 @@ server's `Retry-After`, never over 60 s; anything else, or the last failure, rai
 `AdapterError` with the start of the error body. Each request times out after 60 s, and a
 timeout is not retried. The pipeline checks the time budget between stages, not between
 requests, so slow requests can run a check past its budget before it fails open (N2;
-backlog, "Let the time budget interrupt a running stage"). A reply with an `error` member,
-even under HTTP 200, raises `AdapterError` with its message; one that is not that shape,
+backlog, "Let the time budget interrupt a running stage"). A reply with an `error` member
+that is not empty, even under HTTP 200, raises `AdapterError` with its message (`"error":
+null` beside the data is no error); one that is not that shape,
 or whose width differs from the first reply's, raises `AdapterError` too. `identity`
 (`identity_of(model, service)`, with no key and no call) is the label and the model, and a
 pinned width or, for a service counting bytes, its token limit: `voyage:voyage-code-3/1024`,
-`openrouter.ai:qwen/qwen3-embedding-8b/max40960` (ADR-0031, decision 3); the batch sizes
+`openrouter.ai:qwen/qwen3-embedding-8b/max40960` (ADR-0032, decision 3); the batch sizes
 are not in it. An API
 pins no revision, so a model a service changes under one name would reuse cached vectors.
 `embed_nodes` raises `AdapterError`: an API returns no token states, so alignment cannot

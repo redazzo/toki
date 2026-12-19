@@ -34,11 +34,12 @@ of locally: any service with OpenAI's embeddings API, such as OpenRouter
 `embedding_model` and the name of the variable holding your key in `embedding_key_env`),
 or Voyage AI (`embedding_model = "voyage-code-3"`). This sends your code
 to that service, the whole codebase when the index is built, and bills per token. Naming the
-service in a config is not enough: toki sends nothing until you approve the service for that
-repository, which `toki setup` asks, showing its host and the variable your key is read from.
-The approval is kept outside the repository, so a branch or a clone cannot give it. toki
-does not check whether the repository is public, so approve only a service your code may go
-to. No shipped preset uses one.
+service in the config is the consent: toki asks nothing, but `toki status` shows the
+service's host and the variable your key is read from, and every check, index and sweep
+names them before it sends code. A branch or a cloned repository's config can name any host,
+and any environment variable as the key, so read an untrusted repository's
+`.toki/config.toml` before you run toki there. toki does not check whether the repository is
+public, so name only a service your code may go to. No shipped preset uses one.
 
 See
 [where code can leave the machine](https://github.com/redazzo/toki/blob/main/docs/reference/architecture.md#where-code-can-leave-the-machine)

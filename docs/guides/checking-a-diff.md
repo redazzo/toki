@@ -188,11 +188,11 @@ link. With no
 terminal and no `--yes` it writes nothing and prints what it would write. It never commits:
 review and commit the files yourself. It ends with the checks of `toki status`.
 
-When the repository's config names a hosted embedding service, setup also shows its host,
-its address and the variable your key is read from, and asks whether to approve it for this
-repository; until you do, `toki check` fails open and sends nothing, and `toki index` and
-`toki sweep` refuse. `--approve HOST` approves it without asking; `--yes` approves no
-service ([hosted embedders](../reference/configuration.md#hosted-embedders)).
+When the repository's config names a hosted embedding service, its checks show the
+service's host, its address and the variable your key is read from, and `toki check`,
+`toki index` and `toki sweep` name them before they send code. Naming the service in the
+config is the consent: read an untrusted repository's `.toki/config.toml` before you run toki
+there ([hosted embedders](../reference/configuration.md#hosted-embedders)).
 
 The section names the installed `toki` command and no path, so `toki` must be on the `PATH`
 of the machine the sessions run on ([Install toki as a tool](./installing-toki.md)). It

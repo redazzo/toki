@@ -7,7 +7,8 @@ status: current
 # Hosted embedders through any OpenAI-compatible API
 
 **Date:** 2026-12-19 · **Status:** open, on branch `feat/openai-compatible-embedder` (PR #97),
-not yet merged; the review fixes below are not yet committed.
+not yet merged; the review fixes below are committed (`6906f27`), the approval's removal
+not yet.
 
 The user wanted toki to embed through OpenRouter, and through any other service with
 OpenAI's embeddings API shape (OpenAI, Ollama, LM Studio), by setting a few config values.
@@ -114,6 +115,19 @@ How it works now: the [configuration reference](../../reference/configuration.md
   sessions.
 - An approval matches the exact address string. `experiments/` stays ungated: it is its own
   composition root (ADR-0002) and does not go through `commands.py`.
+
+**The approval removed (2026-12-19).** The follow-up review of PR #97 showed that a coding
+session steered by a hostile branch could approve the service itself with `toki setup
+--approve <host>`, so the gate stopped silent sending but not a steered session. The user
+chose to remove the gate and report the service instead:
+[ADR-0032](../../decisions/0032-hosted-embedders-are-reported-not-approved.md) supersedes
+ADR-0031. Naming the service in the config is the consent; `toki status` names its host,
+address and key variable, and `toki check`, `toki index` and `toki sweep` name them on
+stderr before they start. `approved-services.json`, `toki setup --approve`, setup's question
+and check's `approval` failure are gone; `tests/test_approval.py` became
+`tests/test_hosted_report.py`. A reply with `"error": null` beside its data is no longer an
+error. How it works now: the configuration reference ("Reporting the service") and the
+pipeline reference ("Hosted services, reported").
 
 ## What is left
 

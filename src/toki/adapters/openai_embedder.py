@@ -1,10 +1,10 @@
 """The `Embedder` port over any hosted embedding API with OpenAI's `/embeddings` request shape
-(ADR-0031): OpenRouter, OpenAI, Voyage AI, or a local server such as Ollama.
+(ADR-0032): OpenRouter, OpenAI, Voyage AI, or a local server such as Ollama.
 
 The one module in the package that sends code to an embedding service, and only to the
 service the config names (`embedding_url`, `embedding_model`, `embedding_key_env`), which
-the commands make it for only once the user approved that service, as `address_of` names it,
-for the repository (ADR-0031, decision 2). Voyage is
+the commands name before any code is sent, as `address_of` gives it (ADR-0032, decision 2).
+Voyage is
 this adapter with Voyage's address and key variable: `VOYAGE` for `embedding_model =
 "voyage-code-3"` with no address, or at Voyage's address; another model at Voyage's address
 gets Voyage's key variable and `truncation: false`, and is otherwise any service. An
@@ -18,7 +18,7 @@ voyage-code-3's tokens are counted with its published tokenizer (`MongoDB/voyage
 Hugging Face, at a pinned revision) through transformers, loaded on first use. Any other
 model's tokens are counted as UTF-8 bytes, a safe upper bound for the byte-level tokenizers
 embedding models use, under the limit `embedding_max_tokens` sets, else the model's context
-in `KNOWN_CONTEXTS` (ADR-0031, decision 3); a model in neither is refused rather than
+in `KNOWN_CONTEXTS` (ADR-0032, decision 3); a model in neither is refused rather than
 guessed, as a guess too long would be truncated in silence. Stage 3 splits longer units
 first. `embed_nodes` is not available: an API returns no token states, so alignment cannot
 run here.
@@ -44,7 +44,7 @@ from toki.adapters.hf_embedder import INSTALL_HINT
 from toki.model import VOYAGE_MODEL, AdapterError, Config, Vector
 
 _NAME = "openai_embedder"
-# The suggested token limits (ADR-0031, decision 3): the contexts of the models of the
+# The suggested token limits (ADR-0032, decision 3): the contexts of the models of the
 # configuration reference's preferred list, as OpenRouter lists them (2026-12-19), by the
 # model's name after its last `/` (`qwen/qwen3-embedding-8b` and `qwen3-embedding-8b` alike).
 # Counted against UTF-8 bytes, which are never fewer than a byte-level tokenizer's tokens.
@@ -147,7 +147,7 @@ def service_for(config: Config) -> Service:
 
 def address_of(config: Config) -> tuple[str, str, str]:
     """The address `config`'s hosted service is called at, its host (as `toki status` and a
-    run name it) and its key variable, which an approval names (ADR-0031, decision 2),
+    run name it) and its key variable, as a run names them (ADR-0032, decision 2),
     whatever its limits. Raises `AdapterError` as `service_for` does for the address."""
     service = _unlimited(config)
     return service.url, _host(_split(service.url)), service.key_env
@@ -175,7 +175,7 @@ def _unlimited(config: Config) -> Service:
 
 
 def _limited(service: Service, config: Config) -> Service:
-    """`service` under `config`'s limits (ADR-0031, decision 3). A service counting tokens
+    """`service` under `config`'s limits (ADR-0032, decision 3). A service counting tokens
     with its own tokenizer (`VOYAGE`) keeps its limit, and refuses `embedding_max_tokens`;
     another takes `embedding_max_tokens`, else `KNOWN_CONTEXTS`' entry for the model, else
     raises `AdapterError` saying to set it. The batch sizes are the config's, else the
@@ -260,7 +260,7 @@ def identity_of(model: str, service: Service) -> str:
     request (ADR-0022, decision 4): the service's label and the model, and Voyage's pinned
     width (`voyage:voyage-code-3/1024`), or for a service counting bytes its token limit, as
     a limit that changes which texts are split changes the vectors
-    (`openrouter.ai:qwen/qwen3-embedding-8b/max40960`; ADR-0031, decision 3). The batch sizes
+    (`openrouter.ai:qwen/qwen3-embedding-8b/max40960`; ADR-0032, decision 3). The batch sizes
     change no vector, so they are not in it. An API pins no revision: a model a service
     changes under one name is not noticed."""
     width = "" if service.dim is None else f"/{service.dim}"
@@ -392,8 +392,7 @@ class OpenAICompatibleEmbedder:
                 raise AdapterError(_NAME, f"request failed: {e!r}") from e
         try:
             reply = json.loads(raw)
-            if isinstance(reply, dict) and "error" in reply:
-                error = reply["error"]
+            if isinstance(reply, dict) and (error := reply.get("error")):
                 text = error.get("message", error) if isinstance(error, dict) else error
                 raise AdapterError(_NAME, f"the service answered with an error: {text!s:.500}")
             rows = sorted(reply["data"], key=lambda r: r["index"])

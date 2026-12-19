@@ -282,6 +282,11 @@ def test_a_configured_service_types_its_failures(monkeypatch: pytest.MonkeyPatch
         )
         with pytest.raises(AdapterError, match=says):
             e.embed(["x"])
+    beside = b'{"error": null, "data": [{"index": 0, "embedding": [1.0, 0.0]}]}'
+    e = OpenAICompatibleEmbedder(
+        "m", openai_embedder.service_for(OPENROUTER), post=lambda u, b, h: beside
+    )
+    assert e.embed(["x"]).shape == (1, 2)  # a null error beside the data is no error
     api = FakeApi(dim=3)
     e = openrouter(api)
     e.embed(["x"])

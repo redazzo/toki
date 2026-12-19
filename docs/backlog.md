@@ -1354,9 +1354,10 @@ experiment on hono's datasets would cost little; weigh the host drift below (und
 target only (ADR-0005)", and its decision 3 keeps "the Voyage embedder under ADR-0005".
 [ADR-0030](./decisions/0030-hosted-embedders-for-any-target.md) superseded ADR-0005, and
 [ADR-0031](./decisions/0031-hosted-embedders-need-the-users-approval.md) superseded
-ADR-0030; each says to read ADR-0014 through it, but an ADR is never edited, so
+ADR-0030, and [ADR-0032](./decisions/0032-hosted-embedders-are-reported-not-approved.md)
+superseded ADR-0031; each says to read ADR-0014 through it, but an ADR is never edited, so
 ADR-0014's own text stays stale. Write an ADR that supersedes ADR-0014, restating its
-decisions with the hosted embedder under ADR-0031. The same ADR can settle "Trial drivers
+decisions with the hosted embedder under ADR-0032. The same ADR can settle "Trial drivers
 run the `claude` CLI outside `claude_cli.py`" below, which also needs ADR-0014 amended.
 
 ## A re-implementation set for Python
