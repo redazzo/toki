@@ -118,5 +118,5 @@ We evaluated toki on several public repos and deployed it on one private repo. S
 
 toki supports **TypeScript** and **Python** on Linux and other POSIX systems. It is currently
 report-only: it emits findings and logs decisions so you can validate precision before
-allowing autonomous refactors. Current release: **0.7.0**. Open source under the
+allowing autonomous refactors. Current release: **0.7.1**. Open source under the
 [MIT License](https://github.com/redazzo/toki/blob/main/LICENSE).
