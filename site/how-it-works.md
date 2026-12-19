@@ -35,6 +35,16 @@ comments.
 similar units by cosine; the fingerprint, computed from the normalised tokens, matches only a
 copy.*
 
+Because the embedding model encodes behaviour, the cosine between two vectors reflects what
+code does rather than how it is written (Figure 3); the diff check keeps pairs at or above a
+cut of 0.70.
+
+![Top, two functions that give the total value of the items in stock: A with a for loop and an if, B with filter, map and reduce and other names. Bottom left, the units' vectors as arrows at their true angles from A: B at cosine 0.751 inside the cone of the 0.70 cut; D, the same loop shape as A doing another job, at 0.530 outside; an unrelated function C at 0.135. Bottom right, D's code.](assets/figures/similarity-search.svg)
+
+*Figure 3. Similarity search compares what code does. A and B, written differently for the
+same task, score 0.751 and clear the 0.70 cut; D, written like A for a different task, scores
+0.530 and stays below it. Measured with toki's embedding model and v6's instruction.*
+
 ## Two modes, one engine
 
 - **Diff check (`toki check`)** compares each unit added or modified in your diff against
@@ -71,14 +81,6 @@ copy.*
 6. **Merge & emit:** Merges overlapping matches (when a function and its sub-blocks hit the
    same target, prioritizing proven pairs). For modified units, keeps only findings whose
    lines intersect a modified line. Emits the rest for your agent to evaluate.
-
-The cosine in step 4 reflects what code does rather than how it is written (Figure 3).
-
-![Top, two functions that give the total value of the items in stock: A with a for loop and an if, B with filter, map and reduce and other names. Bottom left, the units' vectors as arrows at their true angles from A: B at cosine 0.751 inside the cone of the 0.70 cut; D, the same loop shape as A doing another job, at 0.530 outside; an unrelated function C at 0.135. Bottom right, D's code.](assets/figures/similarity-search.svg)
-
-*Figure 3. Similarity search compares what code does. A and B, written differently for the
-same task, score 0.751 and clear the 0.70 cut; D, written like A for a different task, scores
-0.530 and stays below it. Measured with toki's embedding model and v6's instruction.*
 
 ## Hash proof
 
