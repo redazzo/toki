@@ -60,11 +60,13 @@ Treat every finding as evidence, not a mandate. Before acting, check two things:
 1. **Are they functionally equivalent, including edge cases?** Two currency-rounding functions
    might use different rounding modes; two platform adapters might look identical but need to
    stay decoupled.
-2. **Has one evolved without the other?** Run `git log -L <start>,<end>:<file>` on both
-   units. If a bug fix landed in one copy while the other needed it too, that's *drift*—the
-   strongest signal that duplication is hurting you. Since findings don't report drift yet,
-   check git history. (Note: history starting at a single commit—like a file move or shallow
-   clone—is inconclusive.)
+2. **Has one evolved without the other?** Run `git log -L <start>,<end>:<file> <base>` on
+   both units, where `<base>` is the `compared with` commit. If a side shows `(base …)`, use
+   those lines (and the old path, if the file was renamed); otherwise use its printed lines.
+   Skip a side marked `(all lines new)`: it has no history there. If a bug fix landed in one
+   copy while the other needed it too, that's *drift*—the strongest signal that duplication
+   is hurting you. Since findings don't report drift yet, check git history. (Note: history
+   starting at a single commit—like a file move or shallow clone—is inconclusive.)
 
 Then pick one of three decisions:
 

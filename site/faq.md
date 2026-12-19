@@ -55,14 +55,29 @@ background.
 
 ## What does it cost?
 
-`toki check` itself is free and runs locally—no paid APIs under the default config. The real
+`toki check` itself is free and runs locally—no paid APIs under the default config. The main
 cost is the tokens and time your coding agent spends inspecting findings, which grows with
 the number of findings it reads. See [Evidence and limits](evidence.md).
+
+If you choose a paid hosted embedding service, it also charges per token: for your whole
+codebase when the first index is built, for new or changed code in later builds, and for
+the changed code on every check. Changing the model or `embedding_max_tokens` embeds the
+whole codebase again.
 
 ## Do I need a GPU?
 
 No. toki uses CUDA automatically if torch detects a GPU, and falls back to CPU otherwise.
 Note that GPU-built indexes aren't reused on CPU machines—each builds its own.
+
+## Can I use a hosted embedding model?
+
+Yes. Name any service with OpenAI's embeddings API (OpenRouter, OpenAI, a local Ollama or
+LM Studio server) or Voyage AI in your repo's config, and toki embeds there instead of
+locally—handy on a machine without a GPU, or to try a larger code model. Your code then goes
+to that service, so toki names it on every run that sends code. Expect to tune the cutoff:
+`0.70` was measured for the local model only. See
+[Configuration](configuration.md#hosted-embeddings) and
+[Where your code goes](privacy.md#optional-hosted-embeddings).
 
 ## Is Windows supported?
 

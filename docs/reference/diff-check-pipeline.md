@@ -834,10 +834,11 @@ when the line is live) down the same way, through `commands.check` and the `run_
 functions to `make_embedder` and `HuggingFaceEmbedder`, so they stay off with `--json` and
 off a terminal.
 
-**Hosted services, reported** (ADR-0032, decision 2). Naming a hosted service in the config
-is the consent: no command asks or refuses. `commands.hosted_service(config)` gives
-`pipeline.HostedService` (`url`, `host`, `key_env`), or None for a local model or an address
-the embedder refuses, whose own error says why. `commands.sending_to(config)` gives what
+**Hosted services, reported** (ADR-0032, decision 2). When the config names a hosted
+service, toki says so: `toki status` shows it, and every run that sends code names it before
+sending. `commands.hosted_service(config)` gives `pipeline.HostedService` (`url`, `host`,
+`key_env`), or None for a local model or an address the embedder refuses, whose own error
+says why. `commands.sending_to(config)` gives what
 `check`, `index` and `sweep` print on stderr before they start ("toki check: sending code to
 openrouter.ai (https://openrouter.ai/api/v1/embeddings, the key in OPENROUTER_API_KEY), to
 embed it"; "no key" for a service with no key variable); None for a local model.

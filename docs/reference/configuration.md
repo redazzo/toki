@@ -278,8 +278,7 @@ With `embedding_url` set, toki embeds through that service: any API that takes O
 `/embeddings` request (a model and a list of texts in, a vector per text out, a bearer key),
 such as OpenRouter, OpenAI, or a local Ollama or LM Studio server. Every unit of every index
 build and check goes there, with the key read from the variable `embedding_key_env` names.
-Naming the service in a config is the consent: toki asks nothing, and names the service
-as each run starts (below). The three keys change every
+toki names the service as each run starts (below). The three keys change every
 vector, so a repository's config sets them under a `version` of its own:
 
 ```toml
@@ -324,8 +323,8 @@ address if you trust it. An address with no host or a bad port is a problem that
 space, a control character or a non-ASCII character is refused, naming the variable but
 never printing its value.
 
-**Reporting the service.** Naming the service in a config is the consent
-([ADR-0032](../decisions/0032-hosted-embedders-are-reported-not-approved.md), decision 2).
+**Reporting the service.** See
+[ADR-0032](../decisions/0032-hosted-embedders-are-reported-not-approved.md), decision 2.
 `toki status` names the service's host, address and key variable, and `toki check`, `toki
 index` and `toki sweep` name them on stderr before they start ("toki check: sending code to
 openrouter.ai (https://openrouter.ai/api/v1/embeddings, the key in OPENROUTER_API_KEY), to
@@ -341,7 +340,7 @@ set your own `embedding_threshold`.
 
 | Model (OpenRouter id) | Context | Why |
 |---|---|---|
-| voyage-code-4 (`mongodb/voyage-code-4`) | 32,000 | Voyage's code model, successor of voyage-code-3, which E4 measured |
+| voyage-code-4 (`mongodb/voyage-code-4`) | 32,000 | Voyage's code model, successor of voyage-code-3, which E4 planned but did not run (D26) |
 | Codestral Embed (`mistralai/codestral-embed-2505`) | 8,192 | Mistral's embedding model built for code retrieval |
 | Qwen3-Embedding-8B (`qwen/qwen3-embedding-8b`) | 40,960 | The large sibling of Qwen3-Embedding-0.6B, which E4 measured locally |
 | text-embedding-3-large (`openai/text-embedding-3-large`) | 8,191 | A general text model, as a fallback |

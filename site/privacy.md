@@ -32,9 +32,8 @@ You can name a hosted embedding service in your repository's config to embed the
 of locally: any service with OpenAI's embeddings API, such as OpenRouter
 (`embedding_url = "https://openrouter.ai/api/v1/embeddings"`, with the model in
 `embedding_model` and the name of the variable holding your key in `embedding_key_env`),
-or Voyage AI (`embedding_model = "voyage-code-3"`). This sends your code
-to that service, the whole codebase when the index is built, and bills per token. Naming the
-service in the config is the consent: toki asks nothing, but `toki status` shows the
+or Voyage AI (`embedding_model = "voyage-code-3"`). This sends your code to that service,
+the whole codebase when the index is built, and bills per token. `toki status` shows the
 service's host and the variable your key is read from, and every check, index and sweep
 names them before it sends code. A branch or a cloned repository's config can name any host,
 and any environment variable as the key, so read an untrusted repository's

@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-14
+updated: 2026-12-19
 ---
 
 # Change a setting: cut a new config version
@@ -28,8 +28,10 @@ other key needs a `version` of its own in the file (such as `version = "v6-shop"
 then builds its own index. The
 [configuration reference](../reference/configuration.md#the-repositorys-own-config) lists the
 keys and why. Check it took with `toki history`: its first line names the config and,
-when the file changes a value, `with overrides` and their id. The rest of this guide is for
-a new shipped version.
+when the file changes a value, `with overrides` and their id. To embed through a hosted
+service, for example, give the file its own `version` and the keys listed under
+[hosted embedders](../reference/configuration.md#hosted-embedders), which also says what
+the service is sent. The rest of this guide is for a new shipped version.
 
 ## Before you start
 

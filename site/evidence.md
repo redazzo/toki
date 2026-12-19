@@ -35,11 +35,14 @@ Defaults in `v6` were chosen through logged experiments with pre-registered deci
 
 - **Language support:** TypeScript and Python only.
 - **No automatic drift detection:** Findings don't tell you if one unit evolved without the
-  other. Agents infer drift from `git log -L`, which is inconclusive after file moves or in
-  shallow clones.
+  other. Agents infer drift by running `git log -L` on where each side was in the
+  base commit, which is inconclusive after file moves or in shallow clones.
 - **Missed clones:** Functions under 4 statements can't produce a hash proof;
   re-implementations scoring below `0.70` aren't retrieved; and duplicated blocks inside a
   modified function aren't checked if your edit didn't touch that block.
+- **Hosted models are uncalibrated:** The `0.70` cutoff and every result above were measured
+  with `v6`'s local model. No hosted embedding model has been measured, so its findings may
+  be noisier or sparser until you tune `embedding_threshold`.
 - **Unprioritized sweep rankings:** Sweep groups sort by size and cosine, not drift, so
   important clones can sit hundreds of rows down.
 - **Kept pairs resurface:** The suppression list isn't populated automatically yet, so pairs

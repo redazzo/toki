@@ -39,7 +39,10 @@ toki status -C ~/code/shop
 
 Prints the target repo, main branch, active config and its source, toki's home directory and
 cached indexes, embedding model status, and how many files fall under your `source_roots`.
-Every detected issue includes a suggested fix. Read-only, offline, and safe to run anytime.
+If your config names a hosted embedding service, it also shows the service's host and
+address, the environment variable your key is read from (and whether it's set), and the
+token limit in use. Every detected issue includes a suggested fix. Read-only, offline, and
+safe to run anytime.
 
 ## toki check
 
@@ -57,7 +60,9 @@ saves the run under toki's home directory.
 It never modifies your branches, index, or working tree (the snapshot is a dangling commit
 that git garbage-collects later).
 
-`toki check` only runs the local embedding model. Because the first run builds the index and
+Under the shipped configs, `toki check` only runs the local embedding model. If your config
+names a [hosted embedding service](configuration.md#hosted-embeddings) instead, the check
+tells you which one before it sends any code. Because the first run builds the index and
 takes a few minutes, coding agents should run it in the background. If another toki process
 is already building the same index, `toki check` waits up to `--wait` seconds (default:
 `2400`).
@@ -113,7 +118,9 @@ toki sweep --json > ~/reports/sweep.json
 
 Runs an all-pairs comparison across a single commit and groups the results: exact copy groups
 first (largest to smallest), then near-copy groups (highest to lowest max cosine). Builds the
-commit's index on demand or reuses an existing one from `toki check`. Strictly report-only.
+commit's index on demand or reuses an existing one from `toki check`, and, like a check,
+names a [hosted embedding service](configuration.md#hosted-embeddings) before sending any
+code. Strictly report-only.
 Unlike `toki check`, a sweep has no time budget and does not fail open—config errors halt the
 run immediately with a fix message.
 
@@ -124,7 +131,9 @@ To exclude intentional duplication, declare it in `.toki/sweep.toml` at the swep
 
 - **`toki index`**: Builds or reuses an index for a commit (`--rev`, default `HEAD`). Both
   `check` and `sweep` handle this automatically, but you can use `--rebuild` to fix a corrupt
-  index, or `toki index --rev main` to pre-warm the index before your first check.
+  index, or `toki index --rev main` to pre-warm the index before your first check. With a
+  [hosted embedding service](configuration.md#hosted-embeddings), it names the service
+  before sending any code.
 - **`toki instructions`**: Prints the markdown section that `toki setup` injects into
   `CLAUDE.md` or `AGENTS.md`.
 
