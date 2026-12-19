@@ -95,6 +95,10 @@ The workflow also copies the [white paper](./records/2026/2026-12-05-toki-white-
 and the [experiments report](./records/2026/2026-12-08-experiments-report/README.md), each
 one's self-contained HTML, into the built site (`white-paper.html`, `experiments-report.html`),
 which "How it works" links to; the preview and `scripts/check` leave them out.
+`site/assets/figures/` holds copies of three of the white paper's figures (`fig-1-units.svg`
+as `units.svg`, `fig-2-vector-and-fingerprint.svg` as `vector-and-fingerprint.svg`,
+`fig-3-similarity-search.svg` as `similarity-search.svg`), which "How it works" shows; a change
+to any of them copies it again.
 
 ## Decisions
 

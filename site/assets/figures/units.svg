@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 370" width="720" height="370" role="img" aria-labelledby="f1-title f1-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
+  <title id="f1-title">Figure 1. Units</title>
+  <desc id="f1-desc">A nine-line TypeScript function, totalInStock, which adds up price times quantity for each item whose stock is above zero. Its five statement nodes are numbered: let total = 0, the for header, the if header, the addition, and return total. The whole function is a function unit, outlined in the accent colour: five statements against a floor of five, so it is kept. The for loop, lines 3 to 7, is a sub-block, shaded in the accent tint: three statements against a floor of three, kept. The if body, lines 4 to 6, is also a sub-block, outlined grey and dashed: two statements against a floor of three, so the noise filter drops it.</desc>
+  <rect x="0" y="0" width="720" height="370" fill="#ffffff"/>
+
+  <text x="20" y="28" font-size="13" fill="#52606d">Statement nodes are numbered 1 to 5. A compound statement's header (for, if) counts as one</text>
+  <text x="20" y="46" font-size="13" fill="#52606d">statement, then each statement of its body counts as one.</text>
+
+  <!-- Function unit -->
+  <rect x="24" y="68" width="386" height="244" fill="#ffffff" stroke="#c2410c" stroke-width="2.5"/>
+  <!-- for sub-block: kept -->
+  <rect x="74" y="126" width="328" height="130" fill="#f7d3b8" stroke="#c2410c" stroke-width="1.5"/>
+  <!-- if sub-block: dropped -->
+  <rect x="91" y="153" width="305" height="76" fill="#eef1f4" stroke="#7b8794" stroke-width="1.5" stroke-dasharray="5 4"/>
+
+  <g font-family="DejaVu Sans Mono, Liberation Mono, monospace" font-size="14" fill="#1f2933">
+    <text x="64" y="92">function totalInStock(items: Item[]) {</text>
+    <text x="80.9" y="118">let total = 0;</text>
+    <text x="80.9" y="144">for (const item of items) {</text>
+    <text x="97.7" y="170">if (item.stock &gt; 0) {</text>
+    <text x="114.6" y="196">total += item.price * item.qty;</text>
+    <text x="97.7" y="222">}</text>
+    <text x="80.9" y="248">}</text>
+    <text x="80.9" y="274">return total;</text>
+    <text x="64" y="300">}</text>
+  </g>
+
+  <!-- Statement numbers -->
+  <g font-size="11" font-weight="bold" fill="#ffffff" text-anchor="middle">
+    <circle cx="44" cy="113" r="9" fill="#3e4c59"/><text x="44" y="117">1</text>
+    <circle cx="44" cy="139" r="9" fill="#3e4c59"/><text x="44" y="143">2</text>
+    <circle cx="44" cy="165" r="9" fill="#3e4c59"/><text x="44" y="169">3</text>
+    <circle cx="44" cy="191" r="9" fill="#3e4c59"/><text x="44" y="195">4</text>
+    <circle cx="44" cy="269" r="9" fill="#3e4c59"/><text x="44" y="273">5</text>
+  </g>
+
+  <!-- Labels -->
+  <line x1="410" y1="87" x2="428" y2="87" stroke="#c2410c" stroke-width="1.5"/>
+  <text x="434" y="92" font-size="14" font-weight="bold" fill="#1f2933">Function unit: totalInStock</text>
+  <text x="434" y="111" font-size="13" fill="#52606d">5 statements, floor 5: kept</text>
+
+  <line x1="402" y1="140" x2="428" y2="145" stroke="#c2410c" stroke-width="1.5"/>
+  <text x="434" y="150" font-size="14" font-weight="bold" fill="#1f2933">Sub-block: the for loop</text>
+  <text x="434" y="169" font-size="13" fill="#52606d">3 statements, floor 3: kept</text>
+
+  <line x1="396" y1="190" x2="428" y2="207" stroke="#7b8794" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="434" y="212" font-size="14" font-weight="bold" fill="#52606d">Sub-block: the if body</text>
+  <text x="434" y="231" font-size="13" fill="#52606d">2 statements, floor 3: dropped</text>
+
+  <!-- Legend -->
+  <rect x="24" y="336" width="22" height="14" fill="#f7d3b8" stroke="#c2410c" stroke-width="1.5"/>
+  <text x="54" y="348" font-size="13" fill="#1f2933">kept: embedded and searched</text>
+  <rect x="270" y="336" width="22" height="14" fill="#eef1f4" stroke="#7b8794" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="300" y="348" font-size="13" fill="#1f2933">dropped by the noise filter</text>
+</svg>
