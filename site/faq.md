@@ -11,7 +11,8 @@ adapters—each needs its own noise filter and a fresh calibration of the thresh
 
 Both—they solve different problems. Your coding agent runs `toki check` on every branch to
 catch clones while fixing them is still a single edit. You run `toki sweep` periodically to
-find and clean up duplication already sitting in the codebase. See
+find and clean up duplication already sitting in the codebase. On an existing codebase, run a
+sweep first: a check never reports the clones that were there before your diff. See
 [Sweeping a repository](sweep.md).
 
 ## Why wasn't an obvious duplicate detected?

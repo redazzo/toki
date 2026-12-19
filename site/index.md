@@ -60,6 +60,7 @@ Both modes use the same comparison engine on different inputs.
 
     Runs an all-pairs comparison across every function and block in a single commit to
     surface existing duplication, grouped into exact and near-duplicate clusters.
+    On an existing codebase, start here.
 
     [Sweeping a repository](sweep.md)
 
