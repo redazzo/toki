@@ -224,13 +224,11 @@ evaluations, sessions augmented with <code>toki</code> findings matched
 historical maintainer consolidations in 4 of 8 runs, compared to 2 of 8
 without it. However, these gains incur measurable overhead:
 approximately four-fifths of cosine-based findings are false positives,
-<code>toki</code>-assisted sessions incurred 61% higher token costs and
-2.5<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math>
-longer execution times, and the sweep’s similarity-based ranking can
-bury drifted clones hundreds of positions down the report. While our
-empirical evidence is bounded by a limited set of repositories and trial
-runs, it highlights a clear direction for future work: surfacing
-evolutionary drift directly as a first-class fact in every finding.</p>
+and the sweep’s similarity-based ranking can bury drifted clones
+hundreds of positions down the report. While our empirical evidence is
+bounded by a limited set of repositories and trial runs, it highlights a
+clear direction for future work: surfacing evolutionary drift directly
+as a first-class fact in every finding.</p>
 <h1 id="introduction">1. Introduction</h1>
 <p>Autonomous coding agents operate within the strict confines of their
 context windows—typically comprising the immediate task prompt, a
@@ -1140,18 +1138,14 @@ whose V2 processor received a header fix 395 days after its counterparts
 <a href="#s17">[S17]</a>. Although drift is the primary discriminator
 between actionable and benign duplication, it is not yet surfaced in
 findings.</p>
-<p><strong>Agent Decision Quality and Cost.</strong> Agents supplied
-with <code>toki</code> findings matched subsequent maintainer
-consolidations in 4 of 8 runs, compared to 2 of 8 runs without
-<code>toki</code>; notably, both <code>toki</code>-assisted runs
-extracted a line tokenizer later refactored by maintainers (Figure 5).
-However, one assisted run exhibited the opposite failure mode,
-consolidating a synchronous/asynchronous pair that maintainers
-intentionally kept mirrored. Furthermore, sessions using
-<code>toki</code> incurred 61% higher API costs and
-2.5<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math>
-longer wall-clock durations, driven primarily by the agent inspecting
-every emitted finding <a href="#s13">[S13]</a>.</p>
+<p><strong>Agent Decision Quality.</strong> Agents supplied with
+<code>toki</code> findings matched subsequent maintainer consolidations
+in 4 of 8 runs, compared to 2 of 8 runs without <code>toki</code>;
+notably, both <code>toki</code>-assisted runs extracted a line tokenizer
+later refactored by maintainers (Figure 5). However, one assisted run
+exhibited the opposite failure mode, consolidating a
+synchronous/asynchronous pair that maintainers intentionally kept
+mirrored <a href="#s13">[S13]</a>.</p>
 <figure id="figure-5">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 470" role="img" aria-labelledby="f12-title f12-desc" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
   <title id="f12-title">Figure 12. The agent&#39;s decisions against the maintainers&#39;</title>
@@ -1552,10 +1546,7 @@ numbers without explicitly flagging them as uncommitted <a href="#s14">[S14]</a>
 <p><strong>Review Overhead.</strong> Approximately four in five
 diff-check findings are false positives. Sessions inspected between 1
 and 38 findings, sweeps of large repositories emitted hundreds of
-groups, and <code>toki</code>-assisted sessions incurred 61% higher
-costs and
-2.5<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math>
-longer durations <a href="#s13">[S13]</a>.</p>
+groups, and every finding adds to the agent’s reading <a href="#s13">[S13]</a>.</p>
 <p><strong>Sweep Ranking.</strong> Because groups are ordered by size
 and cosine similarity rather than drift, actionable drifted clones can
 be buried hundreds of positions down the report; consequently, our
