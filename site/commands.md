@@ -22,13 +22,16 @@ toki setup                          # prompts before writing each file
 toki setup --yes                    # writes both files without prompting
 toki setup --main develop           # sets the main branch in a new config
 toki setup --instructions AGENTS.md # writes instructions to AGENTS.md
+toki setup --approve openrouter.ai  # approves the config's hosted embedding service
 ```
 
 Creates `.toki/config.toml` and adds the toki section to `CLAUDE.md` or `AGENTS.md`. If a
 config already exists, it's left untouched; an existing toki section is replaced with the
 latest text so upgrades stay in sync. In non-interactive shells without `--yes`, it prints
-what it would write without modifying anything. Never commits, and finishes by running
-`toki status`.
+what it would write without modifying anything. When the config names a hosted embedding
+service, it asks to approve it for the repository (`--yes` never does; `--approve HOST`
+does without asking): until then, check, index and sweep send it nothing. Never commits, and
+finishes by running `toki status`.
 
 ## toki status
 

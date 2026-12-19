@@ -2,15 +2,18 @@
 call faked."""
 
 import http.client
+import http.server
 import io
 import json
+import threading
 import urllib.error
+from collections.abc import Iterator
 from dataclasses import replace
 
 import numpy as np
 import pytest
 
-from toki import pipeline
+from toki import commands, pipeline
 from toki.adapters import openai_embedder
 from toki.adapters.openai_embedder import VOYAGE, OpenAICompatibleEmbedder, Service
 from toki.model import AdapterError, Config, ConfigError
@@ -90,12 +93,10 @@ def test_its_identity_needs_no_key(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.usefixtures("key")
-def test_it_embeds_documents_in_order_and_batches_by_tokens(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(openai_embedder, "BATCH_TOKENS", 5)
+def test_it_embeds_documents_in_order_and_batches_by_tokens() -> None:
     api = FakeApi()
-    e = embedder(api)
+    e = OpenAICompatibleEmbedder("voyage-code-3", replace(VOYAGE, batch_tokens=5), post=api)
+    e.count_tokens = len  # type: ignore[method-assign]
     assert isinstance(e, Embedder)
 
     v = e.embed(["x", "xx", "xxx", "xxxx"])
@@ -201,18 +202,21 @@ def test_a_configured_service_gets_its_url_model_and_key(monkeypatch: pytest.Mon
         )
     ]
     assert api.bodies == [{"input": ["x", "xé"], "model": "qwen/qwen3-embedding-8b"}]
-    assert e.count_tokens("xé") == 3 and e.max_tokens == openai_embedder.MAX_TOKENS
+    assert e.count_tokens("xé") == 3 and e.max_tokens == 40_960
 
 
 def test_a_service_with_no_key_variable_gets_no_key(monkeypatch: pytest.MonkeyPatch) -> None:
     config = Config(
-        "l", embedding_model="nomic", embedding_url="http://localhost:11434/v1/embeddings"
+        "l",
+        embedding_model="nomic",
+        embedding_url="http://localhost:11434/v1/embeddings",
+        embedding_max_tokens=2048,
     )
     api = FakeApi(dim=2)
     service = openai_embedder.service_for(config)
     OpenAICompatibleEmbedder("nomic", service, post=api).embed(["x"])
     assert "Authorization" not in api.calls[0][1]
-    assert pipeline.embedder_identity(config) == "localhost:11434:nomic"
+    assert pipeline.embedder_identity(config) == "localhost:11434:nomic/max2048"
 
 
 def test_voyage_by_its_address_is_voyage() -> None:
@@ -222,8 +226,12 @@ def test_voyage_by_its_address_is_voyage() -> None:
     by_url = replace(by_name, embedding_url=VOYAGE.url)
     assert openai_embedder.service_for(by_url) == openai_embedder.service_for(by_name) == VOYAGE
     assert pipeline.embedder_identity(by_url) == "voyage:voyage-code-3/1024"
-    secret = replace(by_name, embedding_url="https://u:p@h.example:8443/v1/embeddings")
-    assert pipeline.embedder_identity(secret) == "h.example:8443:voyage-code-3"
+    secret = replace(
+        by_name,
+        embedding_url="https://u:p@h.example:8443/v1/embeddings",
+        embedding_max_tokens=8000,
+    )
+    assert pipeline.embedder_identity(secret) == "h.example:8443:voyage-code-3/max8000"
     with pytest.raises(AdapterError, match="not a hosted"):
         openai_embedder.service_for(Config("l"))
 
@@ -235,9 +243,8 @@ def test_a_configured_service_has_an_identity_without_a_key_or_a_call(
     monkeypatch.setenv("OPENROUTER_API_KEY", "k")
     built = pipeline.make_embedder(OPENROUTER).identity
     monkeypatch.delenv("OPENROUTER_API_KEY")
-    assert (
-        pipeline.embedder_identity(OPENROUTER) == built == "openrouter.ai:qwen/qwen3-embedding-8b"
-    )
+    assert pipeline.embedder_identity(OPENROUTER) == built
+    assert built == "openrouter.ai:qwen/qwen3-embedding-8b/max40960"
 
 
 def test_a_configured_service_refuses_what_it_cannot_do(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -265,11 +272,15 @@ def test_a_configured_service_types_its_failures(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(openai_embedder.time, "sleep", lambda s: None)
     with pytest.raises(AdapterError, match="HTTP 503"):
         openrouter(FakeApi(fail=(503,) * 6)).embed(["x"])
-    for reply in (b'{"error": {"message": "no such model"}}', b'{"data": []}'):
+    for reply, says in (
+        (b'{"error": {"message": "no such model"}}', "answered with an error: no such model"),
+        (b'{"error": "over quota"}', "answered with an error: over quota"),
+        (b'{"data": []}', "expected 1 vectors"),
+    ):
         e = OpenAICompatibleEmbedder(
             "m", openai_embedder.service_for(OPENROUTER), post=lambda u, b, h, r=reply: r
         )
-        with pytest.raises(AdapterError, match=r"unexpected response|expected 1 vectors"):
+        with pytest.raises(AdapterError, match=says):
             e.embed(["x"])
     api = FakeApi(dim=3)
     e = openrouter(api)
@@ -283,3 +294,190 @@ def test_a_config_file_sets_the_service() -> None:
     from toki.model import config_from_mapping, config_to_mapping
 
     assert config_from_mapping(config_to_mapping(OPENROUTER)) == OPENROUTER
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://h.example:99999/v1/embeddings",
+        "https://h.example:port/v1/embeddings",
+        "http://[::1/v1/embeddings",
+        "https:///v1/embeddings",
+    ],
+)
+def test_a_malformed_address_is_a_problem_not_a_crash(url: str) -> None:
+    """F2: a bad port or no host is an `AdapterError`, which `toki status`, `index` and
+    `sweep` report, not a `ValueError` out of them, and no identity `None:<model>`."""
+    config = replace(OPENROUTER, embedding_url=url)
+    with pytest.raises(AdapterError, match="embedding_url"):
+        pipeline.embedder_identity(config)
+    downloaded, problem = pipeline.embedder_readiness(config)
+    assert downloaded is None and problem is not None and "embedding_url" in problem
+
+
+def test_voyage_by_its_address_in_another_spelling_is_voyage() -> None:
+    config = Config(
+        "v",
+        embedding_model="voyage-code-3",
+        embedding_url="https://API.VoyageAI.com/v1/embeddings/",
+    )
+    assert openai_embedder.service_for(config) == VOYAGE
+    assert pipeline.embedder_identity(config) == "voyage:voyage-code-3/1024"
+
+
+def test_another_model_at_voyages_address_is_not_voyage_code_3(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """F3: Voyage's width, tokenizer and limit are voyage-code-3's; another model at Voyage's
+    address gets Voyage's key and request field, and the width from the reply."""
+    monkeypatch.setenv("VOYAGE_API_KEY", "k")
+    config = Config(
+        "v", embedding_model="voyage-4", embedding_url=VOYAGE.url, embedding_max_tokens=32_000
+    )
+    service = openai_embedder.service_for(config)
+    assert (service.key_env, service.dim, service.tokenizer) == ("VOYAGE_API_KEY", None, None)
+    assert service.max_tokens == 32_000
+    assert pipeline.embedder_identity(config) == "voyage:voyage-4/max32000"
+    api = FakeApi(dim=3)
+    assert OpenAICompatibleEmbedder("voyage-4", service, post=api).embed(["x"]).shape == (1, 3)
+    assert api.bodies[0]["truncation"] is False
+    assert api.calls[0][1]["Authorization"] == "Bearer k"
+
+
+@pytest.mark.parametrize(
+    ("url", "key_env", "sent"),
+    [
+        ("http://h.example/v1/embeddings", "OPENROUTER_API_KEY", False),
+        ("http://localhost:11434/v1/embeddings", "OPENROUTER_API_KEY", True),
+        ("http://127.0.0.1:11434/v1/embeddings", "OPENROUTER_API_KEY", True),
+        ("http://[::1]:11434/v1/embeddings", "OPENROUTER_API_KEY", True),
+        ("http://h.example/v1/embeddings", "", True),
+        ("https://h.example/v1/embeddings", "OPENROUTER_API_KEY", True),
+    ],
+)
+def test_a_key_goes_in_clear_text_only_to_this_machine(url: str, key_env: str, sent: bool) -> None:
+    """F6: an `http://` address with a key is refused unless its host is a loopback one."""
+    config = replace(OPENROUTER, embedding_url=url, embedding_key_env=key_env)
+    if sent:
+        assert openai_embedder.service_for(config).url == url
+    else:
+        with pytest.raises(AdapterError, match=r"clear text to h\.example"):
+            openai_embedder.service_for(config)
+
+
+@pytest.fixture
+def redirecting_server() -> Iterator[tuple[str, list[str]]]:
+    """A server on this machine that answers every POST with a redirect, and the paths it was
+    sent."""
+    seen: list[str] = []
+
+    class Redirect(http.server.BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            seen.append(self.path)
+            self.send_response(302)
+            self.send_header("Location", "http://127.0.0.1:9/elsewhere")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, format: str, *args: object) -> None:
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Redirect)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}/v1/embeddings", seen
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_a_redirect_is_not_followed(redirecting_server: tuple[str, list[str]]) -> None:
+    """F6: the body and the key are not resent to the host a redirect names."""
+    url, seen = redirecting_server
+    e = OpenAICompatibleEmbedder("m", Service(url, "", "127.0.0.1", 8192))
+    with pytest.raises(AdapterError, match=r"HTTP 302: redirected to .*follows no redirect"):
+        e.embed(["x"])
+    assert seen == ["/v1/embeddings"]
+
+
+def test_a_key_is_stripped_and_never_printed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """F8: whitespace around a key is dropped; a control or non-ASCII character inside it is
+    an `AdapterError` naming the variable, never the value."""
+    service = openai_embedder.service_for(OPENROUTER)
+    monkeypatch.setenv("OPENROUTER_API_KEY", " sk-secret\n")
+    assert openai_embedder.api_key(service) == "sk-secret"
+    for bad in ("sk-se\ncret", "sk-se cret", "sk-sécret"):
+        monkeypatch.setenv("OPENROUTER_API_KEY", bad)
+        with pytest.raises(AdapterError, match="OPENROUTER_API_KEY holds") as raised:
+            openai_embedder.api_key(service)
+        assert bad not in str(raised.value)
+    monkeypatch.setenv("OPENROUTER_API_KEY", " \n")
+    with pytest.raises(AdapterError, match="OPENROUTER_API_KEY is not set"):
+        openai_embedder.api_key(service)
+
+
+def test_the_limit_is_the_setting_else_the_known_context_and_is_in_the_identity() -> None:
+    """F4: a byte-counting service's limit is `embedding_max_tokens`, else the table's entry
+    for the model, by its name after the last `/`; a changed limit is another identity."""
+    bare = replace(OPENROUTER, embedding_model="qwen3-embedding-8b")
+    assert openai_embedder.service_for(bare).max_tokens == 40_960
+    assert pipeline.embedder_limit(OPENROUTER) == (40_960, "toki's table of known models' contexts")
+    short = replace(OPENROUTER, embedding_max_tokens=2048)
+    assert pipeline.embedder_limit(short) == (2048, "embedding_max_tokens")
+    assert pipeline.embedder_identity(short) == "openrouter.ai:qwen/qwen3-embedding-8b/max2048"
+    assert pipeline.embedder_limit(Config("v", embedding_model="voyage-code-3")) == (
+        31_900,
+        "voyage-code-3's context, counted by its tokenizer",
+    )
+    assert pipeline.embedder_limit(Config("l")) is None
+
+
+def test_status_names_the_limit_and_where_it_came_from(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENROUTER_API_KEY", "k")
+    item = commands._model_item(replace(OPENROUTER, embedding_max_tokens=2048))
+    assert item.problem is None
+    assert item.found.endswith("; at most 2,048 tokens a text, from embedding_max_tokens")
+
+
+def test_a_model_of_unknown_context_needs_its_limit_set() -> None:
+    """D3: no guess; `toki status` names the setting to add, and a check fails open."""
+    config = replace(OPENROUTER, embedding_model="acme/embed-1")
+    with pytest.raises(AdapterError, match="set embedding_max_tokens"):
+        pipeline.embedder_identity(config)
+    downloaded, problem = pipeline.embedder_readiness(config)
+    assert downloaded is None and problem is not None
+    assert "acme/embed-1's context" in problem and "embedding_max_tokens" in problem
+
+
+def test_voyage_code_3_keeps_its_tokenizers_limit() -> None:
+    config = Config("v", embedding_model="voyage-code-3", embedding_max_tokens=8192)
+    with pytest.raises(AdapterError, match="leave embedding_max_tokens out"):
+        openai_embedder.service_for(config)
+
+
+def test_the_batch_sizes_are_settings_outside_the_identity(monkeypatch: pytest.MonkeyPatch) -> None:
+    """F5: the config's batch sizes bound each request; they change no vector, so no identity."""
+    monkeypatch.setenv("OPENROUTER_API_KEY", "k")
+    small = replace(
+        OPENROUTER, embedding_max_tokens=4, embedding_batch_texts=2, embedding_batch_tokens=5
+    )
+    assert pipeline.embedder_identity(small) == pipeline.embedder_identity(
+        replace(small, embedding_batch_texts=0, embedding_batch_tokens=0)
+    )
+    api = FakeApi(dim=1)
+    service = openai_embedder.service_for(small)
+    OpenAICompatibleEmbedder("m", service, post=api).embed(["x", "x", "xx", "xxxx", "x"])
+    assert [b["input"] for b in api.bodies] == [["x", "x"], ["xx"], ["xxxx", "x"]]
+    with pytest.raises(AdapterError, match="embedding_batch_tokens 3 is under the token limit 4"):
+        openai_embedder.service_for(replace(small, embedding_batch_tokens=3))
+    large = openai_embedder.service_for(replace(OPENROUTER, embedding_max_tokens=200_000))
+    assert (large.batch_texts, large.batch_tokens) == (128, 200_000)
+
+
+def test_a_local_model_refuses_the_hosted_limits() -> None:
+    for key in ("embedding_max_tokens", "embedding_batch_texts", "embedding_batch_tokens"):
+        with pytest.raises(ConfigError, match=f"{key} is for a hosted embedding model"):
+            Config("l", **{key: 8})  # type: ignore[arg-type]
+        with pytest.raises(ConfigError, match=f"{key} must not be negative"):
+            replace(OPENROUTER, **{key: -1})

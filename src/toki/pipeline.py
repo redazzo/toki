@@ -42,6 +42,7 @@ from contextlib import closing, contextmanager
 from contextlib import suppress as suppress_errors
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import NamedTuple
 
 from toki.adapters import home
 from toki.adapters.files import REPOSITORY_CONFIG
@@ -834,7 +835,7 @@ def _embedder_adapter(
     """A factory for `config.embedding_model`'s embedder, taking the model name and
     `show_bars`, its `identity_of`, its readiness check, and the suffix the instruction gives
     an identity, each but the factory taking the model name: a hosted embedding API for a
-    `config.hosted_embedder` (ADR-0030; no suffix), else a local Hugging Face model, whose
+    `config.hosted_embedder` (ADR-0031; no suffix), else a local Hugging Face model, whose
     four all take `config.embedding_instruction` (ADR-0022's amendment of 2026-12-08).
     The one place an embedder is chosen; imports its adapter. A hosted API downloads nothing,
     so it ignores `show_bars`, and its check gives None after checking for its key; a local
@@ -926,14 +927,46 @@ def stored_builds(data_dir: Path) -> Sequence[IndexInfo]:
 def embedder_readiness(config: Config) -> tuple[bool | None, str | None]:
     """Whether the local embedding model's weights are already downloaded (None for a hosted
     API, which downloads nothing), and why `make_embedder(config)` would fail before it
-    embeds (an unknown model, no key for a hosted API, an instruction for a model with no
-    instruction format), or None. A look at the Hugging Face cache and the environment: no
-    model is loaded and no API called."""
+    embeds (an unknown model, no key or no token limit for a hosted one, an instruction for
+    a model with no instruction format), or None. A look at the Hugging Face cache and the
+    environment: no model is loaded and no API called."""
     try:
         _, _, readiness, _ = _embedder_adapter(config)
         return readiness(config.embedding_model), None
     except TokiError as e:
         return None, e.reason
+
+
+def embedder_limit(config: Config) -> tuple[int, str] | None:
+    """A hosted model's token limit, and where it came from: the config, toki's table of known
+    models' contexts, or Voyage's tokenizer (ADR-0031, decision 3); None for a local model.
+    Raises `AdapterError` as `make_embedder(config)` would for its service."""
+    if not config.hosted_embedder:
+        return None
+    from toki.adapters import openai_embedder
+
+    service = openai_embedder.service_for(config)
+    return service.max_tokens, service.limit_from
+
+
+class HostedService(NamedTuple):
+    """Where a hosted model's service is called: its address, its host (as `toki status` and a
+    run name it) and its key variable (empty: none), which the user's approval names
+    (ADR-0031, decision 2)."""
+
+    url: str
+    host: str
+    key_env: str
+
+
+def hosted_service(config: Config) -> HostedService | None:
+    """`config`'s hosted embedding service; None for a local model. Raises `AdapterError` as
+    `make_embedder(config)` would for the address."""
+    if not config.hosted_embedder:
+        return None
+    from toki.adapters import openai_embedder
+
+    return HostedService(*openai_embedder.address_of(config))
 
 
 # --- Builds on demand, under the data directory's lock ---------------------------------------

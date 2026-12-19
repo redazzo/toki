@@ -44,7 +44,8 @@ def main() -> None:
     vectors = {}
     for host in args.hosts:
         pinned = {"order": [host], "allow_fallbacks": False}
-        service = Service(URL, "OPENROUTER_API_KEY", host, extra=(("provider", pinned),))
+        # 8192: the adapter's one limit when this ran (ADR-0031 made it a setting).
+        service = Service(URL, "OPENROUTER_API_KEY", host, 8192, extra=(("provider", pinned),))
         v = OpenAICompatibleEmbedder(args.model, service).embed(texts).astype(np.float64)
         vectors[host] = v / np.linalg.norm(v, axis=1, keepdims=True)
     pairs = {}

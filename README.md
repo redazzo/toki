@@ -51,9 +51,9 @@ give it, still works.) The model weights download to the Hugging Face cache
 marked `models` load a real model: each is skipped unless that model's weights are already
 in the cache, so a test run never downloads one.
 `embedding_model = "voyage-code-3"` embeds through the Voyage AI API instead: it reads
-`VOYAGE_API_KEY`, costs money per token, and sends your code to Voyage: naming it in a
-config is the consent (ADR-0030). So does any service with OpenAI's embeddings API, such as
-OpenRouter, named by `embedding_url` and `embedding_key_env`
+`VOYAGE_API_KEY`, costs money per token, and sends your code to Voyage once you approve it
+for the repository with `toki setup` (ADR-0031). So does any service with OpenAI's
+embeddings API, such as OpenRouter, named by `embedding_url` and `embedding_key_env`
 ([configuration reference](docs/reference/configuration.md#hosted-embedders)).
 
 toki itself calls no other model. Only the experiments' `experiments/llm.py` sends code to

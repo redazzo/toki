@@ -1343,6 +1343,22 @@ an index through OpenRouter with Codestral Embed for about $0.002 on pypa/build,
 experiment on hono's datasets would cost little; weigh the host drift below (under
 "`Embedder.identity` leaves out the library and GPU") when reading its margins.
 
+## ADR-0014's invariant still sends the Voyage embedder to ADR-0005
+
+- **Added:** 2026-12-19
+- **Trigger to act:** PR #97 is merged (the user approved a follow-up ADR for it then), or
+  the next ADR that changes what `experiments/` or the package may send.
+
+[ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)'s
+"Invariants this protects" still says code leaves "through the Voyage embedder from a public
+target only (ADR-0005)", and its decision 3 keeps "the Voyage embedder under ADR-0005".
+[ADR-0030](./decisions/0030-hosted-embedders-for-any-target.md) superseded ADR-0005, and
+[ADR-0031](./decisions/0031-hosted-embedders-need-the-users-approval.md) superseded
+ADR-0030; each says to read ADR-0014 through it, but an ADR is never edited, so
+ADR-0014's own text stays stale. Write an ADR that supersedes ADR-0014, restating its
+decisions with the hosted embedder under ADR-0031. The same ADR can settle "Trial drivers
+run the `claude` CLI outside `claude_cli.py`" below, which also needs ADR-0014 amended.
+
 ## A re-implementation set for Python
 
 - **Added:** 2026-12-07

@@ -67,7 +67,7 @@ class ModuleMapMode(StrEnum):
     REPOSITORY = "repository"
 
 
-# The model that names Voyage's API with no `embedding_url` (ADR-0030, decision 1).
+# The model that names Voyage's API with no `embedding_url` (ADR-0031, decision 1).
 VOYAGE_MODEL = "voyage-code-3"
 
 # The judge's keys (ADR-0027, decision 7), and the delivery rule's alignment floor, which went
@@ -116,11 +116,17 @@ class Config:
     # in the model's format (the embedding adapter's); empty for none. It changes every vector,
     # and the embedder's identity carries its hash (ADR-0022's amendment of 2026-12-08)
     embedding_instruction: str = ""
-    # A hosted embedding API with OpenAI's `/embeddings` shape (ADR-0030): its address, and the
+    # A hosted embedding API with OpenAI's `/embeddings` shape (ADR-0031): its address, and the
     # environment variable holding its bearer key (empty for a server that takes none). An
     # empty address embeds locally, except for `VOYAGE_MODEL`, which names Voyage's API
     embedding_url: str = ""
     embedding_key_env: str = ""
+    # A hosted model's limits (ADR-0031, decision 3), refused with a local model: the tokens one
+    # text may have, in the embedder's identity (0: the hosted adapter's table of known models'
+    # contexts), and the texts and tokens one request may carry (0: the adapter's defaults)
+    embedding_max_tokens: int = 0
+    embedding_batch_texts: int = 0
+    embedding_batch_tokens: int = 0
     transform: TransformKind = TransformKind.WHITEN
     # Whitening keeps this many principal directions (fewer if the fit has fewer)
     whiten_dims: int = 256
@@ -171,6 +177,15 @@ class Config:
                 "embedding_key_env is set but embedding_url is empty; set the service's address"
                 " or leave embedding_key_env out"
             )
+        limits = ("embedding_max_tokens", "embedding_batch_texts", "embedding_batch_tokens")
+        for name in limits:
+            if getattr(self, name) < 0:
+                raise ConfigError(f"{name} must not be negative; leave it out for the default")
+            if getattr(self, name) and not self.hosted_embedder:
+                raise ConfigError(
+                    f"{name} is for a hosted embedding model; a local model"
+                    f" {self.embedding_model} has its own limits, so leave it out"
+                )
         if self.alignment_enabled and self.hosted_embedder:
             raise ConfigError(
                 f"{self.embedding_model} is a hosted model, which gives no node vectors;"
@@ -191,7 +206,7 @@ class Config:
 
     @property
     def hosted_embedder(self) -> bool:
-        """True when the embedder is a hosted API (ADR-0030): `embedding_url` is set, or the
+        """True when the embedder is a hosted API (ADR-0031): `embedding_url` is set, or the
         model is `VOYAGE_MODEL`."""
         return bool(self.embedding_url) or self.embedding_model == VOYAGE_MODEL
 

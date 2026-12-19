@@ -4,10 +4,12 @@ checked, the snapshot commit, the lock, and the run folders (ADR-0021, decision 
 The home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.local/share/toki`
 (`home_for`), and a repository's own directory under it is named by `repo_key`. Runs and builds
 quote private code, so a home inside the repository checked, or inside toki's own checkout, is
-refused. The lock (`locked`) is held shared by commands that use a build, side by side, and
-exclusive to make one; pruning asks `try_locked` first (ADR-0022, decisions 7 and 8). Nothing
-here opens a network connection or calls a model (N5). No port: only `toki.commands`,
-`toki.pipeline` (the lock) and `experiments/` call it, and nothing swaps it, as with `files.py`.
+refused. The repository's own directory also keeps the hosted embedding services the user
+approved for it (`is_approved`, `approve`; ADR-0031, decision 2). The lock (`locked`) is held
+shared by commands that use a build, side by side, and exclusive to make one; pruning asks
+`try_locked` first (ADR-0022, decisions 7 and 8). Nothing here opens a network connection or
+calls a model (N5). No port: only `toki.commands`, `toki.cli`, `toki.pipeline` (the lock) and
+`experiments/` call it, and nothing swaps it, as with `files.py`.
 """
 
 import argparse
@@ -313,6 +315,33 @@ def repo_home(home: Path, root: Path) -> Path:
     home.mkdir(mode=0o700, parents=True, exist_ok=True)
     own.mkdir(mode=0o700, exist_ok=True)
     return own
+
+
+# The hosted embedding services the user approved for the repository (ADR-0031, decision 2):
+# kept in its own directory under the home, outside its working tree, so no branch or clone
+# can write one.
+APPROVALS = "approved-services.json"
+
+
+def is_approved(own: Path, url: str, key_env: str) -> bool:
+    """Whether the user approved, for the repository whose own directory is `own`, sending its
+    code to the embedding service at `url` with the key in the variable `key_env` (empty: no
+    key). False when nothing was approved, or the file cannot be read."""
+    return {"url": url, "key_env": key_env} in _approvals(own)
+
+
+def approve(own: Path, url: str, key_env: str) -> None:
+    """Record the user's approval of the service at `url` with the key in `key_env`, for the
+    repository whose own directory is `own` (made by `repo_home`). Raises `OSError` when it
+    cannot be written."""
+    approvals = _approvals(own)
+    if (entry := {"url": url, "key_env": key_env}) not in approvals:
+        write_json(own / APPROVALS, {"services": [*approvals, entry]})
+
+
+def _approvals(own: Path) -> list[dict[str, str]]:
+    services = saved(own / APPROVALS).get("services")
+    return [s for s in services if isinstance(s, dict)] if isinstance(services, list) else []
 
 
 def new_run_dir(own: Path, now: datetime, head: str) -> Path:

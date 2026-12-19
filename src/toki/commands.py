@@ -4,7 +4,7 @@
     toki history                     (and -C, --home, --config)
     toki answer FINDING ...          (and -C, --home)
     toki status                      (and -C, --home, --config, --main)
-    toki setup [--yes] [--instructions FILE]   (and -C, --home, --config, --main)
+    toki setup [--yes] [--approve HOST] [--instructions FILE]   (and -C, --home, --config, --main)
 
 `check` snapshots the work, uncommitted and untracked files included, as a dangling commit and
 checks it against the merge base with the main branch (`--main`, else the branch
@@ -40,7 +40,7 @@ finding, or of the run named, so that `history` counts it (D8).
 
 `status` checks nothing and writes nothing: it looks at what a check or sweep would meet (the
 repository, its main branch, the config and its source, the home and its builds, the
-embedding model's weights, the source folders) and
+embedding model's weights, a hosted service's approval, the source folders) and
 returns each with any problem and its fix (`Status`). It makes no network or model call: the
 pipeline functions it asks look at files, the PATH and the environment only (ADR-0021,
 decision 10).
@@ -48,8 +48,11 @@ decision 10).
 `setup` plans the two files a repository needs (`SetupPlan`): its `.toki/config.toml`, with
 the source folders it finds, and the toki section of its `CLAUDE.md` or `AGENTS.md`, put in
 place of one already there. `cli.py` asks before each write and writes each file it is
-told yes to (`files.write_repository_file`); then `status` runs. It writes config and
-instructions only, never data, and never commits (ADR-0021, decision 9).
+told yes to (`files.write_repository_file`), and records the user's approval of a hosted
+embedding service (`home.approve`); then `status` runs. It writes config and instructions
+only, never data, and never commits (ADR-0021, decision 9). A hosted service with no approval
+for the repository fails `check` open before any code is sent (`hosted_approval`; ADR-0031,
+decision 2).
 """
 
 import json
@@ -77,7 +80,7 @@ from toki.model import (
 )
 
 if TYPE_CHECKING:
-    from toki.pipeline import CheckResult, Progress
+    from toki.pipeline import CheckResult, HostedService, Progress
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,14 +150,17 @@ def check(
     waiting: Callable[[], None] | None = None,
     progress: "Progress | None" = None,
     show_bars: bool | None = None,
+    sending: Callable[[str], None] | None = None,
 ) -> CheckOutcome:
     """Run the check, save the run, and return what it found. `config` is the one `cli.py`
-    built, or why it could not, which fails the check open; `waiting` is called when the
-    check first waits for another run's lock; `progress` and `show_bars` go to
-    `pipeline.run_check`. Raises only `HomeError`, a bad command line: anything else must
-    never block a session."""
+    built, or why it could not, which fails the check open, as does a hosted embedding
+    service the user has not approved for the repository (ADR-0031, decision 2); `waiting` is
+    called when the check first waits for another run's lock; `progress` and `show_bars` go
+    to `pipeline.run_check`; `sending` is called with an approved service's host before any
+    code is sent. Raises only `HomeError`, a bad command line: anything else must never
+    block a session."""
     try:
-        return _check(request, config, waiting, progress, show_bars)
+        return _check(request, config, waiting, progress, show_bars, sending)
     except HomeError:
         raise
     except StepError as e:
@@ -177,6 +183,7 @@ def _check(
     waiting: Callable[[], None] | None,
     progress: "Progress | None",
     show_bars: bool | None,
+    sending: Callable[[str], None] | None,
 ) -> CheckOutcome:
     """Run the check, save it, and return what it found."""
     root, own = home.repo_home_for(request.repo, request.home)
@@ -227,6 +234,12 @@ def _check(
 
         warnings += [w for w in [ignored_keys_warning(loaded)] if w]
         warnings += _source_warnings(config, home.files_at(root, head))
+        if (approval := hosted_approval(config, own)) is not None:
+            host, problem = approval
+            if problem is not None:
+                raise StepError("approval", problem)
+            if sending is not None:
+                sending(host)
 
         result = pipeline.run_check(
             root,
@@ -286,6 +299,34 @@ def _check(
     home.write_json(run_dir / ANSWERS, _answers(findings))
 
     return replace(outcome, saved=tuple(home.saved_names(run_dir)))
+
+
+def hosted_service(config: Config) -> "HostedService | None":
+    """`config`'s hosted embedding service, or None for a local model or an address the
+    embedder refuses, whose own error `toki status` reports."""
+    from toki import pipeline  # imported here: it loads the adapters' modules
+
+    try:
+        return pipeline.hosted_service(config)
+    except TokiError:
+        return None
+
+
+def hosted_approval(config: Config, own: Path) -> tuple[str, str | None] | None:
+    """For a hosted embedding model, its service's host and, unless the user approved it for
+    the repository whose own directory under the home is `own`, the problem with its fix
+    (ADR-0031, decision 2); None for a local model, or an address the embedder refuses, whose
+    own error says why."""
+    if (service := hosted_service(config)) is None:
+        return None
+    url, host, key_env = service
+    if home.is_approved(own, url, key_env):
+        return host, None
+    key = f", with the key in {key_env}," if key_env else ""
+    return host, (
+        f"the config sends this repository's code to {host}{key} which you have not approved"
+        " for this repository; run toki setup to approve it"
+    )
 
 
 def _no_main(main: str | None) -> str:
@@ -870,7 +911,8 @@ class StatusRequest:
 def status(request: StatusRequest, loaded: LoadedConfig | ConfigError) -> Status:
     """What a check or sweep in the repository would meet: the repository, its main branch,
     the config and where it came from, the home and its index builds (a store of another
-    schema included), the embedding model's weights, and whether `source_roots` matches the
+    schema included), the embedding model's weights, a hosted service's host and approval,
+    and whether `source_roots` matches the
     code. Writes nothing, and makes no network or model call (ADR-0021, decision 10). Raises
     `StepError` only when there is no repository to look at."""
     root = request.root if request.root is not None else home.repo_root(request.repo)
@@ -897,6 +939,10 @@ def status(request: StatusRequest, loaded: LoadedConfig | ConfigError) -> Status
         items.append(_index_item(own / "data", config, base))
     if config is not None:
         items.append(_model_item(config))
+        if own is not None and (approval := hosted_approval(config, own)) is not None:
+            host, problem = approval
+            said = "approved for this repository" if problem is None else "not approved"
+            items.append(StatusItem("embedding_service", f"{host}, {said}", problem))
         if isinstance(head, str):
             items.append(_source_roots_item(root, config, head))
     bad = isinstance(loaded, ConfigError) or own is None
@@ -1008,6 +1054,8 @@ def _model_item(config: Config) -> StatusItem:
         found += ", not downloaded yet; the first index build downloads it"
     elif problem is None:
         found += ", an API: nothing to download"
+        if (limit := pipeline.embedder_limit(config)) is not None:
+            found += f"; at most {limit[0]:,} tokens a text, from {limit[1]}"
     return StatusItem("embedding_model", found, problem)
 
 
@@ -1186,12 +1234,14 @@ def instruction_section() -> str:
 @dataclass(frozen=True, slots=True)
 class SetupOutcome:
     """What `toki setup` did: its plan, the files it wrote, whether it could not ask and was
-    not told `--yes` (so it wrote nothing), and the status checks it ran last."""
+    not told `--yes` (so it wrote nothing), the status checks it ran last, and the host of the
+    hosted embedding service it approved for the repository, if any (ADR-0031, decision 2)."""
 
     plan: SetupPlan
     written: tuple[str, ...]
     unasked: bool
     checks: Status
+    approved: str | None = None
 
     @property
     def status(self) -> str:
@@ -1209,6 +1259,7 @@ class SetupOutcome:
             "main_branch": p.main,
             "main_branch_problem": p.main_problem,
             "source_roots": list(p.source_roots),
+            "approved_service": self.approved,
             "files": [
                 {
                     "path": f.name,

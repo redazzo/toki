@@ -126,13 +126,14 @@ reads the environment.
 
 N5 says no source code leaves the approved environment unless the service receiving it is
 cleared for it. These are the only routes. The package sends code to no model: its one route
-out is the hosted embedder a config names (ADR-0027, decision 20; ADR-0030).
+out is the hosted embedder a config names and the user approved for the repository (ADR-0027,
+decision 20; ADR-0031).
 
 | Route | Module | Sends | Cleared for | Decision |
 |---|---|---|---|---|
 | Experiment model calls over the `claude` CLI | `experiments/claude_cli.py`, for `experiments/llm.py` (`cli` backend) | Experiment prompts (re-implementation, container prompts) | Public targets, and repositories that meet the two conditions below | ADR-0014, ADR-0027 (decisions 20, 21) |
 | Experiment model calls over the API | `experiments/llm.py` (`api` backend) | Experiment prompts | As above | ADR-0014, ADR-0027 (decision 21) |
-| Hosted embedder (any OpenAI-compatible embedding API: OpenRouter, OpenAI, Voyage, a local server) | `adapters/openai_embedder.py` | Unit code, to embed, to the service the config names | Any target whose config names the service: naming it is the consent | ADR-0030 |
+| Hosted embedder (any OpenAI-compatible embedding API: OpenRouter, OpenAI, Voyage, a local server) | `adapters/openai_embedder.py` | Unit code, to embed, to the service the config names | Any target whose config names the service, once the user approves that service, its address and key variable, for the repository (`toki setup`; kept in the repository's home, never in its working tree) | ADR-0031 |
 | Hugging Face model download | `adapters/hf_embedder.py` | Nothing of the target: it downloads pinned model weights | n/a | none |
 
 Nothing built from a non-public repository (its code, symbols, paths, indexes, vectors,
@@ -171,7 +172,7 @@ is in the configuration reference's [Versions](./configuration.md#versions).
 | Model weights | `~/.cache/huggingface` | the Hugging Face embedder | Outside the project |
 | Locks | `<data>/lock` (shared while a build is used, exclusive to prune), `<data>/locks/` (one per commit and build key, exclusive while it is built) | `index`, `check`, `sweep` | The key locks are deleted when a run prunes alone ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decisions 7 and 8) |
 | Experiment data | `.cache/experiments/<dataset>/<version>-<digest>/` | the runners | Git-ignored; one per arm |
-| Runs, data and lock | `<home>/<repo>-<hash>/`; the home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.local/share/toki` ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decision 2) | `toki check` (`adapters/home.py`) | Permanent; private code, outside every repository: a home inside the repository checked or inside toki's checkout is refused |
+| Runs, data, lock and approved embedding services | `<home>/<repo>-<hash>/`; the home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.local/share/toki` ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decision 2) | `toki check`; the approvals, `toki setup` (`adapters/home.py`) | Permanent; private code, outside every repository: a home inside the repository checked or inside toki's checkout is refused |
 | Check snapshot | unreferenced objects in the checked repository | `toki check` without `--commits` (`adapters/home.py`) | Until git prunes them |
 
 A data directory belongs to one repository and holds builds of several base commits and build
@@ -215,7 +216,7 @@ Checked against the code on 2026-11-24.
 | Every `Config` field | [Configuration](./configuration.md) |
 | Why pipes and filters with ports | [ADR-0001](../decisions/0001-pipes-and-filters-with-hexagonal-edges.md) |
 | Why `experiments/` is a second composition root | [ADR-0002](../decisions/0002-experiments-as-a-second-composition-root.md) |
-| What is cleared to receive code | [ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md), [ADR-0030](../decisions/0030-hosted-embedders-for-any-target.md), [ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md) (decisions 20, 21) |
+| What is cleared to receive code | [ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md), [ADR-0031](../decisions/0031-hosted-embedders-need-the-users-approval.md) (superseding [ADR-0030](../decisions/0030-hosted-embedders-for-any-target.md)), [ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md) (decisions 20, 21) |
 | To run a check | [Checking a diff](../guides/checking-a-diff.md) |
 | To add an adapter or a model | [Adding an adapter](../guides/adding-an-adapter.md) |
 | To change a setting | [Changing the configuration](../guides/changing-the-configuration.md) |

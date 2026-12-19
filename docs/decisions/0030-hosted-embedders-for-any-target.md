@@ -1,13 +1,14 @@
 ---
 kind: decision
 date: 2026-12-19
-status: current
+status: superseded
 ---
 
 # ADR-0030: Any OpenAI-compatible embedding API is an embedder backend, through one adapter, for any target whose config names it
 
-- **Status:** Accepted (2026-12-19), on the user's decisions that day (D1 to D3 of the
-  OpenRouter embedder effort). Written under autopilot before any code moved.
+- **Status:** Superseded by [ADR-0031](./0031-hosted-embedders-need-the-users-approval.md)
+  (2026-12-19); accepted 2026-12-19, on the user's decisions that day (D1 to D3 of the
+  OpenRouter embedder effort).
 - **Date:** 2026-12-19
 - **Supersedes:** [ADR-0005](./0005-voyage-embedder-for-public-targets.md): its decision 1
   (one Voyage adapter, the one place that calls the Voyage API) is replaced by decision 1
