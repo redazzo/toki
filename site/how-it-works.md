@@ -12,10 +12,28 @@ toki splits code into *units*: named functions and the *sub-blocks* inside them 
 branches, `try`, and `case` bodies). Sub-block granularity catches a duplicated loop even
 when the enclosing functions are completely different.
 
+![A nine-line TypeScript function, totalInStock, with its five statements numbered. The whole function is a function unit, kept: five statements against a floor of five. Its for loop is a sub-block of three statements, kept. Its if body is a sub-block of two statements, dropped by the noise filter.](assets/figures/units.svg)
+
+*Figure 1. Units. A function yields a function unit, plus a sub-block for each loop, `if` body
+and similar construct inside it. The noise filter keeps a function of at least 5 statements
+and a sub-block of at least 3.*
+
 Units below a minimum size (5 statements for functions, 3 for sub-blocks) aren't embedded
 because tiny fragments match too broadly; short functions are still kept for hash proof.
 Tests, type declarations/stubs, migrations, generated code, vendored files, and build
 artifacts are excluded.
+
+Each unit then becomes two things (Figure 2). A *vector*, from the local embedding model,
+places functionally similar code close together, so units can be compared by cosine. A
+*fingerprint*, a SHA-256 hash of the unit's tokens with names numbered and literals replaced
+by their type, is identical for any copy that differs only in names, literals, layout and
+comments.
+
+![The function from Figure 1 becomes two things. Left, its vector: the embedding model reads the original code behind an instruction and gives 1,024 numbers scaled to unit length, a direction compared with other units by the cosine. Right, its fingerprint: the tokens are normalised, names numbered and literals replaced by their type, and hashed with SHA-256.](assets/figures/vector-and-fingerprint.svg)
+
+*Figure 2. A unit's vector and fingerprint. The vector, computed from the original code, finds
+similar units by cosine; the fingerprint, computed from the normalised tokens, matches only a
+copy.*
 
 ## Two modes, one engine
 
@@ -53,6 +71,14 @@ artifacts are excluded.
 6. **Merge & emit:** Merges overlapping matches (when a function and its sub-blocks hit the
    same target, prioritizing proven pairs). For modified units, keeps only findings whose
    lines intersect a modified line. Emits the rest for your agent to evaluate.
+
+The cosine in step 4 reflects what code does rather than how it is written (Figure 3).
+
+![Top, two functions that give the total value of the items in stock: A with a for loop and an if, B with filter, map and reduce and other names. Bottom left, the units' vectors as arrows at their true angles from A: B at cosine 0.751 inside the cone of the 0.70 cut; D, the same loop shape as A doing another job, at 0.530 outside; an unrelated function C at 0.135. Bottom right, D's code.](assets/figures/similarity-search.svg)
+
+*Figure 3. Similarity search compares what code does. A and B, written differently for the
+same task, score 0.751 and clear the 0.70 cut; D, written like A for a different task, scores
+0.530 and stays below it. Measured with toki's embedding model and v6's instruction.*
 
 ## Hash proof
 
