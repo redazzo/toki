@@ -1,5 +1,8 @@
 import dataclasses
+import difflib
 import json
+import random
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -7,6 +10,7 @@ import pytest
 from toki.model import (
     JUDGE_KEYS,
     VOYAGE_MODEL,
+    BasePlace,
     Change,
     Config,
     ConfigError,
@@ -20,6 +24,7 @@ from toki.model import (
     Scores,
     StageError,
     Suppression,
+    ToHead,
     Token,
     TokenKind,
     TransformKind,
@@ -211,6 +216,92 @@ def test_a_finding_is_shown_unless_an_old_run_set_it_aside_as_not_similar() -> N
         assert is_shown(verdict)
 
 
+@pytest.mark.parametrize(
+    ("hunks", "lines", "expected"),
+    [
+        ((), (5, 9), (5, 9)),
+        ((Hunk(2, 0, 3, 4),), (9, 12), (5, 8)),  # 4 lines inserted above
+        ((Hunk(2, 3, 1, 0),), (5, 9), (8, 12)),  # 3 lines deleted above
+        ((Hunk(20, 1, 20, 5),), (5, 9), (5, 9)),  # a change below moves nothing
+        ((Hunk(6, 0, 7, 2),), (5, 11), (5, 9)),  # 2 lines inserted inside
+        ((Hunk(6, 2, 5, 0),), (5, 7), (5, 9)),  # 2 lines deleted inside
+        ((Hunk(5, 2, 5, 1),), (5, 8), (5, 9)),  # its first line rewritten from two
+        ((Hunk(8, 2, 8, 1),), (5, 8), (5, 9)),  # its last line rewritten from two
+        ((Hunk(4, 0, 5, 2),), (5, 9), (5, 7)),  # its first two lines inserted
+        ((Hunk(7, 0, 8, 2),), (5, 9), (5, 7)),  # its last two lines inserted
+        ((Hunk(4, 0, 5, 9),), (6, 8), None),  # wholly inside an insertion
+        ((Hunk(0, 0, 1, 9),), (1, 9), None),  # a new file
+    ],
+)
+def test_a_files_diff_gives_a_ranges_lines_in_the_base(
+    hunks: tuple[Hunk, ...], lines: tuple[int, int], expected: tuple[int, int] | None
+) -> None:
+    base = FileDiff("a.ts", "a.ts", hunks).base_lines(LineRange(*lines))
+    assert base == (None if expected is None else LineRange(*expected))
+
+
+def test_a_range_with_an_unchanged_line_always_has_base_lines() -> None:
+    """So a `modified` unit, which holds one, never lacks its base place."""
+    rng = random.Random(0)
+    for _ in range(300):
+        old, new = (rng.choices("abcd", k=rng.randint(0, 9)) for _ in range(2))
+        ops = difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes()
+        hunks = tuple(
+            # git's terms: a side with no lines names the line before it
+            Hunk(i1 + (i2 > i1), i2 - i1, j1 + (j2 > j1), j2 - j1)
+            for tag, i1, i2, j1, j2 in ops
+            if tag != "equal"
+        )
+        kept = {
+            j1 + n + 1: i1 + n + 1
+            for tag, i1, i2, j1, _ in ops
+            if tag == "equal"
+            for n in range(i2 - i1)
+        }
+        diff = FileDiff("a.ts", "a.ts", hunks)
+        for start in range(1, len(new) + 1):
+            for end in range(start, len(new) + 1):
+                unchanged = [kept[n] for n in range(start, end + 1) if n in kept]
+                if not unchanged:
+                    continue
+                base = diff.base_lines(LineRange(start, end))
+                assert base is not None
+                assert base.contains(LineRange(unchanged[0], unchanged[-1]))
+                assert start not in kept or base.start == kept[start]
+                assert end not in kept or base.end == kept[end]
+
+
+@pytest.mark.parametrize(
+    ("hunks", "lines", "expected"),
+    [
+        ((), (5, 9), (5, 9)),  # no change
+        ((Hunk(2, 0, 3, 3),), (5, 9), (8, 12)),  # 3 lines inserted above
+        ((Hunk(2, 2, 1, 0),), (5, 9), (3, 7)),  # 2 lines deleted above
+        ((Hunk(12, 1, 12, 4),), (5, 9), (5, 9)),  # a change below
+        ((Hunk(5, 5, 4, 0),), (5, 9), None),  # every line deleted
+    ],
+)
+def test_a_files_diff_gives_a_base_ranges_lines_in_the_tree(
+    hunks: tuple[Hunk, ...], lines: tuple[int, int], expected: tuple[int, int] | None
+) -> None:
+    head = FileDiff("a.ts", "a.ts", hunks).head_lines(LineRange(*lines))
+    assert head == (None if expected is None else LineRange(*expected))
+
+
+def test_to_head_moves_a_base_place_through_its_files_diff() -> None:
+    to_head = ToHead.of(
+        (
+            FileDiff("a.ts", "b.ts", (Hunk(0, 0, 1, 2),)),  # renamed, 2 lines added at the top
+            FileDiff("gone.ts", None, (Hunk(1, 9, 0, 0),)),  # deleted
+        )
+    )
+    ref = UnitRef("a.ts", "f", LineRange(3, 5), Level.FUNCTION)
+    assert to_head.ref(ref) == UnitRef("b.ts", "f", LineRange(5, 7), Level.FUNCTION)
+    untouched = replace(ref, file="c.ts")
+    assert to_head.ref(untouched) == untouched
+    assert to_head.lines("gone.ts", LineRange(3, 5)) == LineRange(3, 5)  # kept: nowhere to go
+
+
 def test_finding_serialises_to_the_schema() -> None:
     f = Finding(
         finding_id="f-1",
@@ -219,12 +310,16 @@ def test_finding_serialises_to_the_schema() -> None:
         matched_ranges=(MatchedRange(LineRange(40, 72), LineRange(12, 58)),),
         scores=Scores(embedding_cosine=0.91),
         embedding_model="Qwen/Qwen3-Embedding-0.6B",
+        new_base=BasePlace("src/import/old.ts", LineRange(31, 60), "rows"),
+        match_base=None,
     )
     d = json.loads(json.dumps(f.to_dict()))
     assert d["kind"] == "cosine" and d["embedding_model"] == "Qwen/Qwen3-Embedding-0.6B"
     assert d["matched_ranges"] == [{"new": [40, 72], "match": [12, 58]}]
     assert d["scores"] == {"embedding_cosine": 0.91, "alignment": None}
     assert d["new_unit"]["lines"] == [40, 72]
+    assert d["new_base"] == {"file": "src/import/old.ts", "lines": [31, 60], "symbol": "rows"}
+    assert d["match_base"] is None
     assert not {"verdict", "delivery", "scope", "config_version"} & set(d)  # ADR-0027
 
 

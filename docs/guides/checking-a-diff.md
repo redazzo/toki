@@ -71,7 +71,10 @@ The first line printed says what happened:
 - `toki check: none` — no finding.
 - `toki check: 2 findings` — then a line `compared with <base> under config <version>`, and
   each finding: its id (`f-` and 16 hex digits) and how the pair was found, `proof` or
-  `cosine 0.912 (<embedding model>)`; the `new` and `match` code as `file:start-end symbol`;
+  `cosine 0.912 (<embedding model>)`; the `new` and `match` code as `file:start-end symbol`,
+  with `(base 43-60)` when its place in the base commit differs (and the old path, if the file
+  was renamed, and the base function's name, if it is another), or `(all lines new)`
+  ([what the base lines are](../reference/diff-check-pipeline.md#findings-schema));
   a `lines:` line when the matched lines are not both units whole; a
   `proof:` line when equal hashes prove the copy, verbatim or renamed
   ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)); and a `company:` line when

@@ -22,6 +22,12 @@ class LineRange:
         """True when the two ranges share at least one line."""
         return self.start <= other.end and other.start <= self.end
 
+    def intersection(self, other: "LineRange") -> "LineRange | None":
+        """The lines the two ranges share, `None` when they share none."""
+        if not self.overlaps(other):
+            return None
+        return LineRange(max(self.start, other.start), min(self.end, other.end))
+
     def contains(self, other: "LineRange") -> bool:
         """True when `other` lies wholly inside this range."""
         return self.start <= other.start and other.end <= self.end

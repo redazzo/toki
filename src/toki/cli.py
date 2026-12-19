@@ -701,8 +701,8 @@ def _findings(findings: Sequence[dict[str, Any]], compared: str) -> str:
     out.append(compared)
     for f in findings:
         out.append(f"\n{f['finding_id']}  {_found_by(f)}")
-        out.append(f"  new:   {_where(f['new_unit'])}")
-        out.append(f"  match: {_where(f['match_unit'])}")
+        out.append(f"  new:   {_where(f, 'new')}")
+        out.append(f"  match: {_where(f, 'match')}")
         whole = [f["new_unit"]["lines"], f["match_unit"]["lines"]]
         for r in f["matched_ranges"]:
             if [r["new"], r["match"]] != whole:  # whole units: the two lines above say it
@@ -752,8 +752,21 @@ def _company(c: dict[str, Any] | None) -> str | None:
     return f"{floor}{count(beyond, 'other unit')} near the new one, {spread}"
 
 
-def _where(unit: dict[str, Any]) -> str:
-    return _loc(unit["file"], unit["lines"][0], unit["lines"][1], unit["symbol"])
+def _where(f: dict[str, Any], side: str) -> str:
+    """Where a finding's side (`new` or `match`) is, and after it where it is in the base
+    commit: nothing when that is the same place, or in a finding that does not say; the base
+    unit's symbol when it is another (a rename, or code the side replaced)."""
+    unit = f[f"{side}_unit"]
+    place = _loc(unit["file"], unit["lines"][0], unit["lines"][1], unit["symbol"])
+    base = f.get(f"{side}_base", unit)
+    if base is None:
+        return f"{place} (all lines new)"
+    symbol = base.get("symbol", unit["symbol"])  # runs saved before 2026-12-19 have none
+    renamed = symbol not in (None, unit["symbol"])
+    if (base["file"], base["lines"]) == (unit["file"], unit["lines"]) and not renamed:
+        return place
+    path = "" if base["file"] == unit["file"] else f"{base['file']}:"
+    return f"{place} (base {path}{_lines(base['lines'])}{f' {symbol}' if renamed else ''})"
 
 
 def _lines(lines: Sequence[int]) -> str:

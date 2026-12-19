@@ -12,14 +12,14 @@ toki check: 2 findings
   compared with 3f9c1d2a7b4e under config v6
 
 f-3c2a9e01b47d5f10  proof, cosine 0.912 (Qwen/Qwen3-Embedding-0.6B)
-  new:   src/order.ts:30-52 roundTotal
+  new:   src/order.ts:30-52 roundTotal (base 30-41)
   match: src/cart.ts:12-31 roundPrice
   lines: new 32-50 = match 14-29
   proof: the largest matched run is a copy with identifiers or literals changed
   company: the match and 2 other functions share the run at new lines 34-41, 3 functions in 2 files and 2 modules
 
 f-9b41d07e2c5a8f36  cosine 0.781 (Qwen/Qwen3-Embedding-0.6B)
-  new:   src/report.ts:88-120 formatRows
+  new:   src/report.ts:88-120 formatRows (all lines new)
   match: src/export.ts:40-71 renderTable
 ```
 
@@ -27,16 +27,15 @@ f-9b41d07e2c5a8f36  cosine 0.781 (Qwen/Qwen3-Embedding-0.6B)
 |---|---|
 | `compared with` | Shown once per run: the base commit and config used for comparison. |
 | ID & mechanism | `f-` + 16 hex chars, followed by `proof` (deterministic hash match) and/or `cosine <score> (<model>)` (embedding similarity, max 1.0). The ID is deterministic and stays stable until either unit's code, file, or name changes. |
-| `new` | The unit in your diff: file, line range, and function name. |
-| `match` | The existing unit it resembles. |
+| `new` | The unit in your diff: file, line range, and function name. `(base 30-41)` gives its lines in the base commit when they differ there (and its old path, if the file was renamed, and the function there, if it is another: a rename, or code it replaced); `(all lines new)` says the base commit does not have it. |
+| `match` | The code it resembles, marked the same way when its place in the base commit differs: when your diff touched it, or moved it by changing lines above it. |
 | `lines` | Shown when the match covers only part of the units (e.g., a proven statement run), mapping the exact line ranges. |
 | `proof` | Shown for hash-proven duplicates: indicates whether the normalized statement run is a verbatim copy or renamed. |
 | `company` | Shown when other code shares the match: for proofs, how many functions share the proven run; for cosines, how many other units sit near the new one, plus their file and module spread. A large company signals a broader clone family. |
 
-`match` line numbers point to the `compared with` commit, while `new` line numbers point to
-your working tree at the start of the run. One exception: `toki check` also compares new code
-against itself to catch duplicates introduced in the same diff. When a `match` is itself new
-code, its line numbers refer to the working tree (text output doesn't flag this yet).
+Every line number points to your working tree at the start of the run, on both sides and in
+the `lines` and `company` lines. Where a side is in the `compared with` commit, for
+`git log -L`, is what its `(base …)` says, or its own lines when nothing follows them.
 
 `toki check --json` outputs the same findings plus an `existing` field pointing to an indexed
 function that both units resemble. Because it rarely surfaced a useful shared helper in

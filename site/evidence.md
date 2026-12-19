@@ -44,8 +44,6 @@ Defaults in `v6` were chosen through logged experiments with pre-registered deci
   important clones can sit hundreds of rows down.
 - **Kept pairs resurface:** The suppression list isn't populated automatically yet, so pairs
   marked `keep` reappear whenever a diff touches them.
-- **Working-tree line numbers on self-matches:** When a match is itself new code in the same
-  diff, its line numbers refer to the working tree, and text output doesn't flag this yet.
 - **Agents still make mistakes:** In one trial, an agent consolidated a sync/async pair that
   the repo intentionally kept mirrored. In the private deployment, the agent evaluated every
   finding but skipped showing them to the user despite instructions. Always review the

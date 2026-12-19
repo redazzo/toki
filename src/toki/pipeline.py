@@ -455,7 +455,7 @@ def check(
             with run.stage("align"):
                 pairs = align(pairs, embedder, transform, config)
         with run.stage("merge_emit"):
-            findings = merge_emit(pairs, store, config, run.module_map)
+            findings = merge_emit(pairs, store, config, run.module_map, diff.diffs)
             run.counts["findings"] = len(findings)
     except Exception as e:  # fail open on anything (N6); KeyboardInterrupt still stops it
         return run.failed(e, store)

@@ -34,7 +34,7 @@ toki check: 1 finding
   compared with 3f9c1d2a7b4e under config v6
 
 f-3c2a9e01b47d5f10  proof, cosine 0.912 (Qwen/Qwen3-Embedding-0.6B)
-  new:   src/order.ts:30-52 roundTotal
+  new:   src/order.ts:30-52 roundTotal (base 30-41)
   match: src/cart.ts:12-31 roundPrice
   lines: new 32-50 = match 14-29
   proof: the largest matched run is a copy with identifiers or literals changed
@@ -118,5 +118,5 @@ We evaluated toki on several public repos and deployed it on one private repo. S
 
 toki supports **TypeScript** and **Python** on Linux and other POSIX systems. It is currently
 report-only: it emits findings and logs decisions so you can validate precision before
-allowing autonomous refactors. Current release: **0.7.0**. Open source under the
+allowing autonomous refactors. Current release: **0.7.1**. Open source under the
 [MIT License](https://github.com/redazzo/toki/blob/main/LICENSE).

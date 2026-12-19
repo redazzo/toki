@@ -44,16 +44,17 @@ enriches a value with `dataclasses.replace`, never by mutation.
 
 | Type | Module | What it is |
 |---|---|---|
-| `LineRange` | `ranges.py` | Inclusive, 1-based line range; `overlaps`, `contains`, `to_list` |
-| `Unit` | `units.py` | A function or sub-block (`Level`; `UNIT_LEVELS` holds both; statement windows, a third level, are gone, [ADR-0016](../decisions/0016-no-statement-windows.md)), with code, `Token`s and `StatementNode`s (character offsets into `code`; a statement's `nodes` counts the named syntax nodes wholly inside it, comments left out, a compound statement's header counting only its own; `None` only in a unit not made by the parser, since the store refuses a statement without one), export status and, for a block, its `parent` function's id. `map_units` adds `change` and `changed_lines`; `prepare` adds `normalised` and `fingerprint`, and with hash proof on `runs` (its `StatementRun`s: lines, named nodes, `fingerprint` and `raw` hash of each run of `RUN_LENGTH` = 4 statements that reaches `Config.hash_min_nodes`) and `hash_only` (kept under F4's floor for its runs alone, with no vector; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) |
+| `LineRange` | `ranges.py` | Inclusive, 1-based line range; `overlaps`, `intersection`, `contains`, `to_list` |
+| `Unit` | `units.py` | A function or sub-block (`Level`; `UNIT_LEVELS` holds both; statement windows, a third level, are gone, [ADR-0016](../decisions/0016-no-statement-windows.md)), with code, `Token`s and `StatementNode`s (character offsets into `code`; a statement's `nodes` counts the named syntax nodes wholly inside it, comments left out, a compound statement's header counting only its own; `None` only in a unit not made by the parser, since the store refuses a statement without one), export status and, for a block, its `parent` function's id. `map_units` adds `change`, `changed_lines` and, on a `modified` unit, `base`, its `BasePlace` (file and lines in the base commit, and the `symbol` of the base unit there, `None` when no unit holds them); `base_place` gives that for any unit, an index unit's being its own place; `prepare` adds `normalised` and `fingerprint`, and with hash proof on `runs` (its `StatementRun`s: lines, named nodes, `fingerprint` and `raw` hash of each run of `RUN_LENGTH` = 4 statements that reaches `Config.hash_min_nodes`) and `hash_only` (kept under F4's floor for its runs alone, with no vector; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) |
 | `Unit.id` | `units.py` | `file:symbol:level:start-end`, stable within one revision; the key of the index and the store |
 | `Structure` | `units.py` | A unit's cheap structural features from stage 3: nesting depth, loop count, call count |
 | `UnitRef` | `units.py` | A unit's location without its code, as findings carry it |
-| `Hunk`, `FileDiff` | `units.py` | A diff in git's terms; a path is `None` for an added or deleted file |
-| `DiffUnits` | `units.py` | Stage 1's output: units to check, and the `excluded` index ids (F3) |
+| `Hunk`, `FileDiff` | `units.py` | A diff in git's terms; a path is `None` for an added or deleted file. `FileDiff.base_lines(lines)` maps a range of the new side to the old side (stage 1), `head_lines` the old side to the new (stage 8) |
+| `DiffUnits` | `units.py` | Stage 1's output: units to check, the `excluded` index ids (F3), and the diff's files (`diffs`) |
+| `ToHead` | `units.py` | Moves a base place to the checked tree through the diff's files (`ToHead.of(diffs)`; `lines`, `ref`): stage 8, for indexed units |
 | `Hit` | `findings.py` | One vector-index result: unit id and score |
 | `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine, `None` for a proven pair with a hash-only unit, and the alignment score; `Scores.cosine` gives the cosine where it must exist, raising `ValueError` on `None`: the sweep and the experiments read it), `MatchedRange`s, their `RangeSource` (`alignment`; `proof` for a proven pair's equal runs; `units`, both units' whole ranges, which stage 8 gives a pair with neither), and for a proven pair its `Proof` (`form`, a `ProofForm`: `verbatim` or `renamed`; `bucket`, the functions other than the new unit's that share the hash; `region`, the region a proven finding points at, and `differs`, the tokens that differ there, stage 4; `reversed()` swaps the sides; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), and from stage 4 its `Company` (`basis`, a `CompanyBasis`: `run` or `hits`; `members`, `Member`s: a `UnitRef`, its module and whether it is in the diff; `at_least`; `run`; `count`, `files` and `modules`; `new`, the new unit as a member, left out of the JSON; `reversed(match)` swaps the sides; [the findings schema](#findings-schema)), `None` for a sweep pair, and from stage 4 its `existing`: a tuple of at most `EXISTING_KEPT` (3) `Existing` candidates (`unit`, a `UnitRef`; `score_new` and `score_match`; `in_company`; `importable`, a `Dependency` that stage 8 sets, `None` until then), `()` when searched and none found, `None` when not searched (a block pair, a pair with a hash-only side, or a sweep pair). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints, `locations(stage)` their location ids (`location_id` with prefix `l-` over each unit's file, symbol, level and fingerprint), and `key(stage)` the `pair_fingerprint` of the fingerprints, or of the location ids for a proven pair whose two fingerprints are equal, each raising `StageError` for `stage` when `prepare` has not run. `Verdict`, `Judgement`, `Confidence` and the verdict-cache keys went with the judge (ADR-0027) |
-| `Finding` | `findings.py` | One finding, facts only (ADR-0027): its `kind` (`FindingKind`: `proof` or `cosine`, from `proof`), units, ranges, scores, `embedding_model`, proof, company and `existing`; `to_dict()` gives the JSON below |
+| `Finding` | `findings.py` | One finding, facts only (ADR-0027): its `kind` (`FindingKind`: `proof` or `cosine`, from `proof`), units, their places in the base, ranges, scores, `embedding_model`, proof, company and `existing`; `to_dict()` gives the JSON below |
 | `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints, their stage 3 vectors (both, or neither for a proven pair's entry), the reason, the `config_version` those vectors come from, and for the entry of a proven pair whose two fingerprints are equal both units' location ids (`new_location`, `match_location`; both or neither; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)). `pair_fingerprint` is its order-free key, as `Pair.key` gives it: over the location ids when it has them, else the fingerprints; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new`, or `None` for an entry without them |
 | `FittedTransform` | `records.py` | The transform fitted for one config version (N4). Vectors are `Vector`, a float32 numpy array. `apply_transform(raw, transform, parts=...)` applies it (stages 3 and 6); `width` is the width of its output |
 | `OutcomeEvent`, `FailureEvent` | `records.py` | Structured events (F12, N6). `OutcomeEvent.for_pair(key, outcome, version, label, reason)` builds the event of a pair that never became a finding: detail `"<reason>: <label>"`, or the label alone |
@@ -155,7 +156,8 @@ ports as arguments.
 
 ### 1. `map_units(repo, parser, base, head) -> DiffUnits`
 
-Maps the diff from `base` to `head` to units (F1, F3). Files the parser does not support are
+Maps the diff from `base` to `head` to units (F1, F3), and returns the diff's files too
+(`DiffUnits.diffs`), for stage 8's tree lines. Files the parser does not support are
 skipped on both sides, and so are units its `keep` argument rejects: the check passes
 `Config.keeps_kind`, so while `Config.callback_blocks` is off a callback's sub-block is
 neither checked, excluded nor counted.
@@ -163,7 +165,11 @@ neither checked, excluded nor counted.
 - **Units to check** are the `head` units (functions and sub-blocks) that hold at least one
   added or changed line, by the diff's new-side hunk ranges. Each carries `changed_lines`
   (those ranges cut to the unit, merged) and `change`: `added` when every line of the unit is
-  changed, else `modified`. Only the touched sub-blocks of a modified function are included.
+  changed, else `modified`. A `modified` unit also carries `base`, its place in the base
+  commit (the old path, if renamed): the base unit of its level that holds the most of its
+  unchanged lines, with that unit's lines and `symbol`, or its own lines mapped through the
+  hunks (`FileDiff.base_lines`) when none does ([findings schema](#findings-schema)); an
+  `added` one has none. Only the touched sub-blocks of a modified function are included.
   A unit that only lost lines has nothing to check and is left out.
 - **Excluded ids** are `base` unit ids, because the index is built at `base` (the spec's
   open question on which commit the index reflects is settled this way for phase 0): every
@@ -462,7 +468,8 @@ this reference at that tag.
 ### 8. `merge_emit(pairs, store, config, module_map) -> tuple[Finding, ...]`
 
 Turns the pairs that reach it into findings, facts only (spec stage 8, F1, F9, F12, F14, N3;
-[ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)). Findings keep
+[ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)). It also takes
+`diffs`, stage 1's `DiffUnits.diffs` (**Tree lines** below). Findings keep
 the order of the first input pair of their merge group. There is no verdict, delivery rule,
 scope, `public_api` or `dependency`: every finding goes to the caller, which decides it.
 
@@ -505,6 +512,14 @@ scope, `public_api` or `dependency`: every finding goes to the caller, which dec
   every cross-module dependency is `unknown`, so only a candidate in the pair's own module
   is `allowed`. `null` when no candidate is left or none was searched for. `pipeline.py`
   passes the map; with `module_map` `fallback` it is `ModuleMap.fallback(Config.source_roots)`.
+- **Tree lines** (`_in_head`). Every line number in a finding is the checked tree's. An
+  indexed unit has the base commit's lines, so stage 8 moves them through stage 1's
+  `DiffUnits.diffs` (`ToHead`, `FileDiff.head_lines`), and a renamed file's path to its new
+  one: the match when it is indexed, with the match side of the ranges and of the company's
+  `run`, the company's members not `in_diff`, and `existing`. The move is a shift, exact,
+  because search never returns an excluded id, and stage 1 excludes every base unit a hunk
+  removes lines from or inserts into and every unit of a deleted or renamed file. The ids,
+  the range checks, the merging and `match_base` use the lines from before the move.
 - **Finding ids** are `f-` and 16 hex digits of a SHA-256 over each unit's file, symbol,
   level and fingerprint (new unit first), not its lines: the same pair of locations with
   the same code gets the same id on every run, through edits elsewhere in the file, and a
@@ -775,7 +790,10 @@ whether or not stdout is a terminal; `cli.py` builds it from the result objects
 characters> under config <version>` (the run's base commit and config version, once;
 ADR-0027, decision 2), then each finding: its id and how it was found (`cosine 0.912
 (<model>)`, or `proof`, with its cosine when it has one), its `new:` and `match:` units as
-`file:start-end symbol`, a `lines:` line per matched range that is not both units' whole
+`file:start-end symbol`, each followed by `(base 43-60)` (`(base <old path>:43-60)` in a
+renamed file, `(base 43-60 <symbol>)` when the base unit there is another) when its place in
+the base commit differs, or `(all lines new)` when it has
+none there, a `lines:` line per matched range that is not both units' whole
 lines (a proof's runs, or alignment's range), a `proof:` line for a proven pair and a
 `company:` line (below); then any warnings, the run folder and the `toki answer` forms.
 `sweep`'s text starts `toki sweep: 3 groups of copies to look at in <commit>` (or `no group
@@ -1048,8 +1066,8 @@ read by `files.instructions_text()`, and exits 0. The text is the instruction a 
 puts in its `CLAUDE.md` or `AGENTS.md` so that its coding sessions run `toki check`: when
 to run it, how to decide each finding, how to record the agent's and the user's answers
 with `toki answer`, and what each line of a finding states: the `compared with` line, `proof`
-or `cosine <score> (<model>)`, `new:`, `match:`, `lines:`, `proof:` and `company:`. It
-names no judge and says nothing about code sent to a model, since no command sends any
+or `cosine <score> (<model>)`, `new:`, `match:` and their `base` lines, `lines:`, `proof:` and `company:`. It
+names no judge and says nothing about code sent to a language model, since no command sends any
 ([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md), decision 20).
 It names the installed command and no path. How to add it is in the
 [guide](../guides/checking-a-diff.md#add-the-check-to-a-repository).
@@ -1475,6 +1493,8 @@ holds here too. Where Python differs:
   "kind": "cosine",
   "new_unit": {"file": "src/import/rows.ts", "symbol": "parseRows", "lines": [40, 72], "level": "function"},
   "match_unit": {"file": "src/import/csv.ts", "symbol": "readTable", "lines": [12, 58], "level": "function"},
+  "new_base": {"file": "src/import/rows.ts", "lines": [31, 60], "symbol": "parseRows"},
+  "match_base": {"file": "src/import/csv.ts", "lines": [12, 58], "symbol": "readTable"},
   "matched_ranges": [{"new": [40, 72], "match": [12, 58]}],
   "scores": {"embedding_cosine": 0.91, "alignment": null},
   "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
@@ -1490,7 +1510,27 @@ holds here too. Where Python differs:
 `kind` is `cosine` for a pair found by its embedding cosine and `proof` for a proven copy
 (`FindingKind`, from `proof`). `embedding_model` is the model behind `scores.embedding_cosine`
 (`Config.embedding_model`), `null` when the cosine is. The run names its base commit and
-config version once, in the findings document, not in each finding. `finding_id` is `f-` and
+config version once, in the findings document, not in each finding.
+
+`new_base` and `match_base` say where each unit is in that base commit (`Unit.base_place`),
+for `git log -L` on it. Every other line number in a finding is the checked tree's: a diff
+unit's own, an indexed unit's moved through the diff (stage 8, "Tree lines"); stage 4 searches
+the diff's units against each other, so the match can be one of the diff's too. An indexed
+unit's base place is its own file, lines and symbol. A `modified` unit's is the base
+unit of its level that holds the most of its unchanged lines, which map through the diff
+exactly (`FileDiff.base_lines`; the smallest on a tie, so an inner function and not the one
+around it): that unit's lines and `symbol`. Another `symbol` says the unit was renamed, or
+replaced that code in place. `null` means every line of the unit is new. Runs saved before 2026-12-18 lack
+both keys, and those saved before 2026-12-19 lack `symbol`. Their limits:
+
+- Where no base unit of the level holds an unchanged line (code that was outside any unit),
+  they are the unit's lines mapped through the diff and `symbol` is `null`; an end that falls
+  in a rewritten hunk then takes the hunk's whole old side.
+- `null` is not "no history": a unit moved from elsewhere, or wholly re-written, has it too.
+- Runs saved before 2026-12-19 give an indexed unit's lines, in `match_unit`, the match side
+  of `matched_ranges`, `company` and `existing`, as the base commit's.
+
+`finding_id` is `f-` and
 16 hex digits, stable for the same locations and code (see stage 8), not the spec's date and
 counter. Every finding is written and shown; the caller decides each one. A test
 (`tests/test_merge_emit.py`) checks that this example has the keys `Finding.to_dict` writes,

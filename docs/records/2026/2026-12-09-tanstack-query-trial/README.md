@@ -74,8 +74,8 @@ and [say when a change did not reach an intentional twin](../../../backlog.md#sa
 The trial meets the trigger of
 [source roots below the top directory](../../../backlog.md#source-roots-below-the-top-directory),
 and adds data to nine more entries, each linking here, among them
-[match line numbers in a file the branch also changed](../../../backlog.md#match-line-numbers-in-a-file-the-branch-also-changed)
-(a pair of two new units has the new tree's lines) and
+match line numbers in a file the branch also changed
+([fixed on 2026-12-18](../../../reference/diff-check-pipeline.md#findings-schema); a pair of two new units has the new tree's lines) and
 [languages other than TypeScript and Python](../../../backlog.md#languages-other-than-typescript-and-python)
 (`.cjs`, `.vue` and `.svelte` files go unread).
 

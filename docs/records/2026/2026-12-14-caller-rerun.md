@@ -94,5 +94,5 @@ take. The review labels copies, not decisions, and cannot score the agent's 79 k
   [backlog entry](../../backlog.md#nothing-measures-the-callers-decisions)
 - Multi-line `toki answer` denied by a trial's allow-list —
   [backlog entry](../../backlog.md#the-trial-allow-list-denies-multi-line-toki-answer)
-- Match line numbers in a file the branch also changed —
-  [backlog entry](../../backlog.md#match-line-numbers-in-a-file-the-branch-also-changed)
+- Match line numbers in a file the branch also changed — fixed on
+  2026-12-18: [a finding's base lines](../../reference/diff-check-pipeline.md#findings-schema)

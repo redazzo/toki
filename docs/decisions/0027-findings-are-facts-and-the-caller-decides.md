@@ -292,3 +292,25 @@ not copies, and that no finding is ever acted on without a person.
   F9 to F11, F14, N1 to N5, the finding object and the rollout.
 - [The pipeline reference](../reference/diff-check-pipeline.md): the check and the sweep as
   built.
+
+## Amendment, 2026-12-18
+
+Agreed with the user that day, and its second point on 2026-12-19, after the review of PR #98.
+No numbered decision is replaced.
+
+- **Decision 2 gains a fact: where each side is in the base commit.** A finding also has
+  `new_base` and `match_base`, each the file and lines its unit has in the run's base commit,
+  with the symbol of the base unit there (another one when the unit was renamed or replaced
+  that code), or `null` when every line of the unit is new. A unit the diff changed carries
+  the lines of the tree that was checked, on the match side too, since the diff's units are
+  searched against each other. The instruction text has the caller read each side's history
+  at the base (`git log -L`), and nothing said which lines to give it.
+- **Every other line number in a finding is the checked tree's.** An indexed unit's lines
+  were the base commit's, so one finding mixed two systems, and nothing said which a line
+  was in: a match the work did not touch, in a file it changed above the match, pointed at
+  other code in the tree. Its lines, wherever they appear (the match, its side of the
+  ranges, the company, `existing`), are moved to the tree; the base's are in `new_base` and
+  `match_base` alone.
+- **Nothing else changes.** Which pairs are found, their ids and cosines stay as they were.
+  How the lines are worked out, and their limits, are in the
+  [pipeline reference](../reference/diff-check-pipeline.md#findings-schema).

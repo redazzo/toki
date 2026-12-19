@@ -27,6 +27,7 @@ from toki.model import (
     INDEX_FORMAT,
     UNIT_LEVELS,
     AdapterError,
+    BasePlace,
     BuildKey,
     Config,
     FailureEvent,
@@ -588,6 +589,19 @@ def test_a_check_whose_build_is_pruned_fails_open(
         assert "cannot load" in result.failure.message or "pruned" in result.failure.message
 
 
+def test_a_match_in_a_file_the_work_changed_above_it_has_the_trees_lines(tmp_path: Path) -> None:
+    """The match is indexed, at the base's lines 1-10; the work adds 3 lines above it, so the
+    finding gives the tree's 4-13 and keeps 1-10 as its base place."""
+    copy = SUM_PRICES.replace("sumPrices", "orderTotal")
+    above = "// one\n// two\n// three\n" + SUM_PRICES + "\n" + TINY
+    w = World(tmp_path, {"src/orders/sum.ts": copy, "src/cart/total.ts": above})
+    w.build()
+    (finding,) = w.check().findings
+    assert (finding.match_unit.symbol, finding.match_unit.lines) == ("sumPrices", LineRange(4, 13))
+    assert finding.match_base == BasePlace("src/cart/total.ts", LineRange(1, 10), "sumPrices")
+    assert finding.matched_ranges == (MatchedRange(LineRange(1, 10), LineRange(4, 13)),)
+
+
 def _contents(w: World) -> dict[Level, list[tuple[str, list[float]]]]:
     """What the world's index holds, by level, in order."""
     return {
@@ -618,6 +632,9 @@ def test_findings_and_events_match_pinned_literals(world: World) -> None:
                 "lines": [1, 10],
                 "level": "function",
             },
+            # Where each side is in the base: the new function is not, the match is indexed
+            "new_base": None,
+            "match_base": {"file": "src/cart/total.ts", "lines": [1, 10], "symbol": "sumPrices"},
             # ADR-0027: both units' whole ranges
             "matched_ranges": [{"new": [1, 10], "match": [1, 10]}],
             "scores": {"embedding_cosine": pytest.approx(0.99949, abs=1e-5), "alignment": None},
@@ -850,6 +867,8 @@ def test_check_writes_the_findings_document_of_the_schema(world: World) -> None:
         "kind",
         "new_unit",
         "match_unit",
+        "new_base",
+        "match_base",
         "matched_ranges",
         "scores",
         "embedding_model",
