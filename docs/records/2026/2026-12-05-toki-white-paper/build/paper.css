@@ -116,7 +116,9 @@ section.footnotes { font-size: 0.85rem; color: var(--muted); }
 @media print {
   html { font-size: 10.5pt; }
   body { max-width: none; padding: 0; }
-  nav#TOC { break-after: page; }
+  /* The shortened paper: contents share page 1 with the abstract, and a figure is at most
+     about a third of a page tall, so that the paper stays short. */
+  figure svg { max-height: 80mm; width: auto; max-width: 100%; margin: 0 auto; }
   a { text-decoration: none; }
   h1 { break-after: avoid; }
 }

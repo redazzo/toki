@@ -1,38 +1,37 @@
 # Where your code goes
 
-A duplication check is not worth a confidentiality risk, so toki is built to send your code to
-no one. Under the shipped configurations, nothing that toki does sends code off your machine.
+Checking for duplicate code shouldn't mean leaking your codebase. Under the shipped configs,
+toki never sends source code off your machine.
 
-## What stays on your machine
+## What stays local
 
-- **Parsing, embedding, search and proofs.** The embedding model runs locally, and the hashes
-  behind a proof are computed locally. Your code is not sent anywhere to be turned into
-  vectors.
-- **Findings and sweep groups.** toki asks no language model about a pair: it reports facts,
-  and the coding agent that runs it decides. Nothing outside the machine reads the pairs it
-  finds.
-- **Indexes and saved runs.** They live under toki's home (`~/.local/share/toki` by default),
-  outside every repository. Runs quote code, so toki refuses a home inside the repository it
-  checks.
-- **`toki status`, `toki history`, `toki answer` and `toki setup`.** These make no model call
-  and no network call.
+- **Parsing, embedding, search, and hash proof:** Everything runs locally. No code is sent to
+  an external API to generate vectors or hashes.
+- **Findings and sweep groups:** toki makes no external LLM calls to evaluate matches. It
+  emits facts locally, and your coding agent decides.
+- **Indexes and saved runs:** Stored under toki's home (`~/.local/share/toki` by default),
+  outside all repositories. Because runs quote source code, toki refuses to use a home
+  directory inside a repo.
+- **`toki status`, `toki history`, `toki answer`, and `toki setup`:** Zero network or model
+  calls.
 
-A sweep report quotes no code but names files and functions. For a non-public repository,
-write it outside every repository.
+Sweep reports don't quote source code, but they do list file paths and function names. For
+private repos, write them outside any repository.
 
-The coding agent that reads the findings is another matter: it sends what it reads to its own
-provider under its own terms, as it does for the rest of its work. toki adds nothing to that.
+Your coding agent is separate: whatever findings it reads are sent to its own model provider
+under your existing terms, just like the rest of your codebase. toki adds no extra exposure.
 
-## The model weights
+## Model weights
 
-The first run downloads the embedding model's weights from Hugging Face into
-`~/.cache/huggingface`. The download sends nothing about your code.
+On your first run, toki downloads the embedding model weights from Hugging Face into
+`~/.cache/huggingface`. No information about your code is transmitted during this download.
 
 ## Optional: Voyage embeddings
 
-A configuration can set `embedding_model = "voyage-code-3"` to embed through the Voyage AI API
-instead of locally. That sends code to Voyage, is charged per token, and is intended for public
-code only. No shipped configuration uses it.
+You can set `embedding_model = "voyage-code-3"` in a custom config to embed via the Voyage AI
+API instead of locally. This sends code to Voyage, bills per token, and is meant for public
+repos only. No shipped preset uses it.
 
-The full rule is in
-[where code can leave the machine](https://github.com/redazzo/toki/blob/main/docs/reference/architecture.md#where-code-can-leave-the-machine).
+See
+[where code can leave the machine](https://github.com/redazzo/toki/blob/main/docs/reference/architecture.md#where-code-can-leave-the-machine)
+for the governing architecture rule.

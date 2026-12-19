@@ -15,9 +15,9 @@ Nothing here is part of the toki package; `scripts/check` only lints and formats
 | File | What |
 |---|---|
 | `README.md` | The paper, in pandoc Markdown that GitHub also renders |
-| `figures/fig-*.svg` | One SVG per figure. Figures 1–8 are written by hand (no drawing tool, so no other source); figures 9–14 are written by `build/figures.py` |
-| `build/figures.py` | Writes figures 9–14 from `build/data/*.csv` (Python 3, standard library only) |
-| `build/data/*.csv` | The values behind figures 9–14, taken from Table 2, its experiment logs and the first-use record |
+| `figures/fig-*.svg` | One SVG per figure. `fig-1` to `fig-8` are written by hand (no drawing tool, so no other source); `fig-9` to `fig-14` are written by `build/figures.py`. The file numbers are those of the long edition of 2026-12-18; the shortened paper shows seven of them (`fig-3`, `4`, `6`, `10`, `12`, `13`, `14`) as Figures 1 to 7, and the rest stay for the record and its history |
+| `build/figures.py` | Writes `fig-9` to `fig-14` from `build/data/*.csv` (Python 3, standard library only) |
+| `build/data/*.csv` | The values behind `fig-9` to `fig-14`, taken from the long edition's Table 2, its experiment logs and the first-use record |
 | `build/paper.lua` | Pandoc filter: inlines each SVG in a `<figure>` with its caption, captions the tables, and turns links to repository files into plain text |
 | `build/paper.css` | The one layout for screen and print: text column, A4 pages, page numbers, no figure or table split across pages |
 | `toki-white-paper.html` | Self-contained: inline CSS and SVG, system fonts, no script or network request |
@@ -33,7 +33,7 @@ Nothing here is part of the toki package; `scripts/check` only lints and formats
 ## Commands
 
 Run from this folder. After a change to `build/data/*.csv` or `build/figures.py`, first
-redraw figures 9–14 (it overwrites them):
+redraw `fig-9` to `fig-14` (it overwrites them):
 
 ```bash
 python3 build/figures.py
@@ -59,7 +59,7 @@ the stylesheet. In the cloud container the paper was built in, `chromium` is
 ## Checks after a build
 
 ```bash
-grep -c '<svg' toki-white-paper.html          # 14: every figure inline
+grep -c '<svg' toki-white-paper.html          # 7: every figure inline
 grep -o 'src="[^"]*"' toki-white-paper.html   # nothing: no external file loaded
 pdfinfo toki-white-paper.pdf                  # A4, title from the paper's heading
 ```

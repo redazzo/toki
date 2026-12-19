@@ -9,20 +9,17 @@ hide:
 <h1 class="tk-brand"><img src="assets/logo.svg" alt=""><span class="tk-wordmark">toki</span></h1>
 <p class="tk-adze">The codebase adze</p>
 
-<p class="tk-tagline">Finds code that copies or re-writes code already in your repository.</p>
+<p class="tk-tagline">Catch exact and near-duplicate code written by coding agents.</p>
 
-A coding agent writes code from what is in its context window: the task, the files it has
-opened and the results of its searches, but rarely the whole repository. When a task needs a
-helper, writing one is the cheapest course of action, and if an equivalent helper already
-exists three directories away, the agent has written a copy. A copy that works passes the
-tests, and review seldom catches it, because the original is not in the diff. Over time the
-two copies drift apart: a fix reaches one and not the other.
+Coding agents frequently re-implement logic that already exists in your repo because their
+context windows only show a slice of the codebase. The duplicated code passes tests, and
+reviewers rarely spot the original since it isn't in the diff. Over time, these clones
+*drift*: a bug fix or behavior change lands in one copy, while the other quietly falls behind.
 
-toki finds such copies and reports each one as facts: where the two pieces lie, and either how
-alike an embedding model finds them or a proof that one copies the other. The coding agent
-that ran the check then reads both sides and their history, and decides whether to reuse the
-existing code, extract one shared implementation, or keep both. Nothing changes without your
-approval.
+toki detects these clones and reports them as verifiable facts: the exact locations of both
+implementations, plus either their cosine similarity in embedding space or a hash proof of
+duplication. toki leaves the refactoring decision to your coding agent—which has full access
+to the repo and its git history—and nothing changes without your approval.
 
 [Get started](getting-started.md){ .md-button .md-button--primary }
 [View on GitHub](https://github.com/redazzo/toki){ .md-button }
@@ -45,81 +42,80 @@ f-3c2a9e01b47d5f10  proof, cosine 0.912 (Qwen/Qwen3-Embedding-0.6B)
 
 </div>
 
-## Two modes
+## Two complementary modes
 
-toki performs one comparison on two different inputs.
+Both modes use the same comparison engine on different inputs.
 
 <div class="grid cards" markdown>
 
--   :material-source-branch-check:{ .lg .middle } __The diff check: `toki check`__
+-   :material-source-branch-check:{ .lg .middle } __Diff check: `toki check`__
 
-    Compares the functions and blocks that your branch adds or changes with an index of the
-    whole codebase, while undoing a copy still takes one edit. A coding session runs it
-    before it proposes a commit. Once the index is built, a check takes seconds.
+    Compares new or modified functions and code blocks against a repo-wide index right when
+    they're introduced—when cleanup is cheapest. Your coding agent runs it before proposing a
+    commit; once indexed, checks finish in seconds.
 
     [Getting started](getting-started.md)
 
--   :material-magnify-scan:{ .lg .middle } __The sweep: `toki sweep`__
+-   :material-magnify-scan:{ .lg .middle } __Repo sweep: `toki sweep`__
 
-    Compares every function and block in one commit with every other, and lists the copies
-    and near-copies already present, in groups. You, or a coding session, then decide which
-    to merge.
+    Runs an all-pairs comparison across every function and block in a single commit to
+    surface existing duplication, grouped into exact and near-duplicate clusters.
 
     [Sweeping a repository](sweep.md)
 
 </div>
 
-## What it does, and what it does not
+## Design principles
 
 <div class="tk-features" markdown>
 
--   :material-file-check-outline:{ .lg .middle } __Checks code that exists__
+-   :material-file-check-outline:{ .lg .middle } __Checks real code, not intent__
 
-    It runs after the code is written, so it compares real code with real code rather than
-    a description of what the agent intends to write.
+    Runs after the code is written, comparing actual implementations instead of relying on
+    the agent's description of what it plans to write.
 
--   :material-code-braces:{ .lg .middle } __Compares functions and blocks__
+-   :material-code-braces:{ .lg .middle } __Function and sub-block granularity__
 
-    A copied loop or branch is found even when the functions around it differ.
+    Catches duplicated loops and branches even when the surrounding functions look completely
+    different.
 
--   :material-target:{ .lg .middle } __Blames a change only for its own copies__
+-   :material-target:{ .lg .middle } __Only flags new duplication__
 
-    A check compares only the code that your change touches, so a copy that was already
-    present elsewhere is not attributed to a new edit.
+    Evaluates only the code touched by your diff, so incremental PRs are never dinged for
+    pre-existing duplication.
 
--   :material-scale-balance:{ .lg .middle } __States facts, not opinions__
+-   :material-scale-balance:{ .lg .middle } __Evidence, not opinions__
 
-    A finding gives a cosine or a proof, and both sides' places. toki judges nothing: the
-    agent decides each finding with evidence from the repository.
+    Reports a cosine score or hash proof alongside exact file and line coordinates. toki
+    doesn't judge; your agent investigates and decides using repo history.
 
--   :material-shield-check-outline:{ .lg .middle } __Never blocks your work__
+-   :material-shield-check-outline:{ .lg .middle } __Non-blocking__
 
-    If a check fails or runs out of time, it says why, gives the fix and exits 0. The
-    session carries on.
+    Fails open. On an error or timeout, `toki check` prints the cause and fix and exits `0`,
+    so it never breaks your workflow.
 
--   :material-lock-outline:{ .lg .middle } __Keeps your code on your machine__
+-   :material-lock-outline:{ .lg .middle } __Local by default__
 
-    The shipped configurations embed code with a local model and call no other model, so
-    no code leaves the machine.
+    Shipped configs embed code locally and make zero external LLM calls—your source code
+    never leaves your machine.
 
 </div>
 
-## What to expect
+## Empirical results at a glance
 
-toki has been measured on a handful of public repositories and used on one private one; the
-[evidence and limits](evidence.md) page sets out what was measured and what was not. In brief:
+We evaluated toki on several public repos and deployed it on one private repo. See
+[Evidence and limits](evidence.md) for the full methodology and caveats.
 
-- **It finds the copies that matter.** In each of the five repositories on which toki was
-  tried, it paired a copy that had drifted, one that a fix had reached and its twin had not.
-- **It helps the agent consolidate.** With the findings, agents matched the consolidations
-  that maintainers later made in 4 of 8 sessions, against 2 of 8 without them.
-- **It costs reading.** About four in five cosine findings are not copies, and sessions with
-  toki cost 61% more and took 2.5 times as long, because the agent reads every finding.
+- **Catches real drift.** Across all five evaluated repos, toki surfaced drifted clones where
+  a fix had landed in one copy but missed its twin.
+- **Improves agent decisions.** Agent sessions given toki findings matched historical
+  maintainer consolidations in 4 of 8 runs, versus 2 of 8 without.
+- **Adds review overhead.** Roughly 4 in 5 cosine findings are not true clones. Because the
+  agent inspects every finding, toki-assisted sessions cost 61% more and took 2.5× longer.
 
 ## Status
 
-toki works on **TypeScript** and **Python** repositories, on Linux and other POSIX systems.
-It is in its report-only phase: it shows findings and records the answers to them, so that the
-decisions made on them can be measured before anything is allowed to act on a finding by
-itself. The current release is **0.6.1**. toki is open source under the
+toki supports **TypeScript** and **Python** on Linux and other POSIX systems. It is currently
+report-only: it emits findings and logs decisions so you can validate precision before
+allowing autonomous refactors. Current release: **0.6.1**. Open source under the
 [MIT License](https://github.com/redazzo/toki/blob/main/LICENSE).
