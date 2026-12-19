@@ -1,33 +1,31 @@
 # Sweeping a repository
 
-A check attributes to a change only the copies that the change makes. The copies already in a
-codebase need a different tool: `toki sweep` compares every function and block in one commit
-with every other unit of its kind, and lists the copies and near-copies it finds, in groups.
-The sweep is report-only. Nothing judges the groups: you, or a coding session, read each one in
-the repository and decide which to merge.
+`toki check` only catches duplication introduced by a new diff. To surface pre-existing
+duplication across your codebase, use `toki sweep`: it runs an all-pairs comparison across
+every function and block in a commit (comparing functions to functions and blocks to blocks)
+and clusters exact and near-duplicates into groups.
 
-Run a sweep when you adopt toki in a repository, and again whenever you want to clear old
-duplication. It is not part of a coding session's routine; the check is.
+Sweeps are strictly report-only. You—or a coding agent—inspect the groups and decide what to
+consolidate. Run a sweep when you first adopt toki, and periodically afterward to clear
+accumulated duplication. Unlike `toki check`, it isn't part of your commit loop.
 
-## 1. Decide the scope
+## 1. Define the scope
 
-A unit is in scope when it lies under one of the configuration's `source_roots` folders, at
-any depth (`src` by default), and passes the same size floors as a check: at least five
-statements for a function and three for a block, with tests, type declarations, generated and
-vendored code excluded. `toki setup` writes the source folders it finds into
-`.toki/config.toml`, and `toki status` reports how many of the repository's files lie under
-them.
+A unit is included if it lives under your config's `source_roots` (`["src"]` by default) at
+any depth and passes the standard noise filter: at least 5 statements for functions and 3 for
+blocks, excluding tests, type declarations, generated code, and vendored files. `toki setup`
+populates `source_roots` in `.toki/config.toml`, and `toki status` shows how many files it
+covers.
 
-To leave out further code, such as examples or benchmarks, set `exclude_globs`. The list
-replaces the shipped one rather than adding to it, and it changes what is indexed, so the
-configuration needs a `version` of its own
-([Configuration](configuration.md#changing-anything-else)).
+To exclude additional paths like examples or benchmarks, set `exclude_globs`. Because this
+replaces the default exclusion list and changes what gets indexed, your config must declare
+its own `version` ([Configuration](configuration.md#customizing-anything-else)).
 
-## 2. Declare the deliberate copies
+## 2. Declare intentional duplication
 
-Some code is kept in two places on purpose: a deprecated module beside its successor, or a
-package that must not depend on another. Unless it is declared, the sweep reports it every
-time. Declare it in `.toki/sweep.toml`, committed at the commit you sweep:
+Some duplication is deliberate—like a deprecated module kept alongside its replacement, or
+isolated packages that can't share dependencies. Declare these in `.toki/sweep.toml` at the
+commit you're sweeping so they don't clutter every report:
 
 ```toml
 [[deliberate]]
@@ -35,8 +33,9 @@ paths = ["src/adapter/**", "adapters/*/src/**"]
 reason = "the core adapters are removed in v5; their packages succeed them"
 ```
 
-A pair whose two files match two different globs of one entry is left out, and the report
-counts what each entry left out. On hono, this single entry removed 25 of 91 groups.
+Any pair whose two files match two different globs in the same entry is excluded, and the
+report logs how many pairs each rule filtered out. On hono, this single rule removed 25 of 91
+groups.
 
 ## 3. Run the sweep
 
@@ -44,17 +43,17 @@ counts what each entry left out. On hono, this single entry removed 25 of 91 gro
 toki sweep --rev main --out ~/reports/sweep.json
 ```
 
-`--rev` defaults to `HEAD`. If the commit has no index yet, the sweep builds one first and says
-so; an index that a check built for the same commit is reused. A sweep took 34 seconds on hono
-(on one GPU) and 49 to 127 seconds on redis-py, index build included.
+`--rev` defaults to `HEAD`. If the commit isn't indexed yet, `toki sweep` builds the index
+first (or reuses an existing index from `toki check`). Including index creation, a full sweep
+took 34 seconds on hono (single GPU) and 49–127 seconds on redis-py.
 
-The report names files and functions, although it quotes no code. For a non-public
-repository, write it outside every repository.
+While the report doesn't quote source code, it does list file paths and function names. For
+private repos, always write it outside any repository.
 
 ## 4. Read the summary
 
-Without `--json`, the sweep prints a summary. This is the start of a sweep of toki's own
-code:
+Without `--json`, `toki sweep` prints a readable summary. Here's an excerpt from sweeping
+toki itself:
 
 ```text
 toki sweep: 13 groups of copies to look at in 30ec57992f93
@@ -69,49 +68,50 @@ g-near_copies-ff8d60f226a1e306  2 functions (near_copies), best cosine 0.954
   src/toki/adapters/voyage_embedder.py:124-139 VoyageEmbedder.embed
 ```
 
-Each group has an id, its size and kind, and its members. There are two kinds of group:
+Each group includes an ID, size, kind, and member list. There are two kinds:
 
-- **Copy groups** (`copies`): units whose normalised code is identical. Every copy group in a
-  sample of 100 groups, judged by a panel of agents, was right.
-- **Near-copy groups** (`near_copies`): units whose vectors lie close together, at a cosine of
-  at least 0.85. These are leads: about half of the sampled near-copy groups were right.
+- **Copy groups (`copies`)**: Units with identical normalized code. In a 100-group audit by a
+  panel of LLM agents, 100% of copy groups were accurate.
+- **Near-copy groups (`near_copies`)**: Mutual nearest neighbors in embedding space with a
+  cosine of at least `0.85`. Treat these as leads—roughly half of sampled near-copy groups
+  were accurate.
 
-The groups above illustrate the second point. The two `_statements` functions are one walk
-written once per language parser, and the two `embed` methods belong to different embedders;
-whether either pair should share code is a decision that only a reading of both sides can
-make.
+The excerpt above shows why inspection matters: the two `_statements` functions implement the
+same traversal across two language parsers, while the two `embed` methods belong to separate
+embedder backends. Only reading the code tells you which—if either—should be consolidated.
 
-## 5. Decide each group
+## 5. Triage each group
 
-The report is ranked by size and cosine, not by importance: copy groups first, the largest
-first, then near-copy groups by their best cosine. The groups worth acting on are those whose
-copies have drifted, and the order does not reflect drift. On redis-py, three of the four
-listed copies that the maintainers later merged or fixed came 250 or more groups down. Do not
-stop at the top.
+Groups are sorted by size and cosine, **not** by importance: copy groups first (largest to
+smallest), then near-copy groups (highest to lowest max cosine). Because the ranking doesn't
+know about drift, high-value targets can sit deep in the list—on redis-py, three of the four
+clones that maintainers later fixed or consolidated appeared at rank 250 or below. Don't stop
+at the top.
 
-For each group, read the members in the repository and answer the same two questions as for a
-finding ([Reading findings](findings.md#deciding-what-to-do)): do they do the same job, and
-has one ever changed without the other (`git log -L` on each)? Change nothing without the
-approval of the person who owns the code.
+For each group, apply the same two checks as a diff finding
+([Reading findings](findings.md#the-decision-protocol)): are they functionally equivalent,
+and has one drifted from the other (`git log -L`)? Always get the code owner's approval
+before refactoring.
 
-When the list is long, start from the report's `roll_up`. Its `findings` merge the groups whose
-code nests within one file (a whole function and the blocks inside it are likely to be one
-problem), and its `places` name the files that hold several of those merged findings, where one
-refactor may settle them all.
+For large reports, start with `roll_up`:
+- `findings` merges nested groups within the same file (a function and its inner blocks
+  usually represent one issue).
+- `places` highlights files containing multiple consolidated findings where a single refactor
+  can clean up several at once.
 
-Two kinds of wrong group recur: a function paired with a function nested inside it, and a
-caller paired with its callee. Opposite operations (encode and decode, save and load) and
-shared skeletons also appear.
+Common false positives to watch for: a function paired with a nested function inside it, a
+caller paired with its callee, inverse operations (`encode`/`decode`, `save`/`load`), and
+shared structural boilerplate.
 
-## What the sweep does not do
+## Sweep limitations
 
-- **It does not use hash proof.** It finds whole units with identical normalised code, but a
-  short stretch copied into two otherwise different functions is found only by a check.
-- **It does not fail open.** A setup error, such as a malformed `.toki/sweep.toml`, stops the
-  sweep with a message that names the fix, and no report is written.
-- **It writes nothing back.** It changes no code and records no answer.
+- **No hash proof.** Sweeps catch whole units with identical normalized code, but short
+  copied runs inside otherwise different functions are only caught by `toki check`.
+- **Doesn't fail open.** Config errors (like a malformed `.toki/sweep.toml`) abort the sweep
+  with a fix message and write no report.
+- **Read-only.** Sweeps don't modify code or record answers.
 
-The full guide is
-[Run a sweep](https://github.com/redazzo/toki/blob/main/docs/guides/running-a-sweep.md); every
-field of the report is in
-[the sweep report](https://github.com/redazzo/toki/blob/main/docs/reference/diff-check-pipeline.md#the-sweep-report).
+See [Run a sweep](https://github.com/redazzo/toki/blob/main/docs/guides/running-a-sweep.md)
+for the full guide, and
+[the sweep report](https://github.com/redazzo/toki/blob/main/docs/reference/diff-check-pipeline.md#the-sweep-report)
+for the JSON schema.

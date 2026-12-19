@@ -1,101 +1,94 @@
 # FAQ
 
-## Which languages does it support?
+## Which languages are supported?
 
-TypeScript and Python: `.ts`, `.mts`, `.cts`, `.tsx`, `.py` and `.pyi` files, in a repository
-of either language or of both. The default configuration, `v6`, serves both: it leaves out
-each language's tests, stubs, generated code, migrations and build output. Each parser sits
-behind a port, so further languages can be added as adapters, each with its own noise filter
-and a fresh check of the cuts.
+TypeScript and Python (`.ts`, `.mts`, `.cts`, `.tsx`, `.py`, `.pyi`), including mixed-language
+repos. The default `v6` config handles both, excluding tests, stubs, generated code,
+migrations, and build output. Parsers sit behind a port interface, so new languages can be added as
+adapters—each needs its own noise filter and a fresh calibration of the thresholds.
 
-## Should I run a check or a sweep?
+## Should I run `check` or `sweep`?
 
-Both, for different purposes. A coding session runs `toki check` on every branch, to catch a
-copy while undoing it takes one edit. You run `toki sweep` from time to time, to list the
-copies already in the codebase. See [Sweeping a repository](sweep.md).
+Both—they solve different problems. Your coding agent runs `toki check` on every branch to
+catch clones while fixing them is still a single edit. You run `toki sweep` periodically to
+find and clean up duplication already sitting in the codebase. See
+[Sweeping a repository](sweep.md).
 
-## Why did it not find a duplicate that I can see?
+## Why wasn't an obvious duplicate detected?
 
-Usually for one of four reasons:
+Usually one of four reasons:
 
-- **The code is too small.** Functions under five statements and blocks under three are not
-  embedded, and a proof needs a run of four statements, so a one-line rule repeated across
-  short functions goes unseen.
-- **The code is excluded.** Tests, type declarations, generated and vendored files are left
-  out, as is code outside the source folders in a sweep.
-- **The re-write is too different.** A pair is shown only when its cosine reaches the cut
-  (0.70 in `v6`) or a proof finds it, so a re-write that the model finds less alike is missed.
-- **The copy lies outside the change.** A check searches only the units that a diff touches,
-  so a copied block inside a changed function is not searched when the change lies outside
-  that block.
+- **Too short:** Functions under 5 statements and blocks under 3 aren't embedded, and hash
+  proofs require 4 consecutive statements. One-liners repeated across tiny helpers won't be
+  flagged—leave those to code review.
+- **Excluded:** Tests, type declarations, generated files, and vendored code are skipped, as
+  is code outside `source_roots` during a sweep.
+- **Too divergent:** Pairs are only emitted if their cosine hits `0.70` (in `v6`) or a hash
+  proof matches. Heavy rewrites that land further apart in embedding space are missed.
+- **Outside the diff:** `toki check` only inspects units touched by your diff. A duplicated
+  block inside a modified function won't be checked if your edit didn't touch that block.
 
-Leave the small cases to review.
+## Why does `toki check` only flag my code?
 
-## Why does it report only my code?
+By design. It only evaluates functions and blocks touched by your diff so you aren't blamed
+for pre-existing tech debt. To audit the whole repo, run [`toki sweep`](sweep.md).
 
-A check compares only the functions and blocks that your change touches, so duplication that
-was already present elsewhere is not attributed to a new edit. To see the duplication already
-in a repository, run [`toki sweep`](sweep.md).
+## Why does a finding I marked `keep` keep coming back?
 
-## Why is a finding I decided to keep shown again?
+Automatic suppression isn't implemented yet, so `keep` pairs reappear whenever a diff touches
+them. Finding IDs stay stable until either unit's code, file or name changes, so your agent can
+recognize them.
 
-Nothing yet writes toki's suppression list, so a pair that was decided `keep` is shown again
-on every check that touches it. Its id stays the same while neither side's code changes, so an
-agent can recognise it.
+## Most findings aren't clones. Is something broken?
 
-## Most of the findings are not copies. Is something wrong?
+No. The `0.70` cutoff is intentionally low because tighter thresholds immediately drop real
+clones. As a trade-off, roughly 4 in 5 cosine findings aren't clones. Your agent inspects
+each pair and defaults to `keep`. `proof` findings, on the other hand, are deterministic
+copies.
 
-No. The cut is set low, at 0.70, because any higher cut lost real copies, and as a result about
-four in five cosine findings are not copies. A cosine says only that two pieces look alike;
-the agent reads each pair and keeps both by default. A `proof` finding, by contrast, is
-certain to be a copy.
+## How fast is `toki check`?
 
-## How long does a check take?
-
-The first check in a repository builds an index of the main branch, which takes from under a
-minute to a few minutes, longer on a CPU. After that, a check took 5 to 11 seconds in use. A
-coding session should still run it in the background.
+The first run builds the main branch's index (under a minute to a few minutes, slower on
+CPU). After that, checks take 5–11 seconds. Coding agents should still run it in the
+background.
 
 ## What does it cost?
 
-The check itself costs only your machine's time: the embedding model runs locally, and toki
-calls no paid service under the shipped configurations. The coding agent's reading of the
-findings is the real cost: in one trial, sessions with toki cost 61% more and took 2.5 times as
-long. See [Evidence and limits](evidence.md).
+`toki check` itself is free and runs locally—no paid APIs under the default config. The real
+cost is the tokens and time your coding agent spends inspecting findings (in one trial, 61%
+higher session cost and 2.5× longer runtime). See [Evidence and limits](evidence.md).
 
-## Does it need a GPU?
+## Do I need a GPU?
 
-No. It uses a GPU when torch detects CUDA, and the CPU otherwise. An index built on a GPU is
-not reused on a CPU; each kind of machine builds its own.
+No. toki uses CUDA automatically if torch detects a GPU, and falls back to CPU otherwise.
+Note that GPU-built indexes aren't reused on CPU machines—each builds its own.
 
-## Does it work on Windows?
+## Is Windows supported?
 
-No. toki locks its files with `flock`, so it needs Linux or another POSIX system.
+No. toki relies on `flock` for file locking and requires Linux or another POSIX OS.
 
-## Will it change my code?
+## Will toki modify my code?
 
-No. `toki check` and `toki sweep` only report. The only command that writes into a repository
-is `toki setup`, and it asks first. A coding agent that follows the section `toki setup` adds
-changes nothing without your approval.
+No. `toki check` and `toki sweep` are strictly report-only. Only `toki setup` writes files
+(and always asks first). Agents following the generated instructions won't edit anything
+without your approval.
 
-## What happens when it fails?
+## What happens if a check fails?
 
-A check prints `toki check: failed while …`, then the reason and its fix, and exits 0, so the
-coding session carries on unchecked. `toki status` reveals most problems before a check meets
-them.
+It prints `toki check: failed while …` with the cause and fix, then exits `0` so your coding
+session isn't blocked. Running `toki status` catches most setup issues upfront.
 
-| Message starts with | Fix |
+| Error message | Fix |
 |---|---|
-| `toki: command not found` | Run `uv tool update-shell` and open a new shell. |
-| `… is not in a git working tree` | `cd` into a repository, or pass `-C PATH`. |
+| `toki: command not found` | Run `uv tool update-shell` and open a new terminal. |
+| `… is not in a git working tree` | `cd` into a Git repo, or pass `-C PATH`. |
 | `no main branch found` | Pass `--main BRANCH`, or set `main` under `[repository]` in `.toki/config.toml`. |
-| `the check used up its … s of time` | Check a smaller diff, or raise `time_budget_s`. |
-| `The index it uses may be missing or damaged` | Run the `toki index … --rebuild` command that it gives. |
+| `the check used up its … s of time` | Check a smaller diff, or increase `time_budget_s`. |
+| `The index it uses may be missing or damaged` | Run the `toki index … --rebuild` command printed in the output. |
 
 ## Why is it called toki?
 
-A toki is a Māori adze: a stone blade, often of pounamu (greenstone), lashed to a wooden
-handle. It shaped wood: it hollowed out a waka (canoe), dressed a beam for a house or roughed
-out a carving, removing what was not needed so that the form underneath could show. toki does
-the same job for a codebase. It points at the extra copy, so that one piece of code can do
-what two were doing.
+A *toki* is a Māori adze: a stone blade—often *pounamu* (greenstone)—lashed to a wooden
+handle. It's used to shape wood, hollow out a *waka* (canoe), dress a beam, or rough out a
+carving—stripping away what isn't needed so the true form emerges. toki does the same for
+your codebase: removing redundant copies so one implementation does the work of two.

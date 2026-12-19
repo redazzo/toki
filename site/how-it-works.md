@@ -1,32 +1,33 @@
 # How it works
 
-toki turns each function and block into a vector, finds the nearest vectors among the rest of
-the codebase, and checks whether runs of statements are a proven copy. Each part does what it
-does best: embeddings are cheap, so they search everything; hashes prove a copy whatever the
-vectors say; and the coding agent, which can read the whole repository and its history,
-decides what each match means. toki itself judges nothing.
+toki embeds every function and code block into a dense vector, searches the codebase for its
+nearest neighbors, and checks for hash-proven duplicate statement runs. Each layer does what
+it's best at: embeddings cheaply search everything, hashes prove exact/renamed copies
+regardless of vector distance, and your coding agent—with full repo and git history access—
+decides what each match means. toki itself never judges.
 
-## Units
+## Code units
 
-toki compares *units*: functions, and the *sub-blocks* inside them (loops, branches, `try`
-and `case` bodies). Comparing sub-blocks finds a copied loop even when the functions around it
-differ. Units below a size floor, five statements for a function and three for a sub-block,
-are not embedded, because small code is too common to compare usefully; a short function is
-still kept for proof. Tests, type declarations and stubs, migrations, and generated, vendored
-and built files are dropped.
+toki splits code into *units*: named functions and the *sub-blocks* inside them (loops,
+branches, `try`, and `case` bodies). Sub-block granularity catches a duplicated loop even
+when the enclosing functions are completely different.
 
-## Two modes, one comparison
+Units below a minimum size (5 statements for functions, 3 for sub-blocks) aren't embedded
+because tiny fragments match too broadly; short functions are still kept for hash proof.
+Tests, type declarations/stubs, migrations, generated code, vendored files, and build
+artifacts are excluded.
 
-The **diff check** (`toki check`) takes the units that a diff adds or changes and compares each
-with every indexed unit of its level, functions with functions and sub-blocks with sub-blocks,
-and with the diff's other units. In signal-processing terms it is a cross-correlation: one
-signal, the new code, is slid against another, the codebase, to find where they match.
+## Two modes, one engine
 
-The **sweep** (`toki sweep`) compares every unit in scope with every other unit of its level.
-It is an autocorrelation of the codebase against itself, and copies appear as peaks in the
-resulting similarity matrix: identical code as exact peaks, near-copies as soft ones.
+- **Diff check (`toki check`)** compares each unit added or modified in your diff against
+  every indexed unit at the same level (functions vs. functions, blocks vs. blocks) and
+  against other units in the diff. In signal-processing terms, it's a cross-correlation:
+  sliding new code against the codebase to find matches.
+- **Sweep (`toki sweep`)** compares every in-scope unit against every other unit at the same
+  level—an autocorrelation of the codebase against itself. Clones show up as peaks in the
+  self-similarity matrix: exact copies as sharp peaks, near-duplicates as soft peaks.
 
-## The steps of a check
+## The diff check pipeline
 
 <ol class="tk-flow" aria-label="The steps, in order">
   <li class="tk-flow-end">diff</li>
@@ -39,65 +40,61 @@ resulting similarity matrix: identical code as exact peaks, near-copies as soft 
   <li class="tk-flow-end">findings</li>
 </ol>
 
-1. **Map the diff to units.** A tree-sitter parser reads each changed file and finds the
-   functions and sub-blocks that the diff adds or changes.
-2. **Prepare.** The size floors and exclusions above are applied, and each unit's statements
-   are hashed for proof.
-3. **Embed.** A local embedding model, Qwen3-Embedding-0.6B, turns each unit's source text
-   into a vector, behind the instruction "Given a piece of code, retrieve code that implements
-   the same behaviour". Similar code gives nearby vectors. Nothing leaves your machine at this
-   step.
-4. **Search.** The vectors are compared with an index of the main branch (FAISS). Each unit
-   keeps its ten nearest matches at a cosine of at least 0.70, the cut in the default
-   configuration, `v6`.
-5. **Suppress.** Pairs on the suppression list are dropped.
-6. **Merge and emit.** A function and its sub-blocks often match one target several times;
-   such pairs merge into one finding, the proven pair first. On a changed unit, a finding
-   stands only where its lines touch a changed line. Every remaining finding is shown, and the
-   coding agent decides each one.
+1. **Map:** Tree-sitter parses each changed file and extracts added or modified functions and
+   sub-blocks.
+2. **Prepare:** Applies size thresholds and exclusions, and hashes each unit's statements for
+   hash proof.
+3. **Embed:** A local model (`Qwen3-Embedding-0.6B`) encodes each unit's source, prefixed
+   with: *"Given a piece of code, retrieve code that implements the same behaviour."*
+   Functionally similar code lands nearby in vector space. Nothing leaves your machine.
+4. **Search:** Queries a FAISS index of the main branch, keeping up to 10 nearest neighbors
+   with a cosine score ≥ `0.70` (the `v6` default).
+5. **Suppress:** Filters out pairs on the suppression list.
+6. **Merge & emit:** Merges overlapping matches (when a function and its sub-blocks hit the
+   same target, prioritizing proven pairs). For modified units, keeps only findings whose
+   lines intersect a modified line. Emits the rest for your agent to evaluate.
 
-## Proven copies
+## Hash proof
 
-toki also hashes each unit's statements after setting aside names, literals and layout. When
-four consecutive statements, of at least 30 syntax nodes, hash to the same value in two
-functions, the run is proven a copy, even when the vectors are not close enough to pair the
-two. The finding then shows a `proof:` line and the lines of the proven run. A proof is a
-fact: it shows that the code was copied, verbatim or renamed, not that sharing it is right.
+toki hashes runs of statements after normalizing identifiers, literals, and whitespace. When
+four consecutive statements (spanning at least 30 AST nodes) produce identical hashes in two
+functions, toki marks the run as a proven duplicate—even if their embeddings aren't close
+enough to match. The finding includes a `proof:` line and the exact matched line range. A
+proof confirms the code was copied (verbatim or renamed), not that it should be refactored.
 
-## Who decides
+## The decision
 
-A cosine says that two pieces look alike, not that one copies the other, and most pairs above
-the cut are not copies. toki therefore leaves the decision to the agent that ran the check.
-The section that `toki setup` adds directs it to read both sides, check their history with
-`git log -L`, and choose `reuse`, `extract` or `keep` with evidence, keeping both unless
-changing one and forgetting the other would make the program wrong. It changes nothing
-without your approval. [Reading findings](findings.md#deciding-what-to-do) gives the rules.
+A cosine score measures vector proximity, not duplication, and most pairs above `0.70` aren't
+true clones. That's why toki hands findings to your coding agent. Following the instructions
+from `toki setup`, the agent inspects both units, checks `git log -L` for drift, and picks
+`reuse`, `extract`, or `keep` with evidence—defaulting to `keep` unless divergence would
+cause bugs. Nothing is edited without your approval. See
+[Reading findings](findings.md#the-decision-protocol).
 
-## Built to stay out of the way
+## Non-intrusive by design
 
-- **The index is built once per commit and reused.** It is built the first time a check or a
-  sweep needs it, under a lock. Vectors are cached by text, so a re-index embeds only the code
-  that changed. An index is published whole, so a check never reads one that is half built.
-- **A check has a time budget**, 30 minutes in `v6`, and once the index
-  is built it took 5 to 11 seconds in use.
-- **Any error or timeout fails open.** The check prints what it was doing, the reason and the
-  fix, and exits 0.
+- **Index once, reuse everywhere.** Indexes build on demand under a file lock on the first
+  check or sweep. Vectors are cached by source text so re-indexing only embeds changed code,
+  and indexes publish atomically so checks never read a half-built state.
+- **Bounded runtime.** `v6` enforces a 30-minute time budget; once indexed, checks take 5–11
+  seconds in practice.
+- **Fails open.** On errors or timeouts, `toki check` prints what happened, why, and how to
+  fix it, then exits `0`.
 
-## Why after the code is written, and not before?
+## Why check after writing code?
 
-A tool that asks "does this already exist?" before code is written must search from a
-description, and relies on the agent remembering to ask. Once the code exists, there is real
-code to compare, and the check can run every time.
+Tools that ask "does this already exist?" *before* coding have to search from a natural
+language description—and rely on the agent remembering to ask. Checking *after* code is
+written compares real implementations directly and runs automatically on every change.
 
 ## Further reading
 
-The [toki white paper](https://redazzo.github.io/toki/white-paper.html) describes the system in
-full: the design principles, the self-similarity matrix behind the sweep, a worked example on
-hono, the evaluation and the limits. The
-[experiments report](https://redazzo.github.io/toki/experiments-report.html) covers the 37
-experiments behind the shipped configurations; it was written while toki still asked a
-language model to judge each pair, and the
-[decision to remove the judge](https://github.com/redazzo/toki/blob/main/docs/decisions/0027-findings-are-facts-and-the-caller-decides.md)
-explains why it went. The design as built is in the
-[architecture reference](https://github.com/redazzo/toki/blob/main/docs/reference/architecture.md) and the
-[pipeline reference](https://github.com/redazzo/toki/blob/main/docs/reference/diff-check-pipeline.md).
+- [toki white paper](https://redazzo.github.io/toki/white-paper.html): Full system design,
+  self-similarity matrix, worked hono example, evaluation, and threats to validity.
+- [Experiments report](https://redazzo.github.io/toki/experiments-report.html): The 37
+  experiments behind the shipped configs (written when toki still used an LLM judge).
+- [ADR 0027: Findings are facts and the caller decides](https://github.com/redazzo/toki/blob/main/docs/decisions/0027-findings-are-facts-and-the-caller-decides.md):
+  Why we removed the built-in LLM judge.
+- [Architecture reference](https://github.com/redazzo/toki/blob/main/docs/reference/architecture.md)
+  and [Pipeline reference](https://github.com/redazzo/toki/blob/main/docs/reference/diff-check-pipeline.md):
+  Implementation details.

@@ -1,9 +1,9 @@
 # Reading findings
 
-A finding states that a piece of new code and a piece of existing code look alike, or that one
-is a proven copy of the other, and where each lies. It consists of facts that you can verify.
-Whether the two pieces do the same job, and what to do about it, is for the coding agent, or
-for you, to decide.
+A finding reports that a new code unit is either close to an existing unit in embedding space
+or a proven hash duplicate of it, along with exact coordinates for both. Findings are strictly
+verifiable facts—your coding agent decides whether the units are functionally equivalent and
+worth refactoring, and you have final approval.
 
 ## Anatomy of a finding
 
@@ -23,83 +23,81 @@ f-9b41d07e2c5a8f36  cosine 0.781 (Qwen/Qwen3-Embedding-0.6B)
   match: src/export.ts:40-71 renderTable
 ```
 
-| Line | Meaning |
+| Field | Meaning |
 |---|---|
-| `compared with` | Once per run: the commit with which your work was compared, and the configuration. |
-| id and how it was found | `f-` and 16 hex digits, then `proof` when equal hashes prove a copy, or `cosine <score> (<model>)`: how alike that embedding model finds the two pieces, at most 1. The id is the same on every run until either side's code, file or function name changes. |
-| `new` | The code in your change: file, lines and function. |
-| `match` | The existing code that it resembles. |
-| `lines` | Shown when the matched lines are not both units whole, as for a proven run: which lines match which. |
-| `proof` | Shown when the match is a proven copy: the run is equal once names, literals and layout are set aside, either verbatim or renamed. |
-| `company` | Shown when more code than the pair shares the match: for a proof, how many functions share the proven run; for a cosine, how many other units lie near the new one; and the files and modules they occupy. A large company indicates that the pair belongs to a family. |
+| `compared with` | Shown once per run: the base commit and config used for comparison. |
+| ID & mechanism | `f-` + 16 hex chars, followed by `proof` (deterministic hash match) and/or `cosine <score> (<model>)` (embedding similarity, max 1.0). The ID is deterministic and stays stable until either unit's code, file, or name changes. |
+| `new` | The unit in your diff: file, line range, and function name. |
+| `match` | The existing unit it resembles. |
+| `lines` | Shown when the match covers only part of the units (e.g., a proven statement run), mapping the exact line ranges. |
+| `proof` | Shown for hash-proven duplicates: indicates whether the normalized statement run is a verbatim copy or renamed. |
+| `company` | Shown when other code shares the match: for proofs, how many functions share the proven run; for cosines, how many other units sit near the new one, plus their file and module spread. A large company signals a broader clone family. |
 
-Match line numbers refer to the commit on the `compared with` line, and new ones to your
-working tree when the run started. There is one exception: a check also compares the new code
-with itself, so that two new copies in one change find each other, and a match that is itself
-new code carries working-tree lines. The text does not mark that case, so read such a match in
-the working tree.
+`match` line numbers point to the `compared with` commit, while `new` line numbers point to
+your working tree at the start of the run. One exception: `toki check` also compares new code
+against itself to catch duplicates introduced in the same diff. When a `match` is itself new
+code, its line numbers refer to the working tree (text output doesn't flag this yet).
 
-`toki check --json` prints the same findings as one JSON document, with one field more: an
-`existing` pointer, an indexed function that both sides resemble. In the reads made so far it
-seldom named a real helper, so the text leaves it out.
+`toki check --json` outputs the same findings plus an `existing` field pointing to an indexed
+function that both units resemble. Because it rarely surfaced a useful shared helper in
+testing, text output omits it.
 
-## Proof and cosine are different kinds of fact
+## Proofs vs. cosines
 
-A **proof** is certain: four consecutive statements in each side hash to the same value once
-names, literals and layout are normalised, so the run was copied. It does not follow that
-sharing the code is right.
+A **proof** is deterministic: four consecutive statements in both units hash identically
+after normalizing identifiers, literals, and whitespace. That guarantees the code was copied,
+though not that it *should* be consolidated (duplication can be intentional).
 
-A **cosine** says only that the embedding model finds the two pieces alike. Most cosine
-findings are not copies: on the saved runs used to set the cut, about four in five were not.
-Every saved pair lay at or above 0.70, and any higher cut lost real copies at once, so the cut
-is set there; the cost of that choice is reading. A re-write below 0.70 is found only by a
-proof.
+A **cosine** only measures proximity in embedding space. Most cosine findings are not true
+clones—roughly 4 in 5 pairs in our calibration set weren't. Because every logged pair scored
+at least `0.70` and raising the cutoff immediately dropped real clones, `v6` sets the
+threshold at `0.70` and accepts the review overhead. Any re-implementation scoring below
+`0.70` can only be caught via a proof.
 
-## Deciding what to do
+## The decision protocol
 
-A finding is evidence, not an instruction. Before acting on one, establish two things:
+Treat every finding as evidence, not a mandate. Before acting, check two things:
 
-1. **Do the two pieces do the same job,** including at the edges? Two functions that round
-   money may round differently, and two adapters for different platforms can look alike and
-   still belong apart.
-2. **Has one side ever changed without the other?** Run `git log -L <start>,<end>:<file>` on
-   each side. A fix that reached one side and that the other needed too is *drift*, and drift
-   is what distinguishes a copy worth fixing from a copy worth keeping. A finding does not
-   state it, so it must be read from the history. A history that begins with one commit adding
-   the whole range (a moved file, or a shallow clone) shows nothing either way.
+1. **Are they functionally equivalent, including edge cases?** Two currency-rounding functions
+   might use different rounding modes; two platform adapters might look identical but need to
+   stay decoupled.
+2. **Has one evolved without the other?** Run `git log -L <start>,<end>:<file>` on both
+   units. If a bug fix landed in one copy while the other needed it too, that's *drift*—the
+   strongest signal that duplication is hurting you. Since findings don't report drift yet,
+   check git history. (Note: history starting at a single commit—like a file move or shallow
+   clone—is inconclusive.)
 
-Then choose one of three decisions:
+Then pick one of three decisions:
 
-| Decision | When |
+| Decision | When to use it |
 |---|---|
-| `keep` | The default. What differs, what is already shared, or a common part that is boilerplate and has never drifted (a guard, an error check, a request wrapper). |
-| `reuse` | The two implement one rule, so that changing one and forgetting the other would make the program wrong, and the new side can call the existing code. |
-| `extract` | As for `reuse`, but the shared implementation moves to a place that both sides can import. It may cover only a common part of two otherwise different pieces. |
+| `keep` | The default. Use when the units differ in behavior, already share what they should, or only share benign boilerplate (guards, error checks, request wrappers) that hasn't drifted. |
+| `reuse` | Both units implement the same rule—changing one without the other would break correctness—and the new code can call the existing function directly. |
+| `extract` | Same as `reuse`, but the shared logic should move to a common module imported by both sides. Works for shared sub-blocks inside otherwise distinct functions too. |
 
-Saving lines or tidiness is not a reason to share code. The section that `toki setup` adds to
-`CLAUDE.md` or `AGENTS.md` gives a coding agent these rules in full: it decides each finding
-with evidence (file and line), and changes nothing without your approval.
+Don't consolidate just to shave off lines or make code "tidier." The instructions `toki setup`
+adds to `CLAUDE.md` / `AGENTS.md` enforce these rules: the agent must cite file-and-line
+evidence for every decision and wait for your approval before editing.
 
-**Families.** Several findings, or a large company, may point at one function written once per
-framework, per client or per adapter. toki does not list families. The agent may look for the
-other members and propose one abstraction for the family, under the same two conditions, and
-asks you first.
+**Clone families.** Multiple findings or a large `company` often point to a pattern
+re-implemented once per framework, client, or adapter. toki doesn't enumerate families
+automatically, but your agent can find the remaining siblings and propose a single
+abstraction—subject to the same two checks and your approval.
 
 ## Recording answers
 
-Answers are how the findings, and the decisions made on them, are measured. The agent records
-its decision with [`toki answer`](commands.md#toki-answer), and lists every finding in its
-report for you to answer. You state whether the finding names a real copy, and whether it led
-to a change; [`toki history`](commands.md#toki-history) counts the answers across the saved
-runs.
+Logging answers lets you measure precision over time. Your agent records its decision with
+[`toki answer`](commands.md#toki-answer) and presents every finding in its summary. You log
+whether each finding was a real clone and whether it led to a change, and
+[`toki history`](commands.md#toki-history) tracks the totals across runs.
 
-## Where findings are kept
+## Where findings are stored
 
-Each check saves a run folder under toki's home (`~/.local/share/toki` by default), with a
-`findings.json` that holds every finding in full. The home is kept outside your repository,
-because runs quote code: never copy a run, or text from one, into a repository.
+Every check writes a run directory under toki's home (`~/.local/share/toki` by default) with
+a full `findings.json`. Because runs quote source code, toki keeps its home outside your
+repo—never copy run files into a repository.
 
-The full guide is
-[Check a diff](https://github.com/redazzo/toki/blob/main/docs/guides/checking-a-diff.md);
-every field of `findings.json` is in the
-[findings schema](https://github.com/redazzo/toki/blob/main/docs/reference/diff-check-pipeline.md#findings-schema).
+See [Check a diff](https://github.com/redazzo/toki/blob/main/docs/guides/checking-a-diff.md)
+for the full guide, and the
+[findings schema](https://github.com/redazzo/toki/blob/main/docs/reference/diff-check-pipeline.md#findings-schema)
+for every field in `findings.json`.
