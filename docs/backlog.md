@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-19
+updated: 2026-12-20
 owns: [open-work-register]
 ---
 
@@ -53,7 +53,7 @@ out, so they did not test whether the check finds a copy.
 
 (The v2 runs before were judged; their counts are not comparable with runs under `v6`, where
 every pair over the cut is shown.) Copy counts only into this repository
-([ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)). Each step
+([ADR-0034](./decisions/0034-code-goes-only-where-the-person-running-it-names.md), decisions 8 and 9). Each step
 that changes that repository is the user's to approve.
 
 A hono coding session was planned beside this one; the [trial
@@ -101,8 +101,8 @@ copies by fingerprint, judge only near-copies above a high cut, and match contai
 files, directories) whose functions pair off, since on the trial repository three of the four
 duplicated abstractions found held no pair above the proposed near-copy cut (four cases, one
 repository). The design had groups come from judged pairs within a judge-call budget;
-since [ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md) (decisions 8 to 13) nothing judges a group, and the sweep reports every
-group left after deliberate copies and the suppression list, for its reader to decide.
+since [ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md) nothing judges a group, and the sweep reports every
+group left after deliberate copies and the suppression list, for its reader to decide ([ADR-0037](./decisions/0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md), decision 4).
 Language and platform knowledge comes in as pluggable facts.
 
 Step 1, the logged experiment, ran on 2026-11-30 and **failed its rule**
@@ -195,7 +195,7 @@ judge, [ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md)
 `group` picks the centre by the highest summed cosine over every member, members of its own
 function included. A function that holds two copies of one block scores twice and tends to
 become the centre, and its second copy, in the centre's function, is never paired (pairs only
-across functions, ADR-0015 decision 4). On hono, 5 of 56 near-copy groups had members no pair
+across functions, ADR-0037, decision 2). On hono, 5 of 56 near-copy groups had members no pair
 covered ([log](../experiments/logs/2026-11-30-sweep-step2-hono.md#metrics)). Sum the cosine
 over members of other functions only, or pick one member per function before the centre.
 Either changes which unit plays `new` in the report.
@@ -290,7 +290,7 @@ two equivalent types stay unseen either way.
 
 **Worth.** Large equivalent abstractions are where consolidation pays most, and no diff shows
 them. Limits: this is the costliest layer (a model call per module, where toki now makes
-none, [ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md)) and the least measured (a description is a model's guess, so precision under N1 is unknown), so
+none, [ADR-0034](./decisions/0034-code-goes-only-where-the-person-running-it-names.md), decision 2) and the least measured (a description is a model's guess, so precision under N1 is unknown), so
 it waits for the result of matching by parts.
 
 ## Check latency: git, model load and batching
@@ -337,7 +337,7 @@ untimed, and the budget is still 1,800 s.
   to spend its time starting up.
 
 The build key holds the embedder's identity, which names the device
-([ADR-0022](./decisions/0022-index-builds-on-demand-under-a-lock.md), decision 4), so finding
+([ADR-0040](./decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decision 1), so finding
 a build without loading the model still imports torch to see whether CUDA is there
 (`hf_embedder.identity_of`), about 1 to 3 seconds. Caching the device per machine, or
 reading it from a cheaper source, would save it.
@@ -370,7 +370,7 @@ diff, say) runs to the end.
 - **Trigger to act:** phase 1's audit or a trial finds a finding whose duplication predates
   the diff, or a rule for agents acting alone is planned (phase 3).
 
-A modified function is compared whole. Since [ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md) (decision 3) a cosine finding's
+A modified function is compared whole. Under [ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md) (decision 3) a cosine finding's
 lines are both units whole, so any changed line in the unit counts (F1), and only a proven or
 aligned pair is still held to its ranges. When a function was already a near-duplicate before
 the diff, changing one line inside it raises the old duplication as if the diff had
@@ -451,8 +451,8 @@ The fix, in two parts:
    range and not the other's, read through the `Repo` port (`git log -L` over each range),
    with no model call. It would serve [Say when a change did not reach its
    twin](#say-when-a-change-did-not-reach-its-twin) as well, which needs the same fact about
-   the diff. It adds git calls to a check (N2) and a line to the output [ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md)
-   describes, so it needs a decision; part 1 does not. `git log -L` alone would have missed
+   the diff. It adds git calls to a check (N2) and a line to the output, a new fact the findings schema may add ([ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 2),
+   so it needs a decision; part 1 does not. `git log -L` alone would have missed
    PR #72's drift: replayed at its base (591e9da), the fix `3b90ee5` is in neither side's
    history, because a later commit moved `_git_bytes` into a new file and its line history
    starts there; in a shallow clone both sides list the same commits. The measurement on the
@@ -481,14 +481,14 @@ and it is worth measuring on the four trials' twins, which all drifted, before b
 - **Trigger to act:** phase 1 data or a trial shows sessions answering runs of sibling
   findings, or a user asks for fewer of them.
 
-Every finding is printed ([ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md), decision 4), and the instruction asks a session to
+Every finding is printed ([ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 4), and the instruction asks a session to
 decide and record each. On redis-py, which keeps hand-written sync and asyncio twins, an
 asyncio-only fix (`30bd3cf6`) printed 14 findings under the judge, all `intentional`, and a
 cluster change (`2669787b`) 8 of 9 ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)).
 Each was right to say keep both, but each is a finding to read and answer. With no judge,
 the pairs it called `not_similar` are printed too, so such runs grow. Folding a new unit's
 findings against one mirrored tree into one line, or listing them after the others, would
-cut the reading without hiding them; either changes what ADR-0027 asks of the output.
+cut the reading without hiding them; either changes what ADR-0035, decision 4, asks of the output.
 
 On TanStack Query, which keeps one hand-written adapter per framework, it recurred: 28 of 28
 findings on seven replayed commits were `intentional`, 11 of them from one react-query
@@ -503,7 +503,7 @@ The [trial repeat](../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.m
 with each sibling in turn (preact's `useBaseQuery` came up as the `existing` candidate 8
 times, Svelte's `createBaseQuery` 8, async RESP3 `read_response` 6). [ADR-0025](./decisions/0025-families-are-facts-for-the-caller.md)
 answered this entry with one block per family; its method failed its measurement, and
-[ADR-0026](./decisions/0026-the-caller-finds-families-in-the-findings.md) lets the calling
+[ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md) (decision 5) lets the calling
 agent name the family these findings show instead, so the findings are still printed one
 per member.
 
@@ -532,7 +532,7 @@ With no judge, the fact has to come from code: a finding whose new side changed 
 its match does not have could say so on a line of its own ("not in the twin: port it?"),
 read from the diff and the two units, beside the `drift:` line of [the drift
 entry](#the-coding-agent-kept-a-real-copy-whose-two-sides-had-already-drifted). It changes the
-output ADR-0027 describes, so it needs a decision. The `p7` test showed the risk: a judge told
+output ADR-0035 describes, so it needs a decision. The `p7` test showed the risk: a judge told
 which lines changed named many differences that were on purpose as missing
 ([the entry](../experiments/logs/2026-12-13-judge-prompt-p7.md)), so the line should state
 the lines, not that they are missing.
@@ -546,7 +546,7 @@ the lines, not that they are missing.
 - **Trigger to act:** callers report too many findings under `v6`, or phase 1 data or a
   trial shows sessions answering runs of short findings `keep`.
 
-With no judge, every pair over the cut is shown ([ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md), decisions 4 and 6). At
+With no judge, every pair over the cut is shown ([ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decisions 4 and 10). At
 `v6`'s 0.70, callers see every pair the judge used to read, most of which it called
 `not_similar` (564 of 639 in the four trials), and cuts above 0.70 lose real copies at once:
 re-written rules sat at 0.72-0.75 in the
@@ -592,7 +592,7 @@ here. Sessions with toki cost 61% more than sessions without it and took 2.5 tim
 - **Trigger to act:** the trial of factual findings (the last session of the effort that
   removed the judge), or the first audit of answered findings.
 
-Since [ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md) (decision 6) N1's targets, precision first, apply to what the calling
+Under [ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md) (decision 9) N1's targets, precision first, apply to what the calling
 agent decides about each finding, not to a judge's verdict, and nothing measures those
 decisions yet. `toki history` counts the user's `right` or `wrong` and the agent's decision
 per finding, but no set of findings with known answers exists to score a session against.
@@ -645,7 +645,7 @@ evidence is a lot to read ([More findings to read under `v6`](#more-findings-to-
 - **Trigger to act:** before a second panel audit is counted, or before any figure from one
   is used at N1's phase 3 gate.
 
-[ADR-0029](./decisions/0029-an-agent-panel-may-audit-precision.md) lets an agent panel audit
+[ADR-0041](./decisions/0041-precision-audits-by-a-person-or-an-agent-panel.md) (decision 1) lets an agent panel audit
 precision in place of a person. Its one panel so far, the
 [sweep usefulness experiment](../experiments/logs/2026-12-15-phase1-sweep-usefulness.md#question-3-precision-x3)'s,
 had two blind judges agree on 92 of 100 groups, but both run the same model on the same
@@ -676,14 +676,14 @@ worth are ones whose copies lie outside the fix's diff and file.
 - **Trigger to act:** part 1 is done; part 2 has its own trigger, below.
 
 `toki sweep` reports each confirmed group on its own
-([ADR-0015](./decisions/0015-report-only-sweep-for-copies-and-near-copies.md)), so its reader
+([ADR-0037](./decisions/0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md)), so its reader
 must read the whole report to see that several groups are one problem. A run on the trial
 repository (2026-12-01; swept commit `4144465b`; config `v1-sweep-vault`, the values of
 [`v1-sweep-hono`](../experiments/configs/v1-sweep-hono.toml) under its own version; 178 judge
 calls, none failed; report SHA-256
 `8f639dd03fad333d67e5c899dd5ccd7f4e60a33393e19c9e743f925942b0af88`, kept in the repository's data
 directory and described here by counts only under
-[ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)) delivered
+[ADR-0034](./decisions/0034-code-goes-only-where-the-person-running-it-names.md), decision 9) delivered
 26 groups. Six of them were pieces of one duplication between the same two functions: the
 whole function as a near-copy group, three copy groups of blocks inside it, and two
 near-copy groups pairing those blocks crosswise (an outer block of one with an inner block
@@ -716,17 +716,17 @@ depths, which the masks do not cover.
    proposed here.
 
    The groups stay in the report as they are, and the roll-up is an added list that refers
-   to them by `group_id`. That keeps the report "a ranked JSON report of groups" (ADR-0015,
-   decision 1) and keeps a group as the finding counted towards decision 6's 100 audited
-   findings. If roll-ups were to replace groups as the unit read or audited, that is an
-   amendment to ADR-0015 first.
+   to them by `group_id`. That keeps the report a ranked report of groups (ADR-0037,
+   decision 2) and keeps a group as the item an audit of the report counts (ADR-0041,
+   decision 1). If roll-ups were to replace groups as the unit read or audited, that is an
+   new ADR first.
 2. **Propose an abstraction across groups, with a model.** A call that reads a roll-up's
    groups and proposes the one abstraction they should become (a shared error helper, a
    hook, a client option), and where it lives. It needs a new prompt and output outside
    `p1`'s measured precision, so it is a logged experiment first, and it is where a model
    most easily overreaches: the run's helper groups span a client and a worker that throw
    different error types, and a shared helper needs a home both can import. If toki
-   makes the call, it is a new use of a model, where toki now makes none (ADR-0027), so it needs
+   makes the call, it is a new use of a model, where toki now makes none (ADR-0034, decision 2), so it needs
    a port and an ADR on which code may go to it (N5) before any build, as for
    [matching abstractions by purpose](#match-abstractions-by-purpose-not-by-parts); the
    coding session that reads the report doing it needs neither. **Trigger:** a coding
@@ -788,8 +788,8 @@ Since [ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md) 
 caller decides. That closed the parts on proven copies the judge still set aside as
 `intentional` and on telling the sweep's copy layer its proof.
 
-[ADR-0017](./decisions/0017-prove-copies-by-normalised-hash.md) (Accepted, amended by
-ADR-0027) records the
+[ADR-0017](./decisions/0017-prove-copies-by-normalised-hash.md) (superseded by
+ADR-0036, which restates it without the judge) records the
 design, and the spec states it (F2, F4, F10, stages 2 to 8, the delivery rule, the finding
 object, "Proven copy"): runs within units, a cap of one pair a bucket and 3 made for each diff function,
 the proof told to the judge as `p4`, off until `src/toki/configs/v2.toml`. It is built (the
@@ -818,7 +818,7 @@ need the cosine path.
   runs miss them while their whole functions are equal (a function of 1 to 3 statements, or
   whose equal statements never line up in 4), or issue #25's within-file form is taken up.
 
-ADR-0017 hashes runs, not whole units. The unit arm of the
+ADR-0036 (decision 3) hashes runs, not whole units. The unit arm of the
 [yield run](../experiments/logs/2026-12-03-fragment-hash-proof-yield.md) reached 9 of the 14
 worth copies at 20 named nodes (7 at 30), one under the bar, and 52 of the 162 duplications
 against the run arm's 112 at 30, at 0.132, 0.090 and 0.098 pairs a patch. A unit hash takes
@@ -830,8 +830,8 @@ in the signature, which `named_nodes` does not count (about a third of a functio
 - **Trigger to act:** a finding of a pair found by both cosine and hash whose ranges a reader
   finds too narrow, or the next change to stage 8's ranges.
 
-When a cosine pair is also proven, the proof's runs give its lines (ADR-0017, decision 9;
-[ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md), decision 3): two near-identical long functions that share one equal run
+When a cosine pair is also proven, the proof's runs give its lines (ADR-0036, decision 7;
+[ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 3): two near-identical long functions that share one equal run
 report only that run's lines, not both units whole, as the same pair would without the
 proof. PR #43's review raised it; the rule stands until a finding shows it.
 
@@ -1240,7 +1240,7 @@ callback sub-blocks could now find them.
 - **Trigger to act:** before any config turns `callback_blocks` on (the entry's own trigger),
   or a change to which units `prepare` keeps.
 
-ADR-0017, decision 1, says a run belongs to the function it sits in. When that function is
+ADR-0036, decision 3, says a run belongs to the function it sits in. When that function is
 not at hand, `_hash_pairs` still falls back to the block itself, on both sides: a diff block
 (`src/toki/stages/search.py:181`, `in_diff.get(function_of(u), u)`) and an indexed one
 (`search.py:201`, `stored.get(fn, holders[uid])`). PR #73 found that this let two callbacks
@@ -1304,33 +1304,16 @@ in the checks) was missed by the cut: the one miss the cut caused among eight ta
   precision trouble with one.
 
 Any OpenAI-compatible embedding API can now embed
-([ADR-0030](./decisions/0030-hosted-embedders-for-any-target.md); the
+([ADR-0034](./decisions/0034-code-goes-only-where-the-person-running-it-names.md), decision 3; the
 [configuration reference](./reference/configuration.md#hosted-embedders) lists preferred
 code models), but no cut has been measured for any hosted model: v6's 0.70 was chosen for
 Qwen3-Embedding-0.6B run locally, and a repository that names a hosted model carries it over
 unchecked or sets its own. A shipped config that uses a hosted model needs its own experiment
-for the model and its cut (ADR-0030, decision 5), as V4C and the v6 cut did for the local
+for the model and its cut (ADR-0035, decision 10), as V4C and the v6 cut did for the local
 models. The [smoke run](../experiments/logs/2026-12-19-baseline-openrouter-smoke.md) built
 an index through OpenRouter with Codestral Embed for about $0.002 on pypa/build, so a cut
 experiment on hono's datasets would cost little; weigh the host drift below (under
 "`Embedder.identity` leaves out the library and GPU") when reading its margins.
-
-## ADR-0014's invariant still sends the Voyage embedder to ADR-0005
-
-- **Added:** 2026-12-19
-- **Trigger to act:** PR #97 is merged (the user approved a follow-up ADR for it then), or
-  the next ADR that changes what `experiments/` or the package may send.
-
-[ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)'s
-"Invariants this protects" still says code leaves "through the Voyage embedder from a public
-target only (ADR-0005)", and its decision 3 keeps "the Voyage embedder under ADR-0005".
-[ADR-0030](./decisions/0030-hosted-embedders-for-any-target.md) superseded ADR-0005, and
-[ADR-0031](./decisions/0031-hosted-embedders-need-the-users-approval.md) superseded
-ADR-0030, and [ADR-0032](./decisions/0032-hosted-embedders-are-reported-not-approved.md)
-superseded ADR-0031; each says to read ADR-0014 through it, but an ADR is never edited, so
-ADR-0014's own text stays stale. Write an ADR that supersedes ADR-0014, restating its
-decisions with the hosted embedder under ADR-0032. The same ADR can settle "Trial drivers
-run the `claude` CLI outside `claude_cli.py`" below, which also needs ADR-0014 amended.
 
 ## A re-implementation set for Python
 
@@ -1444,7 +1427,7 @@ Options, each to be measured against N1 (precision first) and N2 (the time budge
   it, "both re-implement X", which points the caller at `reuse` over `extract`. One more
   search per finding.
 - (c) **The finding's other copies.** Report how many indexed units match the same run, as
-  the sweep's groups do (ADR-0015), so "how many places do this" shows beside the pair.
+  the sweep's groups do (ADR-0037), so "how many places do this" shows beside the pair.
 
 Recommendation: (b) first. It answers the question the agent asked here ("is there already
 a common abstraction?") from the index toki already has, and it adds nothing when there is
@@ -1464,11 +1447,11 @@ here, three `pipeline` calls in a row) is not a unit and stays unseen.
 A unit near both sides of a pair is most often a third near-copy (58 of 119 in the [trial
 repeat](../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.md)), since near-copies are what sit near both. The planted shape points elsewhere:
 the match calls a helper H, and the new unit holds H's body inline. Two facts toki has find
-that without a cut: the match's callees (`callees`) and statement-run hashes (ADR-0017): do
+that without a cut: the match's callees (`callees`) and statement-run hashes (ADR-0036): do
 H's runs appear inside the new unit? A run needs four statements of 30 nodes or more (the
 floor that left stage 3 *unseen*), so this finds only a helper long enough to have one; a
 short helper needs the callees alone. Check it against
-[ADR-0016](./decisions/0016-no-statement-windows.md) first: hashing a known callee's runs is
+[ADR-0036](./decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md) (decision 1) first: hashing a known callee's runs is
 narrower than the fragment search it removed, but near it. A cheap filter meanwhile: keep a
 candidate only if at least two other indexed units call it and it is smaller than the new
 unit. A helper has callers; a near-copy usually has the new unit's own callers or none.
@@ -1538,7 +1521,7 @@ Ideas, cheapest first:
   units that share a normalised statement-run hash (`statement_runs`, `abstract_tokens` in
   `model/fingerprint.py`), ranked by size and spread across files, modules and classes,
   under a heading of its own. It asks a different question from "is this a copy". So it
-  needs an ADR, like the sweep's report ([ADR-0015](./decisions/0015-report-only-sweep-for-copies-and-near-copies.md)),
+  needs an ADR, like the sweep's report ([ADR-0037](./decisions/0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md)),
   and it stays report-only (N1).
 - (c) **Work out the abstraction from the code.** Line up a family's normalised tokens and
   compute the shared skeleton and its holes (anti-unification). This is pure code with no
@@ -1611,8 +1594,8 @@ lit-query's controllers. The cause on re-auth and `scan_iter` is still unchecked
 - **Trigger to act:** a trial's or a user's reading shows a session missing a family of
   copies that it could not have seen from `toki check`'s findings, more than once.
 
-[ADR-0026](./decisions/0026-the-caller-finds-families-in-the-findings.md) leaves families
-to the calling agent, which reads them from the findings, and removed the families stage
+[ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md) (decisions 5 and 7) leaves families
+to the calling agent, which reads them from the findings; ADR-0026 removed the families stage
 that ADR-0025 had built. That stage failed its measurement (stage 4 of the [abstractions
 design](./backlog/abstractions-design.md#stage-4--run-families-as-facts),
 [log](../experiments/logs/2026-12-13-abstractions-families.md)): mirrored paths were precise
@@ -1845,7 +1828,7 @@ out.
 
 The contract that bars I/O and ML modules names `model/`, `ports/` and `stages/`. That
 `src/toki/commands.py` keeps its I/O in `adapters/home.py` and `adapters/files.py`, and
-reaches a model only through `pipeline` (ADR-0021, decision 10), is checked by review alone
+reaches a model only through `pipeline` (ADR-0034, decision 2), is checked by review alone
 ([architecture reference](./reference/architecture.md)). Adding `toki.commands` to the
 contract needs a look at what it imports today.
 
@@ -1949,7 +1932,7 @@ codes a script can match. A short code per item kind beside the text would serve
 
 `-C` naming no git repository is found when git runs, so `index`, `sweep`, `history` and
 `status` exit 1 (failed), where a bad command line is 2
-([ADR-0021](./decisions/0021-command-line-for-everyday-use.md), decision 7).
+([ADR-0039](./decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md), decision 5).
 
 ### Adapter messages name command-line options to experiment callers
 
@@ -2018,6 +2001,18 @@ its commit. The choice is the user's: bump on every merge that changes behaviour
 at a tagged release, or derive the version from git. Whichever it is goes in CLAUDE.md and
 in [Upgrading toki](./guides/upgrading-toki.md).
 
+### The release notes ADR-0039 names have no home
+
+- **Added:** 2026-12-20
+- **Trigger to act:** before `v1.0.0` is tagged, or the first release after it.
+
+[ADR-0039](./decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md),
+decision 11, keeps no compatibility before 1.0 and says that from 1.0 the release notes say
+what breaks. toki has no changelog: a release is a tag and a version bump, and
+[Upgrading toki](./guides/upgrading-toki.md) says what changed across past redesigns. Decide
+where the notes live (a `CHANGELOG.md`, the GitHub release's text, or the upgrading guide)
+and which doc owns them, and add it to the "Owns" table in [docs/README.md](./README.md).
+
 ## A port wrapper in a stage module
 
 - **Added:** 2026-11-25
@@ -2073,7 +2068,7 @@ in `Config` beside the alignment one.
 on CPU, under one config version, so one `version` can give two sets of vectors (N4). The
 vector cache and the index builds keep the two apart, since their keys hold the embedder's
 identity, which names the dtype and device
-([ADR-0022](./decisions/0022-index-builds-on-demand-under-a-lock.md), decisions 1 and 4): a
+([ADR-0040](./decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decisions 1 and 7): a
 check on a CPU builds its own index rather than use one made on a GPU. But the findings
 of one config version can still differ between the two machines. A dtype (or device) field
 in `Config` would make that part of the version's values. It changes every config digest, so
@@ -2107,10 +2102,10 @@ each trial's Metrics.
 The caller trials' drivers (`driver/run-session.sh` in the
 [facts-caller trial's](../experiments/logs/runs/2026-12-14-phase1-facts-caller-trial/) and
 the [caller rerun's](../experiments/logs/runs/2026-12-14-phase1-caller-rerun/) run folders)
-run headless `claude -p` coding sessions on public clones. ADR-0014, decision 1, says no file
+run headless `claude -p` coding sessions on public clones. ADR-0034, decision 6, says no file
 in `experiments/` but `llm.py` sends code to a model and none runs the `claude` CLI;
 CLAUDE.md says only `experiments/claude_cli.py` runs it. The sessions are coding agents on
-public targets, not blind calls, but no ADR names this route: amend ADR-0014 (or add one) to
+public targets, not blind calls, but no ADR names this route: supersede ADR-0034, decision 6, in a new ADR to
 allow caller-trial drivers on public targets, or route them through `claude_cli.py`.
 
 The review of the rerun's driver (frozen by its `head.sha256`, so not changed) also found, for
@@ -2157,7 +2152,7 @@ removing the judge's fields ([ADR-0027](./decisions/0027-findings-are-facts-and-
 
 `pipeline.build_index` prunes old builds by default (`prune=True`). The commands prune only
 under the data directory's lock and only when no other run holds it
-([ADR-0022](./decisions/0022-index-builds-on-demand-under-a-lock.md), decision 8), but the
+([ADR-0040](./decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decision 11), but the
 experiment runners call `build_index` with no lock, so they prune whatever else is using
 the directory. Each experiment has a data directory of its own, so nothing is harmed today.
 Making `prune=False` the default, or having `build_index` take the lock, would follow the
@@ -2228,7 +2223,7 @@ it waits for a trigger.
 
 Stage 8 gives a merged finding the scores of its widest pair (`merge_emit._best`), usually
 the function-level one, so a group whose block pair scored 0.92 can carry the function
-pair's 0.70. With no judge, the cosine is one of the two facts a finding gives ([ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md),
+pair's 0.70. With no judge, the cosine is one of the two facts a finding gives ([ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md),
 decision 2), so printing the lower one understates how alike the code is. The E4 runner
 ranks by each finding's own cosine (`rank_cosine`) and meets the same thing. Recording the
 group's best cosine on the `Finding` (a new field, so a findings-schema change) would fix
@@ -2245,7 +2240,7 @@ separate matching region in the same function is lost.
   localisation, so a precision gain of a flag or two at lower recall would not have counted
   as an improvement (a judgement; E2 log, "Decision"). S18b's threshold did not turn on precision either
   (no cut below 0.65 drops a wrong flag), so phase 1's audited sample (N1; a person's or an
-  agent panel's, ADR-0029) is now the trigger. S18b's judge check found both models keep flagging sibling pairs a reader would
+  agent panel's, or both, ADR-0041) is now the trigger. S18b's judge check found both models keep flagging sibling pairs a reader would
   call duplicates (`jwt`/`jwk`, `stream`/`streamSSE`).
 
 The re-implementation sets name only the seed as the original, so a flag on a real
@@ -2308,7 +2303,7 @@ the verdict cache stood in for it (an `intentional` verdict was remembered until
 unit's code changed); now nothing does, so a pair answered `keep` is shown again on every
 check that touches it. `toki answer` records the answer but writes no entry. A writer must
 store a proven pair's entry keyed on the two units' location ids and without vectors
-(ADR-0017 decision 10; `Pair.key`, `Suppression.new_location`), so one entry does not cover
+(ADR-0036, decision 10; `Pair.key`, `Suppression.new_location`), so one entry does not cover
 the whole bucket.
 
 ## Structural features are computed but unused
@@ -2453,8 +2448,8 @@ against real proposals*, whose rule went with it; its note on merged ranges is n
 
 The module map is built ([record](./records/2026/2026-11-27-module-map/README.md); how it
 works: [pipeline reference](./reference/diff-check-pipeline.md#modules-derived-from-workspace-manifests))
-but every shipped config keeps `module_map = "fallback"`: no evidence has chosen it. Since
-[ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md) (decision 18) the map gives facts only: where each unit sits, which a
+but every shipped config keeps `module_map = "fallback"`: no evidence has chosen it. Under
+[ADR-0038](./decisions/0038-a-module-map-from-the-repositorys-declarations-gives-stage-8-facts.md) (decision 5) the map gives facts only: where each unit sits, which a
 finding's `company:` counts in modules, and whether both sides may import the unit
 `existing` names. Run with `module_map = "repository"`, count the findings whose company
 modules or `existing` differ from the fallback's, and have someone who knows the repository
@@ -2478,7 +2473,7 @@ tsconfig's `outDir`, so its surface is `unread`, and query-codemods declares no 
 - **Added:** 2026-12-14
 - **Trigger to act:** the next change to the module map.
 
-Since [ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md) (decision 18) removed `public_api` and `dependency`, nothing reads the
+Since [ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md) removed `public_api` and `dependency` ([ADR-0038](./decisions/0038-a-module-map-from-the-repositorys-declarations-gives-stage-8-facts.md), decision 5, keeps the map to facts), nothing reads the
 public surface the map builds (`pipeline.with_public_surfaces`, `resolve_public`,
 `FileExports`, `Parser.exports`, `ModuleMap.is_public`, `open_to_both`, `is_strict`) but the
 map's digest ([known gaps](./reference/diff-check-pipeline.md#known-gaps-and-concerns)). It
@@ -2499,7 +2494,7 @@ surface gaps: imported names and path aliases*.)
 Only the override makes a dependency `forbidden` today. Nx tags with JSON ESLint constraints
 are a declaration that could be read without running JavaScript
 ([design 2.2](./records/2026/2026-11-27-module-map/design.md)). JavaScript configs
-(`eslint.config.js`, `.dependency-cruiser.js`, `nx.json` plugins) stay out (ADR-0012).
+(`eslint.config.js`, `.dependency-cruiser.js`, `nx.json` plugins) stay out (ADR-0038, decision 2).
 
 ## Keep untouched nested units searchable when their enclosing unit changes
 
@@ -2690,10 +2685,26 @@ closed by ADR-0027; the code is at tag `judge-final`.
 
 `scripts/check` runs `mypy src experiments`; `mypy tests` reports 29 errors in 5 files
 (2026-11-24), mostly missing annotations and implicit re-exports. The import-linter
-contracts cover only the package, so `experiments/` is checked by review alone (ADR-0002
+contracts cover only the package, so `experiments/` is checked by review alone (ADR-0033, decision 5,
 allows it to import anything). Smaller duplication found on the way: the scripted
 `subprocess.run` CLI fake is copied in three test modules (a shared one in `tests/fakes/`
 would do).
+
+## The message test does not cover the ignored-keys warning
+
+- **Added:** 2026-12-20
+- **Trigger to act:** the next change to `commands.ignored_keys_warning`, or to the list of
+  messages `tests/test_messages.py` checks.
+
+`tests/test_messages.py` checks that each message a person can meet names no internal term
+(an ADR or decision number, a stage, a Python error class), but its list leaves out the
+warning `toki check` prints for judge keys a config still sets
+(`commands.ignored_keys_warning`; `tests/test_repo_config.py` tests only its text). That
+warning ended "(ADR-0027)" until the ADR rationalisation
+([record](./records/2026/2026-12-20-adr-rationalisation.md)) dropped it, against
+[ADR-0039](./decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md),
+decision 1. Add it to the list, and look for other messages built outside the raised errors
+the test walks.
 
 ## Cached vectors are never evicted
 
@@ -2701,7 +2712,7 @@ would do).
 - **Trigger to act:** a data directory's store grows past what its owner accepts.
 
 The vector cache (the `vectors` table of `store.sqlite`) keeps every piece it was ever given
-([ADR-0022](./decisions/0022-index-builds-on-demand-under-a-lock.md), decision 1): about 4 MB for a fresh
+([ADR-0040](./decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decision 4): about 4 MB for a fresh
 hono under `src/toki/configs/v1.toml`, growing with changed code. An identity no longer used (another
 model, revision, dtype or device) keeps its vectors too. Removed rows free space for reuse
 inside the file but do not shrink it.
@@ -2719,6 +2730,18 @@ longer has its methods. The table was left in place, with no `SCHEMA_VERSION` bu
 existing homes keep their indexes rather than re-embedding; old rows stay on disk. Drop it
 with the next schema change, which rebuilds homes anyway. (This entry replaces *Cached
 verdicts are never evicted*.)
+
+### The store's refusal does not say that deleting it loses the suppression list
+
+- **Added:** 2026-12-20
+- **Trigger to act:** the next `SCHEMA_VERSION` bump of the sqlite store, when people first
+  meet the refusal.
+
+A store of another schema is refused with a message that says what deleting it loses
+([ADR-0040](./decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md),
+decision 12): `sqlite_store._refusal` names cached vectors, transforms, event log and index
+builds, but the store also holds the `suppressions` table, the suppression list. Name it in
+the message (a change in what a person reads, so the user's choice), and in its test.
 
 ### Builds of unused config versions are never pruned
 
@@ -2756,15 +2779,15 @@ a revision where a service offers one, or detect the change.
   findings flip between runs under one.
 
 OpenRouter serves one model from several hosts, and toki sends no `provider` object
-([ADR-0030](./decisions/0030-hosted-embedders-for-any-target.md), decision 3), so one build
+([ADR-0034](./decisions/0034-code-goes-only-where-the-person-running-it-names.md), decision 3, and [ADR-0040](./decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decision 1), so one build
 or check may mix hosts, and an index built on one may be searched with vectors from another.
 The [smoke run](../experiments/logs/2026-12-19-baseline-openrouter-smoke.md) sent 20 texts
 to each of `qwen/qwen3-embedding-8b`'s three hosts: the two bf16 hosts agreed to 3e-4 cosine,
 the third differed from both by up to 0.010 (mean about 0.996), the size of the margin v4's
 cut rested on (0.014). One model, 20 texts, one day. Two ways out: log the reply's `provider`
 field with each build, so drift can at least be seen; or let a config pin a provider (and put
-it in the identity). Either sends or keys something ADR-0030 decision 3 chose not to, so it
-needs an ADR amending that decision first.
+it in the identity). Either sends or keys something the adapter does not send or the identity does not name, so it
+needs a new ADR first.
 
 ## CLAUDE.md does not point at the definition of done
 
@@ -2827,8 +2850,8 @@ when it differs. Found in PR #82's review.
   source.
 
 An unrelated project holds `toki` on PyPI.
-[ADR-0018](./decisions/0018-rename-yotadiff-to-toki.md) kept the name because toki was private
-and is installed from source, not published. Publishing needs another distribution name (the import package can
+[ADR-0039](./decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md) (decision 10) keeps the name because toki
+is installed from source, not published. Publishing needs another distribution name (the import package can
 stay `toki`), which a new ADR would decide.
 
 ## Move the public site off Material for MkDocs before its end of life

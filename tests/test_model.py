@@ -320,7 +320,7 @@ def test_finding_serialises_to_the_schema() -> None:
     assert d["new_unit"]["lines"] == [40, 72]
     assert d["new_base"] == {"file": "src/import/old.ts", "lines": [31, 60], "symbol": "rows"}
     assert d["match_base"] is None
-    assert not {"verdict", "delivery", "scope", "config_version"} & set(d)  # ADR-0027
+    assert not {"verdict", "delivery", "scope", "config_version"} & set(d)  # ADR-0035
 
 
 # --- config and errors -----------------------------------------------------------------
@@ -329,9 +329,9 @@ def test_finding_serialises_to_the_schema() -> None:
 def test_config_defaults_are_valid_and_frozen() -> None:
     c = Config(version="v0")
     assert not c.alignment_enabled
-    assert (c.hash_min_nodes, c.hash_max_pairs) == (0, 3)  # hash proof off (ADR-0017)
+    assert (c.hash_min_nodes, c.hash_max_pairs) == (0, 3)  # hash proof off (ADR-0036)
     assert c.embedding_instruction == ""  # no instruction: v0-v3's vectors (N4)
-    assert not JUDGE_KEYS & {f.name for f in dataclasses.fields(c)}  # ADR-0027
+    assert not JUDGE_KEYS & {f.name for f in dataclasses.fields(c)}  # ADR-0035
     with pytest.raises(dataclasses.FrozenInstanceError):
         c.top_k = 3  # type: ignore[misc]
 
@@ -357,12 +357,12 @@ def test_config_rejects_bad_values(bad: dict[str, object]) -> None:
 
 
 def test_hash_proof_needs_no_prompt() -> None:
-    """ADR-0027: a proven pair is shown without a judge, so hash proof needs no prompt."""
+    """ADR-0035: a proven pair is shown without a judge, so hash proof needs no prompt."""
     assert Config("t", hash_min_nodes=30).hash_min_nodes == 30
 
 
 def test_judge_keys_are_dropped_from_any_config() -> None:
-    """ADR-0027, decision 7 (A6): a config that sets a judge key still loads, and the key
+    """ADR-0035, decision 11 (A6): a config that sets a judge key still loads, and the key
     changes nothing."""
     old = {k: "x" for k in JUDGE_KEYS}
     assert config_from_mapping({"version": "t", **old}) == Config("t")
@@ -459,7 +459,7 @@ def test_a_suppression_entry_has_both_vectors_or_neither() -> None:
     v = np.ones(2, np.float32)
     with pytest.raises(ValueError, match="both vectors or neither"):
         Suppression("a", "b", v, None, "intentional", "v1")
-    entry = Suppression("a", "b", None, None, "intentional", "v1")  # a proven pair's (ADR-0017)
+    entry = Suppression("a", "b", None, None, "intentional", "v1")  # a proven pair's (ADR-0036)
     assert entry.vectors_for("b", "a") is None
     with pytest.raises(ValueError, match="do not belong"):
         entry.vectors_for("a", "c")

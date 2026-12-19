@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-12-05
-status: current
+status: superseded
 ---
 
 # ADR-0018: The project is renamed from yotadiff to toki, with no fallback for the old names
 
-- **Status:** Accepted (2026-12-05). Written under autopilot in session S1 of the rename
+- **Status:** Superseded by [ADR-0039](./0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md) (2026-12-20). Accepted (2026-12-05). Written under autopilot in session S1 of the rename
   effort, before any code was renamed; accepted by the user at the effort's review.
 - **Date:** 2026-12-05
 - **Amends:** [ADR-0012](./0012-module-map-from-repository-declarations.md), decision 3: the

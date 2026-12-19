@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-12-13
-status: current
+status: superseded
 ---
 
 # ADR-0026: The calling agent finds families of copies in toki's findings, and toki computes none
 
-- **Status:** Accepted (2026-12-13), on the user's yes; amended 2026-12-14
+- **Status:** Superseded by [ADR-0035](./0035-findings-are-facts-and-the-caller-decides-each-one.md) (2026-12-20). Accepted (2026-12-13), on the user's yes; amended 2026-12-14
 - **Date:** 2026-12-13
 - **Supersedes:** [ADR-0025](./0025-families-are-facts-for-the-caller.md). Its decision 1
   (toki finds families from mirrored paths and co-change) and decision 4 (a ranked family

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-14
+updated: 2026-12-20
 owns: [definition-of-done]
 ---
 
@@ -227,8 +227,8 @@ apply before an agent may act on findings alone.
   by the coding agent alone. That needs more: knowing which functions tests cover
   ([backlog](./backlog.md#per-function-coverage)), remembering which pairs to leave alone
   ([backlog](./backlog.md#nothing-writes-the-suppression-list)), and 9 in 10 of the
-  agent's decisions on findings being right
-  ([ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md)). It is a separate decision to take once toki is in daily use.
+  agent's decisions on findings being right, measured by an audit, and a rule of its own
+  ([ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 8; [ADR-0041](./decisions/0041-precision-audits-by-a-person-or-an-agent-panel.md), decision 5). It is a separate decision to take once toki is in daily use.
 - **A formal audit of 100 findings.** The
   [spec](./specifications/toki-diff-driven-similar-function-detection.md) asks for one
   before the report-only stage counts as passed. Keep reading findings as they come; section

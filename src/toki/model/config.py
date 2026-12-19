@@ -60,18 +60,18 @@ DEFAULT_EXCLUDE_GLOBS = (
 
 
 class ModuleMapMode(StrEnum):
-    """Where stage 8's module map comes from (ADR-0012): the F14 fallback, or the target
+    """Where stage 8's module map comes from (ADR-0038): the F14 fallback, or the target
     repository's declarations (`.toki/modules.toml`), falling back when they fail."""
 
     FALLBACK = "fallback"
     REPOSITORY = "repository"
 
 
-# The model that names Voyage's API with no `embedding_url` (ADR-0032, decision 1).
+# The model that names Voyage's API with no `embedding_url` (ADR-0034, decision 3).
 VOYAGE_MODEL = "voyage-code-3"
 
-# The judge's keys (ADR-0027, decision 7), and the delivery rule's alignment floor, which went
-# with it (decision 5): no `Config` field reads them. `config_from_mapping` and
+# The judge's keys (ADR-0035, decision 11), and the delivery rule's alignment floor, which
+# went with it: no `Config` field reads them. `config_from_mapping` and
 # `resolve_config` drop them from any config, shipped or a repository's, so older configs
 # still load; `adapters/files.py` names the ones a file set in one warning.
 JUDGE_KEYS = frozenset(
@@ -105,23 +105,23 @@ class Config:
     # Stage 2: keep the sub-blocks of anonymous callbacks' bodies (`callback@<n>`), which the
     # parser always emits; off drops them before anything else sees them
     callback_blocks: bool = False
-    # Stages 2 and 4: hash proof (ADR-0017). Named nodes a statement run needs to be hashed and
+    # Stages 2 and 4: hash proof (ADR-0036). Named nodes a statement run needs to be hashed and
     # paired by hash; 0 turns hash proof off
     hash_min_nodes: int = 0
-    # Stage 4: hash pairs one diff function may get, largest run first (ADR-0017, decision 6)
+    # Stage 4: hash pairs one diff function may get, largest run first (ADR-0036, decision 8)
     hash_max_pairs: int = 3
     # Stage 3: embedding
     embedding_model: str = "microsoft/unixcoder-base"
     # The task instruction put in front of every text embedded, index and checked code alike,
     # in the model's format (the embedding adapter's); empty for none. It changes every vector,
-    # and the embedder's identity carries its hash (ADR-0022's amendment of 2026-12-08)
+    # and the embedder's identity carries its hash (ADR-0040, decision 1)
     embedding_instruction: str = ""
-    # A hosted embedding API with OpenAI's `/embeddings` shape (ADR-0032): its address, and the
+    # A hosted embedding API with OpenAI's `/embeddings` shape (ADR-0034): its address, and the
     # environment variable holding its bearer key (empty for a server that takes none). An
     # empty address embeds locally, except for `VOYAGE_MODEL`, which names Voyage's API
     embedding_url: str = ""
     embedding_key_env: str = ""
-    # A hosted model's limits (ADR-0032, decision 3), refused with a local model: the tokens one
+    # A hosted model's limits (ADR-0040, decision 2), refused with a local model: the tokens one
     # text may have, in the embedder's identity (0: the hosted adapter's table of known models'
     # contexts), and the texts and tokens one request may carry (0: the adapter's defaults)
     embedding_max_tokens: int = 0
@@ -140,11 +140,11 @@ class Config:
     alignment_tau: float = 0.5
     gap_open: float = 1.0
     gap_extend: float = 0.5
-    # Stage 8: where the module map comes from (ADR-0012)
+    # Stage 8: where the module map comes from (ADR-0038)
     module_map: ModuleMapMode = ModuleMapMode.FALLBACK
     # Pipeline: the time budget of one check, in seconds (N2)
     time_budget_s: float = 120.0
-    # Sweep (ADR-0015), never read by the check; defaults from the sweep's step 1 (2026-11-29).
+    # Sweep (ADR-0037), never read by the check; defaults from the sweep's step 1 (2026-11-29).
     # A copy group's members have at least this many named syntax nodes
     sweep_copy_nodes: int = 20
     # A near-copy pair is in each other's top `sweep_top_k` at cosine `sweep_near_cut` or more
@@ -206,7 +206,7 @@ class Config:
 
     @property
     def hosted_embedder(self) -> bool:
-        """True when the embedder is a hosted API (ADR-0032): `embedding_url` is set, or the
+        """True when the embedder is a hosted API (ADR-0034): `embedding_url` is set, or the
         model is `VOYAGE_MODEL`."""
         return bool(self.embedding_url) or self.embedding_model == VOYAGE_MODEL
 
@@ -238,8 +238,8 @@ def config_from_mapping(data: Mapping[str, object]) -> Config:
 
     Keys are `Config` field names; `version` is required and every other key is optional,
     falling back to its default. Lists become tuples, `representation`, `transform` and
-    `module_map` take their enum values. `JUDGE_KEYS` are dropped unread (ADR-0027, decision
-    7); the caller warns of them. An unknown key, a value of the wrong type or an unknown enum
+    `module_map` take their enum values. `JUDGE_KEYS` are dropped unread (ADR-0035, decision
+    11); the caller warns of them. An unknown key, a value of the wrong type or an unknown enum
     value raises `ConfigError`.
     """
     data = without_judge_keys(data)
@@ -257,7 +257,7 @@ def config_from_mapping(data: Mapping[str, object]) -> Config:
 
 
 def without_judge_keys(data: Mapping[str, object]) -> dict[str, object]:
-    """`data` without `JUDGE_KEYS`: what a config is read from (ADR-0027, decision 7)."""
+    """`data` without `JUDGE_KEYS`: what a config is read from (ADR-0035, decision 11)."""
     return {k: v for k, v in data.items() if k not in JUDGE_KEYS}
 
 
@@ -275,7 +275,7 @@ def _refuse_unknown(keys: Collection[str]) -> None:
 
 
 # The keys a config that extends a shipped one may set with no `version` of its own
-# (ADR-0021, decision 8): neither can make a stored index or transform wrong. `source_roots`
+# (ADR-0039, decision 6): neither can make a stored index or transform wrong. `source_roots`
 # sets modules and the sweep's scope, read after the build; the budget bounds a check's time.
 # They still change what a run reports, so a run records them (`overrides_id`).
 OVERRIDABLE_KEYS = ("source_roots", "time_budget_s")
@@ -285,7 +285,7 @@ def resolve_config(
     data: Mapping[str, object], shipped: Mapping[str, Config]
 ) -> tuple[Config, dict[str, object]]:
     """The config a file's `data` holds, and the overrides a run records under its version,
-    given the configs the package ships by name (ADR-0021, decision 8). Without `extends`,
+    given the configs the package ships by name (ADR-0039, decision 6). Without `extends`,
     `data` is a whole config with no overrides; a shipped config's version is refused unless
     the config equals that shipped config, else it would share that config's builds and
     transform. With `extends`, `data`'s other keys are set on the shipped config it

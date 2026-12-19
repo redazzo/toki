@@ -1,5 +1,5 @@
 """The sweep's shared types, helpers, settings and the port method that lists a build
-(ADR-0015)."""
+(ADR-0037)."""
 
 import re
 from dataclasses import replace
@@ -242,7 +242,7 @@ def test_sweep_settings_default_to_step_1s_values_and_read_from_toml() -> None:
     c = Config("t")
     assert (c.sweep_copy_nodes, c.sweep_top_k, c.sweep_near_cut) == (20, 10, 0.85)
     read = config_from_mapping({"version": "t", "sweep_near_cut": 1, "sweep_judge_budget": 0})
-    assert read == Config("t", sweep_near_cut=1.0)  # the judge budget is ignored (ADR-0027)
+    assert read == Config("t", sweep_near_cut=1.0)  # the judge budget is ignored (ADR-0035)
 
 
 @pytest.mark.parametrize(

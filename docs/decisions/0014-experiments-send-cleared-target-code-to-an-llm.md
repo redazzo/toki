@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-11-29
-status: current
+status: superseded
 ---
 
 # ADR-0014: Experiment scripts may send code from a cleared repository to an LLM; toki holds no private data
 
-- **Status:** Accepted (2026-11-30)
+- **Status:** Superseded by [ADR-0034](./0034-code-goes-only-where-the-person-running-it-names.md) (2026-12-20). Accepted (2026-11-30)
 - **Date:** 2026-11-29
 - **Supersedes:** [ADR-0003](./0003-experiments-send-public-target-code-to-an-llm.md): its decision 3 (public target code only) is
   replaced; its decisions 1 and 2 are restated here unchanged, with ADR-0004's amendment to

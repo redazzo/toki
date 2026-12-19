@@ -150,8 +150,8 @@ def test_a_check_survives_an_index_of_its_base(
     reuse: bool,
 ) -> None:
     """A4: a check holds the lock shared while it uses its base build, so an index of that base
-    meanwhile reuses it or, with `--rebuild`, builds anew and leaves it unpruned (ADR-0022,
-    decision 8). The index runs at the check's embed step, after its build loaded and before
+    meanwhile reuses it or, with `--rebuild`, builds anew and leaves it unpruned (ADR-0040,
+    decision 11). The index runs at the check's embed step, after its build loaded and before
     search reads its units."""
     assert index(setup) == 0
     first = builds(setup["data"])
@@ -265,7 +265,7 @@ def test_a_check_whose_lock_wait_runs_out_fails_open(
 def test_a_base_build_is_outside_the_checks_time_budget(
     setup: dict[str, str], monkeypatch: pytest.MonkeyPatch, counted_builds: CountedBuilds
 ) -> None:
-    """ADR-0022, decision 6: the budget starts once the base build is made. The build moves
+    """ADR-0040, decision 9: the budget starts once the base build is made. The build moves
     the pipeline's clock on by 1000 s, so a budget of 10 s started before it runs out."""
     real, offset = time.monotonic, [0.0]
     monkeypatch.setattr(pipeline.time, "monotonic", lambda: real() + offset[0])
@@ -290,7 +290,7 @@ def test_index_failure_exits_1(setup: dict[str, str], capsys: pytest.CaptureFixt
 def test_index_with_no_unit_past_the_filter_reports_it_and_exits_0(
     setup: dict[str, str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """ADR-0022, decision 5: nothing to index is an outcome, not an exit code."""
+    """ADR-0040, decision 8: nothing to index is an outcome, not an exit code."""
     empty = GitFixture(tmp_path / "empty")
     empty.write("README.md", "No code here.\n")
     rev = empty.commit("docs")
@@ -311,7 +311,7 @@ def test_a_bad_config_exits_2_but_fails_a_check_open(
     Path(setup["config"]).write_text('version = "t1"\nno_such_key = 1\n')
     assert index(setup) == 2
     assert "unknown config keys: no_such_key" in capsys.readouterr().err
-    assert check(setup) == 0  # report-only (ADR-0021, decision 7)
+    assert check(setup) == 0  # report-only (ADR-0039, decision 5)
     out = capsys.readouterr().out
     assert out.startswith("toki check: failed while reading the config")
     assert f"\n  {setup['config']}: unknown config keys: no_such_key" in out
@@ -376,7 +376,7 @@ def test_shipped_v1_config_pins_every_phase_0_choice() -> None:
 def test_shipped_v2_config_is_v1_with_hash_proof_and_p4() -> None:
     from toki.adapters.files import load_config
 
-    # ADR-0017, decision 11: the hash setting, the cap and p4 together, nothing else changed
+    # ADR-0036, decision 11: the hash setting, the cap and p4 together, nothing else changed
     # (p4 is a judge key, ignored since ADR-0027).
     v1 = load_config(CONFIGS / "v1.toml")
     assert load_config(CONFIGS / "v2.toml") == dataclasses.replace(
@@ -449,7 +449,7 @@ def test_shipped_v5_config_is_v4_with_narrower_build_and_migrations_globs() -> N
 
 
 def test_shipped_v6_config_is_v5_without_its_judge_keys() -> None:
-    """ADR-0027, decision 7; the cut stays 0.70 (2026-12-14-phase1-v6-cut)."""
+    """ADR-0035, decision 11; the cut stays 0.70 (2026-12-14-phase1-v6-cut)."""
     import tomllib
 
     from toki.model import JUDGE_KEYS
@@ -492,7 +492,7 @@ def test_instructions_prints_the_shipped_text(capsys: pytest.CaptureFixture[str]
     assert out.startswith("\n## ") and out.endswith("\n")
     for needed in ("toki check\n", "--main", "Decide each finding", "toki answer", "--agent"):
         assert needed in out
-    # ADR-0027: findings are facts (decision 2), and no command sends code to a model (20).
+    # ADR-0035 d2: findings are facts; ADR-0034 d2: no command sends code to a model.
     for fact in ("compared with", "proof", "cosine <score> (<model>)", "company:"):
         assert fact in out
     for barred in ("the judge", "judge's", "verdict", "scope", "Anthropic"):
@@ -519,7 +519,7 @@ def sweep(s: dict[str, str], rev: str, *extra: str) -> int:
 def test_the_sweep_report_records_the_config_overrides(
     setup: dict[str, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """ADR-0021 d8: a file that extends a shipped config (here t1, standing in for v2)."""
+    """ADR-0039 d6: a file that extends a shipped config (here t1, standing in for v2)."""
     t1 = load_config(Path(setup["config"]))
     monkeypatch.setattr(files, "load_shipped_config", lambda name: t1)
     Path(setup["config"]).write_text('extends = "v2"\ntime_budget_s = 60\n')
@@ -662,7 +662,7 @@ def test_no_command_takes_a_data_directory_or_a_repository_argument(argv: list[s
 def test_a_home_inside_the_repository_is_a_bad_command_line(
     setup: dict[str, str], command: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """ADR-0021, decision 2: exit 2 for every command, `check` too, and nothing written."""
+    """ADR-0039, decision 2: exit 2 for every command, `check` too, and nothing written."""
     inside = str(Path(setup["repo"]) / ".toki")
     argv = [command, "-C", setup["repo"], "--home", inside, "--config", setup["config"]]
     assert cli.main(argv) == 2
@@ -673,7 +673,7 @@ def test_a_home_inside_the_repository_is_a_bad_command_line(
 
 
 def test_toki_alone_prints_a_start_guide_and_exits_0(capsys: pytest.CaptureFixture[str]) -> None:
-    """A15: what to run first, and that no command sends code to a model (ADR-0027)."""
+    """A15: what to run first, and that no command sends code to a model (ADR-0034)."""
     assert cli.main([]) == 0
     out, err = capsys.readouterr()
     assert out == cli.START_GUIDE and err == ""
@@ -710,7 +710,7 @@ def test_help_lists_exit_codes_and_examples_and_no_adr(
     out = capsys.readouterr().out
     for barred in ("ADR", "F4", "N6", "D11"):
         assert barred not in out
-    assert "Exit codes: 0 " in out and "review" not in out
+    assert "Exit codes: 0 " in out
     if command is not None:
         assert "\nExamples:\n  toki " in out
         assert out.index("Examples:") < out.index("Exit codes:")
@@ -787,7 +787,7 @@ def test_progress_shows_on_a_terminal_and_a_first_build_says_so_anywhere(
     setup: dict[str, str], monkeypatch: pytest.MonkeyPatch, terminal: bool, as_json: bool
 ) -> None:
     """A8: the steps on a terminal, redrawn in one line and cleared at the end; with `--json`
-    or off a terminal, only the one plain line a first build prints (ADR-0021, d5 and d6).
+    or off a terminal, only the one plain line a first build prints (ADR-0039, d4; ADR-0033, d6).
     The embedder shows its download bars only when the progress line shows."""
     bars: list[bool | None] = []
 

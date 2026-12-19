@@ -1,4 +1,4 @@
-"""The blind `claude` CLI call of `experiments/claude_cli.py` (D14, ADR-0007), with
+"""The blind `claude` CLI call of `experiments/claude_cli.py` (D14; ADR-0034, decision 6), with
 `subprocess.run` scripted. No model."""
 
 import json

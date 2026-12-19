@@ -22,7 +22,7 @@ class Store(Protocol):
 
     def publish_build(self, info: IndexInfo, units: Iterable[Unit]) -> None:
         """Add a finished index build: its record and its units, with their statement runs
-        and hash-only units (ADR-0017), all or nothing. Earlier builds are left as they are.
+        and hash-only units (ADR-0036), all or nothing. Earlier builds are left as they are.
         Raises `AdapterError` when `info.build` is taken, or a unit has a statement with no
         node count (`StatementNode.nodes`)."""
         ...
@@ -51,7 +51,7 @@ class Store(Protocol):
         self, fingerprints: Iterable[str]
     ) -> Mapping[str, Sequence[tuple[str, StatementRun]]]:
         """The chosen build's statement runs whose `fingerprint` is among `fingerprints`
-        (ADR-0017), by fingerprint: each as the id of the unit it sits in and the run,
+        (ADR-0036), by fingerprint: each as the id of the unit it sits in and the run,
         ordered by unit id, then lines. Fingerprints no run has are left out. Raises like
         `get_units`."""
         ...
@@ -62,7 +62,7 @@ class Store(Protocol):
 
     def put_transform(self, key: BuildKey, transform: FittedTransform) -> None:
         """Keep the transform fitted for a build key, unless it already has one: it is never
-        refitted (N4, ADR-0022 decision 4)."""
+        refitted (N4, ADR-0040 decision 7)."""
         ...
 
     def get_transform(self, key: BuildKey) -> FittedTransform | None: ...

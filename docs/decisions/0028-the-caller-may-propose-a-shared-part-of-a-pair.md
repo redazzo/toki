@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-12-14
-status: current
+status: superseded
 ---
 
 # ADR-0028: The caller may propose extracting a part that both sides of a pair share
 
-- **Status:** Accepted (2026-12-14), on the user's decision that day, after their review of
+- **Status:** Superseded by [ADR-0035](./0035-findings-are-facts-and-the-caller-decides-each-one.md) (2026-12-20). Accepted (2026-12-14), on the user's decision that day, after their review of
   the 49 findings of `feat/remove-judge`'s duplicate check.
 - **Date:** 2026-12-14
 - **Amends:** [ADR-0026](./0026-the-caller-finds-families-in-the-findings.md): decision 3's

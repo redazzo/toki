@@ -23,7 +23,7 @@ class Suppression:
     A proven pair's entry has neither vector (both `None`): it is not checked for drift.
     When the pair's two fingerprints are equal, it also has both units' location ids
     (`Pair.locations`), and is keyed by them instead, so it covers only those two places,
-    not every copy that shares the fingerprint (ADR-0017, decision 10).
+    not every copy that shares the fingerprint (ADR-0036, decision 10).
     """
 
     new_fingerprint: str
@@ -139,7 +139,7 @@ class Outcome(StrEnum):
 class OutcomeEvent:
     """One structured outcome event (F12). `detail` names the guardrail when one dropped it.
 
-    A finding's event also names its two units' modules in the module map (ADR-0012).
+    A finding's event also names its two units' modules in the module map (ADR-0038).
     """
 
     finding_id: str
@@ -162,14 +162,14 @@ class OutcomeEvent:
 
 # The index format number: bumped by any toki change that alters units, vectors or index
 # records under an unchanged config version, so builds of the old format are not read and are
-# pruned (ADR-0022, decisions 4 and 8). toki's own version is not in the build key.
+# pruned (ADR-0040, decisions 7 and 11). toki's own version is not in the build key.
 INDEX_FORMAT = 2  # 2: Python files parsed, with structure tokens (2026-12-07)
 
 
 @dataclass(frozen=True, slots=True)
 class BuildKey:
     """What an index build and its fitted transform are keyed by, besides the build's commit
-    (ADR-0022, decision 4): the config version, the embedder's `Embedder.identity` (model,
+    (ADR-0040, decision 7): the config version, the embedder's `Embedder.identity` (model,
     revision, dtype, device, feed, instruction), and the index format number.
 
     A check picks the build of its base commit under its key, since the exclusion ids are
@@ -190,14 +190,14 @@ class IndexInfo:
     key: BuildKey
     functions: int
     blocks: int
-    # The build's id, unique: its units and vectors are kept under it (ADR-0022)
+    # The build's id, unique: its units and vectors are kept under it (ADR-0040)
     build: str = field(kw_only=True)
 
 
 @dataclass(frozen=True, slots=True)
 class ModuleMapEvent:
     """The module map lost facts (`module_map_partial`), or the check used the F14 fallback
-    instead (`module_map_fallback`); the check went on either way (ADR-0012, N6)."""
+    instead (`module_map_fallback`); the check went on either way (ADR-0038, N6)."""
 
     kind: str
     file: str

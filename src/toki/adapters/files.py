@@ -1,12 +1,12 @@
 """The command line's own files: the versioned TOML config it reads (a file, one the package
 ships, or the repository's own `.toki/config.toml`), the instruction text the package ships,
 the JSON it writes, and the two files `toki setup` writes in a repository: its
-`.toki/config.toml` and the toki section of its `CLAUDE.md` or `AGENTS.md` (ADR-0021,
-decision 9).
+`.toki/config.toml` and the toki section of its `CLAUDE.md` or `AGENTS.md` (ADR-0039,
+decision 8).
 
 Kept in `adapters/` because file I/O stays out of the rest of the package (CLAUDE.md,
 Boundaries). No port: only `cli.py`, `commands.py` and `adapters/home.py` (and `experiments/`,
-ADR-0002) use it, never a stage.
+ADR-0033) use it, never a stage.
 """
 
 import json
@@ -30,7 +30,7 @@ _SHIPPED = resources.files("toki") / "configs"
 _SUFFIX = ".toml"
 # The instruction a repository puts in its `CLAUDE.md` or `AGENTS.md`, in the wheel too.
 _INSTRUCTIONS = resources.files("toki") / "instructions.md"
-# A repository's own config, at its root, used when no `--config` is given (ADR-0021, d8).
+# A repository's own config, at its root, used when no `--config` is given (ADR-0039, d6).
 REPOSITORY_CONFIG = Path(".toki") / "config.toml"
 # The table of a repository's config that says what toki needs to know of the repository
 # (its main branch), outside `Config`: no stored build depends on it.
@@ -51,10 +51,10 @@ type ConfigKind = Literal["repository", "shipped", "path"]
 class LoadedConfig:
     """A config, where it came from (a shipped config's name or a file's path), and the keys
     the file set on top of the shipped config it `extends`, under that config's version:
-    none for a shipped config or a file with a version of its own (ADR-0021, decision 8).
+    none for a shipped config or a file with a version of its own (ADR-0039, decision 6).
     `kind` says which source it is: the repository's own `REPOSITORY_CONFIG`, a shipped
     config, or a file `--config` named by its path. `ignored` names the judge keys the config
-    set and toki ignored (`JUDGE_KEYS`; ADR-0027, decision 7), sorted: a shipped config's own,
+    set and toki ignored (`JUDGE_KEYS`; ADR-0035, decision 11), sorted: a shipped config's own,
     or a file's, not those of the shipped config it extends."""
 
     config: Config
@@ -77,7 +77,7 @@ def read_config_file(path: Path) -> LoadedConfig:
     """The config in a TOML file: keys are `Config` field names, with `version` required,
     unless `extends` names a shipped config the file's keys are set on. A file without
     `extends` whose version is a shipped config's must hold exactly that config's values
-    (`resolve_config` has the rules; ADR-0021, decision 8).
+    (`resolve_config` has the rules; ADR-0039, decision 6).
 
     Raises `ConfigError`, naming the file, when it cannot be read, is not TOML, or holds a bad
     key or value.
@@ -181,8 +181,8 @@ def _from_data(data: dict[str, Any], source: str) -> LoadedConfig:
 
 def _judge_keys(data: Mapping[str, object]) -> tuple[str, ...]:
     """The `JUDGE_KEYS` a config's `data` sets, sorted: `resolve_config` and
-    `config_from_mapping` drop them, and a command names them in one warning (ADR-0027,
-    decision 7)."""
+    `config_from_mapping` drop them, and a command names them in one warning (ADR-0035,
+    decision 11)."""
     return tuple(sorted(k for k in data if k in JUDGE_KEYS))
 
 

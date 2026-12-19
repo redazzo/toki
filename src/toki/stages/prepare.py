@@ -1,5 +1,5 @@
 """Stage 2: filter noise and prepare the code representation (spec stage 2, F4, F5, F10;
-ADR-0017).
+ADR-0036).
 
 The same filter runs on the units a diff touches and on every unit of the index (F4), so a
 unit too small to index is never checked either. Each unit that survives gets its normalised
@@ -45,7 +45,7 @@ def prepare(units: Iterable[Unit], config: Config) -> tuple[Unit, ...]:
     become one space. A unit with no tokens keeps its code as written.
 
     With hash proof on (`config.hash_min_nodes` above 0), every unit not excluded so
-    is prepared and hashed before the statement floor is applied (ADR-0017): `runs`
+    is prepared and hashed before the statement floor is applied (ADR-0036): `runs`
     holds each run of `RUN_LENGTH` consecutive statements (stride 1) with at least
     `hash_min_nodes` named nodes, and a unit under its statement floor that has such a run is
     kept with `hash_only` set, and so is the function of a kept sub-block with a run, when it
@@ -67,7 +67,7 @@ def _kept(units: Iterable[Unit], config: Config) -> Iterator[Unit]:
             kept[unit.id] = _prepared(unit, config)
         elif _has_run(unit, config.hash_min_nodes):
             kept[unit.id] = _hash_only(unit, config)
-    # A run belongs to the function it sits in (ADR-0017, decision 1). A callback's body is
+    # A run belongs to the function it sits in (ADR-0036, decision 3). A callback's body is
     # one statement of its function, so the function may have no run of its own: keep it too.
     owners = {function_of(u) for u in kept.values() if u.runs} - kept.keys()
     for unit in candidates:

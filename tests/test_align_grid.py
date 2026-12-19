@@ -264,7 +264,7 @@ def test_the_bootstrap_scores_both_settings_on_each_draw_of_cases() -> None:
 
 
 def test_capturing_pairs_keeps_what_each_check_hands_stage_8(tmp_path: Path) -> None:
-    """ADR-0027: with no judge to capture through, the pairs are caught at stage 8's input,
+    """ADR-0035: with no judge to capture through, the pairs are caught at stage 8's input,
     one tuple per check, and `merge_emit` is put back."""
     world = World(tmp_path / "repo")
     world.build()

@@ -1,5 +1,5 @@
 """The sweep's deliberate-copies filter: leaves out pairs the target repository declares
-deliberate (ADR-0015, decision 5; spec A6).
+deliberate (ADR-0037, decision 5; spec A6).
 
 A pair is left out when its two units' files match two different globs of one
 `DeliberateCopy` entry (`covers`). The member on the far side of that pair leaves the group

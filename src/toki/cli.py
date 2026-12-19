@@ -1,5 +1,5 @@
 """The entry point: parses the command line, builds the versioned Config (N4), runs the
-command and prints what it says (ADR-0021, decision 3).
+command and prints what it says (ADR-0033, decision 5).
 
     toki [GLOBAL OPTIONS] COMMAND [OPTIONS]
     toki check [--commits A..B]
@@ -14,16 +14,15 @@ command and prints what it says (ADR-0021, decision 3).
 
 The global options, `-C PATH`, `--home DIR`, `--config CONFIG`, `--main BRANCH`, `--wait
 SECONDS` and `--json`, are defined once (`_global_options`) and go before the command or
-after it, where the command uses them (ADR-0021, decision 4). A command runs on the
+after it, where the command uses them (ADR-0039, decision 3). A command runs on the
 repository the current directory is in, or `-C`'s, and keeps its data under the one home
 (`home.repo_home_for`). CONFIG is the name of a config the package ships (`v2`) or the path of
 a TOML file; without `--config`, the repository's own `.toki/config.toml` is used when it has
-one, else the shipped `DEFAULT_CONFIG` (ADR-0021, decision 8). `toki` with no command
-prints a start guide (`START_GUIDE`) and exits 0. A hidden `review` says what replaced it and
-exits 2.
+one, else the shipped `DEFAULT_CONFIG` (ADR-0039, decision 6). `toki` with no command
+prints a start guide (`START_GUIDE`) and exits 0.
 
-Output (ADR-0021, decisions 5 and 6): each command prints text on stdout, its outcome first,
-built here from the result objects `commands` and `pipeline` give (`_check_text`,
+Output (ADR-0039, decision 4; ADR-0033, decision 6): each command prints text on stdout, its
+outcome first, built here from the result objects `commands` and `pipeline` give (`_check_text`,
 `_status_text`, `_setup_text`, `_history_text`, `_answer_text`, `_index_text`,
 `_sweep_text`); with `--json` it prints one JSON document instead, with the outcome in
 `status`, failures included. The outcome line is coloured when stdout is a terminal, unless
@@ -32,20 +31,20 @@ built here from the result objects `commands` and `pipeline` give (`_check_text`
 redraws one progress line on stderr; otherwise it prints only one plain line when a new
 index build starts, since that takes minutes.
 
-Exit codes (ADR-0021, decision 7), listed in `--help`: 0 when the command did its job,
+Exit codes (ADR-0039, decision 5), listed in `--help`: 0 when the command did its job,
 nothing to index included; 1 when it failed; 2 for a bad command line, config or home. `check`
 exits 0 after a valid command line, a check that failed open and a bad config included; a
 refused home is a bad command line, so exit 2 there too. `status` reports a bad config or a
 refused home with the rest, then exits 2; any other problem it finds is its job done, exit
 0. `setup` exits as `status` does, whose checks it runs last.
 
-`setup` is the one command that asks (ADR-0021, decision 9): before each file it would write
+`setup` is the one command that asks (ADR-0039, decision 8): before each file it would write
 in the repository, when stdin and stderr are terminals and neither `--yes` nor `--json` is
 given; the question and the text it would write go to stderr. Otherwise it writes every file
 with `--yes`, and none without, printing what it would write.
 
 `check`, `index` and `sweep` name a hosted embedding service's host, address and key variable
-on stderr before they start (ADR-0032, decision 2).
+on stderr before they start (ADR-0034, decision 4).
 """
 
 import argparse
@@ -95,13 +94,7 @@ DEFAULT_CONFIG = "v6"
 # warnings, `status` in its config item; every other one is stopped by a bad config and warns
 # of ignored keys on stderr.
 _REPORTS_CONFIG = ("check", "status")
-# What the hidden `review` prints: what replaced it (ADR-0021, decision 1).
-REVIEW_REPLACED = (
-    "toki: `toki review` is now `toki check`, and `toki review --tally` is `toki history`;"
-    " run `toki setup` to replace the toki section in CLAUDE.md or AGENTS.md with the current"
-    " one"
-)
-# What `toki` with no command prints (ADR-0021, decisions 1 and 10).
+# What `toki` with no command prints (ADR-0039, decision 1; ADR-0034, decision 2).
 START_GUIDE = """\
 toki finds new code that copies or re-writes code already in a git repository.
 
@@ -125,7 +118,7 @@ nothing off the machine.
 
 Run `toki COMMAND --help` for a command's options and examples.
 """
-# The exit codes every command's `--help` lists, and `check`'s exception (ADR-0021, d7).
+# The exit codes every command's `--help` lists, and `check`'s exception (ADR-0039, d5).
 EXIT_CODES = "Exit codes: 0 done; 1 failed; 2 bad command line, config or home."
 CHECK_EXIT_CODES = (
     "Exit codes: 0 after any valid command line, even when the check failed or the config is"
@@ -145,9 +138,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command is None:
         _print(args, {"status": "ok", "guide": START_GUIDE}, START_GUIDE.rstrip("\n"), None)
         return 0
-    if args.command == "review":
-        print(REVIEW_REPLACED, file=sys.stderr)
-        return 2
     if args.command == "instructions":
         sys.stdout.write(instructions_text())
         return 0
@@ -166,7 +156,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         config = _config_of(args.config, root)
     except ConfigError as e:
-        # `check` is report-only, so a bad config fails it open (ADR-0021, d7); `status`
+        # `check` is report-only, so a bad config fails it open (ADR-0039, d5); `status`
         # reports it with the rest.
         if args.command not in _REPORTS_CONFIG:
             message = f"toki {args.command}: bad config: {e}; {commands.FIX_CONFIG}"
@@ -189,7 +179,7 @@ def _repo_root(repo: Path) -> Path | None:
 
 def _main_of(main: str | None, root: Path | None) -> str | None:
     """The main branch a command uses: `--main`'s, else the one the repository's own config
-    saves (ADR-0023), else None, to be detected."""
+    saves (ADR-0039, decision 7), else None, to be detected."""
     if main is not None or root is None:
         return main
     return repository_main(root)
@@ -212,7 +202,7 @@ def _run(
     """`handler`'s exit code, or the one a refused home or a failed step maps to."""
     try:
         return handler(args, config)
-    except HomeError as e:  # a bad command line, for `check` too (ADR-0021, decision 2)
+    except HomeError as e:  # a bad command line, for `check` too (ADR-0039, decision 2)
         return _failed(args, 2, "bad_home", f"toki {args.command}: bad home: {e}")
     except StepError as e:  # no repository, say: `check` never raises one
         return _failed(args, 1, "failed", f"toki {args.command}: {e}")
@@ -246,7 +236,7 @@ def _index(args: argparse.Namespace, loaded: LoadedConfig) -> int:
                 progress=progress,
                 show_bars=progress.live,
             )
-    except pipeline.NothingToIndexError as e:  # an outcome, not a failure (ADR-0022, d5)
+    except pipeline.NothingToIndexError as e:  # an outcome, not a failure (ADR-0040, d8)
         document = {"status": "nothing_to_index", "rev": args.rev, "reason": e.reason}
         _print(args, document, f"toki index: nothing to index: {e.reason}", "warn")
         return 0
@@ -259,7 +249,7 @@ def _index(args: argparse.Namespace, loaded: LoadedConfig) -> int:
 
 
 def _say_sending(args: argparse.Namespace, config: Config) -> None:
-    """Name a hosted embedding service on stderr before a run starts (ADR-0032, decision 2)."""
+    """Name a hosted embedding service on stderr before a run starts (ADR-0034, decision 4)."""
     if (said := commands.sending_to(config)) is not None:
         print(f"toki {args.command}: {said}", file=sys.stderr)
 
@@ -314,7 +304,7 @@ def _setup(args: argparse.Namespace, _: None) -> int:
         )
         return _failed(args, 2, "bad_command_line", message)
     root = home.repo_root(args.repo)
-    home.home_for(args.home, root)  # a refused home writes nothing (ADR-0021, decisions 2, 7)
+    home.home_for(args.home, root)  # a refused home writes nothing (ADR-0039, decisions 2, 5)
     asking = not (args.yes or args.json) and _is_terminal(sys.stdin) and _is_terminal(sys.stderr)
     approved: set[str] = set()
     try:
@@ -500,10 +490,11 @@ _STEPS = {
 
 
 class _Progress:
-    """The pipeline's progress callback, printed on stderr (ADR-0021, decisions 5 and 6).
-    `live`, it redraws one line in place, at most every `_REDRAW_S` seconds within a step;
-    otherwise it prints only the one plain line that says a new index build starts. Whether
-    it is `live` also says whether the embedder shows its download bars (`show_bars`)."""
+    """The pipeline's progress callback, printed on stderr (ADR-0039, decision 4; ADR-0033,
+    decision 6). `live`, it redraws one line in place, at most every `_REDRAW_S` seconds
+    within a step; otherwise it prints only the one plain line that says a new index build
+    starts. Whether it is `live` also says whether the embedder shows its download bars
+    (`show_bars`)."""
 
     _REDRAW_S = 0.1
 
@@ -592,7 +583,7 @@ def _sweep(args: argparse.Namespace, loaded: LoadedConfig) -> int:
                 progress=progress,
                 show_bars=progress.live,
             )
-    except TokiError as e:  # a setup error: no report (ADR-0015, decision 3)
+    except TokiError as e:  # a setup error: no report (ADR-0037, decision 6)
         return _failed(args, 1, "failed", f"toki sweep: {e.reason}")
     _sweep_notes(result, config)
     document = result.to_dict(loaded.overrides)
@@ -707,7 +698,7 @@ def _findings(findings: Sequence[dict[str, Any]], compared: str) -> str:
         for r in f["matched_ranges"]:
             if [r["new"], r["match"]] != whole:  # whole units: the two lines above say it
                 out.append(f"  lines: new {_lines(r['new'])} = match {_lines(r['match'])}")
-        if f.get("proof"):  # ADR-0017: equal statement-run hashes, verbatim or renamed
+        if f.get("proof"):  # ADR-0036: equal statement-run hashes, verbatim or renamed
             form = f["proof"]["form"]
             out.append(f"  proof: {_PROOF.get(form, f'{form} copy')}")
         if company := _company(f.get("company")):
@@ -716,7 +707,7 @@ def _findings(findings: Sequence[dict[str, Any]], compared: str) -> str:
 
 
 def _found_by(f: dict[str, Any]) -> str:
-    """How a finding's pair was found (ADR-0027, decision 2): `proof`, with its cosine when
+    """How a finding's pair was found (ADR-0035, decision 2): `proof`, with its cosine when
     it has one, or `cosine <score> (<model>)`."""
     cosine, model = f["scores"]["embedding_cosine"], f["embedding_model"]
     score = "" if cosine is None else f"cosine {cosine:.3f} ({model})"
@@ -727,7 +718,7 @@ def _found_by(f: dict[str, Any]) -> str:
 
 def _compared(outcome: commands.CheckOutcome) -> str:
     """The line that names what the check compared with: the base commit and the config
-    version, once per run (ADR-0027, decision 2)."""
+    version, once per run (ADR-0035, decision 2)."""
     return f"  compared with {(outcome.base or '')[:12]} under config {outcome.config_version}"
 
 
@@ -1024,7 +1015,7 @@ def _parser() -> argparse.ArgumentParser:
 
     def command(
         name: str,
-        help: str | None,
+        help: str,
         description: str,
         examples: str,
         *,
@@ -1034,12 +1025,11 @@ def _parser() -> argparse.ArgumentParser:
         """A subcommand taking every global option but those in `exclude`, with examples and
         the exit codes `exits` last. Their defaults are left to the top-level parser, so one
         given before the command stands."""
-        listed: dict[str, Any] = {} if help is None else {"help": help}  # none: hidden
         p = subcommands.add_parser(
             name,
-            **listed,
+            help=help,
             description=_wrapped(description),
-            epilog=f"Examples:\n{examples}\n\n{_wrapped(exits)}" if examples else None,
+            epilog=f"Examples:\n{examples}\n\n{_wrapped(exits)}",
             formatter_class=argparse.RawDescriptionHelpFormatter,
         )
         for option, (flag, kwargs) in options.items():
@@ -1220,14 +1210,6 @@ def _parser() -> argparse.ArgumentParser:
         " text summary otherwise",
     )
 
-    # Hidden (no help): says what replaced it. It takes the old options, so an old command line
-    # gets that message rather than an argument error.
-    review = command(
-        "review", None, "Replaced by `toki check`.", "", exclude={"repo", "wait", "json"}
-    )
-    review.add_argument("repo", type=Path, nargs="?", default=Path("."), help="default: here")
-    review.add_argument("--wait", help="replaced by the global --wait")
-    review.add_argument("--tally", action="store_true", help="replaced by `toki history`")
     command(
         "instructions",
         "print the section that makes a repository's coding sessions run `toki check`",

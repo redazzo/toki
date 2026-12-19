@@ -65,7 +65,7 @@ def all_units(
 
 def private_home(root: Path) -> Path:
     """Where the experiments keep the private repository at `root`'s data and outputs, outside
-    every repository (ADR-0014, decision 4), under toki's home (the adapter's own default, so
+    every repository (ADR-0034, decision 8), under toki's home (the adapter's own default, so
     the two cannot drift); `sweep.py` and `instruction_check.py` write there."""
     return default_home() / repo_key(root) / "experiments"
 

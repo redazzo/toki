@@ -1,4 +1,4 @@
-"""A repository's own `.toki/config.toml` (A6; ADR-0021, decision 8): found without
+"""A repository's own `.toki/config.toml` (A6; ADR-0039, decision 6): found without
 `--config`, set on a shipped config with `extends`, its overrides recorded, and a bad one
 refused with the file, the key and what is accepted."""
 
@@ -79,7 +79,7 @@ def test_every_overridable_key_is_accepted_without_a_version(tmp_path: Path) -> 
 
 
 def test_judge_keys_are_ignored_and_named_whatever_the_file_extends(tmp_path: Path) -> None:
-    """ADR-0027, decision 7 (A6): toki has no judge, so a file's judge keys are ignored, even
+    """ADR-0035, decision 11 (A6): toki has no judge, so a file's judge keys are ignored, even
     ones that would need a version of their own, on top of any shipped config or in a whole
     file; the shipped configs that still set them load without them."""
     text = 'extends = "v6"\njudge_backend = "api"\nprompt_version = "p7"\nsource_roots = ["lib"]\n'
@@ -150,7 +150,7 @@ def test_a_shipped_version_is_refused_in_a_file_that_extends(tmp_path: Path) -> 
 
 
 def test_a_shipped_version_is_refused_without_extends_unless_the_config_is_that_one() -> None:
-    """ADR-0021 d8: a config that takes v2's version with other values would reuse v2's builds,
+    """ADR-0039 d6: a config that takes v2's version with other values would reuse v2's builds,
     and transform. An exact copy of v2 is v2."""
     v2 = config_from_mapping({"version": "v2", "top_k": 4})
     shipped = {"v2": v2}

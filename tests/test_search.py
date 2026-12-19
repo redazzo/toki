@@ -270,7 +270,7 @@ def test_stage_one_exclusions_cover_modified_deleted_and_moved_units(
     assert {p.match.id for p in pairs} == {"src/same.ts:mover:function:1-3"}
 
 
-# --- hash proof (ADR-0017) ------------------------------------------------------------
+# --- hash proof (ADR-0036) ------------------------------------------------------------
 
 # A cosine bar no hash pair below reaches: their vectors are orthogonal.
 HASH = Config("t", hash_min_nodes=30, embedding_threshold=0.9)
@@ -357,7 +357,7 @@ def test_hash_pairs_honour_exclusions_and_the_overlap_rule() -> None:
 
 
 def test_a_block_run_pairs_the_functions_it_sits_in() -> None:
-    """Runs pair across levels; the pair is function to function (ADR-0017, decision 5)."""
+    """Runs pair across levels; the pair is function to function (ADR-0036, decision 6)."""
     function = _hashed(NEAR)
     block = _hashed(OTHER_BLOCK, _run(3, "x"), parent=NEAR.id)
     new_f = _diff(_unit("src/x.ts", "g", 1, 20), _run(2, "x"))
@@ -466,7 +466,7 @@ def test_hash_only_units_pair_by_hash_alone() -> None:
 
 def test_a_bucket_names_the_indexed_original_before_another_new_copy() -> None:
     """Two new copies of an indexed function in one diff each pair with the original, not
-    with each other, though the other copy sits in the same file (ADR-0017, decision 6; the
+    with each other, though the other copy sits in the same file (ADR-0036, decision 8; the
     S6 trial on hono, where `mergePath` was never named; both copies there were hash-only)."""
     original = _hashed(_unit("src/client/utils.ts", "mergePath", 1, 10), _run(2, "x"))
     first = _diff(_unit("src/client/new.ts", "joinPath", 1, 4), _run(1, "x"), hash_only=True)
@@ -578,7 +578,7 @@ export function twin(ids: string[]) {
 
 def test_two_callbacks_of_one_function_never_pair_by_hash() -> None:
     # `twin` has two statements and no run of its own; its callbacks hold equal runs. A run
-    # belongs to its function (ADR-0017, decision 1), so the two are one function's runs.
+    # belongs to its function (ADR-0036, decision 3), so the two are one function's runs.
     config = replace(HASH, callback_blocks=True)
     units = prepare(TypeScriptParser().parse("src/twin.ts", TWIN_CALLBACKS), config)
     assert [u.symbol for u in units] == ["twin", "twin.callback@1", "twin.callback@2"]

@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-17
+updated: 2026-12-20
 ---
 
 # Run a sweep for copies and near-copies
@@ -9,8 +9,7 @@ updated: 2026-12-17
 This guide lists the copies and near-copies already in a whole TypeScript or Python repository at one
 commit, with `toki sweep`. The sweep is report-only: it reads the report to a person or a
 coding session, which decides each group, and changes nothing
-([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md), decisions 8 to
-13). Nothing judges the groups. How it groups and ranks is in
+([ADR-0037](../decisions/0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md)). Nothing judges the groups. How it groups and ranks is in
 the
 [pipeline reference](../reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy),
 its settings in [configuration.md](../reference/configuration.md), the deliberate-copies file
@@ -23,7 +22,7 @@ only the steps.
 - toki [installed as a tool](./installing-toki.md).
 - The report quotes no code, but names files and functions: write the report of a non-public
   repository outside every repository, this one included
-  ([ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)).
+  ([ADR-0034](../decisions/0034-code-goes-only-where-the-person-running-it-names.md), decision 8).
 
 ## Steps
 
@@ -82,8 +81,8 @@ members, and each pair its two units and their cosine. The order says nothing ab
 groups matter: on redis-py, where a sweep lists hundreds of groups, three of the four copies it
 listed that its maintainers later merged, kept or fixed on one side came 250 or more groups down
 ([sweep usefulness experiment](../../experiments/logs/2026-12-15-phase1-sweep-usefulness.md#question-2-recall-x2)),
-so do not stop at the top. Treat the groups as leads: an agent panel, which the user counted as the audit under
-[ADR-0029](../decisions/0029-an-agent-panel-may-audit-precision.md) although it predates that rule, found 62 of a sample of
+so do not stop at the top. Treat the groups as leads: an agent panel, which the user counted as the audit
+([ADR-0041](../decisions/0041-precision-audits-by-a-person-or-an-agent-panel.md), decision 6) although it predates the panel rules, found 62 of a sample of
 100 groups right, all 17 sampled copy groups among them, and 28 wrong
 ([the sample](../../experiments/logs/2026-12-15-phase1-sweep-usefulness.md#question-3-precision-x3)).
 Read both sides of a group in the

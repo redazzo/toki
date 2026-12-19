@@ -3,11 +3,11 @@
 One database file holds the index builds (with their statement runs' hashes), the
 suppression list, the vector cache, the fitted transform per build key and the event log.
 The `verdicts` table, the judge's verdict cache, is kept unused until the next schema change
-(ADR-0027): no command reads or writes it. Records are stored as JSON text; vectors as raw
+(ADR-0040): no command reads or writes it. Records are stored as JSON text; vectors as raw
 float32 bytes with their shape. A `schema_version` table records the layout; a file of any
-other layout, older or newer, is refused with what deleting it loses (ADR-0022).
+other layout, older or newer, is refused with what deleting it loses (ADR-0040).
 
-Several commands may use one store at once (ADR-0022, decision 7): WAL lets readers go on
+Several commands may use one store at once (ADR-0040, decision 10): WAL lets readers go on
 beside a writer, every write transaction begins with its write, and a writer waits up to
 `_BUSY_S` for another's to end.
 """
@@ -61,7 +61,7 @@ _EVENT_CLASSES = {kind: cls for cls, kind in _EVENT_KINDS.items()}
 SCHEMA_VERSION = 7
 
 # The one layout. A change to it bumps `SCHEMA_VERSION`; a store of any other version is
-# refused, never upgraded (ADR-0022, decision 11). `IF NOT EXISTS`, and the version row only
+# refused, never upgraded (ADR-0040, decision 12). `IF NOT EXISTS`, and the version row only
 # into an empty table: a second process making the same new file at once changes nothing.
 _SCHEMA = f"""
 CREATE TABLE IF NOT EXISTS builds (
@@ -457,7 +457,7 @@ class SqliteStore:
 
 def _refusal(path: Path | str, version: int) -> str:
     """Why a store of schema `version` is not opened, what deleting it loses, and how
-    (ADR-0022, decision 11)."""
+    (ADR-0040, decision 12)."""
     return (
         f"{path} is a toki store of schema {version}, and this toki reads only schema "
         f"{SCHEMA_VERSION}. Deleting it loses its cached vectors, transforms, event log and "

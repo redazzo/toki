@@ -30,6 +30,14 @@ would:
 
 Then a reader finds the decision in one file, not spread over several amendments.
 
+A new ADR may supersede only some of an old ADR's numbered decisions. The rest stay in force
+in the old file until another ADR takes them. The old ADR's Status line then reads
+"Superseded in part by ADR-NNNN (decisions 1 and 2), ADR-MMMM (decision 5); decisions 3
+and 4 in force", each ADR linked. It keeps `status: current` in its front-matter and its row
+under "In force", with the same words in the index's Status column. The ADR that takes its
+last decision makes the Status line "Superseded by" every ADR that took a part, sets
+`status: superseded`, and moves the row to "Superseded and withdrawn".
+
 One exception: the rename from yotadiff to toki replaced the name in ADRs 0001 to 0015 in
 place ([ADR-0018](./0018-rename-yotadiff-to-toki.md), decision 6). The ADRs whose decisions
 name a renamed path (0012, 0014, 0015) carry a dated amendment saying so; with ADR-0018's
@@ -39,31 +47,51 @@ A link to a file that is renamed later is pointed at the new name, in any ADR, w
 and the prose unchanged. That is not an amendment of the ADR it touches (ADR-0018's amendment
 of 2026-12-05).
 
+### What every ADR keeps to
+
+Three rules, added on 2026-12-20 when the ADRs then in force were restated as
+[ADR-0033](./0033-chains-of-filters-with-ports-and-two-composition-roots.md) and the ADRs
+after it:
+
+1. **No tuned value and no instruction wording.** An ADR names a setting (the cut, a run
+   length, how many builds are kept), not its value, and names the reference doc that owns the value: for a config setting, the
+   [configuration reference](../reference/configuration.md), which links the experiment
+   that chose it. Wording the calling agent reads is owned by `src/toki/instructions.md`;
+   an ADR states only the rules that wording must keep. A new value or a reworded
+   instruction then needs no new ADR.
+2. **A change to another ADR's decision is named as one.** An ADR that replaces, narrows or
+   drops a decision of another ADR says so on its **Supersedes** or **Amends** line, naming
+   the decision. **Builds on** is only for what it relies on unchanged. A change is never
+   left in a "Builds on" line, or to "read the old ADR through this one".
+3. **A superseding ADR carries a decision map.** A table in its own section, "Decision
+   map", lists every numbered decision of each ADR it supersedes, in whole or in part, and
+   where each went: a decision here (`ADR-0001 d2 → d2`), another ADR, a doc that owns it
+   now, `lapsed` (with why), or `done, not restated` (a one-off step that is history).
+   Invariants and amendments that hold a rule of their own are mapped the same way. No old
+   decision is left out, so a citation of one can always be followed.
+
 ## Index
 
 ### In force
 
 | ADR | Title | Status |
 |-----|-------|--------|
-| [0001](./0001-pipes-and-filters-with-hexagonal-edges.md) | Pipes and filters for the diff check, with external services behind ports | Accepted |
-| [0002](./0002-experiments-as-a-second-composition-root.md) | The experiment harness is a second composition root, outside the package | Accepted |
-| [0014](./0014-experiments-send-cleared-target-code-to-an-llm.md) | Experiment scripts may send code from a cleared repository to an LLM; toki holds no private data | Accepted |
-| [0016](./0016-no-statement-windows.md) | Statement windows are removed; search compares units only | Accepted |
-| [0017](./0017-prove-copies-by-normalised-hash.md) | An equal normalised hash of a statement run proves a copy, pairs it whatever its cosine, and is told to the judge | Accepted |
-| [0018](./0018-rename-yotadiff-to-toki.md) | The project is renamed from yotadiff to toki, with no fallback for the old names | Accepted |
-| [0021](./0021-command-line-for-everyday-use.md) | toki's command line has everyday and low-level commands, one home per repository, and readable output | Accepted |
-| [0022](./0022-index-builds-on-demand-under-a-lock.md) | Index builds are made on demand under a per-repository lock, keyed by commit, config, embedder and format | Accepted |
-| [0023](./0023-setup-saves-the-main-branch.md) | `toki setup --main` saves the main branch in the repository's config, outside `Config` | Accepted |
-| [0026](./0026-the-caller-finds-families-in-the-findings.md) | The calling agent finds families of copies in toki's findings, and toki computes none | Accepted |
-| [0027](./0027-findings-are-facts-and-the-caller-decides.md) | Findings are facts: the judge is removed, and the caller decides every finding | Accepted |
-| [0028](./0028-the-caller-may-propose-a-shared-part-of-a-pair.md) | The caller may propose extracting a part that both sides of a pair share | Accepted |
-| [0029](./0029-an-agent-panel-may-audit-precision.md) | An agent panel on Opus 5.5 or above may audit precision in place of a person | Accepted |
-| [0032](./0032-hosted-embedders-are-reported-not-approved.md) | A hosted embedder sends code to the service its config names, which toki reports on every run, under a token limit toki knows or the config sets | Accepted |
+| [0033](./0033-chains-of-filters-with-ports-and-two-composition-roots.md) | The diff check and the sweep are chains of filters, with external services behind ports and two composition roots | Accepted |
+| [0034](./0034-code-goes-only-where-the-person-running-it-names.md) | Code goes only where the person running toki or an experiment has named, toki says where, and toki's tree holds no private data | Accepted |
+| [0035](./0035-findings-are-facts-and-the-caller-decides-each-one.md) | Findings are facts, toki computes no families, and the calling agent decides each finding with the user's yes | Accepted |
+| [0036](./0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md) | Copies are proven by an equal normalised hash of a statement run, and search compares units only, with no statement windows | Accepted |
+| [0037](./0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md) | A report-only `toki sweep` lists a commit's copy and near-copy groups as leads, and its reader decides each one | Accepted |
+| [0038](./0038-a-module-map-from-the-repositorys-declarations-gives-stage-8-facts.md) | A module map read from the repository's own declarations gives stage 8 facts, never a gate | Accepted |
+| [0039](./0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md) | toki's command line has everyday and low-level commands and one home outside the repository, and reads and writes only the repository files it lists | Accepted |
+| [0040](./0040-index-builds-the-vector-cache-and-the-embedder-identity.md) | Index builds are found or made on demand under a per-repository lock, keyed by commit, config, embedder identity and format, and the embedder's identity names everything that changes a vector | Accepted |
+| [0041](./0041-precision-audits-by-a-person-or-an-agent-panel.md) | Precision is audited by a person, an agent panel or both, and an audit never lets an agent act without the user | Accepted |
 
 ### Superseded and withdrawn
 
 | ADR | Title | Status |
 |-----|-------|--------|
+| [0001](./0001-pipes-and-filters-with-hexagonal-edges.md) | Pipes and filters for the diff check, with external services behind ports | Superseded by [0033](./0033-chains-of-filters-with-ports-and-two-composition-roots.md) |
+| [0002](./0002-experiments-as-a-second-composition-root.md) | The experiment harness is a second composition root, outside the package | Superseded by [0033](./0033-chains-of-filters-with-ports-and-two-composition-roots.md) (decisions 1 and 2) and [0034](./0034-code-goes-only-where-the-person-running-it-names.md) (decision 3) |
 | [0003](./0003-experiments-send-public-target-code-to-an-llm.md) | Experiment scripts may send public target code to an LLM through one module | Superseded by [0014](./0014-experiments-send-cleared-target-code-to-an-llm.md) |
 | [0004](./0004-claude-cli-channel-in-the-package.md) | The `claude` CLI is a judge backend, through one adapter, for public targets only | Superseded by [0006](./0006-claude-cli-judge-for-any-target.md) |
 | [0005](./0005-voyage-embedder-for-public-targets.md) | The Voyage embedding API is an embedder backend, through one adapter, for public targets only | Superseded by [0030](./0030-hosted-embedders-for-any-target.md) |
@@ -75,13 +103,25 @@ of 2026-12-05).
 | [0011](./0011-review-script-outside-the-package.md) | The review script runs outside the package, through the CLI | Superseded by [0019](./0019-toki-review-is-a-command-in-the-package.md) |
 | [0012](./0012-module-map-from-repository-declarations.md) | Scope and dependency rules come from a module map read from the repository's own declarations | Superseded by [0027](./0027-findings-are-facts-and-the-caller-decides.md) |
 | [0013](./0013-index-if-missing-reuses-a-published-build.md) | `toki index --if-missing` reuses the published build of a commit, opt in | Superseded by [0022](./0022-index-builds-on-demand-under-a-lock.md) |
+| [0014](./0014-experiments-send-cleared-target-code-to-an-llm.md) | Experiment scripts may send code from a cleared repository to an LLM; toki holds no private data | Superseded by [0034](./0034-code-goes-only-where-the-person-running-it-names.md) |
 | [0015](./0015-report-only-sweep-for-copies-and-near-copies.md) | A report-only `toki sweep` lists copies and near-copies across a repository, ahead of phase 4 | Superseded by [0027](./0027-findings-are-facts-and-the-caller-decides.md) |
+| [0016](./0016-no-statement-windows.md) | Statement windows are removed; search compares units only | Superseded by [0036](./0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md) |
+| [0017](./0017-prove-copies-by-normalised-hash.md) | An equal normalised hash of a statement run proves a copy, pairs it whatever its cosine, and is told to the judge | Superseded by [0036](./0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md) |
+| [0018](./0018-rename-yotadiff-to-toki.md) | The project is renamed from yotadiff to toki, with no fallback for the old names | Superseded by [0039](./0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md) |
 | [0019](./0019-toki-review-is-a-command-in-the-package.md) | `toki review` is a command in the package, with its I/O in an adapter module | Superseded by [0021](./0021-command-line-for-everyday-use.md) |
 | [0020](./0020-judge-clearance-names-no-harness.md) | The judges are cleared for any repository a Claude coding agent works on, whatever runs toki | Superseded by [0027](./0027-findings-are-facts-and-the-caller-decides.md) |
+| [0021](./0021-command-line-for-everyday-use.md) | toki's command line has everyday and low-level commands, one home per repository, and readable output | Superseded by [0033](./0033-chains-of-filters-with-ports-and-two-composition-roots.md) (decisions 3 and 6), [0034](./0034-code-goes-only-where-the-person-running-it-names.md) (decision 10) and [0039](./0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md) (decisions 1, 2, 4, 5 and 7 to 9) |
+| [0022](./0022-index-builds-on-demand-under-a-lock.md) | Index builds are made on demand under a per-repository lock, keyed by commit, config, embedder and format | Superseded by [0040](./0040-index-builds-the-vector-cache-and-the-embedder-identity.md) |
+| [0023](./0023-setup-saves-the-main-branch.md) | `toki setup --main` saves the main branch in the repository's config, outside `Config` | Superseded by [0039](./0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md) |
 | [0024](./0024-intentional-pair-without-ranges-passes-f1-on-its-units.md) | The judge filters, the invoking LLM decides, and an `intentional` pair without ranges is checked on its whole units | Superseded by [0027](./0027-findings-are-facts-and-the-caller-decides.md) |
 | [0025](./0025-families-are-facts-for-the-caller.md) | toki tells the calling agent the families of copies it finds, and the agent decides on an abstraction | Superseded by [0026](./0026-the-caller-finds-families-in-the-findings.md) |
+| [0026](./0026-the-caller-finds-families-in-the-findings.md) | The calling agent finds families of copies in toki's findings, and toki computes none | Superseded by [0035](./0035-findings-are-facts-and-the-caller-decides-each-one.md) |
+| [0027](./0027-findings-are-facts-and-the-caller-decides.md) | Findings are facts: the judge is removed, and the caller decides every finding | Superseded by [0034](./0034-code-goes-only-where-the-person-running-it-names.md) (decisions 13, 20 and 21), [0035](./0035-findings-are-facts-and-the-caller-decides-each-one.md) (decisions 1 to 7, and the amendment of 2026-12-18), [0037](./0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md) (decisions 8 to 12) and [0038](./0038-a-module-map-from-the-repositorys-declarations-gives-stage-8-facts.md) (decisions 14 to 19) |
+| [0028](./0028-the-caller-may-propose-a-shared-part-of-a-pair.md) | The caller may propose extracting a part that both sides of a pair share | Superseded by [0035](./0035-findings-are-facts-and-the-caller-decides-each-one.md) |
+| [0029](./0029-an-agent-panel-may-audit-precision.md) | An agent panel on Opus 5.5 or above may audit precision in place of a person | Superseded by [0034](./0034-code-goes-only-where-the-person-running-it-names.md) (decision 2) and [0041](./0041-precision-audits-by-a-person-or-an-agent-panel.md) (decisions 1, 3 and 4) |
 | [0030](./0030-hosted-embedders-for-any-target.md) | Any OpenAI-compatible embedding API is an embedder backend, through one adapter, for any target whose config names it | Superseded by [0031](./0031-hosted-embedders-need-the-users-approval.md) |
 | [0031](./0031-hosted-embedders-need-the-users-approval.md) | A hosted embedder sends code only to a service the user approved for the repository, under a token limit toki knows or the config sets | Superseded by [0032](./0032-hosted-embedders-are-reported-not-approved.md) |
+| [0032](./0032-hosted-embedders-are-reported-not-approved.md) | A hosted embedder sends code to the service its config names, which toki reports on every run, under a token limit toki knows or the config sets | Superseded by [0034](./0034-code-goes-only-where-the-person-running-it-names.md) (decisions 1, 2 and 5) and [0040](./0040-index-builds-the-vector-cache-and-the-embedder-identity.md) (decisions 3 and 4) |
 
 ## Template
 

@@ -1,4 +1,4 @@
-"""The order of steps of toki's everyday commands (ADR-0021, decision 3).
+"""The order of steps of toki's everyday commands (ADR-0033, decision 5).
 
     toki check [--commits A..B]      (and the global -C, --home, --config, --main, --wait)
     toki history                     (and -C, --home, --config)
@@ -11,27 +11,27 @@ checks it against the merge base with the main branch (`--main`, else the branch
 `origin/HEAD` points at, else `main`, else `master`; the local branch, unless `origin`'s is
 nearer HEAD); with `--commits A..B` it checks commit B against commit A instead, and records no
 branch. `pipeline.run_check` builds
-the base's index when it has none (ADR-0022). It prints every finding
-(ADR-0027), or "not checked" when the base has no unit to index, and saves the run.
+the base's index when it has none (ADR-0040). It prints every finding
+(ADR-0035), or "not checked" when the base has no unit to index, and saves the run.
 Report-only: it changes no ref, index or working file of the repository, and raises nothing
 but `HomeError` (a refused home is a bad command line), so `cli.py` exits 0 after a valid
-command line (N6; ADR-0021, decisions 2 and 7).
+command line (N6; ADR-0039, decisions 2 and 5).
 
 This module holds the order of steps and the history's arithmetic, and returns what each
 command found as an object (`CheckOutcome`, `History`, `AnswerOutcome`, `Status`) that
-`cli.py` prints as text or JSON (ADR-0021, decisions 3 and 5). It calls `pipeline` functions
-and reads their result objects, passing on the progress callback `cli.py` gives it; its I/O
-(git, the run folders) is `adapters/home.py`. It builds no adapter and opens no network
-connection itself (ADR-0021, decisions 3 and 10).
+`cli.py` prints as text or JSON (ADR-0033, decision 5; ADR-0039, decision 4). It calls
+`pipeline` functions and reads their result objects, passing on the progress callback
+`cli.py` gives it; its I/O (git, the run folders) is `adapters/home.py`. It builds no
+adapter and opens no network connection itself (ADR-0033, decision 5; ADR-0034, decision 2).
 
 Runs quote private code, so they stay outside every repository, in
 `<home>/<repo>-<hash>/`, where the home is `--home`, else `TOKI_HOME`, else
-`$XDG_DATA_HOME/toki`, else `~/.local/share/toki` (ADR-0021, decision 2).
+`$XDG_DATA_HOME/toki`, else `~/.local/share/toki` (ADR-0039, decision 2).
 
 `history` checks nothing: it counts the repository's saved runs under the config `cli.py`
 built (sessions, findings shown, and the user's answers to them), names the other configs
 runs were saved under, and prints the counts. A config is its version and the overrides a
-repository's `.toki/config.toml` sets on top of it (ADR-0021, decision 8): each run records
+repository's `.toki/config.toml` sets on top of it (ADR-0039, decision 6): each run records
 them in `run.json` and the findings document, and `history` groups runs by both.
 
 `answer` checks nothing either: it writes one answer to a finding, the invoking agent's
@@ -42,15 +42,15 @@ finding, or of the run named, so that `history` counts it (D8).
 repository, its main branch, the config and its source, the home and its builds, the
 embedding model's weights, a hosted service's host, the source folders) and
 returns each with any problem and its fix (`Status`). It makes no network or model call: the
-pipeline functions it asks look at files, the PATH and the environment only (ADR-0021,
-decision 10).
+pipeline functions it asks look at files, the PATH and the environment only (ADR-0034,
+decision 2).
 
 `setup` plans the two files a repository needs (`SetupPlan`): its `.toki/config.toml`, with
 the source folders it finds, and the toki section of its `CLAUDE.md` or `AGENTS.md`, put in
 place of one already there. `cli.py` asks before each write and writes each file it is
 told yes to (`files.write_repository_file`); then `status` runs. It writes config and
-instructions only, never data, and never commits (ADR-0021, decision 9). A hosted service is
-named before any code is sent to it (`sending_to`; ADR-0032, decision 2).
+instructions only, never data, and never commits (ADR-0039, decision 8). A hosted service is
+named before any code is sent to it (`sending_to`; ADR-0034, decision 4).
 """
 
 import json
@@ -100,7 +100,7 @@ class CheckRequest:
 class CheckOutcome:
     """What `toki check` found: the base and head commits and the config version it ran
     under (None when it failed before the config was read), the findings it shows (every one
-    in the findings document; ADR-0027), the step it failed at and why, the command that
+    in the findings document; ADR-0035), the step it failed at and why, the command that
     rebuilds a damaged base index, its warnings, where the run was saved (None when it failed
     before a run folder was made) with the files saved there, and whether the base had
     nothing to index. Its `status` follows from those."""
@@ -302,7 +302,7 @@ def hosted_service(config: Config) -> "HostedService | None":
 
 def sending_to(config: Config) -> str | None:
     """What a run says before it sends code to `config`'s hosted embedding service: its host,
-    address and key variable (ADR-0032, decision 2); None for a local model, or an address the
+    address and key variable (ADR-0034, decision 4); None for a local model, or an address the
     embedder refuses, whose own error says why."""
     if (service := hosted_service(config)) is None:
         return None
@@ -335,14 +335,14 @@ FIX_CONFIG = "fix it, or name another with --config"
 
 
 def ignored_keys_warning(loaded: LoadedConfig) -> str | None:
-    """The one warning for the judge keys `loaded` set and toki ignored (ADR-0027,
-    decision 7), or None when it set none. A file's are its own to delete; a shipped
+    """The one warning for the judge keys `loaded` set and toki ignored (ADR-0035,
+    decision 11), or None when it set none. A file's are its own to delete; a shipped
     config's stay, read by an older toki."""
     if not loaded.ignored:
         return None
     said = (
         f"{'config ' if loaded.kind == 'shipped' else ''}{loaded.source} sets"
-        f" {', '.join(loaded.ignored)}, ignored: toki has no judge or delivery rule now (ADR-0027)"
+        f" {', '.join(loaded.ignored)}, ignored: toki has no judge or delivery rule now"
     )
     if loaded.kind == "shipped":
         return said
@@ -359,7 +359,7 @@ def not_pruned(error: str) -> str:
 
 def _config_record(name: str | None, loaded: LoadedConfig | ConfigError) -> dict[str, object]:
     """What `run.json` says of the config: where it came from, its version and its overrides
-    (ADR-0021, decision 8); for one that could not be read, only the `--config` value."""
+    (ADR-0039, decision 6); for one that could not be read, only the `--config` value."""
     if isinstance(loaded, ConfigError):
         return {"config": name, "config_version": None, "config_overrides": None}
     return {
@@ -522,7 +522,7 @@ def _answers(findings: Sequence[dict[str, Any]]) -> dict[str, object]:
 
 
 # A group of saved runs that `history` counts together: the config's version and the id of
-# its overrides (None for none; ADR-0021, decision 8), or None for a run whose config could not
+# its overrides (None for none; ADR-0039, decision 6), or None for a run whose config could not
 # be read. A run saved before runs recorded overrides has none.
 Group = tuple[str, str | None] | None
 
@@ -597,7 +597,7 @@ def tally(runs: Path, group: Group) -> History:
     out, and one counts as leading to a change only when it is marked right too. Runs of other
     groups are named with their number; runs that cannot be read (left by an older toki, or
     damaged) are skipped and counted (D6). The counts hold no code and no finding's text, and
-    may be quoted where the runs may not (ADR-0014).
+    may be quoted where the runs may not (ADR-0034, decision 9).
     """
     n: Counter[str] = Counter()
     others: Counter[Group] = Counter()
@@ -689,8 +689,8 @@ def _run_facts(run_dir: Path, run: dict[str, Any]) -> tuple[str, str, list[str]]
 
 
 def _shown(findings: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The findings a run prints and asks about: every one (ADR-0027), but in a run saved
-    before it, every one but the judge's `not_similar` (`is_shown`)."""
+    """The findings a run prints and asks about: every one (ADR-0035), but in a run saved
+    before ADR-0027, every one but the judge's `not_similar` (`is_shown`)."""
     return [f for f in findings if is_shown(f.get("verdict"))]
 
 
@@ -856,8 +856,8 @@ class StatusItem:
 @dataclass(frozen=True, slots=True)
 class Status:
     """What `toki status` found, in the order it prints it. `bad_setup` says that the config
-    or the home is refused, which `cli.py` exits 2 for, as every command does (ADR-0021,
-    decision 7)."""
+    or the home is refused, which `cli.py` exits 2 for, as every command does (ADR-0039,
+    decision 5)."""
 
     root: Path
     items: tuple[StatusItem, ...]
@@ -899,7 +899,7 @@ def status(request: StatusRequest, loaded: LoadedConfig | ConfigError) -> Status
     the config and where it came from, the home and its index builds (a store of another
     schema included), the embedding model's weights, a hosted service's host,
     and whether `source_roots` matches the
-    code. Writes nothing, and makes no network or model call (ADR-0021, decision 10). Raises
+    code. Writes nothing, and makes no network or model call (ADR-0034, decision 2). Raises
     `StepError` only when there is no repository to look at."""
     root = request.root if request.root is not None else home.repo_root(request.repo)
     config = None if isinstance(loaded, ConfigError) else loaded.config
@@ -992,7 +992,7 @@ def _config_item(root: Path, loaded: LoadedConfig | ConfigError) -> StatusItem:
         found += "; it sets " + ", ".join(
             f"{k} = {json.dumps(v)}" for k, v in loaded.overrides.items()
         )
-    # Ignored judge keys (ADR-0027, decision 7): a file's are a problem with a fix, deleting
+    # Ignored judge keys (ADR-0035, decision 11): a file's are a problem with a fix, deleting
     # the lines; a shipped config's are only said.
     warning = ignored_keys_warning(loaded)
     if loaded.kind == "shipped":

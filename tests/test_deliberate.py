@@ -1,5 +1,5 @@
 """The sweep's deliberate copies: the `.toki/sweep.toml` adapter and the `deliberate`
-stage (ADR-0015, decision 5; spec A6)."""
+stage (ADR-0037, decision 5; spec A6)."""
 
 import pytest
 from fakes import FakeRepo

@@ -1,5 +1,5 @@
 """The module map value (`model/modules.py`) and the override file reader
-(`adapters/module_map.py`), ADR-0012, design 2.1 and 2.3 in
+(`adapters/module_map.py`), ADR-0038, design 2.1 and 2.3 in
 `docs/records/2026/2026-11-27-module-map/design.md`."""
 
 import json

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-15
+updated: 2026-12-20
 ---
 
 # Review of the remove-judge branch's duplicate check
@@ -21,7 +21,7 @@ branch ([PR #90](https://github.com/redazzo/toki/pull/90)) under `v6`, 49 findin
   (2026-12-14). The [caller rerun](../../experiments/logs/2026-12-14-phase1-caller-rerun.md#decision)
   ran its text: harmful by that entry's rule on the stricter reading of one session, useful
   on the other (below). Left: the change that entry's rule asks for, a new ADR narrowing
-  the part allowance (for example, no part proposal on a pair the repository documents as
+  the part allowance, which [ADR-0035](../decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 5, now holds (for example, no part proposal on a pair the repository documents as
   mirrored); the verdict rests on one session read either way, so the user decides when it is
   written. Also left: the run of the text before ADR-0028 on
   E3 that

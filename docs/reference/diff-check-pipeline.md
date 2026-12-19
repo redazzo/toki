@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-19
+updated: 2026-12-20
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -10,23 +10,22 @@ owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root
 How the diff check is put together: the shared data model in `src/toki/model/`, the ports
 in `src/toki/ports/`, the stage chain, and the findings JSON. What each stage should do,
 and why, is in the [spec](../specifications/toki-diff-driven-similar-function-detection.md); this doc
-does not restate it. Why it is built as pipes and filters with ports is
-[ADR-0001](../decisions/0001-pipes-and-filters-with-hexagonal-edges.md). It also owns the
+does not restate it. Why it is built as chains of filters with ports is
+[ADR-0033](../decisions/0033-chains-of-filters-with-ports-and-two-composition-roots.md). It also owns the
 sweep, `toki sweep`: a second chain over a whole build that reuses stage 5 between
 filters of its own
-([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md), decisions 8 to
-13, which restate [ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md)'s;
+([ADR-0037](../decisions/0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md);
 its [composition](#composition-pipelinepy-and-clipy) and [report](#the-sweep-report)).
 
 ## The pipeline in one paragraph
 
 Seven stages, one filter module each in `src/toki/stages/`, pass typed values from
 `toki.model` along a chain; stage 7, the LLM judge, is removed
-([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md); its code is at
+([ADR-0035](../decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 1; its code is at
 the tag `judge-final`), and the stages keep their numbers. Every service a stage needs
 (git, the parser, the embedding model, the vector index, the store) reaches it as a port, a `typing.Protocol`
 from `toki.ports`, passed in as an argument. Adapters in `src/toki/adapters/`
-implement the ports, and only `pipeline.py` and `cli.py` wire them in (ADR-0001). Each port
+implement the ports, and only `pipeline.py` and `cli.py` wire them in (ADR-0033, decision 5). Each port
 also has an in-memory fake in `tests/fakes/`, so a stage is tested without models, git or
 network.
 
@@ -45,7 +44,7 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | Type | Module | What it is |
 |---|---|---|
 | `LineRange` | `ranges.py` | Inclusive, 1-based line range; `overlaps`, `intersection`, `contains`, `to_list` |
-| `Unit` | `units.py` | A function or sub-block (`Level`; `UNIT_LEVELS` holds both; statement windows, a third level, are gone, [ADR-0016](../decisions/0016-no-statement-windows.md)), with code, `Token`s and `StatementNode`s (character offsets into `code`; a statement's `nodes` counts the named syntax nodes wholly inside it, comments left out, a compound statement's header counting only its own; `None` only in a unit not made by the parser, since the store refuses a statement without one), export status and, for a block, its `parent` function's id. `map_units` adds `change`, `changed_lines` and, on a `modified` unit, `base`, its `BasePlace` (file and lines in the base commit, and the `symbol` of the base unit there, `None` when no unit holds them); `base_place` gives that for any unit, an index unit's being its own place; `prepare` adds `normalised` and `fingerprint`, and with hash proof on `runs` (its `StatementRun`s: lines, named nodes, `fingerprint` and `raw` hash of each run of `RUN_LENGTH` = 4 statements that reaches `Config.hash_min_nodes`) and `hash_only` (kept under F4's floor for its runs alone, with no vector; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) |
+| `Unit` | `units.py` | A function or sub-block (`Level`; `UNIT_LEVELS` holds both; statement windows, a third level, are gone, [ADR-0036](../decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md), decision 1), with code, `Token`s and `StatementNode`s (character offsets into `code`; a statement's `nodes` counts the named syntax nodes wholly inside it, comments left out, a compound statement's header counting only its own; `None` only in a unit not made by the parser, since the store refuses a statement without one), export status and, for a block, its `parent` function's id. `map_units` adds `change`, `changed_lines` and, on a `modified` unit, `base`, its `BasePlace` (file and lines in the base commit, and the `symbol` of the base unit there, `None` when no unit holds them); `base_place` gives that for any unit, an index unit's being its own place; `prepare` adds `normalised` and `fingerprint`, and with hash proof on `runs` (its `StatementRun`s: lines, named nodes, `fingerprint` and `raw` hash of each run of `RUN_LENGTH` = 4 statements that reaches `Config.hash_min_nodes`) and `hash_only` (kept under F4's floor for its runs alone, with no vector; [ADR-0036](../decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md)) |
 | `Unit.id` | `units.py` | `file:symbol:level:start-end`, stable within one revision; the key of the index and the store |
 | `Structure` | `units.py` | A unit's cheap structural features from stage 3: nesting depth, loop count, call count |
 | `UnitRef` | `units.py` | A unit's location without its code, as findings carry it |
@@ -53,16 +52,16 @@ enriches a value with `dataclasses.replace`, never by mutation.
 | `DiffUnits` | `units.py` | Stage 1's output: units to check, the `excluded` index ids (F3), and the diff's files (`diffs`) |
 | `ToHead` | `units.py` | Moves a base place to the checked tree through the diff's files (`ToHead.of(diffs)`; `lines`, `ref`): stage 8, for indexed units |
 | `Hit` | `findings.py` | One vector-index result: unit id and score |
-| `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine, `None` for a proven pair with a hash-only unit, and the alignment score; `Scores.cosine` gives the cosine where it must exist, raising `ValueError` on `None`: the sweep and the experiments read it), `MatchedRange`s, their `RangeSource` (`alignment`; `proof` for a proven pair's equal runs; `units`, both units' whole ranges, which stage 8 gives a pair with neither), and for a proven pair its `Proof` (`form`, a `ProofForm`: `verbatim` or `renamed`; `bucket`, the functions other than the new unit's that share the hash; `region`, the region a proven finding points at, and `differs`, the tokens that differ there, stage 4; `reversed()` swaps the sides; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), and from stage 4 its `Company` (`basis`, a `CompanyBasis`: `run` or `hits`; `members`, `Member`s: a `UnitRef`, its module and whether it is in the diff; `at_least`; `run`; `count`, `files` and `modules`; `new`, the new unit as a member, left out of the JSON; `reversed(match)` swaps the sides; [the findings schema](#findings-schema)), `None` for a sweep pair, and from stage 4 its `existing`: a tuple of at most `EXISTING_KEPT` (3) `Existing` candidates (`unit`, a `UnitRef`; `score_new` and `score_match`; `in_company`; `importable`, a `Dependency` that stage 8 sets, `None` until then), `()` when searched and none found, `None` when not searched (a block pair, a pair with a hash-only side, or a sweep pair). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints, `locations(stage)` their location ids (`location_id` with prefix `l-` over each unit's file, symbol, level and fingerprint), and `key(stage)` the `pair_fingerprint` of the fingerprints, or of the location ids for a proven pair whose two fingerprints are equal, each raising `StageError` for `stage` when `prepare` has not run. `Verdict`, `Judgement`, `Confidence` and the verdict-cache keys went with the judge (ADR-0027) |
-| `Finding` | `findings.py` | One finding, facts only (ADR-0027): its `kind` (`FindingKind`: `proof` or `cosine`, from `proof`), units, their places in the base, ranges, scores, `embedding_model`, proof, company and `existing`; `to_dict()` gives the JSON below |
-| `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints, their stage 3 vectors (both, or neither for a proven pair's entry), the reason, the `config_version` those vectors come from, and for the entry of a proven pair whose two fingerprints are equal both units' location ids (`new_location`, `match_location`; both or neither; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)). `pair_fingerprint` is its order-free key, as `Pair.key` gives it: over the location ids when it has them, else the fingerprints; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new`, or `None` for an entry without them |
+| `Pair` | `findings.py` | A new unit and a candidate, with `Scores` (the cosine, `None` for a proven pair with a hash-only unit, and the alignment score; `Scores.cosine` gives the cosine where it must exist, raising `ValueError` on `None`: the sweep and the experiments read it), `MatchedRange`s, their `RangeSource` (`alignment`; `proof` for a proven pair's equal runs; `units`, both units' whole ranges, which stage 8 gives a pair with neither), and for a proven pair its `Proof` (`form`, a `ProofForm`: `verbatim` or `renamed`; `bucket`, the functions other than the new unit's that share the hash; `region`, the region a proven finding points at, and `differs`, the tokens that differ there, stage 4; `reversed()` swaps the sides; [ADR-0036](../decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md)), and from stage 4 its `Company` (`basis`, a `CompanyBasis`: `run` or `hits`; `members`, `Member`s: a `UnitRef`, its module and whether it is in the diff; `at_least`; `run`; `count`, `files` and `modules`; `new`, the new unit as a member, left out of the JSON; `reversed(match)` swaps the sides; [the findings schema](#findings-schema)), `None` for a sweep pair, and from stage 4 its `existing`: a tuple of at most `EXISTING_KEPT` (3) `Existing` candidates (`unit`, a `UnitRef`; `score_new` and `score_match`; `in_company`; `importable`, a `Dependency` that stage 8 sets, `None` until then), `()` when searched and none found, `None` when not searched (a block pair, a pair with a hash-only side, or a sweep pair). `label` is `"<new id> ~ <match id>"`; `fingerprints(stage)` gives both units' fingerprints, `locations(stage)` their location ids (`location_id` with prefix `l-` over each unit's file, symbol, level and fingerprint), and `key(stage)` the `pair_fingerprint` of the fingerprints, or of the location ids for a proven pair whose two fingerprints are equal, each raising `StageError` for `stage` when `prepare` has not run. `Verdict`, `Judgement`, `Confidence` and the verdict-cache keys went with the judge (ADR-0027) |
+| `Finding` | `findings.py` | One finding, facts only (ADR-0035, decision 2): its `kind` (`FindingKind`: `proof` or `cosine`, from `proof`), units, their places in the base, ranges, scores, `embedding_model`, proof, company and `existing`; `to_dict()` gives the JSON below |
+| `Suppression` | `records.py` | A suppression-list entry (F10): both units' code fingerprints, their stage 3 vectors (both, or neither for a proven pair's entry), the reason, the `config_version` those vectors come from, and for the entry of a proven pair whose two fingerprints are equal both units' location ids (`new_location`, `match_location`; both or neither; [ADR-0036](../decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md), decision 10). `pair_fingerprint` is its order-free key, as `Pair.key` gives it: over the location ids when it has them, else the fingerprints; `vectors_for(fp, fp)` gives the stored vectors in the order asked, whichever unit was `new`, or `None` for an entry without them |
 | `FittedTransform` | `records.py` | The transform fitted for one config version (N4). Vectors are `Vector`, a float32 numpy array. `apply_transform(raw, transform, parts=...)` applies it (stages 3 and 6); `width` is the width of its output |
 | `OutcomeEvent`, `FailureEvent` | `records.py` | Structured events (F12, N6). `OutcomeEvent.for_pair(key, outcome, version, label, reason)` builds the event of a pair that never became a finding: detail `"<reason>: <label>"`, or the label alone |
 | `IndexInfo` | `records.py` | What an index build recorded: its id (`build`, unique), the commit, its `BuildKey`, and how many functions and sub-blocks it indexed; `check` picks the build by commit and key |
-| `BuildKey` | `records.py` | What a build and its fitted transform are keyed by besides the commit ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 4): the config version, the embedder's `identity` (so a build made on a GPU is not reused on a CPU), and the index format number `INDEX_FORMAT`, bumped by any toki change that alters units, vectors or index records under an unchanged config version; toki's own version is not in it |
+| `BuildKey` | `records.py` | What a build and its fitted transform are keyed by besides the commit ([ADR-0040](../decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decision 7): the config version, the embedder's `identity` (so a build made on a GPU is not reused on a CPU), and the index format number `INDEX_FORMAT`, bumped by any toki change that alters units, vectors or index records under an unchanged config version; toki's own version is not in it |
 | `Config` | `config.py` | The one versioned configuration (N4); invalid values raise `ConfigError`. Its fields, defaults, the stage that reads each one, and the TOML file format are in the [configuration reference](./configuration.md). `config_from_mapping(data)` builds one from plain TOML values, `config_to_mapping(config)` gives them back |
 | `Representation` | `config.py` | `original`, `normalised` or `both` (F5, set by E1); `texts(unit)` gives the unit's code in that representation, original first, and raises `ValueError` for a normalised text on a unit `prepare` has not passed; `parts` is how many vectors sit side by side in a unit's row (2 for `both`) |
-| `CandidateGroup`, `SweepResult`, `DeliberateCopy` | `sweep.py` | The sweep's types ([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md), decisions 8 to 13; [`group`](#the-sweeps-groupunits-vectors-config---groups-scope) builds the `CandidateGroup`s and [`deliberate`](#the-sweeps-deliberategroups-entries) leaves out declared copies, [`emit_groups`](#the-sweeps-emit_groupsgroups-store-config---tuplecandidategroup-) logs each group and [`sweep`](#composition-pipelinepy-and-clipy) chains them). A `CandidateGroup` is a copy or near-copy group (`GroupLayer`) of one level: members by id, the centre, its pairs (the centre with each other member outside its function), its size in named nodes and best cosine; `without(pairs)` drops pairs with their far members; `rank` is its queue order (copies by size, then near-copies by best cosine); `group_id` is `g-<layer>-` and 16 hex digits made like a `finding_id`; `to_dict()` is its form in the report, with no verdict. A `DeliberateCopy` is one entry of the target's `.toki/sweep.toml`; `covers(a, b)` is true when the two files match two different of its globs; a `DeliberateCount` is what one entry left out. `SweepResult.to_dict()` is the sweep's report, every group listed, with its `roll_up` ([the sweep report](#the-sweep-report)) |
+| `CandidateGroup`, `SweepResult`, `DeliberateCopy` | `sweep.py` | The sweep's types ([ADR-0037](../decisions/0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md); [`group`](#the-sweeps-groupunits-vectors-config---groups-scope) builds the `CandidateGroup`s and [`deliberate`](#the-sweeps-deliberategroups-entries) leaves out declared copies, [`emit_groups`](#the-sweeps-emit_groupsgroups-store-config---tuplecandidategroup-) logs each group and [`sweep`](#composition-pipelinepy-and-clipy) chains them). A `CandidateGroup` is a copy or near-copy group (`GroupLayer`) of one level: members by id, the centre, its pairs (the centre with each other member outside its function), its size in named nodes and best cosine; `without(pairs)` drops pairs with their far members; `rank` is its queue order (copies by size, then near-copies by best cosine); `group_id` is `g-<layer>-` and 16 hex digits made like a `finding_id`; `to_dict()` is its form in the report, with no verdict. A `DeliberateCopy` is one entry of the target's `.toki/sweep.toml`; `covers(a, b)` is true when the two files match two different of its globs; a `DeliberateCount` is what one entry left out. `SweepResult.to_dict()` is the sweep's report, every group listed, with its `roll_up` ([the sweep report](#the-sweep-report)) |
 | `TokiError`, `ConfigError`, `StageError`, `AdapterError` | `errors.py` | Typed errors; `pipeline.py` catches them and fails open. An adapter raises `AdapterError` (naming itself) when its external service fails |
 
 No verdict type is left: a run saved before ADR-0027 holds the judge's verdicts as strings,
@@ -91,7 +90,7 @@ span of its code), `statement_runs(unit)` (each run of `RUN_LENGTH` consecutive 
 components, for `group`'s near-copy groups and the roll-up) in `sweep.py`; `is_shown(verdict)` (whether a saved run showed a finding with that verdict value: every finding since ADR-0027, which has none, and in a run saved before it every one but `not_similar`; what `toki history` and `toki answer` count) in `findings.py`; `apply_transform` and `normalise_rows` (row
 L2-normalisation, part by part with `parts` > 1, zero rows kept zero) in `records.py`.
 
-**The module map** ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)),
+**The module map** ([ADR-0038](../decisions/0038-a-module-map-from-the-repositorys-declarations-gives-stage-8-facts.md)),
 in `modules.py`. A `ModuleMap` holds the declared `Module`s (a name, the path globs it owns,
 its entry files or `None`, the modules it may depend on, `strict`, its `public` set or
 `None`, and `partial`, true when that set may miss names), its `MapSource`
@@ -143,7 +142,7 @@ directory of that name; then the path with `.ts`, `.tsx`, `/index.ts` or `/index
 | `Parser` | `supports(path)`, `parse(path, source)`: functions, then their sub-blocks; `exports(path, source)`: the file's own exported names and its `export ... from` re-exports (`FileExports`) |
 | `Embedder` | `name`, `identity` (names everything that can change a text's vector: the key of the vector cache), `max_tokens`, `count_tokens`, `embed(texts)`, `embed_nodes(text, spans)` (raw vectors; `embed_nodes` takes a text of any length) |
 | `VectorIndex` | `add(level, ids, vectors)`, `search(level, queries, k, exclude)` (exclusions before ranking), `vectors(level, ids)` (stored vectors by id, unknown ids left out), `ids(level)` (every id held at a level, in the order added: a loaded build's units, for the sweep), `save(build)`, `load(build)` (each build kept beside the others), `writing()` (held from before `save` until the build is published), `prune(published)` (removes what was saved for builds not published, unless a `writing` is held) |
-| `Store` | `publish_build` (one build's `IndexInfo` and units with their statement runs, all or nothing; `AdapterError` for a statement without a node count), `get_builds` (the published builds, newest first), `remove_builds` (records, units and runs, all or nothing, and durably), `use_build` (which build `get_units` (units without their `runs`) and `runs_by_fingerprint` read, and `AdapterError` when it is not published or no longer is, or none is chosen), `runs_by_fingerprint(fps)` (the build's `StatementRun`s with those fingerprints, by fingerprint, each with its unit's id, ordered by unit id then lines; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), suppression list, fitted transform per `BuildKey` (`put_transform` keeps the first), `put_vectors`/`get_vectors` (the vector cache, by (embedder identity, text hash)), `log_event`, `close()` (the caller that opened the store closes it) |
+| `Store` | `publish_build` (one build's `IndexInfo` and units with their statement runs, all or nothing; `AdapterError` for a statement without a node count), `get_builds` (the published builds, newest first), `remove_builds` (records, units and runs, all or nothing, and durably), `use_build` (which build `get_units` (units without their `runs`) and `runs_by_fingerprint` read, and `AdapterError` when it is not published or no longer is, or none is chosen), `runs_by_fingerprint(fps)` (the build's `StatementRun`s with those fingerprints, by fingerprint, each with its unit's id, ordered by unit id then lines; [ADR-0036](../decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md)), suppression list, fitted transform per `BuildKey` (`put_transform` keeps the first), `put_vectors`/`get_vectors` (the vector cache, by (embedder identity, text hash)), `log_event`, `close()` (the caller that opened the store closes it) |
 
 Ports are `@runtime_checkable`. Every port's failures raise `AdapterError`, the fakes'
 included. Where an adapter keeps its files is set when it is built, so
@@ -214,10 +213,15 @@ on both sides (F4). Order is kept.
   (Python's structure tokens included) joined by single spaces, so renames, moves, layout and comments leave it unchanged, and a
   change to the logic or to which names are the same changes it. The suppression list keys
   on it (F10).
-- **Hash proof** ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) is off
+- **Hash proof** ([ADR-0036](../decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md), decision 11) is off
   while `Config.hash_min_nodes` is 0, and then `prepare` is as above. With it on, every unit
   not `Config.dropped` is normalised and hashed before the statement floor applies.
-  `Unit.runs` holds each run of `RUN_LENGTH` (4) consecutive statements, stride 1, whose
+  `Unit.runs` holds each run of `RUN_LENGTH` (4, `model/units.py`: the
+  [hash match](../../experiments/logs/2026-11-29-fragment-hash-match.md) measurement
+  chose runs of 4 among the lengths it compared, and the
+  [yield and cost run](../../experiments/logs/2026-12-03-fragment-hash-proof-yield.md)
+  set the floor over them; a new length bumps `INDEX_FORMAT`, ADR-0036 decision 12) consecutive
+  statements, stride 1, whose
   statements' `nodes` sum to at least `hash_min_nodes`, once per lines and hash: its lines
   (the first statement's start to the latest end), its named nodes, its `fingerprint`
   (`tokens_fingerprint` of the run's tokens, identifiers numbered within the run, as the
@@ -226,7 +230,7 @@ on both sides (F4). Order is kept.
   not hashed. A unit under its statement floor with at least one such run is kept with
   `hash_only` set; one with none is dropped as before. The function of a kept sub-block
   with a run is kept too, `hash_only` if under its floor, so that stage 4 finds the
-  function the run belongs to (ADR-0017, decision 1): a callback's body is one statement of
+  function the run belongs to (ADR-0036, decision 3): a callback's body is one statement of
   its function, so its sub-block can hold runs the function lacks. `with_vectors(units)` (`model/units.py`)
   gives the units that are not hash-only, which `embed` keeps. `build_index` stores hash-only
   units with their runs but does not embed them; `check` passes them to `search`, which pairs
@@ -313,7 +317,7 @@ the cosine path below takes only those), `excluded` is `DiffUnits.excluded`.
   index's inner product is a cosine; neither the stage nor the index normalises again. The
   stage checks every row has length 1 (or 0) and raises `StageError` otherwise, and when an
   index id is missing from the store.
-- **Hash pairs** ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)), only
+- **Hash pairs** ([ADR-0036](../decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md), decision 6), only
   while `Config.hash_min_nodes` is above 0; off, the store is not asked. Each diff run at or
   above the floor belongs to its unit's function (a sub-block's run to the function it sits
   in; to the unit itself when that function did not pass `prepare` or is not stored). The
@@ -347,7 +351,7 @@ the cosine path below takes only those), `excluded` is `DiffUnits.excluded`.
   that hold the runs (a run whose statements are not found adds none). `bucket` is the
   largest bucket the pair's function was in. When the pair is named the other way round,
   or merged into a cosine pair that is, the proof is `reversed()`. Its cosine is the two units'
-  vectors' inner product, or `None` when either is hash-only (ADR-0017 decision 9). A proven pair of
+  vectors' inner product, or `None` when either is hash-only (ADR-0036, decision 7). A proven pair of
   the same two units as a cosine pair (either way round) is merged into it: the cosine pair
   keeps its place and score and takes the proof, ranges and company. The others follow the cosine
   pairs. A run's lines end at its last statement's first line when that statement is
@@ -387,7 +391,7 @@ the cosine path below takes only those), `excluded` is `DiffUnits.excluded`.
 The suppression check (spec stage 5, F10). `vectors` maps the diff units' ids to their
 stage 3 vectors; `index` supplies the vectors of index units. It no longer attaches cached
 verdicts: toki has no judge
-([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)); the store's
+([ADR-0035](../decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 1); the store's
 `verdicts` table stays, unused.
 
 - **Keys.** The suppression list is looked up by `Pair.key`: the `pair_fingerprint` of the
@@ -395,7 +399,7 @@ verdicts: toki has no judge
   in either order and survives moves and renames. A proven pair is keyed so too, unless its
   two fingerprints are equal (two whole copies): one entry keyed on them would cover every
   whole copy in its bucket, later copies too, so its key is the `pair_fingerprint` of the two
-  units' location ids instead (file, symbol, level and fingerprint each; ADR-0017 decision
+  units' location ids instead (file, symbol, level and fingerprint each; ADR-0036, decision
   10): its entry covers those two places with that code, and is not found after a move or
   rename. A proven pair of two unequal functions, which share only equal runs, keeps the
   fingerprint key and its entry survives a move or rename (F10). A unit without a fingerprint raises
@@ -414,7 +418,7 @@ verdicts: toki has no judge
   from another transform (or model), which cannot be compared, so the pair stays suppressed
   (precision first, N1).
 - **Entries without vectors.** An entry stored without vectors (a proven pair's,
-  [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) has no drift check: the
+  [ADR-0036](../decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md)) has no drift check: the
   pair stays suppressed, and no vector is read. The proof is checked again by stage 4 on
   every run, so a pair whose code changed is no longer proven, has another key, and is not
   suppressed by the entry. Nothing in the package writes entries yet.
@@ -452,15 +456,15 @@ on the pairs it is given (the shortlist after stage 5); the pipeline skips it wh
   aligned statement node's first line to the last one's last line, on each side, with
   `ranges_source = alignment`. A pair with no positive alignment gets 0.0 and no ranges. The
   stage drops nothing; stage 8 drops a pair left with no range. `alignment_threshold` was
-  the delivery rule's; it went with it and is now a judge key, ignored (ADR-0027).
-- **Proven pairs** ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) pass
+  the delivery rule's; it went with it and is now a judge key, ignored (ADR-0035, decision 11).
+- **Proven pairs** ([ADR-0036](../decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md)) pass
   unchanged, with no alignment score: their ranges are the proof's, and a hash-only unit has
   no statement vectors worth aligning against a short run.
 
 ### 7. The judge (removed)
 
 The LLM judge (spec stage 7) is removed
-([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)): its stage,
+([ADR-0035](../decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 1): its stage,
 the `Judge` port, the Claude judges over the API and the `claude` CLI, its prompts and the
 verdict cache's use. Stage numbers stay. How it worked, up to the tag `judge-final`, is in
 this reference at that tag.
@@ -468,13 +472,13 @@ this reference at that tag.
 ### 8. `merge_emit(pairs, store, config, module_map) -> tuple[Finding, ...]`
 
 Turns the pairs that reach it into findings, facts only (spec stage 8, F1, F9, F12, F14, N3;
-[ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)). It also takes
+[ADR-0035](../decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md)). It also takes
 `diffs`, stage 1's `DiffUnits.diffs` (**Tree lines** below). Findings keep
 the order of the first input pair of their merge group. There is no verdict, delivery rule,
 scope, `public_api` or `dependency`: every finding goes to the caller, which decides it.
 
 - **Ranges** (`with_ranges`). A pair with no `ranges_source` (alignment off, not proven) gets
-  one range, both units' whole lines, with `ranges_source = units` (ADR-0027, decision 3).
+  one range, both units' whole lines, with `ranges_source = units` (ADR-0035, decision 3).
   A proven pair keeps its proof's runs, an aligned pair stage 6's range.
 - **Range checks** (`check_ranges`), per pair, in this order. `ranges_missing`: no matched
   range, which only an aligned pair can have (stage 6 found no positive alignment; N3).
@@ -496,12 +500,12 @@ scope, `public_api` or `dependency`: every finding goes to the caller, which dec
   (merged, so overlaps count once). The widest pair of a group becomes the finding, with its
   own units, ranges, scores, proof, company and `existing` candidates; the others are left
   out and not logged. A proven pair comes before every unproven one, whatever their widths
-  (ADR-0017 decision 9). Ties go to a function over a sub-block, then the longer new unit,
+  (ADR-0035, decision 3). Ties go to a function over a sub-block, then the longer new unit,
   then the higher embedding cosine (a pair with none after one that has it), then the
   smaller new and match ids.
 - **`embedding_model`**: `Config.embedding_model` when the finding has a cosine, `null` for
   a proven pair with a hash-only unit (no cosine). With the run's `config_version`, which
-  pins the embedding instruction, it says where the cosine came from (ADR-0027, decision 2).
+  pins the embedding instruction, it says where the cosine came from (ADR-0035, decision 2).
 - **`existing`** (`existing_of`; the abstractions design, 2.2's point 2; report-only): the
   first of the pair's `Existing` candidates that both sides may import, with `importable`
   set. For the candidate's module `m` (`module_map.module_of`, so `dir:` under the fallback,
@@ -533,7 +537,7 @@ scope, `public_api` or `dependency`: every finding goes to the caller, which dec
 
 ### The sweep's `group(units, vectors, config) -> (groups, scope)`
 
-A filter of the sweep, not of the check ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md);
+A filter of the sweep, not of the check ([ADR-0037](../decisions/0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md);
 the chain is [`sweep`](#composition-pipelinepy-and-clipy)). It takes a build's units, any
 level, and `vectors` for at least every unit in scope, and returns `CandidateGroup`s in
 queue order (`rank`) with the number of in-scope units per level.
@@ -565,7 +569,7 @@ queue order (`rank`) with the number of in-scope units per level.
 
 ### The sweep's `deliberate(groups, entries)`
 
-A filter of the sweep ([ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md),
+A filter of the sweep ([ADR-0037](../decisions/0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md),
 decision 5; spec A6). It takes `group`'s `CandidateGroup`s and the `DeliberateCopy` entries
 of the target's [sweep file](#the-sweep-file), and returns the groups left, in queue
 order, with one `DeliberateCount` per entry, in file order.
@@ -584,8 +588,8 @@ order, with one `DeliberateCount` per entry, in file order.
 
 ### The sweep's `emit_groups(groups, store, config) -> tuple[CandidateGroup, ...]`
 
-The sweep's last filter ([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md),
-decisions 8 and 9). It takes the groups `sweep` queued and returns them all, in the order
+The sweep's last filter ([ADR-0037](../decisions/0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md),
+decisions 2 and 4). It takes the groups `sweep` queued and returns them all, in the order
 given: the queue order, which suppression can leave out of `rank` order. No group is judged,
 so none is held back. Each group logs one `OutcomeEvent` with its `group_id` as
 `finding_id`, outcome `delivered`, and `detail` `sweep: <layer> <level>, <n> members, centre
@@ -593,9 +597,9 @@ so none is held back. Each group logs one `OutcomeEvent` with its `group_id` as
 
 ## Composition: `pipeline.py` and `cli.py`
 
-`pipeline.py` is the composition root (ADR-0001): the only module besides `cli.py` that
+`pipeline.py` is the composition root (ADR-0033, decision 5): the only module besides `cli.py` that
 builds adapters (`commands.py` calls its functions and imports the two adapter modules it
-needs, building none; ADR-0021, decision 3). Its three functions take ports, so tests run them on fakes
+needs, building none; ADR-0033, decision 5). Its three functions take ports, so tests run them on fakes
 (`tests/test_pipeline.py`, `tests/test_sweep_pipeline.py`).
 
 - **`build_index(repo, parser, embedder, index, store, config, rev, *, prune=True, progress=None) -> IndexResult`**
@@ -605,14 +609,14 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
   keeps the units `prepare`
   passes (both levels), embeds those that are not hash-only with `embed_raw` and a `VectorCache`, and fills `index` with them; when
   `prepare` keeps no unit with a vector it raises `NothingToIndexError` (a `StageError`) and builds nothing. Hash-only units
-  ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) go in the store with the
+  ([ADR-0036](../decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md)) go in the store with the
   others, runs and all, but not in `index` or the `IndexInfo` counts; the result's `hash_only`
   counts them. Each
   build has a new id: `index.save(build)` writes the vectors under it, then
   `store.publish_build` adds the units and the `IndexInfo` in one step. A build that stops
   part-way leaves the earlier builds as they were, and no check can read it; only the vectors
   it cached are used again
-  ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md)). The build is keyed by its commit and `BuildKey(config.version,
+  ([ADR-0040](../decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decision 5). The build is keyed by its commit and `BuildKey(config.version,
   embedder.identity)`. Once published, with `prune`, it
   prunes (`prune_builds(store, index)`, which `using_build` calls too): `old_builds` removes every build of an index format other than `INDEX_FORMAT`, and
   keeps, per build key, the latest build of each of the
@@ -627,7 +631,7 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
   build reads it back, so builds that fit at the same time share one. One transform serves both levels because the
   store keeps one per key and stage 6 applies the same one to node vectors; E1 or E3
   may revisit per-level fitting. No statement windows are made
-  ([ADR-0016](../decisions/0016-no-statement-windows.md)). The result names the commit, counts, the distinct
+  ([ADR-0036](../decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md), decision 1). The result names the commit, counts, the distinct
   pieces read from the vector cache and embedded (`vectors_cached`, `vectors_embedded`), `builds_pruned` (records removed), `prune_error` (null when none) and seconds per step
   (parse, prepare, embed, fit_transform, index, store, prune). Errors propagate: an index build is
   run by hand and does not fail open. No unit passing the filter is a `StageError`. The
@@ -635,7 +639,7 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
   and `reused` (false for a build).
 - **`reusable_build(repo, store, key, rev) -> IndexInfo | None`** is the build a command
   uses instead of building
-  ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 5): `find_build`'s
+  ([ADR-0040](../decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decision 8): `find_build`'s
   latest build of `rev`'s commit under the `BuildKey`, or `None` when there is none.
   **`embedder_identity(config)`** gives the `identity` `make_embedder(config)` would have
   without loading a model or calling an API (for a local model it imports torch to see the
@@ -655,7 +659,7 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
   the data directory's locks) and `total`.
 - **`check(repo, parser, embedder, index, store, config, base, head, *, progress=None) -> CheckResult`**
   takes no judge and makes no model call but the embedder's
-  ([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)). It runs, in order: `load_index` (resolve both revisions; the
+  ([ADR-0035](../decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 1). It runs, in order: `load_index` (resolve both revisions; the
   embedder's `name` must equal `Config.embedding_model`; `find_build` takes the latest
   build of the `--base` commit under `BuildKey(Config.version, embedder.identity)`, and with
   none the `StageError` names the builds there are, each with its commit, config version
@@ -678,7 +682,7 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
 - **Time budget (N2).** The clock starts when `check` is called: in `run_check`, once the
   base build is found or made, so building the adapters, the base build and any wait for
   the lock are outside it, bounded by `--wait`
-  ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 6). A
+  ([ADR-0040](../decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decision 9). A
   store write can wait up to 30 s for another run's (`_BUSY_S`, below) inside the budget. A stage starts only while `Config.time_budget_s` remains. A stage
   already running is not interrupted.
 - **Fail open (N6).** `check` never raises: any exception, a `TokiError` or a bug alike,
@@ -697,12 +701,12 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
   the `module_map` step logs a `ModuleMapEvent` (`kind` `module_map_fallback`, `file` the
   override's path for an `OverrideError`, `files at <rev>` when the file listing failed, else
   `the module map`, `detail` the error's type and message) and the check goes on with the
-  fallback map (ADR-0012).
+  fallback map (ADR-0038, decision 6).
 
 - **`sweep(repo, index, store, config, rev, *, key) -> SweepResult`** reports the copy and
   near-copy groups of one commit's build
-  ([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md), decisions 8
-  to 13). It resolves `rev`, loads the latest build of that commit under `key` (the same
+  ([ADR-0037](../decisions/0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md)).
+  It resolves `rev`, loads the latest build of that commit under `key` (the same
   lookup and `StageError` as `load_index`, which says to build it with `toki index --rev`;
   no transform or embedder needed: `run_sweep` passes `build_key(config)`), and reads the
   [sweep file](#the-sweep-file) at the commit. It lists the build's units with
@@ -720,7 +724,7 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
 
 - **Progress.** Each of these functions and the `run_*` ones below take an optional
   `progress` callback, `pipeline.Progress`: `(step, done, total)`, `total` None when not
-  known ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decision 6). The
+  known ([ADR-0033](../decisions/0033-chains-of-filters-with-ports-and-two-composition-roots.md), decision 6). The
   pipeline calls it with `build` (done 0) when `_build_of` starts a new build, `model`
   before it makes the embedder (`run_check`'s setup, and a build that makes its own), `parse`
   after each file `parse_at` parses (of the files to parse), `embed` after each
@@ -739,7 +743,7 @@ from `build_key(config)` and makes a parser and embedder only to build, and rais
 adapter cannot be built). Each finds the build of its commit (`check`'s base) under the
 config's key, or makes it first, through **`using_build(data_dir, store, commit, key, make,
 *, wait_s, waiting, rebuild=False)`**
-([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decisions 5 to 8):
+([ADR-0040](../decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decisions 8 to 11):
 it holds `data_dir/lock` shared (`home.locked`) for as long as the caller uses the build,
 so checks run side by side and a sweep blocks none of them; with no published build (or
 with `rebuild`) it takes the key's own lock exclusive (`home.key_lock`) and looks again,
@@ -760,7 +764,7 @@ and `locks/` (the key locks). The FAISS adapter's own `index/.lock` stays beside
 directory's: `build_index` is also called by `experiments/` and tests that take no
 directory lock, and the adapter's lock keeps its `prune` from removing a build being
 written by one of them.
-`run_check` and `run_sweep` build no judge (ADR-0027); a failure in `run_check` while building adapters fails open as
+`run_check` and `run_sweep` build no judge (ADR-0035, decision 1); a failure in `run_check` while building adapters fails open as
 step `setup`. Tests swap
 the factories with `monkeypatch` (`tests/test_cli.py`); no production flag selects fakes.
 Without `rebuild`, `run_index` returns the build it finds under
@@ -768,8 +772,8 @@ Without `rebuild`, `run_index` returns the build it finds under
 reuse loads no model and writes or prunes nothing.
 
 `cli.py` is the command line: `toki check`, `toki status`, `toki setup`, `toki history`, `toki answer`, `toki index`,
-`toki sweep`, `toki instructions` and a hidden `toki review`
-([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decisions 1, 4 and 7). The
+`toki sweep` and `toki instructions`
+([ADR-0039](../decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md), decisions 1, 3 and 5). The
 global options `-C PATH` (the repository, default the one the current directory is in),
 `--home DIR`, `--config CONFIG`, `--main BRANCH`, `--wait SECONDS` and `--json` are defined
 once (`cli._global_options`) and go before the command or after it; a command's `--help`
@@ -781,14 +785,14 @@ shipped `v6` (`cli.DEFAULT_CONFIG`), runs the command and prints what it gives. 
 directory or the repository as an argument: `index`, `check` and `sweep` use the
 repository's `data/` under the home (`home.repo_home_for`, below).
 
-**Output** ([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decision 5).
+**Output** ([ADR-0039](../decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md), decision 4).
 Every command but `instructions` prints text on stdout, its outcome in the first line,
 whether or not stdout is a terminal; `cli.py` builds it from the result objects
 (`_check_text` from `commands.CheckOutcome`, `_status_text` from `commands.Status`, `_setup_text` from `commands.SetupOutcome`, `_history_text` from `commands.History`,
 `_answer_text` from `commands.AnswerOutcome`, `_index_text` from the `IndexResult`, `_sweep_text` from the `SweepResult`).
 `check`'s text starts `toki check: 2 findings` (or `none`), then `  compared with <base, 12
 characters> under config <version>` (the run's base commit and config version, once;
-ADR-0027, decision 2), then each finding: its id and how it was found (`cosine 0.912
+ADR-0035, decision 2), then each finding: its id and how it was found (`cosine 0.912
 (<model>)`, or `proof`, with its cosine when it has one), its `new:` and `match:` units as
 `file:start-end symbol`, each followed by `(base 43-60)` (`(base <old path>:43-60)` in a
 renamed file, `(base 43-60 <symbol>)` when the base unit there is another) when its place in
@@ -834,7 +838,7 @@ when the line is live) down the same way, through `commands.check` and the `run_
 functions to `make_embedder` and `HuggingFaceEmbedder`, so they stay off with `--json` and
 off a terminal.
 
-**Hosted services, reported** (ADR-0032, decision 2). When the config names a hosted
+**Hosted services, reported** (ADR-0034, decision 4). When the config names a hosted
 service, toki says so: `toki status` shows it, and every run that sends code names it before
 sending. `commands.hosted_service(config)` gives `pipeline.HostedService` (`url`, `host`,
 `key_env`), or None for a local model or an address the embedder refuses, whose own error
@@ -847,7 +851,7 @@ embed it"; "no key" for a service with no key variable); None for a local model.
 `--wait` seconds (default 2400, `home.DEFAULT_WAIT_S`) for the lock, and say on stderr when
 they wait ("toki check: waiting for another run on this index", as it waits). `toki check`
 and `toki sweep` build the index of their commit first when it has none, and `toki index`
-reuses the commit's published build unless `--rebuild` is given (ADR-0022, decision 5): run
+reuses the commit's published build unless `--rebuild` is given (ADR-0040, decision 8): run
 it with `--rebuild` on a damaged build, which a plain `index` would reuse. When the commit
 has no unit past the F4 filter (`NothingToIndexError`) `index` says so (`toki index: nothing
 to index: …`, or its JSON above) and exits 0: an outcome, not a failure. `sweep --out FILE`
@@ -859,7 +863,7 @@ that line or its document with `status` `failed` and the reason in `error`, and 
 the commit's build (`prune_error`, as `index` says it); a commit with nothing to index its
 report's first line says, not stderr.
 
-**Messages** (ADR-0021, decision 1). Every message a person can see says what happened, what
+**Messages** (ADR-0039, decision 1). Every message a person can see says what happened, what
 it means and the next step, in plain words: no stage name, requirement or decision number,
 or Python error class. `tests/test_messages.py` raises each failure a person can meet and
 holds it to that. A check that failed prints `toki check: failed while <what it was doing>,
@@ -874,7 +878,7 @@ to index lacks in one wording, `pipeline.NO_CODE_TO_INDEX`; `home.py` and `git_r
 git through one function, `git_repo.run_git`, which says that git cannot be run in one wording
 (`git_repo.git_missing`) and raises each one's own error (`StepError`, `AdapterError`).
 Its caller picks `--out`: a report from a non-public repository never goes inside this
-working tree (ADR-0027, decision 13). `toki` with no command prints a start guide
+working tree (ADR-0034, decision 8). `toki` with no command prints a start guide
 (`cli.START_GUIDE`: the everyday commands, that the first run builds an index, and that
 neither `check` nor `sweep` sends code to a model but the embedder) on stdout and exits 0; with
 `--json`, `{"status": "ok", "guide": <the guide>}`. A command line argparse refuses prints
@@ -884,15 +888,18 @@ command's `--help` ends with examples, then the exit codes, and cites no ADR or 
 number. How to run them is in the [README](../../README.md#usage). Exit codes, the same for
 every command: 0 when it did its job (nothing to index included); 1 when it failed (no
 repository at `-C`; a failed `index` or a `sweep` that cannot start or
-write its report); 2 for a bad command line, a bad config file, a refused home (`toki
-<command>: bad home: …`, for `check` too, as ADR-0021 decision 2 counts it a bad command
-line) and the hidden `review`. `check` exits 0 for anything else after a valid command line,
-a check that failed open and a bad config included (ADR-0021, decision 7). `status` reports a
+write its report); 2 for a bad command line (an unknown command among them, `toki review` too: the hidden
+command that said what replaced it is removed,
+[ADR-0039](../decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md),
+decision 1), a bad config file, a refused home (`toki
+<command>: bad home: …`, for `check` too, as ADR-0039, decision 2, counts it a bad command
+line). `check` exits 0 for anything else after a valid command line,
+a check that failed open and a bad config included (ADR-0039, decision 5). `status` reports a
 bad config or a refused home with everything else, then exits 2; every other problem it
 finds is its job done, exit 0.
 
 `toki check` is the everyday command
-([ADR-0021](../decisions/0021-command-line-for-everyday-use.md), decisions 1 and 3). `cli.py`
+([ADR-0039](../decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md), decision 1; [ADR-0033](../decisions/0033-chains-of-filters-with-ports-and-two-composition-roots.md), decision 5). `cli.py`
 parses `--commits A..B` and the global `-C`, `--main`, `--home`, `--config` and `--wait`
 into a `commands.CheckRequest`, builds the config, and prints the `CheckOutcome`
 `commands.check(request, config, waiting, progress)` returns (above); a config it cannot
@@ -903,19 +910,19 @@ calls `cli.main`, reads printed output back or writes a temporary findings file,
 no adapter. Without `--commits` it snapshots the work (uncommitted and untracked files, not
 ignored ones) as a dangling commit and checks it against the merge base of HEAD and the main
 branch (`home.main_ref`: `--main` or the branch the repository's config saves, else the branch `origin/HEAD` points at, else `main`, else
-`master`; ADR-0021, decision 4, amended by ADR-0023 for a saved branch). Of a name, the local
+`master`; ADR-0039, decisions 3 and 7). Of a name, the local
 branch is taken, or `origin`'s when there is no local one or when its merge base with HEAD
 comes after the local one's (a local branch left behind, `home._nearer`). With `--commits
 A..B` it checks commit B against commit A (`home.commit_of`), takes no snapshot and records
 no branch; `--main` beside it is a bad command line (exit 2), since A is the base. `run_check` finds or
 builds the base's index in the repository's `data/` under the lock, as above.
 `adapters/home.py` holds every git call, the snapshot commit, the lock, and the reads
-and writes of the home directory and its run folders, with no port (ADR-0021, decision 3).
+and writes of the home directory and its run folders, with no port (ADR-0033, decision 3).
 The home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki` (an absolute one), else
 `~/.local/share/toki` (`home.default_home`, read when a run needs it, never at import);
 `home.home_for` refuses one inside the repository checked or inside the checkout toki runs
 from (an editable install's tree; an installed copy has none) with `home.HomeError`, which
-every command, `check` included, reports as a bad command line (exit 2), and allows one inside any other working tree (ADR-0021, decision 2). Under it each repository
+every command, `check` included, reports as a bad command line (exit 2), and allows one inside any other working tree (ADR-0039, decision 2). Under it each repository
 has its own directory, `home.repo_key` (the repository's name and a hash of its common git
 directory, the same from every worktree), holding `data/` and `runs/`; `home.repo_home_for`
 gives `index`, `check`, `sweep` and `history` the repository's root and that directory.
@@ -926,8 +933,8 @@ changes. `home.try_locked(path)` says whether no other process holds it, holding
 exclusive meanwhile and never waiting: the test pruning makes, after its own shared hold has
 ended, before it runs; `home.key_lock(own, commit, key)` names (and makes the directory of)
 the file whose exclusive lock keeps two first builds of one commit and `BuildKey` from both
-building ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decisions 7
-and 8). The pipeline takes these locks in the data directory (`using_build`, above);
+building ([ADR-0040](../decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decision
+10). The pipeline takes these locks in the data directory (`using_build`, above);
 `commands.py` takes none of its own, and hands `run_check` the `waiting` callback `cli.py`
 gives it. Each run is saved under `runs/`, its folder made once the git calls are done and
 deleted again if `snapshot.patch` or the first `run.json` cannot be written, so no run is
@@ -954,18 +961,15 @@ snapshot (`commands._source_problem`, which
 `toki status` shares); and, when the check failed
 open at `load_index` (a reused build whose files are gone), the `toki index --rebuild`
 command that rebuilds the base, with the check's `-C`, `--config` (when one was given) and
-`--home`. The hidden
-`toki review` takes its old options, prints that `toki check` replaced it and `toki history`
-its `--tally`, and that `toki setup` replaces the toki section in `CLAUDE.md` or `AGENTS.md`,
-and exits 2.
+`--home`.
 
-`toki history` checks nothing and saves nothing (ADR-0021, decision 1). `cli.py` takes the
+`toki history` checks nothing and saves nothing (ADR-0039, decision 1). `cli.py` takes the
 global `-C PATH`, `--home` and `--config`, builds the one `Config` (a bad config is exit 2, as
 for the other commands) and prints the `History` `commands.history(repo, config, home)` returns; a
 repository it cannot find is said on stderr (`… is not in a git working tree: …`) with exit 1, a refused home exit 2. It counts the
 runs saved under the config's group: its version and the id of its overrides
 (`model.overrides_id` over `run.json`'s `config_version` and `config_overrides`;
-`commands._group_of_run` and `_group_of_config`; ADR-0021 decision 8). A run saved before
+`commands._group_of_run` and `_group_of_config`; ADR-0039, decision 6). A run saved before
 runs recorded overrides has none. The heading names the group, `config v2`, or `config v2
 with overrides 1a2b3c4d5e6f`; to count another group, `--config` names a config with those
 overrides (`--config v2` counts the runs with none). It prints the
@@ -981,9 +985,9 @@ run that failed open at `config`). Runs it cannot read, a `run.json` or an `ok` 
 `findings.json` missing or not as `check` writes them (left by an older toki, or damaged),
 are skipped and counted in one line naming the first and why (D6); an `answers.json` it
 cannot read leaves that run's findings not yet read, with a warning. The report holds no code
-and no finding's text, so its counts may be quoted where the runs may not (ADR-0014).
+and no finding's text, so its counts may be quoted where the runs may not (ADR-0034, decision 9).
 
-`toki answer FINDING …` checks nothing and saves no run (ADR-0021, decision 1; the shape is
+`toki answer FINDING …` checks nothing and saves no run (ADR-0039, decision 1; the shape is
 the CLI redesign's D8). It takes the global `-C PATH`, `--home` and `--json`, and reads no
 config, so a bad one cannot stop an answer. It writes one answer into the `answers.json` of
 the latest run under `runs/` whose `answers.json` names the finding (`commands.answer`), or
@@ -1004,8 +1008,8 @@ bad command line (exit 2, `bad_command_line`); a run or finding it cannot find, 
 that more than one finding's id shares (each named), fails with exit 1. It prints the side
 it wrote, field by field, and the file it saved.
 
-`toki status` changes nothing and makes no network or model call (ADR-0021, decisions 1
-and 10). It takes the global `-C PATH`, `--home`, `--config`, `--main` and `--json`, and
+`toki status` changes nothing and makes no network or model call (ADR-0039, decision 1;
+ADR-0034, decision 2). It takes the global `-C PATH`, `--home`, `--config`, `--main` and `--json`, and
 prints the `Status` `commands.status(request, config)` returns: one item per thing a check
 or sweep would meet, each with what it found and any problem, ending with the fix, in this
 order. `repository`: its top, branch and HEAD (no commit yet is a problem). `main_branch`:
@@ -1017,15 +1021,15 @@ refused home; nothing is made. `index`: the builds in `data/store.sqlite`, read 
 `pipeline.stored_builds` (the store opened read-only, `SqliteStore(path, read_only=True)`),
 and whether one is built of that merge base under the config's build key
 (`pipeline.build_key`, which imports torch to see the device but loads no model); a store of
-another schema is a problem that quotes the store's refusal with its `rm` command (ADR-0022,
-decision 11). There is no judge item: toki has no judge, and no command sends code to
-Anthropic (ADR-0027, decision 20). `embedding_model`: whether the pinned weights are in the
+another schema is a problem that quotes the store's refusal with its `rm` command (ADR-0040,
+decision 12). There is no judge item: toki has no judge, and no command sends code to
+Anthropic (ADR-0034, decision 2). `embedding_model`: whether the pinned weights are in the
 Hugging Face cache (`pipeline.embedder_readiness`, `hf_embedder.weights_cached`, a look at
 files), or for a hosted API its token limit and where it came from
 (`pipeline.embedder_limit`), or what stops it: a missing key, or a model of unknown context
 with no `embedding_max_tokens`. `embedding_service`, for a hosted model only: its host, address and key variable
 (`commands.hosted_service`, "openrouter.ai (https://openrouter.ai/api/v1/embeddings, the key
-in OPENROUTER_API_KEY)"), never a problem (ADR-0032, decision 2). `source_roots`: how many of HEAD's files are under the
+in OPENROUTER_API_KEY)"), never a problem (ADR-0034, decision 4). `source_roots`: how many of HEAD's files are under the
 config's source folders, and how many of those a parser reads and `exclude_globs` keeps
 (`pipeline.source_files`, through a parser that tells a suffix without loading a grammar);
 none under them, or none of them parseable, is the check's warning with its fix. A bad config leaves
@@ -1033,7 +1037,7 @@ out the model, build-key and source-folder items; a refused home the index. A
 repository it cannot find is exit 1.
 
 `toki setup` is the one command that writes in the repository it works on, and it writes
-config and instructions only, never data, and never commits (ADR-0021, decision 9). It takes
+config and instructions only, never data, and never commits (ADR-0039, decisions 8 and 9). It takes
 the global `-C PATH`, `--home`, `--main` and `--json`, `--config` naming the shipped config
 the file extends (default `v6`; a file's path is a bad command line, exit 2), `--yes`, and `--instructions CLAUDE.md|AGENTS.md`. `commands.setup_plan` finds the main branch (as
 `status` does; none found is reported with its `--main` fix) and the source folders: each of
@@ -1069,7 +1073,7 @@ to run it, how to decide each finding, how to record the agent's and the user's 
 with `toki answer`, and what each line of a finding states: the `compared with` line, `proof`
 or `cosine <score> (<model>)`, `new:`, `match:` and their `base` lines, `lines:`, `proof:` and `company:`. It
 names no judge and says nothing about code sent to a language model, since no command sends any
-([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md), decision 20).
+([ADR-0034](../decisions/0034-code-goes-only-where-the-person-running-it-names.md), decision 2).
 It names the installed command and no path. How to add it is in the
 [guide](../guides/checking-a-diff.md#add-the-check-to-a-repository).
 
@@ -1083,16 +1087,16 @@ It names the installed command and no path. How to add it is in the
 | `py_parser.PythonParser()` | `Parser` | py-tree-sitter with tree-sitter-python; `.py` and `.pyi`. Served through `multi_parser.MultiParser`. What it emits is below. Built on `tree_sitter_common`, as the TypeScript parser is |
 | `multi_parser.MultiParser(languages=LANGUAGES)` | `Parser` | What `pipeline.make_parser` gives: one parser over TypeScript and Python. `parse` and `exports` go to the first language in `LANGUAGES` whose suffixes the path ends with; `supports` is that suffix test. Each language's parser is built when a file of it is first parsed, so `supports` alone (`toki status`, `pipeline.source_files`) loads no grammar. `LANGUAGES` restates each parser's suffixes for that reason; a test holds them equal |
 | `hf_embedder.HuggingFaceEmbedder(model="microsoft/unixcoder-base", device=None, batch_size=16, show_bars=None)` | `Embedder` | Below. `pipeline.make_embedder` builds it unless `Config.hosted_embedder` |
-| `openai_embedder.OpenAICompatibleEmbedder(model, service=VOYAGE)` | `Embedder` | Below. Built when `Config.hosted_embedder`: `embedding_url` is set, or the model is `voyage-code-3` (`VOYAGE_MODEL`); a `Config` refuses it with alignment on; any target whose config names it (ADR-0032) |
+| `openai_embedder.OpenAICompatibleEmbedder(model, service=VOYAGE)` | `Embedder` | Below. Built when `Config.hosted_embedder`: `embedding_url` is set, or the model is `voyage-code-3` (`VOYAGE_MODEL`); a `Config` refuses it with alignment on; any target whose config names it (ADR-0034, decisions 3 and 4) |
 | `faiss_index.FaissVectorIndex(directory=None)` | `VectorIndex` | Below |
 | `sqlite_store.SqliteStore(path)` | `Store` | Below |
-| `module_map.read_module_map(repo, rev, source_roots, files=None)` | none | The module map at `rev`, read through the `Repo` port, each file once; it never runs a file. `files` are the files at `rev` when the caller has listed them (`pipeline.check` lists them once for the map and the public surfaces). Modules derived from the workspace manifests (below), merged with the override file, `.toki/modules.toml` in the target repository (format below); with neither, the fallback map. A derived file that cannot be read loses only its facts, listed in `unread`. Any error in the override (not TOML, an unknown key, `version` other than 1, a name starting `dir:`, no `paths`, a path glob that is absolute or holds `..`, a module declared twice, a `depends_on` naming no module in the merged map, an entry naming no source file) raises `OverrideError` (an `AdapterError`) naming the file; the whole file is refused, never half applied. The `digest` is `model.extend_digest("", ...)` over every file read: a SHA-256 over each path and the SHA-256 of its text (`text_hash`), in path order; `pipeline.with_public_surfaces` extends it the same way with the surface files. The source is `derived`, `override` or `derived+override`, or `fallback` when no module was declared. Called only by `pipeline.check` (ADR-0012) |
-| `sweep_file.read_deliberate_copies(repo, rev)` | none | The sweep's deliberate copies: `.toki/sweep.toml` at `rev`, read through the `Repo` port (format below), as `DeliberateCopy` entries in file order; none when the file is absent. Any error (not TOML, an unknown key, an entry with fewer than two different `paths`, a path glob that is empty, absolute or holds `..` (`model.is_repo_glob`, as the module map's override), no `reason`) raises `SweepFileError` (an `AdapterError`) naming the file, and the sweep stops (ADR-0015, decision 3). The check never reads it |
-| `files.load_config(path)`, `files.read_config_file(path)`, `files.read_config(value)`, `files.repository_config(root)`, `files.load_shipped_config(name)`, `files.shipped_config_versions()`, `files.is_config_name(value)`, `files.instructions_text()`, `files.write_json(path, doc)`, `files.dumps_json(doc)` | none | The command line's own files: the TOML config (via `tomllib`, and `config_from_mapping`, with `resolve_config` for the rules on a shipped config's version and `extends`; any failure is a `ConfigError` naming the file) and the findings document. `read_config` takes a `--config` value: a bare name loads the config of that name shipped in `src/toki/configs/` (read as package data through `importlib.resources`, so it works from a wheel; an unknown name is a `ConfigError` listing `shipped_config_versions()`), anything else is a path for `read_config_file`; `is_config_name` tells the two apart. Both give a `LoadedConfig`: the `Config`, its source, and its overrides. `repository_config` reads the repository's `.toki/config.toml`, or gives None when there is none; `load_config` gives a file's `Config` alone (`experiments/`). `dumps_json` gives the indented JSON with a trailing newline that `write_json` writes (whole: a temporary file, then a rename) and the CLI prints to stdout, so both match. In `adapters/` because file I/O stays there; only `cli.py`, `commands.py` and `adapters/home.py` (and `experiments/`, ADR-0002) use it |
+| `module_map.read_module_map(repo, rev, source_roots, files=None)` | none | The module map at `rev`, read through the `Repo` port, each file once; it never runs a file. `files` are the files at `rev` when the caller has listed them (`pipeline.check` lists them once for the map and the public surfaces). Modules derived from the workspace manifests (below), merged with the override file, `.toki/modules.toml` in the target repository (format below); with neither, the fallback map. A derived file that cannot be read loses only its facts, listed in `unread`. Any error in the override (not TOML, an unknown key, `version` other than 1, a name starting `dir:`, no `paths`, a path glob that is absolute or holds `..`, a module declared twice, a `depends_on` naming no module in the merged map, an entry naming no source file) raises `OverrideError` (an `AdapterError`) naming the file; the whole file is refused, never half applied. The `digest` is `model.extend_digest("", ...)` over every file read: a SHA-256 over each path and the SHA-256 of its text (`text_hash`), in path order; `pipeline.with_public_surfaces` extends it the same way with the surface files. The source is `derived`, `override` or `derived+override`, or `fallback` when no module was declared. Called only by `pipeline.check` (ADR-0038, decision 5) |
+| `sweep_file.read_deliberate_copies(repo, rev)` | none | The sweep's deliberate copies: `.toki/sweep.toml` at `rev`, read through the `Repo` port (format below), as `DeliberateCopy` entries in file order; none when the file is absent. Any error (not TOML, an unknown key, an entry with fewer than two different `paths`, a path glob that is empty, absolute or holds `..` (`model.is_repo_glob`, as the module map's override), no `reason`) raises `SweepFileError` (an `AdapterError`) naming the file, and the sweep stops (ADR-0037, decisions 5 and 6). The check never reads it |
+| `files.load_config(path)`, `files.read_config_file(path)`, `files.read_config(value)`, `files.repository_config(root)`, `files.load_shipped_config(name)`, `files.shipped_config_versions()`, `files.is_config_name(value)`, `files.instructions_text()`, `files.write_json(path, doc)`, `files.dumps_json(doc)` | none | The command line's own files: the TOML config (via `tomllib`, and `config_from_mapping`, with `resolve_config` for the rules on a shipped config's version and `extends`; any failure is a `ConfigError` naming the file) and the findings document. `read_config` takes a `--config` value: a bare name loads the config of that name shipped in `src/toki/configs/` (read as package data through `importlib.resources`, so it works from a wheel; an unknown name is a `ConfigError` listing `shipped_config_versions()`), anything else is a path for `read_config_file`; `is_config_name` tells the two apart. Both give a `LoadedConfig`: the `Config`, its source, and its overrides. `repository_config` reads the repository's `.toki/config.toml`, or gives None when there is none; `load_config` gives a file's `Config` alone (`experiments/`). `dumps_json` gives the indented JSON with a trailing newline that `write_json` writes (whole: a temporary file, then a rename) and the CLI prints to stdout, so both match. In `adapters/` because file I/O stays there; only `cli.py`, `commands.py` and `adapters/home.py` (and `experiments/`, ADR-0033, decision 5) use it |
 
 The judges (`claude_judge.py`, `claude_cli_judge.py`), the API key lookup (`anthropic_key.py`)
 and the blind `claude -p` call left the package with the judge
-([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md), decision 20):
+([ADR-0034](../decisions/0034-code-goes-only-where-the-person-running-it-names.md), decisions 2 and 6):
 the call is now `experiments/claude_cli.py`, for `experiments/llm.py`
 ([experiments/README.md](../../experiments/README.md)).
 
@@ -1110,7 +1114,7 @@ order) for each level into `directory/<build>`, and syncs the files, that folder
 and its parent to disk before it returns; `load(build)` reads them back and checks the counts
 agree. A build saved while the index held statement windows also has `window` files: `load`
 ignores them, and `prune` counts them among the files `save` writes, so it removes them with
-the build's folder once that build is pruned ([ADR-0016](../decisions/0016-no-statement-windows.md)). `writing()` holds a shared `flock` on `directory/.lock`; `prune` takes it
+the build's folder once that build is pruned ([ADR-0036](../decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md), decision 1). `writing()` holds a shared `flock` on `directory/.lock`; `prune` takes it
 alone, or returns having removed nothing, and only then calls `published()`. It removes the
 folders not named there that hold nothing but files `save` writes, and such files directly in
 `directory` (the layout before schema 4). Nothing else in `directory` is touched.
@@ -1134,7 +1138,7 @@ one new file both succeed. Tables:
 | Table | Key | Holds |
 |---|---|---|
 | `units` | (build id, unit id) | the `Unit` as JSON, tokens, statement nodes (with their node counts) and `hash_only` included; its `runs` are in `hashes` |
-| `hashes` | (build id, unit id, start line, end line, fingerprint), without a rowid; indexed by (build id, fingerprint) | one `StatementRun` of a unit: its lines, named nodes, `fingerprint` and `raw` hash ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) |
+| `hashes` | (build id, unit id, start line, end line, fingerprint), without a rowid; indexed by (build id, fingerprint) | one `StatementRun` of a unit: its lines, named nodes, `fingerprint` and `raw` hash ([ADR-0036](../decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md)) |
 | `suppressions` | `Suppression.pair_fingerprint` | both unit fingerprints, both vectors (float32 bytes) and their length, or all three NULL for a proven pair's entry, reason, config version, and both units' location ids (NULL except for a proven pair's entry) |
 | `verdicts` | (`pair_fingerprint`, `config_version`) | the judge's cached verdicts as JSON: unused since ADR-0027, kept so the schema stays at 7 until its next change |
 | `transforms` | (config version, embedder identity, index format): the `BuildKey` | kind, mean, and the whitening matrix with its shape (none for mean-centring) |
@@ -1148,7 +1152,7 @@ upgrades. A file of any other version, older or newer, is refused with `AdapterE
 it was: the message names the file, says that deleting it loses the cached vectors, transforms,
 event log and index builds (later runs rebuild the index), and gives the
 `rm -f` command that deletes it and its WAL files
-([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 11). A
+([ADR-0040](../decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decision 12). A
 change to the layout bumps the version. The script makes each table only if it is missing,
 and writes the version row only into an empty table, so two processes making one new file at
 once leave it as one would. A database with other tables and no `schema_version` is refused
@@ -1170,7 +1174,7 @@ every port case against both `FakeStore` and `SqliteStore` (`tests/test_store.py
 
 `.toki/modules.toml`, in the repository being checked, at the `head` revision. Read only
 when `Config.module_map` is `repository`
-([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)); kept in the
+([ADR-0038](../decisions/0038-a-module-map-from-the-repositorys-declarations-gives-stage-8-facts.md), decision 3); kept in the
 repository so it is reviewed with the code it describes.
 
 ```toml
@@ -1205,8 +1209,8 @@ unset, not inherited.
 ### The sweep file
 
 `.toki/sweep.toml`, in the repository being swept, at the swept commit. Read only by a
-sweep ([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md),
-decision 11, which restates ADR-0015's decision 5); kept in the repository so it is reviewed with the code it describes. It
+sweep ([ADR-0037](../decisions/0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md),
+decision 5); kept in the repository so it is reviewed with the code it describes. It
 declares deliberate copies: code kept in two or more places on purpose.
 
 ```toml
@@ -1232,7 +1236,7 @@ With `derive = true` or no override file, `read_module_map` reads the workspace:
 - **Allowed edges.** Its `dependencies`, `peerDependencies` and `optionalDependencies` keys
   naming another workspace package, and its `tsconfig.json` `references` whose `path` lies in
   another package. `devDependencies` are left out. A derived module is never strict, so it
-  gives `allowed` or `unknown`, never `forbidden` (ADR-0012, decision 4).
+  gives `allowed` or `unknown`, never `forbidden` (ADR-0038, decision 4).
 - **Entry files** (the public surface, built in `pipeline.py`). Every string leaf of
   `exports`, else `main`, `module` and `types`. A path under the tsconfig's `outDir` maps
   back to its `rootDir`; with no `rootDir`, to the one tsc infers: the common directory of
@@ -1283,8 +1287,8 @@ new config `version` (N4). `identity` names the model, its revision, the dtype, 
 and the specials and pooling, so a change to one never reuses a cached vector, a build or a
 transform; with an instruction it ends `+instruct-` and the first 16 hex digits of the
 SHA-256 of what goes in front of a text, and with none it is unchanged
-([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), amendment of
-2026-12-08). `identity_of(model, device, instruction="")` gives it without loading the
+([ADR-0040](../decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decision
+1). `identity_of(model, device, instruction="")` gives it without loading the
 model. Qwen3 runs in bfloat16 on a GPU and float32 on a CPU under one
 version: runs that are compared run on one machine.
 
@@ -1330,7 +1334,7 @@ request shape (a model and a list of texts in, rows of `index` and `embedding` o
 HTTP(S) with `urllib.request` (no client library), with no `input_type` (so the service
 prepends no retrieval prompt; `Config` refuses `embedding_instruction` with a hosted model).
 It is the one module that sends code to an embedding service, from any target whose config
-names it (ADR-0032, decision 2). `address_of(config)` gives the address, host and key
+names it (ADR-0034, decisions 3 and 4). `address_of(config)` gives the address, host and key
 variable that `toki status` and each run name (`pipeline.hosted_service`), before any limit
 is looked at. A `Service` says where and how:
 `service_for(config)` gives `VOYAGE` for `voyage-code-3` with no `embedding_url` or at
@@ -1362,7 +1366,7 @@ null` beside the data is no error); one that is not that shape,
 or whose width differs from the first reply's, raises `AdapterError` too. `identity`
 (`identity_of(model, service)`, with no key and no call) is the label and the model, and a
 pinned width or, for a service counting bytes, its token limit: `voyage:voyage-code-3/1024`,
-`openrouter.ai:qwen/qwen3-embedding-8b/max40960` (ADR-0032, decision 3); the batch sizes
+`openrouter.ai:qwen/qwen3-embedding-8b/max40960` (ADR-0040, decision 1); the batch sizes
 are not in it. An API
 pins no revision, so a model a service changes under one name would reuse cached vectors.
 `embed_nodes` raises `AdapterError`: an API returns no token states, so alignment cannot
@@ -1486,7 +1490,7 @@ holds here too. Where Python differs:
 ## Findings schema
 
 `Finding.to_dict()` writes one JSON object per finding, facts only
-([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md), decision 2):
+([ADR-0035](../decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 2):
 
 ```json
 {
@@ -1539,7 +1543,7 @@ in its order. With alignment off (every shipped config), `scores.alignment` is `
 cosine finding's one range is both units' whole lines; with it on, the range is stage 6's.
 `proof` is `null` for a pair found by its cosine alone, and always with hash proof off
 (`src/toki/configs/v1.toml`). For a proven copy
-([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) it is
+([ADR-0036](../decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md)) it is
 `{"form": "verbatim" | "renamed", "bucket": n}` (`Proof`; `bucket`, the functions other than
 the new unit's that share the hash), `matched_ranges` are the equal runs' lines, and
 `scores.embedding_cosine` (and so `embedding_model`) is `null` when either unit is
@@ -1679,7 +1683,7 @@ not deleted after the sweep made the commit's build (null when they were, or whe
 none). `deliberate` has one count per sweep-file entry. `groups` lists every group left
 after `deliberate` and the suppression list, in queue order (`rank` order, except that a
 group the suppression list shrank keeps its place), with no verdict: the reader decides each
-(ADR-0027, decision 9). A group's `nodes` is 0 for a near-copy group. Each pair is the
+(ADR-0037, decision 4). A group's `nodes` is 0 for a near-copy group. Each pair is the
 centre and one other member, with its cosine; a member in the centre's function, or in a
 near-copy group the centre's copy group, has no pair (`group`).
 
@@ -1704,7 +1708,7 @@ them:
 
 1. **Model values are immutable.** Every dataclass is frozen; vectors are the one exception
    (numpy arrays inside frozen records, compared by identity).
-2. **No stage or command calls a model but the embedder** (ADR-0027, decision 1): no
+2. **No stage or command calls a model but the embedder** (ADR-0035, decision 1; ADR-0034, decision 2): no
    `claude` CLI and no Anthropic API call from the package.
 
 ## Known gaps and concerns
@@ -1804,15 +1808,15 @@ Checked against the code on 2026-11-21.
 | `src/toki/stages/` | One module per stage, plus the sweep's `group`, `deliberate` and `emit_groups` |
 | `src/toki/adapters/` | One module per adapter, plus `files.py` (the command line's config and output files, and the instruction text), `module_map.py` (the module map from the target repository), `sweep_file.py` (the sweep's deliberate copies) and `home.py` (the home, its lock and the I/O of `toki check`) |
 | `src/toki/pipeline.py` | The composition root: `build_index`, `parse_at`, `check`, the time budget and fail-open, `sweep`, the adapter factories |
-| `src/toki/cli.py` | `toki check`, `toki status`, `toki setup`, `toki history`, `toki answer`, `toki index`, `toki sweep`, `toki instructions` and the hidden `toki review`; the global options, the start guide, help and exit codes |
-| `src/toki/commands.py` | `toki check`: the order of its steps, its printed report and the run it saves; `toki history`'s counts; `toki answer`'s write into a saved run; `toki status`'s look at what a check would meet; `toki setup`'s plan of the files it writes (ADR-0021) |
+| `src/toki/cli.py` | `toki check`, `toki status`, `toki setup`, `toki history`, `toki answer`, `toki index`, `toki sweep` and `toki instructions`; the global options, the start guide, help and exit codes |
+| `src/toki/commands.py` | `toki check`: the order of its steps, its printed report and the run it saves; `toki history`'s counts; `toki answer`'s write into a saved run; `toki status`'s look at what a check would meet; `toki setup`'s plan of the files it writes (ADR-0039) |
 | `src/toki/instructions.md` | The instruction `toki instructions` prints, package data: a repository's `CLAUDE.md` or `AGENTS.md` section that has its coding sessions run `toki check` |
 | `src/toki/configs/` | The shipped configs, package data: `v0.toml` (the prototype, every field spelled out; equal to `Config`'s defaults, a test checks it), `v1.toml` (phase 1), `v2.toml` (v1 with hash proof) to `v6.toml` (v5 without the judge's keys; what the commands run without `--config`) |
 | `tests/fakes/` | An in-memory fake per port (on the test path as `fakes`); `toy_ts_units`, a line-based stand-in for the TypeScript parser (regex tokens, one statement node per line) |
 | `tests/fixtures/` | `GitFixture`, a throwaway git repository for tests (on the test path as `fixtures`) |
 | `tests/test_experiments.py` | The experiment harness (`experiments/README.md`): seed selection and the runner's scoring on a `GitFixture` with fakes; the partial-clone generator with the real TypeScript parser; POJ-104 loading and MAP@R on a tiny archive |
 | `tests/test_reimplement.py` | The blind re-implementation generator with a scripted model: the re-implementer never sees the seed, the patch lands in a same-module neighbour, failures and the cache; `experiments/llm.py`: the API call's request and parsing, the backend switch; `tests/test_claude_cli.py`, `experiments/claude_cli.py`'s blind CLI call: its flags and environment |
-| `tests/test_check.py`, `tests/test_history.py`, `tests/test_answer.py`, `tests/test_status.py`, `tests/test_wheel.py` | `toki check`, `toki history`, `toki answer` and the hidden `review` through `cli.main` with real git, FAISS and SQLite and fake parser and embedder; the history's counts over runs written by hand; the built wheel, with its config and instruction text, installed with no checkout on the path (`--no-deps`, borrowing this environment's packages, so nothing is downloaded) |
+| `tests/test_check.py`, `tests/test_history.py`, `tests/test_answer.py`, `tests/test_status.py`, `tests/test_wheel.py` | `toki check`, `toki history`, `toki answer` and `toki review`, now an unknown command, through `cli.main` with real git, FAISS and SQLite and fake parser and embedder; the history's counts over runs written by hand; the built wheel, with its config and instruction text, installed with no checkout on the path (`--no-deps`, borrowing this environment's packages, so nothing is downloaded) |
 | `tests/test_pipeline.py`, `tests/test_cli.py` | End-to-end runs on a `GitFixture`: the pipeline on fakes, and the CLI with real git, FAISS and SQLite and fake parser and embedder |
 | `tests/test_sweep_pipeline.py`, `tests/test_group.py`, `tests/test_deliberate.py`, `tests/test_sweep_model.py` | The sweep: its chain on fakes (report, deliberate copies, suppression, setup errors, CLI), its stages, the sweep file and its types |
 | `pyproject.toml` | The import-linter contracts; torch and transformers among the core dependencies, the empty `models` dependency group (kept so `uv sync --group models` still works) and the `models` pytest marker (a test that loads a real model, skipped unless its weights are in the Hugging Face cache); the `live` marker for tests that call a paid API (each skipped unless `TOKI_LIVE=1` and a key is set; none does now that the judge is gone); `anthropic` in the `dev` group only, for `experiments/llm.py`; `pythonpath` puts `tests/` and the repository root on the path, so tests import `fakes`, `fixtures` and `experiments` |
@@ -1823,5 +1827,5 @@ Checked against the code on 2026-11-21.
 |---|---|
 | How the parts fit, the layer rules, where code leaves the machine | [Architecture](./architecture.md) |
 | What each stage must do | [Spec](../specifications/toki-diff-driven-similar-function-detection.md) |
-| Why pipes and filters with ports | [ADR-0001](../decisions/0001-pipes-and-filters-with-hexagonal-edges.md) |
+| Why chains of filters with ports | [ADR-0033](../decisions/0033-chains-of-filters-with-ports-and-two-composition-roots.md) |
 | Every `Config` field and the TOML format | [Configuration reference](./configuration.md) |

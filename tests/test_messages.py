@@ -252,7 +252,7 @@ def test_a_failure_says_what_happened_and_ends_with_the_fix(
 def test_the_start_guide_and_every_help_name_no_internal_term(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    texts = [cli.START_GUIDE, cli.REVIEW_REPLACED, cli.EXIT_CODES, cli.CHECK_EXIT_CODES]
+    texts = [cli.START_GUIDE, cli.EXIT_CODES, cli.CHECK_EXIT_CODES]
     commands = ["check", "status", "setup", "history", "answer", "index", "sweep", "instructions"]
     for command in ([], *([c] for c in commands)):
         with pytest.raises(SystemExit):

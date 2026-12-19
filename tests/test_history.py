@@ -94,7 +94,7 @@ def test_runs_of_other_configs_are_named_not_counted(tmp_path: Path) -> None:
 
 
 def test_a_run_that_recorded_a_judge_key_override_counts_under_its_config(tmp_path: Path) -> None:
-    """ADR-0027, decision 7: a judge key is dropped from the config, so a run saved before
+    """ADR-0035, decision 11: a judge key is dropped from the config, so a run saved before
     with it among its overrides is grouped without it, and still counts."""
     run = save(tmp_path, "1", {"f-a": {"right": True}})
     data = json.loads((run / "run.json").read_text())

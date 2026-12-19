@@ -62,13 +62,13 @@ class StatementNode:
     nodes: int | None = None
 
 
-# Statements in a statement run, the span hash proof hashes (ADR-0017, decision 1).
+# Statements in a statement run, the span hash proof hashes (ADR-0036, decision 3).
 RUN_LENGTH = 4
 
 
 @dataclass(frozen=True, slots=True)
 class StatementRun:
-    """The hashes of one statement run: `RUN_LENGTH` consecutive statements of a unit (ADR-0017).
+    """The hashes of one statement run: `RUN_LENGTH` consecutive statements of a unit (ADR-0036).
 
     `lines` are file lines; `nodes` is the sum of the statements' `nodes`. `fingerprint` is
     `tokens_fingerprint` of the run's tokens (identifiers numbered within the run), and `raw`
@@ -284,7 +284,7 @@ class ToHead:
 
 
 def with_vectors(units: Iterable[Unit]) -> tuple[Unit, ...]:
-    """The units the cosine path embeds, in order: all but the hash-only ones (ADR-0017)."""
+    """The units the cosine path embeds, in order: all but the hash-only ones (ADR-0036)."""
     return tuple(u for u in units if not u.hash_only)
 
 

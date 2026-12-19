@@ -1,10 +1,10 @@
-"""The module map read from the target repository's declarations (ADR-0012).
+"""The module map read from the target repository's declarations (ADR-0038).
 
 Reads through the `Repo` port at the revision being checked, and never runs a file. Modules
 come from the workspace manifests (`package.json` `workspaces`, else `pnpm-workspace.yaml`)
 and the override file, `.toki/modules.toml`; with neither, the map is the F14 fallback.
 Design: `docs/records/2026/2026-11-27-module-map/design.md`, sections 2.2 and 2.3.
-No port: `pipeline.py` calls it directly and hands stage 8 the value (ADR-0012, decision 2).
+No port: `pipeline.py` calls it directly and hands stage 8 the value (ADR-0033, decision 3).
 """
 
 import json

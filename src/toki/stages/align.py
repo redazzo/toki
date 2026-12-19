@@ -58,7 +58,7 @@ def align(
     """The pairs, in order, with `scores.alignment` and alignment-sourced matched ranges.
 
     A pair with no positive alignment gets score 0.0 and no ranges; this stage drops
-    nothing (stage 8 drops a pair left with no range). A proven pair (ADR-0017)
+    nothing (stage 8 drops a pair left with no range). A proven pair (ADR-0036)
     passes unchanged: its ranges are the proof's, and a hash-only unit has no statement
     vectors to align. Each unit is embedded once
     per call, however many pairs it is in. Raises `StageError` when `transform` was fitted

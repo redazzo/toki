@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-14
+updated: 2026-12-20
 owns: [design-principles]
 ---
 
@@ -38,7 +38,7 @@ far, rather than written up front.
 | | Cheapest means first | Spend the costly resource last, and bound it. | Cost stays in proportion to what is worth a closer look. That makes the tool affordable to run often. |
 | **Qualities** | Repeatable and traceable | The same input gives the same answer, and every answer can be traced to its cause. | Without it a result cannot be checked, compared or debugged, and a change in output cannot be traced to its cause. |
 | | Never in the way | The tool's failure or slowness must not cost its caller. | A tool that blocks or slows the main work gets switched off. An advisory tool should cost nothing when it fails. |
-| | No new exposure | Using the tool sends the code to no one who does not already have it. | It removes the main reason not to adopt the tool. A duplication check is not worth a confidentiality risk. |
+| | No new exposure by default | With its shipped settings the tool sends the code to no one. It sends code elsewhere only where the person running it has named, and it says where before it sends. | It removes the main reason not to adopt the tool: a duplication check is not worth a confidentiality risk. The person who chooses a hosted service makes that choice knowingly, and sees where code goes. |
 
 ## Using them
 

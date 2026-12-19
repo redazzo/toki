@@ -9,8 +9,8 @@ its groups and pairs. Until 2026-12-14 it also counted the judge calls the sweep
 allowed; that reading is at tag `judge-final`. The defaults are sweep step 2's hono clone
 and commit (the core adapters declared deliberate copies;
 `experiments/logs/2026-11-30-sweep-step2-hono.md`). Any other `--repo` may be private, so
-`--data` and `--out` must then lie outside this repository and the target (ADR-0014,
-decision 4). The output and its use: `experiments/README.md`, "Floor sweep".
+`--data` and `--out` must then lie outside this repository and the target (ADR-0034,
+decision 8). The output and its use: `experiments/README.md`, "Floor sweep".
 """
 
 import argparse

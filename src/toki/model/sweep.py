@@ -1,9 +1,9 @@
-"""The sweep's groups, their report and the deliberate copies it leaves out (ADR-0027,
-decisions 8 to 13, which restate ADR-0015's).
+"""The sweep's groups, their report and the deliberate copies it leaves out (ADR-0037,
+decisions 1 to 7).
 
 A sweep scans one commit's build for copy groups and near-copy groups, lists each as pairs
 of its centre and its other members with their cosines, and reports every group; it judges
-none (ADR-0027). These types carry that between its stages; the check's `Pair` carries each
+none (ADR-0037). These types carry that between its stages; the check's `Pair` carries each
 pair.
 """
 
@@ -96,7 +96,7 @@ class CandidateGroup:
 
     def to_dict(self) -> dict[str, object]:
         """The report's form of the group (N3): members and centre by location, and each
-        pair's units and cosine. No verdict: the reader decides (ADR-0027, decision 9)."""
+        pair's units and cosine. No verdict: the reader decides (ADR-0037, decision 4)."""
         return {
             "group_id": self.group_id,
             "layer": self.layer.value,
@@ -128,7 +128,7 @@ class DeliberateCount:
 @dataclass(frozen=True, slots=True)
 class SweepResult:
     """What a sweep produced: every group left after deliberate copies and the suppression
-    list, in queue order (ADR-0027, decision 8).
+    list, in queue order (ADR-0037, decision 2).
 
     `embedding_model` is the model whose cosines the pairs carry. `in_scope` counts the
     in-scope units per level, `built` the build's units per level. `prune_error` says why old
@@ -152,7 +152,7 @@ class SweepResult:
 
     def to_dict(self, overrides: Mapping[str, object] | None = None) -> dict[str, object]:
         """The report `toki sweep` writes, its outcome in `status`, with the config's
-        `overrides` as `config_overrides` after `config_version` when given (ADR-0021, d8)."""
+        `overrides` as `config_overrides` after `config_version` when given (ADR-0039, d6)."""
         return {
             "status": self.status,
             "commit": self.commit,

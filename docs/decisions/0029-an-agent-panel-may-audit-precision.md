@@ -1,12 +1,13 @@
 ---
 kind: decision
 date: 2026-12-16
-status: current
+status: superseded
 ---
 
 # ADR-0029: An agent panel may audit precision in place of a person
 
-- **Status:** Accepted (2026-12-16), on the user's decision that day, after the sweep
+- **Status:** Superseded by [ADR-0034](./0034-code-goes-only-where-the-person-running-it-names.md) (decision 2) and [ADR-0041](./0041-precision-audits-by-a-person-or-an-agent-panel.md) (decisions 1, 3
+  and 4; 2026-12-20). Accepted (2026-12-16), on the user's decision that day, after the sweep
   usefulness experiment's 100 groups were judged by a panel of Claude Opus agents at their
   request.
 - **Date:** 2026-12-16
