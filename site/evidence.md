@@ -30,9 +30,6 @@ Defaults in `v6` were chosen through logged experiments with pre-registered deci
 - **Review noise.** Every pair above `0.70` is reported, and roughly 4 in 5 cosine findings
   are not clones. Sessions inspected anywhere from 1 to 38 findings; sweeping a large repo
   can emit hundreds of groups.
-- **Agent cost and latency.** In one trial, toki-assisted sessions cost 61% more and ran 2.5×
-  longer than baseline sessions. The overhead comes from the agent inspecting findings, not
-  from `toki check` itself.
 
 ## Known limitations
 

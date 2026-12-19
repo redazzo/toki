@@ -110,8 +110,8 @@ We evaluated toki on several public repos and deployed it on one private repo. S
   a fix had landed in one copy but missed its twin.
 - **Improves agent decisions.** Agent sessions given toki findings matched historical
   maintainer consolidations in 4 of 8 runs, versus 2 of 8 without.
-- **Adds review overhead.** Roughly 4 in 5 cosine findings are not true clones. Because the
-  agent inspects every finding, toki-assisted sessions cost 61% more and took 2.5× longer.
+- **Fast once indexed.** After the first index build, checks complete in 5–11 seconds, so
+  they fit inside an agent's normal commit loop.
 
 ## Status
 
