@@ -98,7 +98,8 @@ Both modes use the same comparison engine on different inputs.
 -   :material-lock-outline:{ .lg .middle } __Local by default__
 
     Shipped configs embed code locally and make zero external LLM calls—your source code
-    never leaves your machine.
+    never leaves your machine. Prefer a hosted embedding model? Name it in your config, and
+    every run says where your code is going.
 
 </div>
 

@@ -74,7 +74,8 @@ same task, score 0.751 and clear the 0.70 cut; D, written like A for a different
    hash proof.
 3. **Embed:** A local model (`Qwen3-Embedding-0.6B`) encodes each unit's source, prefixed
    with: *"Given a piece of code, retrieve code that implements the same behaviour."*
-   Functionally similar code lands nearby in vector space. Nothing leaves your machine.
+   Functionally similar code lands nearby in vector space. Nothing leaves your machine,
+   unless your config names a [hosted embedding service](privacy.md#optional-hosted-embeddings).
 4. **Search:** Queries a FAISS index of the main branch, keeping up to 10 nearest neighbors
    with a cosine score ≥ `0.70` (the `v6` default).
 5. **Suppress:** Filters out pairs on the suppression list.

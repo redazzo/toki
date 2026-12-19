@@ -75,5 +75,42 @@ key, accepted values, and closest spelling if you made a typo.
 Sweep-specific parameters (minimum 20 AST nodes for copy groups, 10 nearest neighbors per
 unit, `0.85` near-copy cutoff) are built-in defaults rather than part of `v6`.
 
+## Hosted embeddings
+
+Every shipped preset embeds code locally. To embed through a hosted service instead, name it
+in your repo's config. Any service with an OpenAI-compatible embeddings API works, such as
+OpenRouter, OpenAI, or a local Ollama or LM Studio server. A different model produces
+different vectors, so the config needs its own `version`, which gets its own index:
+
+```toml
+extends = "v6"
+version = "v6-openrouter"
+embedding_model = "qwen/qwen3-embedding-8b"
+embedding_url = "https://openrouter.ai/api/v1/embeddings"
+embedding_key_env = "OPENROUTER_API_KEY"   # the variable's name, never the key itself
+embedding_instruction = ""                 # v6's instruction is for the local model
+```
+
+For Voyage AI, set `embedding_model = "voyage-code-3"` with its own `version` and an empty
+`embedding_instruction`, and leave out `embedding_url` and `embedding_key_env`: toki reads
+`VOYAGE_API_KEY` and knows Voyage's address and limits.
+
+A few things to know before you switch:
+
+- **Every run names the service.** `toki status` shows the service and the variable your
+  key is read from, and every check, index build, and sweep names them before sending code.
+  See [Where your code goes](privacy.md#optional-hosted-embeddings).
+- **Long code is split to fit.** toki knows how much text a few popular code models accept.
+  For any other model, set `embedding_max_tokens` from the model's card; until you do,
+  `toki status` flags it and checks report the problem instead of running.
+- **The cutoff isn't tuned for it.** `v6`'s `0.70` cutoff was measured with its local model.
+  No hosted model has been measured yet, so expect to adjust `embedding_threshold` yourself.
+- **Clear the instruction.** Hosted models don't accept `embedding_instruction`, so set it to
+  `""` as above.
+
+The [configuration reference](https://github.com/redazzo/toki/blob/main/docs/reference/configuration.md#hosted-embedders)
+lists the preferred models, request limits, and how `http://` addresses and redirects are
+handled.
+
 For every field and default, see the
 [configuration reference](https://github.com/redazzo/toki/blob/main/docs/reference/configuration.md).

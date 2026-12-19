@@ -39,7 +39,10 @@ toki status -C ~/code/shop
 
 Prints the target repo, main branch, active config and its source, toki's home directory and
 cached indexes, embedding model status, and how many files fall under your `source_roots`.
-Every detected issue includes a suggested fix. Read-only, offline, and safe to run anytime.
+If your config names a hosted embedding service, it also shows the service's host and
+address, the environment variable your key is read from (and whether it's set), and the
+token limit in use. Every detected issue includes a suggested fix. Read-only, offline, and
+safe to run anytime.
 
 ## toki check
 
@@ -57,7 +60,9 @@ saves the run under toki's home directory.
 It never modifies your branches, index, or working tree (the snapshot is a dangling commit
 that git garbage-collects later).
 
-`toki check` only runs the local embedding model. Because the first run builds the index and
+Under the shipped configs, `toki check` only runs the local embedding model. If your config
+names a [hosted embedding service](configuration.md#hosted-embeddings) instead, the check
+tells you which one before it sends any code. Because the first run builds the index and
 takes a few minutes, coding agents should run it in the background. If another toki process
 is already building the same index, `toki check` waits up to `--wait` seconds (default:
 `2400`).
