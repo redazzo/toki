@@ -44,8 +44,8 @@ enriches a value with `dataclasses.replace`, never by mutation.
 
 | Type | Module | What it is |
 |---|---|---|
-| `LineRange` | `ranges.py` | Inclusive, 1-based line range; `overlaps`, `contains`, `to_list` |
-| `Unit` | `units.py` | A function or sub-block (`Level`; `UNIT_LEVELS` holds both; statement windows, a third level, are gone, [ADR-0016](../decisions/0016-no-statement-windows.md)), with code, `Token`s and `StatementNode`s (character offsets into `code`; a statement's `nodes` counts the named syntax nodes wholly inside it, comments left out, a compound statement's header counting only its own; `None` only in a unit not made by the parser, since the store refuses a statement without one), export status and, for a block, its `parent` function's id. `map_units` adds `change`, `changed_lines` and, on a `modified` unit, `base`, its `BasePlace` (file and lines in the base commit); `base_place` gives that for any unit, an index unit's being its own place; `prepare` adds `normalised` and `fingerprint`, and with hash proof on `runs` (its `StatementRun`s: lines, named nodes, `fingerprint` and `raw` hash of each run of `RUN_LENGTH` = 4 statements that reaches `Config.hash_min_nodes`) and `hash_only` (kept under F4's floor for its runs alone, with no vector; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) |
+| `LineRange` | `ranges.py` | Inclusive, 1-based line range; `overlaps`, `intersection`, `contains`, `to_list` |
+| `Unit` | `units.py` | A function or sub-block (`Level`; `UNIT_LEVELS` holds both; statement windows, a third level, are gone, [ADR-0016](../decisions/0016-no-statement-windows.md)), with code, `Token`s and `StatementNode`s (character offsets into `code`; a statement's `nodes` counts the named syntax nodes wholly inside it, comments left out, a compound statement's header counting only its own; `None` only in a unit not made by the parser, since the store refuses a statement without one), export status and, for a block, its `parent` function's id. `map_units` adds `change`, `changed_lines` and, on a `modified` unit, `base`, its `BasePlace` (file and lines in the base commit, and the `symbol` of the base unit there, `None` when no unit holds them); `base_place` gives that for any unit, an index unit's being its own place; `prepare` adds `normalised` and `fingerprint`, and with hash proof on `runs` (its `StatementRun`s: lines, named nodes, `fingerprint` and `raw` hash of each run of `RUN_LENGTH` = 4 statements that reaches `Config.hash_min_nodes`) and `hash_only` (kept under F4's floor for its runs alone, with no vector; [ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)) |
 | `Unit.id` | `units.py` | `file:symbol:level:start-end`, stable within one revision; the key of the index and the store |
 | `Structure` | `units.py` | A unit's cheap structural features from stage 3: nesting depth, loop count, call count |
 | `UnitRef` | `units.py` | A unit's location without its code, as findings carry it |
@@ -163,9 +163,11 @@ neither checked, excluded nor counted.
 - **Units to check** are the `head` units (functions and sub-blocks) that hold at least one
   added or changed line, by the diff's new-side hunk ranges. Each carries `changed_lines`
   (those ranges cut to the unit, merged) and `change`: `added` when every line of the unit is
-  changed, else `modified`. A `modified` unit also carries `base`, its file (the old path, if
-  renamed) and lines in the base commit, mapped through the hunks (`FileDiff.base_lines`);
-  an `added` one has none. Only the touched sub-blocks of a modified function are included.
+  changed, else `modified`. A `modified` unit also carries `base`, its place in the base
+  commit (the old path, if renamed): the base unit of its level that holds the most of its
+  unchanged lines, with that unit's lines and `symbol`, or its own lines mapped through the
+  hunks (`FileDiff.base_lines`) when none does ([findings schema](#findings-schema)); an
+  `added` one has none. Only the touched sub-blocks of a modified function are included.
   A unit that only lost lines has nothing to check and is left out.
 - **Excluded ids** are `base` unit ids, because the index is built at `base` (the spec's
   open question on which commit the index reflects is settled this way for phase 0): every
@@ -778,7 +780,8 @@ characters> under config <version>` (the run's base commit and config version, o
 ADR-0027, decision 2), then each finding: its id and how it was found (`cosine 0.912
 (<model>)`, or `proof`, with its cosine when it has one), its `new:` and `match:` units as
 `file:start-end symbol`, each followed by `(base 43-60)` (`(base <old path>:43-60)` in a
-renamed file) when its place in the base commit differs, or `(all lines new)` when it has
+renamed file, `(base 43-60 <symbol>)` when the base unit there is another) when its place in
+the base commit differs, or `(all lines new)` when it has
 none there, a `lines:` line per matched range that is not both units' whole
 lines (a proof's runs, or alignment's range), a `proof:` line for a proven pair and a
 `company:` line (below); then any warnings, the run folder and the `toki answer` forms.
@@ -1479,8 +1482,8 @@ holds here too. Where Python differs:
   "kind": "cosine",
   "new_unit": {"file": "src/import/rows.ts", "symbol": "parseRows", "lines": [40, 72], "level": "function"},
   "match_unit": {"file": "src/import/csv.ts", "symbol": "readTable", "lines": [12, 58], "level": "function"},
-  "new_base": {"file": "src/import/rows.ts", "lines": [31, 60]},
-  "match_base": {"file": "src/import/csv.ts", "lines": [12, 58]},
+  "new_base": {"file": "src/import/rows.ts", "lines": [31, 60], "symbol": "parseRows"},
+  "match_base": {"file": "src/import/csv.ts", "lines": [12, 58], "symbol": "readTable"},
   "matched_ranges": [{"new": [40, 72], "match": [12, 58]}],
   "scores": {"embedding_cosine": 0.91, "alignment": null},
   "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
@@ -1501,12 +1504,16 @@ config version once, in the findings document, not in each finding.
 `new_base` and `match_base` say where each unit is in that base commit (`Unit.base_place`),
 for `git log -L` on it. `new_unit` and `match_unit` have the checked tree's lines for a unit
 of the diff, and stage 4 searches the diff's units against each other, so the match can be one
-too. An indexed unit's is its own file and lines; a `modified` unit's is mapped through the
-diff; `null` means every line of the unit is new. Runs saved before 2026-12-18 lack both keys.
-Their limits:
+too. An indexed unit's is its own file, lines and symbol. A `modified` unit's is the base
+unit of its level that holds the most of its unchanged lines, which map through the diff
+exactly (`FileDiff.base_lines`; the smallest on a tie, so an inner function and not the one
+around it): that unit's lines and `symbol`. Another `symbol` says the unit was renamed, or
+replaced that code in place. `null` means every line of the unit is new. Runs saved before 2026-12-18 lack
+both keys, and those saved before 2026-12-19 lack `symbol`. Their limits:
 
-- An end that falls in a rewritten hunk takes the hunk's whole old side, so the lines can be
-  a few wide of the code.
+- Where no base unit of the level holds an unchanged line (code that was outside any unit),
+  they are the unit's lines mapped through the diff and `symbol` is `null`; an end that falls
+  in a rewritten hunk then takes the hunk's whole old side.
 - `null` is not "no history": a unit moved from elsewhere, or wholly re-written, has it too.
 - `matched_ranges` and `company` are not converted: a diff unit's lines there are the checked
   tree's.

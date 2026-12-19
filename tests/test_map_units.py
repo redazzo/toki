@@ -198,8 +198,48 @@ def test_a_modified_unit_carries_its_place_in_the_base(fx: GitFixture) -> None:
     result = _run(fx, base, fx.commit())
     assert {u.symbol: (u.lines, u.base) for u in result.units} == {
         "double": (LineRange(1, 3), None),  # added: the base holds none of it
-        "label": (LineRange(15, 19), BasePlace("src/util.ts", LineRange(11, 14))),
+        "label": (LineRange(15, 19), BasePlace("src/util.ts", LineRange(11, 14), "label")),
     }
+
+
+def _bases(diff: FileDiff, old: str, new: str) -> dict[str, BasePlace | None]:
+    return {u.symbol: u.base for u in _check(diff, old, new).units}
+
+
+def test_a_base_place_is_the_base_unit_not_the_whole_rewritten_hunk() -> None:
+    """`gone` is deleted and `tail`'s first line rewritten in one hunk: the mapped lines
+    take in `gone` too, but `tail`'s base place is its own base lines."""
+    old = "function keep() {\n  a();\n}\nfunction gone() {\n  b();\n  b();\n}\n"
+    old += "function tail() {\n  c();\n}\n"
+    new = "function keep() {\n  a();\n}\nfunction tail(x) {\n  c();\n}\n"
+    diff = FileDiff("src/util.ts", "src/util.ts", (Hunk(4, 5, 4, 1),))
+    assert diff.base_lines(LineRange(4, 6)) == LineRange(4, 10)
+    assert _bases(diff, old, new) == {"tail": BasePlace("src/util.ts", LineRange(8, 10), "tail")}
+
+
+def test_a_renamed_unit_is_placed_by_its_unchanged_lines_not_the_rewritten_hunk() -> None:
+    """`tail` renamed as its signature changes: `gone`, deleted in the same hunk, shares
+    more of the mapped lines, but `tail` holds the unchanged ones."""
+    old = "function keep() {\n  a();\n}\nfunction gone() {\n  b();\n  b();\n  b();\n}\n"
+    old += "function tail() {\n  c();\n}\n"
+    new = "function keep() {\n  a();\n}\nfunction last(x) {\n  c();\n}\n"
+    diff = FileDiff("src/util.ts", "src/util.ts", (Hunk(4, 6, 4, 1),))
+    assert _bases(diff, old, new) == {"last": BasePlace("src/util.ts", LineRange(9, 11), "tail")}
+
+
+def test_a_base_place_names_the_base_unit_when_it_is_another() -> None:
+    """`gamma` replaces `alpha` in place, sharing its last two lines: alpha's place, named."""
+    old = "function alpha() {\n  a();\n  return 1;\n}\n"
+    new = "function gamma() {\n  z();\n  return 1;\n}\n"
+    diff = FileDiff("src/util.ts", "src/util.ts", (Hunk(1, 2, 1, 2),))
+    assert _bases(diff, old, new) == {"gamma": BasePlace("src/util.ts", LineRange(1, 4), "alpha")}
+
+
+def test_a_base_place_with_no_base_unit_there_is_the_mapped_lines() -> None:
+    """Code the base had outside any function, now wrapped in one: no symbol to name."""
+    old, new = "  a();\n  b();\n", "function f() {\n  a();\n  b();\n}\n"
+    diff = FileDiff("src/util.ts", "src/util.ts", (Hunk(0, 0, 1, 1), Hunk(2, 0, 4, 1)))
+    assert _bases(diff, old, new) == {"f": BasePlace("src/util.ts", LineRange(1, 2), None)}
 
 
 def test_keep_drops_units_on_both_sides() -> None:

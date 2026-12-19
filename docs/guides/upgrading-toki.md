@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # Upgrade toki on a repository in use
@@ -107,8 +107,9 @@ Coming from a toki before it:
 - **Run `toki setup` in each repository** (step 3). The old section tells a session to give
   `git log -L` the printed lines, which are the wrong ones for code the branch changed.
 - **`--json` findings gain `new_base` and `match_base`**, and the text's `new:` and `match:`
-  lines may end in `(base 43-60)` or `(all lines new)`: a script that reads those lines must
-  allow for it. Saved runs, finding ids, the store and the index need nothing.
+  lines may end in `(base 43-60)`, `(base 43-60 alpha)` or `(all lines new)`: a script that
+  reads those lines must allow for it. From 2026-12-19 each base place has a `symbol` too.
+  Saved runs, finding ids, the store and the index need nothing.
 
 ## Across the removal of the judge
 

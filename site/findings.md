@@ -27,7 +27,7 @@ f-9b41d07e2c5a8f36  cosine 0.781 (Qwen/Qwen3-Embedding-0.6B)
 |---|---|
 | `compared with` | Shown once per run: the base commit and config used for comparison. |
 | ID & mechanism | `f-` + 16 hex chars, followed by `proof` (deterministic hash match) and/or `cosine <score> (<model>)` (embedding similarity, max 1.0). The ID is deterministic and stays stable until either unit's code, file, or name changes. |
-| `new` | The unit in your diff: file, line range, and function name. `(base 30-41)` gives its lines in the base commit when they differ there (and its old path, if the file was renamed); `(all lines new)` says the base commit does not have it. |
+| `new` | The unit in your diff: file, line range, and function name. `(base 30-41)` gives its lines in the base commit when they differ there (and its old path, if the file was renamed, and the function there, if it is another: a rename, or code it replaced); `(all lines new)` says the base commit does not have it. |
 | `match` | The existing unit it resembles. If your diff touched it too, it is marked the same way. |
 | `lines` | Shown when the match covers only part of the units (e.g., a proven statement run), mapping the exact line ranges. |
 | `proof` | Shown for hash-proven duplicates: indicates whether the normalized statement run is a verbatim copy or renamed. |

@@ -754,16 +754,19 @@ def _company(c: dict[str, Any] | None) -> str | None:
 
 def _where(f: dict[str, Any], side: str) -> str:
     """Where a finding's side (`new` or `match`) is, and after it where it is in the base
-    commit: nothing when that is the same place, or in a finding that does not say."""
+    commit: nothing when that is the same place, or in a finding that does not say; the base
+    unit's symbol when it is another (a rename, or code the side replaced)."""
     unit = f[f"{side}_unit"]
     place = _loc(unit["file"], unit["lines"][0], unit["lines"][1], unit["symbol"])
     base = f.get(f"{side}_base", unit)
     if base is None:
         return f"{place} (all lines new)"
-    if (base["file"], base["lines"]) == (unit["file"], unit["lines"]):
+    symbol = base.get("symbol", unit["symbol"])  # runs saved before 2026-12-19 have none
+    renamed = symbol not in (None, unit["symbol"])
+    if (base["file"], base["lines"]) == (unit["file"], unit["lines"]) and not renamed:
         return place
     path = "" if base["file"] == unit["file"] else f"{base['file']}:"
-    return f"{place} (base {path}{_lines(base['lines'])})"
+    return f"{place} (base {path}{_lines(base['lines'])}{f' {symbol}' if renamed else ''})"
 
 
 def _lines(lines: Sequence[int]) -> str:

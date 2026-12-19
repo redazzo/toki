@@ -620,7 +620,7 @@ def test_findings_and_events_match_pinned_literals(world: World) -> None:
             },
             # Where each side is in the base: the new function is not, the match is indexed
             "new_base": None,
-            "match_base": {"file": "src/cart/total.ts", "lines": [1, 10]},
+            "match_base": {"file": "src/cart/total.ts", "lines": [1, 10], "symbol": "sumPrices"},
             # ADR-0027: both units' whole ranges
             "matched_ranges": [{"new": [1, 10], "match": [1, 10]}],
             "scores": {"embedding_cosine": pytest.approx(0.99949, abs=1e-5), "alignment": None},

@@ -102,13 +102,15 @@ class UnitRef:
 
 @dataclass(frozen=True, slots=True)
 class BasePlace:
-    """Where a unit's code is in the base commit: what `git log -L` on the base takes."""
+    """Where a unit's code is in the base commit: what `git log -L` on the base takes, and
+    the symbol of the base unit there, `None` when no unit of its level holds those lines."""
 
     file: str
     lines: LineRange
+    symbol: str | None
 
     def to_dict(self) -> dict[str, object]:
-        return {"file": self.file, "lines": self.lines.to_list()}
+        return {"file": self.file, "lines": self.lines.to_list(), "symbol": self.symbol}
 
 
 @dataclass(frozen=True, slots=True)
@@ -158,7 +160,7 @@ class Unit:
     def base_place(self) -> BasePlace | None:
         """Where the unit is in the base commit: its own place for an index unit, `base` for
         one of the diff's, `None` when every line of it is new."""
-        return BasePlace(self.file, self.lines) if self.change is None else self.base
+        return BasePlace(self.file, self.lines, self.symbol) if self.change is None else self.base
 
 
 @dataclass(frozen=True, slots=True)
@@ -215,7 +217,7 @@ class FileDiff:
     def base_lines(self, lines: LineRange) -> LineRange | None:
         """The old side's lines for `lines` of the new side: from the line its first line was
         to the line its last line was. An end inside a rewritten hunk takes the hunk's whole
-        old side, so the range can be a few lines wide of the code. `None` when every line
+        old side, so the range can be as wide as that hunk. `None` when every line
         was inserted. Expects zero-context hunks in order, as `Repo.diff` gives them."""
         start, end = self._old_line(lines.start, last=False), self._old_line(lines.end, last=True)
         return LineRange(start, end) if start <= end else None

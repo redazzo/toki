@@ -134,11 +134,14 @@ def test_a_cosine_pair_on_a_modified_unit_is_never_dropped_as_off_the_changes() 
 
 
 def test_a_finding_says_where_each_side_is_in_the_base() -> None:
-    place = BasePlace("src/a/was.ts", LineRange(4, 20))
+    place = BasePlace("src/a/was.ts", LineRange(4, 20), MODIFIED.symbol)
     modified = replace(MODIFIED, base=place)
     (finding,) = merge_emit([_pair(modified, OLD, source=None)], FakeStore(), CONFIG, F14)
     # An indexed match is in the base already: its own lines.
-    assert (finding.new_base, finding.match_base) == (place, BasePlace(OLD.file, OLD.lines))
+    assert (finding.new_base, finding.match_base) == (
+        place,
+        BasePlace(OLD.file, OLD.lines, OLD.symbol),
+    )
     # The match side too can be a unit of the diff, with the snapshot's lines.
     (finding,) = merge_emit([_pair(NEW, modified, source=None)], FakeStore(), CONFIG, F14)
     assert (finding.new_base, finding.match_base) == (None, place)

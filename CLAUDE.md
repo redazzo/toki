@@ -328,8 +328,9 @@ the same job, not just look alike? Has one side ever been changed without the ot
 written without something the other already had? Run `git log -L <start>,<end>:<file> <base>`
 on each side, where `<base>` is the commit on the `compared with` line: use the side's `base`
 lines (and path) where it shows them, else its printed lines, and skip a side marked
-`(all lines new)`. `base` lines can be a few lines wide of the piece. Then look at what this
-branch changes on each side. A change made to one side that the other needed too, then or later, is
+`(all lines new)`. A name after the `base` lines, as in `(base 1-7 alpha)`, is the function
+there in that commit: the piece was renamed, or replaced that code; say which. Then look at
+what this branch changes on each side. A change made to one side that the other needed too, then or later, is
 the failure that (1) below asks you to name, already seen: it meets (1), and common code that
 has drifted this way is not boilerplate. A history that starts at a commit adding the whole
 range (a moved file, or a shallow clone: `git rev-parse --is-shallow-repository` prints

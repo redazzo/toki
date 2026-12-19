@@ -194,6 +194,9 @@ def test_prints_a_proven_pairs_form(proof: Proof | None, expected: list[str]) ->
         ({"file": "src/a.ts", "lines": [43, 60]}, " (base 43-60)"),
         ({"file": "src/b.ts", "lines": [1, 9]}, " (base src/b.ts:1-9)"),
         (None, " (all lines new)"),
+        ({"file": "src/a.ts", "lines": [1, 9], "symbol": "f"}, ""),
+        ({"file": "src/a.ts", "lines": [1, 9], "symbol": "g"}, " (base 1-9 g)"),  # other code
+        ({"file": "src/a.ts", "lines": [43, 60], "symbol": None}, " (base 43-60)"),
     ],
 )
 def test_prints_where_each_side_is_in_the_base(base: dict[str, Any] | None, suffix: str) -> None:

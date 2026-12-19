@@ -277,7 +277,7 @@ def test_finding_serialises_to_the_schema() -> None:
         matched_ranges=(MatchedRange(LineRange(40, 72), LineRange(12, 58)),),
         scores=Scores(embedding_cosine=0.91),
         embedding_model="Qwen/Qwen3-Embedding-0.6B",
-        new_base=BasePlace("src/import/old.ts", LineRange(31, 60)),
+        new_base=BasePlace("src/import/old.ts", LineRange(31, 60), "rows"),
         match_base=None,
     )
     d = json.loads(json.dumps(f.to_dict()))
@@ -285,7 +285,7 @@ def test_finding_serialises_to_the_schema() -> None:
     assert d["matched_ranges"] == [{"new": [40, 72], "match": [12, 58]}]
     assert d["scores"] == {"embedding_cosine": 0.91, "alignment": None}
     assert d["new_unit"]["lines"] == [40, 72]
-    assert d["new_base"] == {"file": "src/import/old.ts", "lines": [31, 60]}
+    assert d["new_base"] == {"file": "src/import/old.ts", "lines": [31, 60], "symbol": "rows"}
     assert d["match_base"] is None
     assert not {"verdict", "delivery", "scope", "config_version"} & set(d)  # ADR-0027
 

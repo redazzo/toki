@@ -299,7 +299,8 @@ Agreed with the user that day. No numbered decision is replaced.
 
 - **Decision 2 gains a fact: where each side is in the base commit.** A finding also has
   `new_base` and `match_base`, each the file and lines its unit has in the run's base commit,
-  or `null` when every line of the unit is new. A unit the diff changed carries the lines of
+  with the symbol of the base unit there (another one when the unit was renamed or replaced
+  that code), or `null` when every line of the unit is new. A unit the diff changed carries the lines of
   the tree that was checked, on the match side too, since the diff's units are searched
   against each other. The instruction text has the caller read each side's history at the
   base (`git log -L`), and nothing said which lines to give it.
