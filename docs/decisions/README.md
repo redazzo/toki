@@ -47,7 +47,6 @@ of 2026-12-05).
 |-----|-------|--------|
 | [0001](./0001-pipes-and-filters-with-hexagonal-edges.md) | Pipes and filters for the diff check, with external services behind ports | Accepted |
 | [0002](./0002-experiments-as-a-second-composition-root.md) | The experiment harness is a second composition root, outside the package | Accepted |
-| [0005](./0005-voyage-embedder-for-public-targets.md) | The Voyage embedding API is an embedder backend, through one adapter, for public targets only | Accepted |
 | [0014](./0014-experiments-send-cleared-target-code-to-an-llm.md) | Experiment scripts may send code from a cleared repository to an LLM; toki holds no private data | Accepted |
 | [0016](./0016-no-statement-windows.md) | Statement windows are removed; search compares units only | Accepted |
 | [0017](./0017-prove-copies-by-normalised-hash.md) | An equal normalised hash of a statement run proves a copy, pairs it whatever its cosine, and is told to the judge | Accepted |
@@ -59,6 +58,7 @@ of 2026-12-05).
 | [0027](./0027-findings-are-facts-and-the-caller-decides.md) | Findings are facts: the judge is removed, and the caller decides every finding | Accepted |
 | [0028](./0028-the-caller-may-propose-a-shared-part-of-a-pair.md) | The caller may propose extracting a part that both sides of a pair share | Accepted |
 | [0029](./0029-an-agent-panel-may-audit-precision.md) | An agent panel on Opus 5.5 or above may audit precision in place of a person | Accepted |
+| [0030](./0030-hosted-embedders-for-any-target.md) | Any OpenAI-compatible embedding API is an embedder backend, through one adapter, for any target whose config names it | Accepted |
 
 ### Superseded and withdrawn
 
@@ -66,6 +66,7 @@ of 2026-12-05).
 |-----|-------|--------|
 | [0003](./0003-experiments-send-public-target-code-to-an-llm.md) | Experiment scripts may send public target code to an LLM through one module | Superseded by [0014](./0014-experiments-send-cleared-target-code-to-an-llm.md) |
 | [0004](./0004-claude-cli-channel-in-the-package.md) | The `claude` CLI is a judge backend, through one adapter, for public targets only | Superseded by [0006](./0006-claude-cli-judge-for-any-target.md) |
+| [0005](./0005-voyage-embedder-for-public-targets.md) | The Voyage embedding API is an embedder backend, through one adapter, for public targets only | Superseded by [0030](./0030-hosted-embedders-for-any-target.md) |
 | [0006](./0006-claude-cli-judge-for-any-target.md) | The `claude` CLI is a judge backend, through one adapter, for any target | Superseded by [0007](./0007-claude-judges-for-any-target.md) |
 | [0007](./0007-claude-judges-for-any-target.md) | Both Claude judge backends are cleared for any repository the coding agent works on | Superseded by [0027](./0027-findings-are-facts-and-the-caller-decides.md) |
 | [0008](./0008-statement-windows-for-fragments.md) | Statement windows find copied fragments, and put forward their functions | Superseded by [0016](./0016-no-statement-windows.md) |

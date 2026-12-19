@@ -67,8 +67,7 @@ class ModuleMapMode(StrEnum):
     REPOSITORY = "repository"
 
 
-# The one embedding model served by the Voyage API (public targets only, ADR-0005). It gives
-# no node vectors, so alignment cannot run on it.
+# The model that names Voyage's API with no `embedding_url` (ADR-0030, decision 1).
 VOYAGE_MODEL = "voyage-code-3"
 
 # The judge's keys (ADR-0027, decision 7), and the delivery rule's alignment floor, which went
@@ -117,6 +116,11 @@ class Config:
     # in the model's format (the embedding adapter's); empty for none. It changes every vector,
     # and the embedder's identity carries its hash (ADR-0022's amendment of 2026-12-08)
     embedding_instruction: str = ""
+    # A hosted embedding API with OpenAI's `/embeddings` shape (ADR-0030): its address, and the
+    # environment variable holding its bearer key (empty for a server that takes none). An
+    # empty address embeds locally, except for `VOYAGE_MODEL`, which names Voyage's API
+    embedding_url: str = ""
+    embedding_key_env: str = ""
     transform: TransformKind = TransformKind.WHITEN
     # Whitening keeps this many principal directions (fewer if the fit has fewer)
     whiten_dims: int = 256
@@ -160,20 +164,36 @@ class Config:
             raise ConfigError("sweep_near_cut must lie in [-1, 1]")
         if self.hash_min_nodes < 0:
             raise ConfigError("hash_min_nodes must not be negative")
-        if self.alignment_enabled and self.embedding_model == VOYAGE_MODEL:
-            raise ConfigError(f"{VOYAGE_MODEL} gives no node vectors; turn alignment off")
+        if self.embedding_url and not self.embedding_url.startswith(("https://", "http://")):
+            raise ConfigError("embedding_url must start with https:// or http://")
+        if self.embedding_key_env and not self.embedding_url:
+            raise ConfigError(
+                "embedding_key_env is set but embedding_url is empty; set the service's address"
+                " or leave embedding_key_env out"
+            )
+        if self.alignment_enabled and self.hosted_embedder:
+            raise ConfigError(
+                f"{self.embedding_model} is a hosted model, which gives no node vectors;"
+                " turn alignment off"
+            )
         if self.embedding_instruction and not self.embedding_instruction.strip():
             raise ConfigError("embedding_instruction must not be only whitespace; leave it empty")
-        if self.embedding_instruction and self.embedding_model == VOYAGE_MODEL:
+        if self.embedding_instruction and self.hosted_embedder:
             raise ConfigError(
-                f"embedding_instruction is not built for embedding_model {VOYAGE_MODEL};"
-                " leave it empty or use a local model"
+                "embedding_instruction is not built for a hosted"
+                f" embedding_model {self.embedding_model}; leave it empty or use a local model"
             )
         if self.embedding_instruction and self.alignment_enabled:
             raise ConfigError(
                 "embedding_instruction cannot be set with alignment_enabled: node vectors are"
                 " made from the bare text; leave one of them out"
             )
+
+    @property
+    def hosted_embedder(self) -> bool:
+        """True when the embedder is a hosted API (ADR-0030): `embedding_url` is set, or the
+        model is `VOYAGE_MODEL`."""
+        return bool(self.embedding_url) or self.embedding_model == VOYAGE_MODEL
 
     def statement_floor(self, level: Level) -> int:
         """The fewest statement nodes the F4 filter keeps at `level`: `min_statements` for a

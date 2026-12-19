@@ -1,0 +1,16 @@
+{
+  "model": "qwen/qwen3-embedding-8b",
+  "texts": 20,
+  "text_source": "pypa/build @ 89cccef40df9011f03bec18cf52c53d1096ed6ee, src/build/*.py in sorted order, 40-line chunks over 200 characters, first 20",
+  "request": {"provider": {"order": ["<host>"], "allow_fallbacks": false}},
+  "hosts": {
+    "PrimeIntellect": {"served_by": "PrimeIntellect", "quantization": "bf16", "dim": 4096, "prompt_tokens": 6174, "cost_usd": 6.174e-05},
+    "Nebius": {"served_by": "Nebius", "quantization": "bf16", "dim": 4096, "prompt_tokens": 6174, "cost_usd": 6.174e-05},
+    "DeepInfra": {"served_by": "DeepInfra", "quantization": "unknown", "dim": 4096, "prompt_tokens": 6174, "cost_usd": 6.174e-05}
+  },
+  "cosine_same_text": {
+    "PrimeIntellect-Nebius": {"mean": 0.999875, "min": 0.999665, "max": 0.999928},
+    "PrimeIntellect-DeepInfra": {"mean": 0.996128, "min": 0.991476, "max": 0.997576},
+    "Nebius-DeepInfra": {"mean": 0.995956, "min": 0.990211, "max": 0.997649}
+  }
+}

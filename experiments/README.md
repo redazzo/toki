@@ -44,7 +44,7 @@ mikro-orm v7.2.13 @ `0b67de86038ebf519f3fd8521f70d07bdbd5390e`, both MIT, picked
 [its log entry](./logs/2026-12-02-fragment-harvest.md). The Python threshold check adds toki
 itself, tag `python-experiment-2026-12-07` @ `4249a2aeedba739f7cfa3b2c7c1bdb7515c94334`
 ([its entry](./logs/2026-12-07-phase1-python-thresholds.md)). Only a repository pinned in
-`target.py` is a public target (ADR-0005); `TARGETS` names them for the scripts that take
+`target.py` is a public target (ADR-0014, decision 3); `TARGETS` names them for the scripts that take
 `--target`, and `fetch(target)` clones any of them into `.cache/targets/<name>`.
 
 ```bash
@@ -417,7 +417,7 @@ live in `experiments/configs/`: `v0-cli.toml` is v0 with `judge_backend = "cli"`
 judge on the subscription) and `time_budget_s` 3600, so no case fails open on judge latency.
 `e4-qwen3.toml`, `e4-gte.toml` and `e4-voyage.toml` are the E4 arms (D8, D25): v0-cli with
 another `embedding_model` (v0-cli itself is the UniXcoder arm). `e4-voyage` sends the
-target's code to Voyage AI, cleared for this public target only (ADR-0005), and needs
+target's code to Voyage AI, as its config names it (ADR-0030), and needs
 `VOYAGE_API_KEY`. `v1-sweep-hono.toml` is v1 with step 1's extra sweep exclude globs and the
 `sweep_*` keys spelled out, for step 2's `toki sweep` run on hono
 (`logs/2026-11-30-sweep-step2-hono.md`, regenerated from its cache in

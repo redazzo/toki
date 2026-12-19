@@ -1,0 +1,21 @@
+{
+  "model": "qwen/qwen3-embedding-8b",
+  "texts": 20,
+  "pairs": {
+    "PrimeIntellect vs Nebius": {
+      "mean": 0.9998805363759198,
+      "min": 0.9997244311918958,
+      "max": 0.9999314113559732
+    },
+    "PrimeIntellect vs DeepInfra": {
+      "mean": 0.9961281929105086,
+      "min": 0.9914764486869587,
+      "max": 0.9975756143866454
+    },
+    "Nebius vs DeepInfra": {
+      "mean": 0.9959819260882933,
+      "min": 0.9895992041150694,
+      "max": 0.9975400131600245
+    }
+  }
+}

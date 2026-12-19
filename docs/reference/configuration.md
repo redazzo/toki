@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-14
+updated: 2026-12-19
 owns: [configuration, config-fields, config-toml-format]
 ---
 
@@ -242,8 +242,10 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `representation` | `"original"` | stage 3 `embed` (`Representation.texts`) | F5: the code embedded: `original`, `normalised`, or `both` side by side, scored as the mean of the two cosines (E1) |
 | `hash_min_nodes` | `0` | stages 2 `prepare` and 4 `search` | Hash proof ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)): named nodes a run of 4 statements needs to be hashed and paired by hash, and a unit under F4's floor kept hash-only for such a run (not negative). `0` turns hash proof off; `v2` sets 30 |
 | `hash_max_pairs` | `3` | stage 4 `search` | Hash pairs made for one diff function, after one a bucket, largest run first (at least 1; the function can also be the match of other diff functions' pairs); ADR-0017's cap, inert while `hash_min_nodes` is 0 |
-| `embedding_model` | `"microsoft/unixcoder-base"` | `pipeline` (builds the embedder, checks its `name`) | The embedding model (E4): a model in `hf_embedder.MODELS`, or `voyage-code-3` for the Voyage API (public targets only, ADR-0005; refused with `alignment_enabled`) |
-| `embedding_instruction` | `""` | `pipeline` (hands it to the Hugging Face embedder) | The task instruction put in front of every text embedded, the index's and the checked code's alike, in the model's format (`ModelSpec.instruction_format`; only Qwen3-Embedding has one, `Instruct: {task}\nQuery:`). Empty for none; `v4` sets it. It changes every vector, so the embedder's identity carries its hash and it is not an override a file that `extends` may set ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), amendment of 2026-12-08). Refused when only whitespace, with `alignment_enabled` and with `voyage-code-3`; the pipeline refuses an embedder handed to it whose identity does not carry it; `toki status` reports it, and `toki check` fails open, for a model with no format |
+| `embedding_model` | `"microsoft/unixcoder-base"` | `pipeline` (builds the embedder, checks its `name`) | The embedding model (E4): a model in `hf_embedder.MODELS`; the model a hosted API calls it when `embedding_url` is set; or `voyage-code-3` with no `embedding_url`, for Voyage's API. A hosted model sends code to its service ([ADR-0030](../decisions/0030-hosted-embedders-for-any-target.md); [below](#hosted-embedders)) and is refused with `alignment_enabled` |
+| `embedding_url` | `""` | `pipeline` (builds the hosted embedder) | The address of a hosted embedding API with OpenAI's `/embeddings` request shape, `https://` or `http://` ([below](#hosted-embedders)). Empty embeds locally, but for `voyage-code-3` |
+| `embedding_key_env` | `""` | `pipeline` (the hosted embedder reads the key from it) | The environment variable holding the API's bearer key, never the key itself; empty sends no key (a local server). Refused without `embedding_url`; `toki status` reports it unset |
+| `embedding_instruction` | `""` | `pipeline` (hands it to the Hugging Face embedder) | The task instruction put in front of every text embedded, the index's and the checked code's alike, in the model's format (`ModelSpec.instruction_format`; only Qwen3-Embedding has one, `Instruct: {task}\nQuery:`). Empty for none; `v4` sets it. It changes every vector, so the embedder's identity carries its hash and it is not an override a file that `extends` may set ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), amendment of 2026-12-08). Refused when only whitespace, with `alignment_enabled` and with a hosted model; the pipeline refuses an embedder handed to it whose identity does not carry it; `toki status` reports it, and `toki check` fails open, for a model with no format |
 | `transform` | `"whiten"` | stage 3 `fit_transform` | Vector post-processing against cosine inflation: `none`, `mean_centre`, `whiten` |
 | `whiten_dims` | `256` | stage 3 `fit_transform` | Principal directions whitening keeps (fewer if the fit spans fewer; at least 1). Under `representation = "both"` it applies to each half, so vectors are twice as wide, both halves cut to the smaller half's count |
 | `top_k` | `10` | stage 4 `search` | Candidates kept per unit and level (at least 1) |
@@ -266,6 +268,45 @@ The default `exclude_globs` (`DEFAULT_EXCLUDE_GLOBS`): `**/*.test.*`, `**/*.spec
 `v1` and `v2` use the same list. `v3` appends Python's: `**/test_*.py`, `**/*_test.py`,
 `**/conftest.py`, `**/migrations/**/*.py`, `**/*_pb2.py`, `**/*_pb2_grpc.py`, `**/*.pyi`,
 `**/.venv/**/*.py`, `**/venv/**/*.py`, `**/site-packages/**/*.py`, `**/build/**/*.py`.
+
+### Hosted embedders
+
+With `embedding_url` set, toki embeds through that service: any API that takes OpenAI's
+`/embeddings` request (a model and a list of texts in, a vector per text out, a bearer key),
+such as OpenRouter, OpenAI, or a local Ollama or LM Studio server. Every unit of every index
+build and check goes there, so naming the service in a config is the consent to send it the
+repository's code ([ADR-0030](../decisions/0030-hosted-embedders-for-any-target.md)). The
+three keys change every vector, so a repository's config sets them under a `version` of its
+own:
+
+```toml
+extends = "v6"
+version = "v6-openrouter"
+embedding_model = "qwen/qwen3-embedding-8b"
+embedding_url = "https://openrouter.ai/api/v1/embeddings"
+embedding_key_env = "OPENROUTER_API_KEY"
+embedding_instruction = ""  # v6's instruction is for Qwen3 run locally; refused with a hosted model
+```
+
+The embedder's identity, which keys the index build, is the address's host and the model
+(`openrouter.ai:qwen/qwen3-embedding-8b`); toki does not notice a model a service changes
+under one name. Tokens are counted as UTF-8 bytes, an upper bound, against a limit of 8192:
+a longer unit is split before it is sent, never truncated. The width of the vectors is the
+service's. `embedding_model = "voyage-code-3"` with no `embedding_url`, or Voyage's own address in
+`embedding_url`, is Voyage's API, with `VOYAGE_API_KEY` (or `embedding_key_env`), Voyage's tokenizer and its 32k context. Alignment and
+`embedding_instruction` are refused with any hosted model.
+
+**Preferred models.** Models known to be good at code embeddings, as served by OpenRouter
+(its model list, 2026-12-19). This is advice: toki accepts any model, and no cut has been
+measured for any of these (v6's 0.70 was chosen for Qwen3-Embedding-0.6B, run locally), so expect to
+set your own `embedding_threshold`.
+
+| Model (OpenRouter id) | Context | Why |
+|---|---|---|
+| voyage-code-4 (`mongodb/voyage-code-4`) | 32,000 | Voyage's code model, successor of voyage-code-3, which E4 measured |
+| Codestral Embed (`mistralai/codestral-embed-2505`) | 8,192 | Mistral's embedding model built for code retrieval |
+| Qwen3-Embedding-8B (`qwen/qwen3-embedding-8b`) | 40,960 | The large sibling of Qwen3-Embedding-0.6B, which E4 measured locally |
+| text-embedding-3-large (`openai/text-embedding-3-large`) | 8,192 | A general text model, as a fallback |
 
 ## Known gaps
 
