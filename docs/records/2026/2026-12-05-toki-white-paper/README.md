@@ -41,8 +41,7 @@ where a fix had reached one copy but not its twin. Once the repository index is 
 incremental diff checks complete in seconds. In controlled agent evaluations, sessions
 augmented with `toki` findings matched historical maintainer consolidations in 4 of 8 runs,
 compared to 2 of 8 without it. However, these gains incur measurable overhead: approximately
-four-fifths of cosine-based findings are false positives, `toki`-assisted sessions incurred
-61% higher token costs and 2.5$\times$ longer execution times, and the sweep's similarity-based
+four-fifths of cosine-based findings are false positives, and the sweep's similarity-based
 ranking can bury drifted clones hundreds of positions down the report. While our empirical
 evidence is bounded by a limited set of repositories and trial runs, it highlights a clear
 direction for future work: surfacing evolutionary drift directly as a first-class fact in
@@ -335,13 +334,11 @@ Git helper in `toki` itself, and an AWS Lambda adapter in `hono` whose V2 proces
 header fix 395 days after its counterparts [[S17]](#s17). Although drift is the primary
 discriminator between actionable and benign duplication, it is not yet surfaced in findings.
 
-**Agent Decision Quality and Cost.** Agents supplied with `toki` findings matched subsequent
+**Agent Decision Quality.** Agents supplied with `toki` findings matched subsequent
 maintainer consolidations in 4 of 8 runs, compared to 2 of 8 runs without `toki`; notably,
 both `toki`-assisted runs extracted a line tokenizer later refactored by maintainers
 (Figure 5). However, one assisted run exhibited the opposite failure mode, consolidating a
-synchronous/asynchronous pair that maintainers intentionally kept mirrored. Furthermore,
-sessions using `toki` incurred 61% higher API costs and 2.5$\times$ longer wall-clock
-durations, driven primarily by the agent inspecting every emitted finding [[S13]](#s13).
+synchronous/asynchronous pair that maintainers intentionally kept mirrored [[S13]](#s13).
 
 ![Squares, one per case and run, filled where the agent's decision matched what the maintainers later did. Trial: with toki, 6 of 6. Rerun: consolidations matched 4 of 8 with toki and 2 of 8 without; mirrors kept 2 of 4 with toki and 4 of 4 without. X4: consolidations matched 2 of 4 in each arm, and mirrors kept 2 of 2 in each.](./figures/fig-12-agent-decisions.svg)
 
@@ -453,8 +450,7 @@ uncommitted [[S14]](#s14).
 
 **Review Overhead.** Approximately four in five diff-check findings are false positives.
 Sessions inspected between 1 and 38 findings, sweeps of large repositories emitted hundreds of
-groups, and `toki`-assisted sessions incurred 61% higher costs and 2.5$\times$ longer
-durations [[S13]](#s13).
+groups, and every finding adds to the agent's reading [[S13]](#s13).
 
 **Sweep Ranking.** Because groups are ordered by size and cosine similarity rather than
 drift, actionable drifted clones can be buried hundreds of positions down the report;
