@@ -55,12 +55,14 @@ background.
 
 ## What does it cost?
 
-`toki check` itself is free and runs locally—no paid APIs under the default config. If you
-choose a paid hosted embedding service instead, it charges per token: for your whole
-codebase when the first index is built, for new code in later builds, and for the changed
-code on every check. The real cost is the tokens and time your coding agent spends
-inspecting findings, which grows with the number of findings it reads. See
-[Evidence and limits](evidence.md).
+`toki check` itself is free and runs locally—no paid APIs under the default config. The main
+cost is the tokens and time your coding agent spends inspecting findings, which grows with
+the number of findings it reads. See [Evidence and limits](evidence.md).
+
+If you choose a paid hosted embedding service, it also charges per token: for your whole
+codebase when the first index is built, for new or changed code in later builds, and for
+the changed code on every check. Changing the model or `embedding_max_tokens` embeds the
+whole codebase again.
 
 ## Do I need a GPU?
 

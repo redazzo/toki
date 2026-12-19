@@ -105,8 +105,8 @@ A few things to know before you switch:
   `toki status` flags it and checks report the problem instead of running.
 - **The cutoff isn't tuned for it.** `v6`'s `0.70` cutoff was measured with its local model.
   No hosted model has been measured yet, so expect to adjust `embedding_threshold` yourself.
-- **Clear the instruction.** Hosted models don't accept `embedding_instruction`, so set it to
-  `""` as above.
+- **Clear the instruction.** toki adds no instruction for a hosted model and refuses a config
+  that sets one, so set `embedding_instruction` to `""` as above.
 
 The [configuration reference](https://github.com/redazzo/toki/blob/main/docs/reference/configuration.md#hosted-embedders)
 lists the preferred models, request limits, and how `http://` addresses and redirects are

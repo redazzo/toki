@@ -118,7 +118,9 @@ toki sweep --json > ~/reports/sweep.json
 
 Runs an all-pairs comparison across a single commit and groups the results: exact copy groups
 first (largest to smallest), then near-copy groups (highest to lowest max cosine). Builds the
-commit's index on demand or reuses an existing one from `toki check`. Strictly report-only.
+commit's index on demand or reuses an existing one from `toki check`, and, like a check,
+names a [hosted embedding service](configuration.md#hosted-embeddings) before sending any
+code. Strictly report-only.
 Unlike `toki check`, a sweep has no time budget and does not fail open—config errors halt the
 run immediately with a fix message.
 
@@ -129,7 +131,9 @@ To exclude intentional duplication, declare it in `.toki/sweep.toml` at the swep
 
 - **`toki index`**: Builds or reuses an index for a commit (`--rev`, default `HEAD`). Both
   `check` and `sweep` handle this automatically, but you can use `--rebuild` to fix a corrupt
-  index, or `toki index --rev main` to pre-warm the index before your first check.
+  index, or `toki index --rev main` to pre-warm the index before your first check. With a
+  [hosted embedding service](configuration.md#hosted-embeddings), it names the service
+  before sending any code.
 - **`toki instructions`**: Prints the markdown section that `toki setup` injects into
   `CLAUDE.md` or `AGENTS.md`.
 
