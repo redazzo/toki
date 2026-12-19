@@ -197,7 +197,7 @@ def test_align_sets_the_score_and_the_matched_lines() -> None:
 
 
 def test_align_passes_a_proven_pair_unchanged() -> None:
-    """ADR-0017, decision 9: its ranges are the proof's; its units are not embedded."""
+    """ADR-0036, decision 7: its ranges are the proof's; its units are not embedded."""
     new = _unit("f", 10, CLONE)
     match = _unit("g", 100, ["one two", *CLONE])
     proof_ranges = (MatchedRange(LineRange(10, 13), LineRange(101, 104)),)

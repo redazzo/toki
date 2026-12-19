@@ -4,7 +4,7 @@ and the fetcher that clones one into the git-ignored cache, `.cache/targets/<nam
     uv run python -m experiments.target   # hono
 
 Idempotent: an existing clone is kept, after checking that it holds the pinned commit. Only a
-repository pinned here is a public target (ADR-0014, decision 3).
+repository pinned here is a public target (ADR-0034, decision 7).
 """
 
 import subprocess

@@ -123,7 +123,7 @@ def test_a_retrieval_run_flags_every_candidate_without_a_model(tmp_path: Path) -
     assert isinstance(m, dict)
     assert m["recall"] == 1.0 and m["flags"] >= 1 and m["mrr"] is not None
     (case,) = out["cases"]  # type: ignore[misc]
-    # The check calls no judge (ADR-0027): every finding is a flag, ranked by its own cosine.
+    # The check calls no judge (ADR-0035): every finding is a flag, ranked by its own cosine.
     assert all(f["rank_cosine"] == f["scores"]["embedding_cosine"] for f in case["flags"])
     # A rerun on the same store ranks alike.
     (again,) = runner.run(dataset, ports, CONFIG, fx.root)["cases"]  # type: ignore[misc]

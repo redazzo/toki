@@ -1,7 +1,7 @@
 # Stage 4 of the abstractions design (experiments/logs/2026-12-13-abstractions-families.md):
 # the families stage (`toki.stages.families`) run from each listed unit on the four pinned
 # trial clones at their swept commits, with no judge and no model call. Every repository is
-# public (ADR-0014); the clones are outside this working tree.
+# public (ADR-0034, decision 7); the clones are outside this working tree.
 #
 # Each project's `config` is the trial repeat's config of that project
 # (`repeat/configs/<project>.toml` in the repeat's archive: `extends = "v4"` with the trial's

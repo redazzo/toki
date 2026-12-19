@@ -5,7 +5,7 @@ vector lies more than `Config.drift_threshold` (cosine distance) from the one st
 entry, i.e. it has changed materially. A drifted pair goes on. The suppression list is keyed
 by `Pair.key`: the pair fingerprint (the two units' normalised-code fingerprints, in either
 order), or for a proven pair of two equal fingerprints the two units' location ids, so its
-entry covers only those two places and not every copy sharing the hash (ADR-0017, decision
+entry covers only those two places and not every copy sharing the hash (ADR-0036, decision
 10).
 
 Drift is measured as cosine distance between stage 3's output vectors (transformed, unit
@@ -48,7 +48,7 @@ def suppress(
     another config version has vectors from another space, so drift cannot be measured: the
     pair stays suppressed (precision first, N1). So does a pair whose entry has no vectors
     (a proven pair's: its equal hash is checked again by stage 4 on every run, so there is
-    no drift to measure, and a hash-only unit has no vector; ADR-0017).
+    no drift to measure, and a hash-only unit has no vector; ADR-0036).
 
     Raises `StageError` when a unit has no fingerprint (`prepare` has not run on it) or a
     suppressed pair's unit has no current vector.
@@ -84,7 +84,7 @@ def _drifted(
     if entry.config_version != config.version:
         return False
     stored = entry.vectors_for(*pair.fingerprints(_STAGE))
-    if stored is None:  # a proven pair's entry: no drift check (ADR-0017, decision 10)
+    if stored is None:  # a proven pair's entry: no drift check (ADR-0036, decision 10)
         return False
     current = (_vector(pair.new, vectors, index), _vector(pair.match, vectors, index))
     for then, now in zip(stored, current, strict=True):

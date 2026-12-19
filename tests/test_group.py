@@ -1,5 +1,5 @@
 """The sweep's grouping stage: scope, copy groups, near-copy groups and their star pairs
-(ADR-0015; spec A2-A5)."""
+(ADR-0037; spec A2-A5)."""
 
 import random
 from typing import Any

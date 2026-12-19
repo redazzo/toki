@@ -1,12 +1,13 @@
 ---
 kind: decision
 date: 2026-11-21
-status: current
+status: superseded
 ---
 
 # ADR-0002: The experiment harness is a second composition root, outside the package
 
-- **Status:** Accepted, amended 2026-11-26 and 2026-12-05
+- **Status:** Superseded by [ADR-0033](./0033-chains-of-filters-with-ports-and-two-composition-roots.md) (decisions 1 and 2, and both
+  amendments) and [ADR-0034](./0034-code-goes-only-where-the-person-running-it-names.md) (decision 3; 2026-12-20). Accepted, amended 2026-11-26 and 2026-12-05
 - **Date:** 2026-11-21
 - **Amends:** [ADR-0001](./0001-pipes-and-filters-with-hexagonal-edges.md): decision 3 ("One
   composition root") and the invariants "only `pipeline.py` and `cli.py` import adapters" and

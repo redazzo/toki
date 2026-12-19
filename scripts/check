@@ -78,7 +78,7 @@ py && run lint       uv run ruff check .
 py && run format     uv run ruff format --check .
 py && run type-check uv run mypy src experiments
 
-# Design gates: the Boundaries line in CLAUDE.md (Architecture) and ADR-0001 as
+# Design gates: the Boundaries line in CLAUDE.md (Architecture) and ADR-0033 as
 # checks. The import-linter contracts live in pyproject.toml ([tool.importlinter]).
 py && run boundaries uv run lint-imports
 

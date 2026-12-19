@@ -1,12 +1,15 @@
 ---
 kind: decision
 date: 2026-12-14
-status: current
+status: superseded
 ---
 
 # ADR-0027: Findings are facts: the judge is removed, and the caller decides every finding
 
-- **Status:** Accepted (2026-12-14), on the user's decision that day to remove the judge
+- **Status:** Superseded by [ADR-0034](./0034-code-goes-only-where-the-person-running-it-names.md) (decisions 13, 20 and 21),
+  [ADR-0035](./0035-findings-are-facts-and-the-caller-decides-each-one.md) (decisions 1 to 7 and the amendment of 2026-12-18),
+  [ADR-0037](./0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md) (decisions 8 to 12) and
+  [ADR-0038](./0038-a-module-map-from-the-repositorys-declarations-gives-stage-8-facts.md) (decisions 14 to 19; 2026-12-20). Accepted (2026-12-14), on the user's decision that day to remove the judge
   from `toki check` and `toki sweep`, with the cut chosen from a measurement
   (decision 6). Written under autopilot before any code moved.
 - **Date:** 2026-12-14

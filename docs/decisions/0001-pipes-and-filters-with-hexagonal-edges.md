@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-11-21
-status: current
+status: superseded
 ---
 
 # ADR-0001: Pipes and filters for the diff check, with external services behind ports
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0033](./0033-chains-of-filters-with-ports-and-two-composition-roots.md) (2026-12-20). Accepted, amended by ADR-0002 and ADR-0021
 - **Date:** 2026-11-21
 
 ## Context

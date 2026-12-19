@@ -184,7 +184,7 @@ def test_no_units_no_vectors() -> None:
 
 
 def test_hash_only_units_are_skipped() -> None:
-    """ADR-0017: a hash-only unit has no vector; the rows follow the other units."""
+    """ADR-0036: a hash-only unit has no vector; the rows follow the other units."""
     short = dataclasses.replace(_unit("p q"), hash_only=True)
     e = FakeEmbedder()
     raw = embed_raw([_unit("x y"), short, _unit("r s")], e, CONFIG)
@@ -360,7 +360,7 @@ def test_the_adapter_refuses_a_model_it_has_no_spec_for() -> None:
 
 
 def test_the_identity_is_known_without_loading_a_model(monkeypatch: pytest.MonkeyPatch) -> None:
-    """ADR-0022, decision 4: a sweep or a reused index finds its build by its key before any
+    """ADR-0040, decision 7: a sweep or a reused index finds its build by its key before any
     model loads; the identity names the revision, dtype and device."""
     import transformers
 
@@ -380,7 +380,7 @@ def test_the_identity_is_known_without_loading_a_model(monkeypatch: pytest.Monke
 
 def test_an_empty_instruction_leaves_the_identity_as_it_was() -> None:
     """The stores of configs with no instruction (v0-v3) hold vectors and builds under these
-    strings: they must not change (ADR-0022's amendment of 2026-12-08)."""
+    strings: they must not change (ADR-0040, decision 1)."""
     from toki.adapters.hf_embedder import identity_of
 
     head = "hf:Qwen/Qwen3-Embedding-0.6B@97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3"

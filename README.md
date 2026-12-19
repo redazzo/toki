@@ -15,9 +15,9 @@ the command line (`toki setup`, `status`, `check`, `answer`, `history`, `sweep`,
 `src/toki/configs/v1.toml` is the phase-1 (report-only) configuration phase 0's experiments chose
 ([phase 0 record](./docs/records/2026/2026-11-21-phase-0-prototype-and-benchmark/README.md)).
 Hash proof came after it
-([ADR-0017](./docs/decisions/0017-prove-copies-by-normalised-hash.md)), and the LLM judge
+([ADR-0036](./docs/decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md)), and the LLM judge
 that classified each pair was removed: a finding states facts and the agent decides it
-([ADR-0027](./docs/decisions/0027-findings-are-facts-and-the-caller-decides.md)).
+([ADR-0035](./docs/decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md)).
 `src/toki/configs/v6.toml` is the configuration to run.
 A report-only trial on one repository has run ahead of phase 1
 ([first-use record](./docs/records/2026/2026-11-25-first-use-with-yotamake.md)).
@@ -52,7 +52,7 @@ marked `models` load a real model: each is skipped unless that model's weights a
 in the cache, so a test run never downloads one.
 `embedding_model = "voyage-code-3"` embeds through the Voyage AI API instead: it reads
 `VOYAGE_API_KEY`, costs money per token, and sends your code to Voyage, which every run names
-as it starts (ADR-0032). So does any service with OpenAI's
+as it starts (ADR-0034). So does any service with OpenAI's
 embeddings API, such as OpenRouter, named by `embedding_url` and `embedding_key_env`
 ([configuration reference](docs/reference/configuration.md#hosted-embedders)).
 
@@ -96,7 +96,7 @@ The everyday commands:
 - `toki answer` records the coding agent's or your answer to a finding in its saved run;
   `toki history` counts those answers over the runs.
 - `toki sweep` lists the copies and near-copies already in a whole commit, report-only
-  ([ADR-0027](./docs/decisions/0027-findings-are-facts-and-the-caller-decides.md)). It
+  ([ADR-0037](./docs/decisions/0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md)). It
   judges nothing, lists every group with its cosines and prints a text summary; the
   ranked group report goes to `--out FILE` or, with `--json`, to stdout. A repository can
   declare deliberate copies for it to leave out in `.toki/sweep.toml`.

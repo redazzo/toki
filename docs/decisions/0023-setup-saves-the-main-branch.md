@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-12-06
-status: current
+status: superseded
 ---
 
 # ADR-0023: `toki setup --main` saves the main branch in the repository's config, outside `Config`
 
-- **Status:** Accepted (2026-12-06), on the user's choice in the review of the CLI redesign
+- **Status:** Superseded by [ADR-0039](./0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md) (2026-12-20). Accepted (2026-12-06), on the user's choice in the review of the CLI redesign
   (pull request #51)
 - **Date:** 2026-12-06
 - **Amends:** [ADR-0021](./0021-command-line-for-everyday-use.md): decision 4 (how the main

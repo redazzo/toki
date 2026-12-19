@@ -2,7 +2,7 @@
 # each trial home's store, read as built, at its build of the replay's swept commit. Each
 # build was made under its trial's config: `extends = "v4"` with the trial's `source_roots`
 # (and its `exclude_globs`), so at v4's `hash_min_nodes = 30`. The runner builds nothing.
-# `home` is outside this working tree; every repository is public (ADR-0014).
+# `home` is outside this working tree; every repository is public (ADR-0034, decision 8).
 hash_min_nodes = 30
 
 [homes.toki]

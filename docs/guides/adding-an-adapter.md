@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # Add an adapter or an embedding model
@@ -18,8 +18,9 @@ steps.
 
 - A branch cut from `main` (CLAUDE.md, Branching and releases).
 - Decide whether the adapter sends source code off the machine (an API, a hosted model).
-  If it does, it needs an ADR clearing that service before any code is written (N5;
-  ADR-0030, which clears hosted embedding APIs, is the example). Raise it with the project owner first.
+  If it does, it needs a new ADR before any code is written: the hosted embedder is the one
+  adapter that sends code off the machine ([ADR-0034](../decisions/0034-code-goes-only-where-the-person-running-it-names.md), decision 3; N5). Raise it
+  with the project owner first.
 - Decide whether an existing port fits. A service no port covers needs a new port, which
   changes the architecture: raise it before writing code (CLAUDE.md, Architecture).
 
@@ -107,5 +108,5 @@ name.
 - [Architecture](../reference/architecture.md) — layers, composition roots, code egress
 - [Diff-check pipeline](../reference/diff-check-pipeline.md) — the ports and the existing
   adapters
-- [ADR-0001](../decisions/0001-pipes-and-filters-with-hexagonal-edges.md) — why every service
-  sits behind a port
+- [ADR-0033](../decisions/0033-chains-of-filters-with-ports-and-two-composition-roots.md) — why every service
+  sits behind a port, and when an adapter module needs none

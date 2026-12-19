@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # Run an experiment and log it
@@ -21,11 +21,11 @@ guide gives only the order of the steps.
 - For an experiment that sends code to a model (only through `experiments/llm.py`), the
   `claude` CLI logged in, or `ANTHROPIC_API_KEY` for its API backend, which costs money per
   call. The runner itself calls no model but the embedder.
-- Only public target code may go to a model, except that `experiments/llm.py` may also send
-  code from a repository cleared under ADR-0027, decision 21 (ADR-0014). The pinned hono
-  commit qualifies for all routes, Voyage included (ADR-0032, decision 1). Data built from a non-public
-  repository never goes inside toki's working tree, and its log quotes no code
-  (ADR-0014, decisions 4 and 5).
+- Code goes to a model only through `experiments/llm.py`, from a target you name and answer
+  for: the account's terms, and whether that code may go there (ADR-0034, decisions 6 and
+  7, which also give guidance). The pinned hono commit, a public target, needs no thought, for
+  any route, Voyage included. Data built from a non-public repository never goes inside
+  toki's working tree, and its log quotes no code (ADR-0034, decisions 8 and 9).
 
 ## Steps
 
@@ -58,7 +58,7 @@ run its own config version. Run it on every arm and dataset that bears on the qu
 `--sample N --seed S` runs a stratified sample, the same one for every arm with the same
 seed. A run gives recall and ranking; nothing judges its findings, so precision comes from
 the calling agent's decisions, which a trial measures
-([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md), decision 6). An
+([ADR-0035](../decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 9). An
 entry that judged is re-run from the tag `judge-final`
 ([experiments/README.md](../../experiments/README.md#entries-that-judged)).
 

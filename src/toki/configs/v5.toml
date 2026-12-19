@@ -33,7 +33,7 @@ min_block_statements = 3
 # more Python code; backlog "Hash proof's node floor on Python".
 # S1: hash proof on, runs of 4 statements of at least 30 named nodes, the highest floor that
 # passed its pre-registered rule (12 of the 14 worth copies the statement floor drops; under
-# 1.0 hash pairs a patch on typeorm, mikro-orm and ionic-framework). ADR-0017, decision 3.
+# 1.0 hash pairs a patch on typeorm, mikro-orm and ionic-framework). ADR-0036, decision 4.
 # Also stage 4's floor for a hash pair.
 hash_min_nodes = 30
 exclude_globs = [
@@ -91,7 +91,7 @@ embedding_model = "Qwen/Qwen3-Embedding-0.6B"
 # EI: adopted (arm `instructed`): on the four rule datasets it leaves the judge fewer pairs
 # than no instruction at no lost hit; the adapter puts it in Qwen3's format
 # (`Instruct: {task}\nQuery:`) in front of every text, and the embedder's identity names it
-# (ADR-0022, amendment of 2026-12-08), so v4 has its own index.
+# (ADR-0040, decision 1), so v4 has its own index.
 embedding_instruction = "Given a piece of code, retrieve code that implements the same behaviour"
 # E1: no transform (L2 only); whitening hurt Qwen3's ranking on hono and POJ-104.
 transform = "none"
@@ -114,7 +114,7 @@ embedding_threshold = 0.70
 # Carried over, not checked under the instruction (hash pairs skip the cut, but which
 # candidates fill the cap may move). v3's reading: carried over from TypeScript, not checked
 # on Python.
-# S1's readings, chosen in ADR-0017 (decision 6): at most 3 hash pairs made for each diff
+# S1's readings, chosen in ADR-0036 (decision 8): at most 3 hash pairs made for each diff
 # function, after one a bucket. No cap of 3, 5 or 10 cut a right pair on S1's patches; 3 is the 95th
 # percentile of typeorm's own functions read as new (maximum 9), so it bounds mirrored code
 # to 3 judge calls a function (N2).

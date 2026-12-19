@@ -1,12 +1,14 @@
 ---
 kind: decision
 date: 2026-12-06
-status: current
+status: superseded
 ---
 
 # ADR-0021: toki's command line has everyday and low-level commands, one home per repository, and readable output
 
-- **Status:** Accepted (2026-12-06), on the user's approval of the CLI redesign's spec and
+- **Status:** Superseded by [ADR-0033](./0033-chains-of-filters-with-ports-and-two-composition-roots.md) (decisions 3 and 6),
+  [ADR-0034](./0034-code-goes-only-where-the-person-running-it-names.md) (decision 10) and
+  [ADR-0039](./0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md) (decisions 1, 2, 4, 5 and 7 to 9, and the amendments; 2026-12-20). Accepted (2026-12-06), on the user's approval of the CLI redesign's spec and
   plan; amended 2026-12-06 by [ADR-0023](./0023-setup-saves-the-main-branch.md) and 2026-12-14 by [ADR-0027](./0027-findings-are-facts-and-the-caller-decides.md). Written under autopilot before any code moved, with the open choices taken as
   recommended; the user sees the text in the effort's report.
 - **Date:** 2026-12-06

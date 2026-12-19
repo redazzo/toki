@@ -212,7 +212,7 @@ function f(a) {
     assert kept[0].normalised.splitlines()[1] == "  const ID3 = ID2 + NUMBER"
 
 
-# --- hash proof: statement runs (ADR-0017) --------------------------------------------
+# --- hash proof: statement runs (ADR-0036) --------------------------------------------
 
 # Four statements, 45 named nodes: under F4's floor of 5, one run.
 SHORT = """\

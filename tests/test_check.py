@@ -1,7 +1,7 @@
 """`toki check` (A1, A3): real git, index and store; fake parser and embedder; no judge
-(ADR-0027).
+(ADR-0035).
 
-Also `toki review`, hidden: what replaced it; and `toki history` over the runs `check` saves."""
+Also `toki review`, now an unknown command; and `toki history` over the runs `check` saves."""
 
 import dataclasses
 import fcntl
@@ -138,7 +138,7 @@ def test_prints_none(setup: Setup, capsys: pytest.CaptureFixture[str]) -> None:
 def test_every_finding_is_printed_with_no_judge(
     setup: Setup, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A1, ADR-0027: the pipeline has no judge to make, and every finding saved is printed,
+    """A1, ADR-0035: the pipeline has no judge to make, and every finding saved is printed,
     with no verdict."""
     assert not hasattr(pipeline, "make_judge")
     setup.fx.write("src/orders/sum.ts", COPY)
@@ -404,7 +404,7 @@ def test_a_source_root_at_any_depth_or_a_config_naming_none_gets_no_warning(
 def test_a_repository_config_is_recorded_and_history_groups_runs_by_its_overrides(
     setup: Setup, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A6 and ADR-0021 d8: found without --config, its overrides saved with the run, and the
+    """A6 and ADR-0039 d6: found without --config, its overrides saved with the run, and the
     runs under other overrides named, not counted. t1 stands in for the shipped v2."""
     t1 = files.load_config(setup.config)
     monkeypatch.setattr(files, "load_shipped_config", lambda name: t1)
@@ -636,7 +636,7 @@ def test_a_hooks_git_variables_do_not_redirect_it(
 def test_a_base_already_indexed_is_reused_not_rebuilt(
     setup: Setup, counted_builds: CountedBuilds
 ) -> None:
-    """ADR-0022: each run reuses the base's build, so the base is built once."""
+    """ADR-0040: each run reuses the base's build, so the base is built once."""
     setup.fx.write("src/orders/sum.ts", COPY)
     assert setup.run() == 0
     assert setup.run() == 0
@@ -723,18 +723,11 @@ def test_a_check_of_two_commits_records_no_branch(setup: Setup) -> None:
     assert setup.saved("run.json")["branch"] is None
 
 
-def test_review_says_what_replaced_it_and_exits_2(
-    setup: Setup, capsys: pytest.CaptureFixture[str]
-) -> None:
-    for argv in (
-        ["review"],
-        ["review", str(setup.fx.root), "--main", "trunk"],
-        ["review", "--tally"],
-    ):
-        assert cli.main(argv) == 2
-        out, err = capsys.readouterr()
-        assert out == "" and err == cli.REVIEW_REPLACED + "\n"
-        assert "`toki check`" in err and "`toki history`" in err and "`toki setup`" in err
+def test_review_is_an_unknown_command(setup: Setup, capsys: pytest.CaptureFixture[str]) -> None:
+    """The hidden `review` is removed (ADR-0039, decision 1): a bad command line, exit 2."""
+    assert cli.main(["review"]) == 2
+    out, err = capsys.readouterr()
+    assert out == "" and "invalid choice: 'review'" in err
     assert setup.runs() == []
 
 

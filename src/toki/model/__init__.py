@@ -2,7 +2,7 @@
 
 Pure frozen dataclasses, plus the pure helpers several stages need (line ranges, the
 normalised-code fingerprint, the F14 module fallback and the module map, the sweep's
-groups). Imports nothing else in the package (ADR-0001), and no I/O module (the `boundaries`
+groups). Imports nothing else in the package (ADR-0033), and no I/O module (the `boundaries`
 check).
 """
 

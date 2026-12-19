@@ -1,5 +1,5 @@
 """Fingerprints and keys: of normalised code for the suppression list (F10) and hash proof
-(ADR-0017), and of raw tokens for a proof's form.
+(ADR-0036), and of raw tokens for a proof's form.
 
 `code_fingerprint` takes normalised code (identifiers and literals already abstracted by
 `prepare`, with `abstract_tokens`), so a fingerprint survives moves, renames and
@@ -40,13 +40,13 @@ def abstract_tokens(tokens: Iterable[Token]) -> list[str]:
 
 def tokens_fingerprint(tokens: Sequence[Token]) -> str:
     """`code_fingerprint` of `tokens` abstracted and joined by single spaces: what `prepare`
-    gives a unit with these tokens, and a statement run's hash (ADR-0017)."""
+    gives a unit with these tokens, and a statement run's hash (ADR-0036)."""
     return code_fingerprint(" ".join(abstract_tokens(tokens)))
 
 
 def raw_fingerprint(tokens: Iterable[Token]) -> str:
     """SHA-256 of the token texts as written, joined by NUL: equal on both sides of a verbatim
-    copy, whatever the layout and comments, and different after a rename (ADR-0017)."""
+    copy, whatever the layout and comments, and different after a rename (ADR-0036)."""
     return hashlib.sha256("\0".join(t.text for t in tokens).encode("utf-8")).hexdigest()
 
 

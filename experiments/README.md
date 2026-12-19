@@ -4,7 +4,7 @@ Phase 0's offline measurements (the spec's "Evaluation and rollout"): the pinned
 datasets, the runner that scores a config on them, and the append-only log of experiments
 E1–E4. This file owns the dataset formats, the scoring and the log format. The code is a
 second composition root outside the package
-([ADR-0002](../docs/decisions/0002-experiments-as-a-second-composition-root.md)): it reuses
+([ADR-0033](../docs/decisions/0033-chains-of-filters-with-ports-and-two-composition-roots.md)): it reuses
 `pipeline.build_index` and `pipeline.check` and the adapters' factories, and does its own git,
 network and file I/O. Nothing in `toki` imports it. Run every script from the repository
 root.
@@ -44,7 +44,7 @@ mikro-orm v7.2.13 @ `0b67de86038ebf519f3fd8521f70d07bdbd5390e`, both MIT, picked
 [its log entry](./logs/2026-12-02-fragment-harvest.md). The Python threshold check adds toki
 itself, tag `python-experiment-2026-12-07` @ `4249a2aeedba739f7cfa3b2c7c1bdb7515c94334`
 ([its entry](./logs/2026-12-07-phase1-python-thresholds.md)). Only a repository pinned in
-`target.py` is a public target (ADR-0014, decision 3); `TARGETS` names them for the scripts that take
+`target.py` is a public target (ADR-0034, decision 7); `TARGETS` names them for the scripts that take
 `--target`, and `fetch(target)` clones any of them into `.cache/targets/<name>`.
 
 ```bash
@@ -323,7 +323,7 @@ code). toki's own `LICENSE` does not cover that code: each project's `LICENSE` a
   cached, so a rerun retries only the failed calls.
 
   The model calls go through `experiments/llm.py`, the one place in `experiments/` that
-  sends code to a model ([ADR-0014](../docs/decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)).
+  sends code to a model ([ADR-0034](../docs/decisions/0034-code-goes-only-where-the-person-running-it-names.md), decision 6).
   Its backends: `cli` (the default) runs the `claude` CLI in print mode on the user's
   subscription (D14), through `experiments/claude_cli.py`, the one module that runs the
   `claude` CLI (it left the package with the judge:
@@ -417,7 +417,7 @@ live in `experiments/configs/`: `v0-cli.toml` is v0 with `judge_backend = "cli"`
 judge on the subscription) and `time_budget_s` 3600, so no case fails open on judge latency.
 `e4-qwen3.toml`, `e4-gte.toml` and `e4-voyage.toml` are the E4 arms (D8, D25): v0-cli with
 another `embedding_model` (v0-cli itself is the UniXcoder arm). `e4-voyage` sends the
-target's code to Voyage AI, as its config names it (ADR-0030), and needs
+target's code to Voyage AI, as its config names it (ADR-0034, decision 4), and needs
 `VOYAGE_API_KEY`. `v1-sweep-hono.toml` is v1 with step 1's extra sweep exclude globs and the
 `sweep_*` keys spelled out, for step 2's `toki sweep` run on hono
 (`logs/2026-11-30-sweep-step2-hono.md`, regenerated from its cache in
@@ -922,7 +922,7 @@ config's `sweep_judge_budget` and with none, and counted the judge calls (`budge
 `queued_by_layer` and `queued_pairs`); that version is at tag `judge-final`.
 
 With any `--repo` other than the default, which may be private, `--data` and `--out` must lie
-outside this repository and the target (ADR-0014, decision 4), as `sweep.py`'s private runs
+outside this repository and the target (ADR-0034, decision 8), as `sweep.py`'s private runs
 do. That guard came after the logged run, so the script no longer matches the SHA-256
 [the floor search](./logs/2026-12-03-phase1-floor-search.md) records; the bytes that ran are
 at commit `5c9f4d0`.
@@ -959,7 +959,7 @@ in the log entry's [Question](./logs/2026-11-29-sweep-step1.md#question). Three 
   `is_limit` moved in from `fragment_judged.py`, and is `9f020429…` at the tag. Git history
   holds each.
 
-A local repository counts as private (ADR-0014): `sweep.py` keeps its data and outputs
+A local repository counts as private (ADR-0034, decision 8): `sweep.py` keeps its data and outputs
 under `~/.local/share/toki/<repo>-<hash>/experiments/` and refuses any path inside this
 repository or the target.
 
@@ -986,7 +986,7 @@ measured against, not of toki now.
   right]` (the cosine unrounded, `null` for a proven pair of a hash-only unit), and the config
   that ran (the retrieval one); `score` derives each case's hits from them.
 - `private` rebuilds a private repository's index under one arm and writes, under its private
-  home only (ADR-0014, decision 4), counts: the pairs the sweep's rule would judge at every
+  home only (ADR-0034, decision 8), counts: the pairs the sweep's rule would judge at every
   cut of a 0.01 grid, and the AUC of the 30 Nov sweep's hand labels per layer. A labelled
   unit the rebuild lacks is embedded from the old store's code, opened read-only. A labelled
   group of three units or more has no one cosine: it is left out and counted. The labels are

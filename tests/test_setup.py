@@ -66,7 +66,7 @@ def test_with_no_terminal_and_no_yes_it_prints_what_it_would_write_and_writes_no
     assert out.startswith("toki setup: wrote nothing, as no one could be asked")
     assert "toki setup --yes" in out.splitlines()[0]
     assert 'extends = "v6"' in out and SECTION in out and "\ntoki status:" in out
-    assert "uses the judge" not in " ".join(out.split())  # ADR-0027: no judge line
+    assert "uses the judge" not in " ".join(out.split())  # ADR-0035: no judge line
     assert repo.changed() == []
 
     code, document = repo.document(capsys)

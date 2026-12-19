@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-14
+updated: 2026-12-20
 ---
 
 # Abstractions — one layer of facts for two questions a pair cannot answer
@@ -132,10 +132,10 @@ could call it. Three facts toki has:
    vector. A proven pair's bucket members are left out: each is one more copy of the run, not
    a helper that does the job, and they are Use B's family. The pair's common part is not searched as a query
    of its own: a run's tokens searched against whole units is the fragment search
-   [ADR-0016](../decisions/0016-no-statement-windows.md) removed, so that needs a new ADR
-   amending it, with a measurement at the cut, before anyone builds it.
+   [ADR-0016](../decisions/0016-no-statement-windows.md) removed ([ADR-0036](../decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md), decision 1, keeps it out), so that needs a new ADR
+   superseding that decision, with a measurement at the cut, before anyone builds it.
 2. **Importable from both.** Decided on the module map directly
-   ([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)), not on the
+   ([ADR-0038](../decisions/0038-a-module-map-from-the-repositorys-declarations-gives-stage-8-facts.md)), not on the
    finding's `shared_home`, which `dependency_of` fills only for an `extract_shared` verdict
    on a cross-module pair. A candidate in module `m` passes when, for each side's module `s`,
    `m == s` or `ModuleMap.dependency(s, m)` is `allowed`; it fails when either is
@@ -178,7 +178,7 @@ cost:
    packages of a monorepo (`packages/<framework>-query/src/…`), a sync tree and its asyncio
    twin (`redis/…`, `redis/asyncio/…`), hono's `adapters/*`. Deterministic, with no model and
    no cut; the near cut's crowd around 0.85 does not matter to it. Which roots mirror each
-   other is a per-layout fact: the module map's packages where there is one (ADR-0012; only
+   other is a per-layout fact: the module map's packages where there is one (ADR-0038; only
    TanStack's packages of the three examples), else a list in the repository's config, which
    a person writes or `toki setup` could propose from directories that share many relative
    paths. Roots may be nested (`redis/` and `redis/asyncio/`; Python has no module map yet,
@@ -230,7 +230,7 @@ varies); step 4, a judge that names the abstraction, is dropped. The plan was:
    read: the fingerprints of the build held by two or more functions, with their runs.
    `_copy_groups` does not carry over. The layer asks a different question from "is this a
    copy", so it is report-only, judged by no pair prompt, and needs
-   [ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md) amended.
+   a new ADR beside [ADR-0037](../decisions/0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md).
 3. **Skeleton and holes.** Anti-unification over the members' raw token texts across the
    shared run, as `Proof.differs` already compares them (`_run_tokens` in `search.py`). Not
    over `abstract_tokens`: a family shares one run hash, which is the hash of those abstract
@@ -286,7 +286,7 @@ are more, and says so: "the match and 72 other functions share the run at new li
 read as a third copy). A cosine pair's leave the match out: "at least 9 other units near the
 new one, …" at the cap. A company with nothing beyond the pair prints nothing. A member is marked `in_diff`, not as the match: the match is
 the member at the finding's `match_unit`. Members' modules come from the F14 fallback
-(`module_of`), since `search` does not see the module map (ADR-0012, decision 5); with
+(`module_of`), since `search` does not see the module map (ADR-0036, decision 8; ADR-0038, decision 5); with
 `module_map = "repository"` a finding's `company.modules` can disagree with its `scope`.
 Counting spread in `merge_emit`, which holds the map, is the fix if stage 3 reads spread
 under a repository map. A proven pair named the other way round has its bucket re-sorted
@@ -414,7 +414,7 @@ experiment tag, `abstractions`, added to the list in `experiments/README.md`.
   before this experiment. Each item is pinned to its repository, commit and unit before
   any run. All four repositories (toki, hono, TanStack Query, redis-py) are public, so the
   items may be quoted and kept under `experiments/`
-  ([ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md) binds
+  ([ADR-0034](../decisions/0034-code-goes-only-where-the-person-running-it-names.md), decisions 8 and 9, binds
   non-public ones). The set is small (four families, three of them from redis-py; the
   number of scored negatives is known only once runs are counted), so its result is a
   lead, stated with its counts, not a measured rate.
@@ -423,7 +423,7 @@ experiment tag, `abstractions`, added to the list in `experiments/README.md`.
   item's company as `search` would, from the trial homes' stores (through
   `Store.runs_by_fingerprint`), which hold runs only at their build's floor: the item's
   unit is its first member by path, then start line; a block item's runs are those of its
-  enclosing function that overlap the block (a run belongs to its function: ADR-0017). The
+  enclosing function that overlap the block (a run belongs to its function: ADR-0036, decision 3). The
   company is the largest bucket among those runs, as `_matches` keeps it, with its files and
   modules. For a group item, a bucket that holds no other member of its group is someone
   else's family: the item counts as having no run. No judge call.
@@ -449,7 +449,7 @@ experiment tag, `abstractions`, added to the list in `experiments/README.md`.
   shipped prompt, `p5`, and under `p5` plus one sentence giving the company's count, files
   and modules, three times each: 6 calls an item. Each arm has its own prompt version,
   and the runs go through `experiments/llm.py` (the experiments' one road to a model:
-  ADR-0014) with no verdict cache, so neither an arm nor a repeat reads another's verdict.
+  ADR-0034, decision 6) with no verdict cache, so neither an arm nor a repeat reads another's verdict.
   The negatives are scored ones, so each has a company to be told: the risk tested is
   boilerplate with a large company pushed to a copy verdict. Per item and arm, the majority
   verdict and confidence of its three repeats, and whether most of its reasonings say the

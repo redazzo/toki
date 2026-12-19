@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-12-03
-status: current
+status: superseded
 ---
 
 # ADR-0016: Statement windows are removed; search compares units only
 
-- **Status:** Accepted, amended 2026-12-14
+- **Status:** Superseded by [ADR-0036](./0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md) (2026-12-20). Accepted, amended 2026-12-14
 - **Date:** 2026-12-03
 - **Supersedes:** [ADR-0008](./0008-statement-windows-for-fragments.md): all six of its
   decisions are replaced. Windows are no longer an index level, a search path or a config

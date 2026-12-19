@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-14
+updated: 2026-12-20
 ---
 
 # The full-repo sweep — how to find duplication that is already there, and at what size
@@ -143,7 +143,7 @@ statement windows stay out of the first version.
 About half of the 18 calls above needed knowledge of the language or the platform. The core
 stays generic and takes a small fixed set of facts. Each is optional: with none, the sweep runs
 on files and cosines and leaves more to the judge, as the module map falls back
-([ADR-0012](../decisions/0012-module-map-from-repository-declarations.md)).
+([ADR-0038](../decisions/0038-a-module-map-from-the-repositorys-declarations-gives-stage-8-facts.md), decision 6).
 
 | Fact | What it settles |
 |---|---|
@@ -188,7 +188,8 @@ Gates before the private half of the run:
   a private target "needs a new decision first"
   ([ADR-0003](../decisions/0003-experiments-send-public-target-code-to-an-llm.md)).
   [ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md), accepted
-  2026-11-30, is that decision, and supersedes ADR-0003.
+  2026-11-30, is that decision, and supersedes ADR-0003; [ADR-0034](../decisions/0034-code-goes-only-where-the-person-running-it-names.md) superseded it on
+  2026-12-20.
 - **A log that quotes no private code.** The log is committed and append-only, so it records
   the private dataset snapshot by commit and counts, never by code. The first-use record kept
   its runs outside the repository for the same reason. The public half can be logged in full.
@@ -229,7 +230,8 @@ near-copies only, report-only, with deliberate copies declared, on the audited f
 those copies left out. [ADR-0015](../decisions/0015-report-only-sweep-for-copies-and-near-copies.md)
 is that decision: a `toki sweep` command, its own judge-call budget, a deliberate-copies
 file in the target repository, no pair inside one function, and no precision claim until
-100 findings are audited. It is built as `toki sweep`
+100 findings are audited ([ADR-0037](../decisions/0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md)
+now holds it, without the judge and the precision clause). It is built as `toki sweep`
 ([guide](../guides/running-a-sweep.md); [record](../records/2026/2026-11-30-sweep-step2.md))
 and ran once on hono
 ([log](../../experiments/logs/2026-11-30-sweep-step2-hono.md)).

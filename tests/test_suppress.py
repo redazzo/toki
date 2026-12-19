@@ -1,5 +1,5 @@
 """Stage 5, `suppress`: suppressed pairs dropped unless a unit drifted (A7, F10). It reads
-no verdict cache (ADR-0027). Each case runs against the fake store and the SQLite adapter."""
+no verdict cache (ADR-0035). Each case runs against the fake store and the SQLite adapter."""
 
 from dataclasses import replace
 
@@ -127,7 +127,7 @@ def test_an_entry_from_another_config_version_stays_suppressed(
 
 
 def test_an_entry_without_vectors_stays_suppressed_without_a_vector(store: Store) -> None:
-    """ADR-0017, decision 10: a proven pair's entry has no vectors and no drift check."""
+    """ADR-0036, decision 10: a proven pair's entry has no vectors and no drift check."""
     store.add_suppression(Suppression("fp-new", "fp-match", None, None, "intentional", "v1"))
     assert suppress([_pair()], {}, FakeVectorIndex(), store, CONFIG) == ()
 
@@ -155,7 +155,7 @@ def test_a_proven_pairs_entry_covers_only_its_two_places(store: Store) -> None:
 
 
 def test_a_proven_pair_of_unequal_functions_keeps_the_fingerprint_key(store: Store) -> None:
-    """F10, ADR-0017 decision 10: two functions that share only an equal run have unequal
+    """F10, ADR-0036 decision 10: two functions that share only an equal run have unequal
     fingerprints, so their entry is keyed on them as any pair's is, and still covers the pair
     after a move or rename. Only two whole copies are keyed on their locations."""
     proof = Proof(ProofForm.VERBATIM, 1, mr((2, 5), (2, 5)))

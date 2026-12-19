@@ -25,7 +25,7 @@ toki = "toki.cli:main"
 [dependency-groups]
 dev = [
     # Only `experiments/llm.py`'s `api` backend uses it: the package sends code to no model
-    # (ADR-0027, decision 20).
+    # (ADR-0034, decision 2).
     "anthropic>=2.12.0",
     "import-linter>=2.3",
     "mypy>=1.18",
@@ -56,7 +56,7 @@ select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF"]
 python_version = "3.12"
 strict = true
 # Experiment logs are append-only: the p7 test's driver imports judge code the package no
-# longer has (ADR-0027); it runs at the tag `judge-final` (experiments/README.md).
+# longer has (ADR-0035); it runs at the tag `judge-final` (experiments/README.md).
 exclude = ["^experiments/logs/runs/2026-12-13-judge-prompt-p7/"]
 
 # torch and transformers are not followed: the adapters hold them as `Any`, and the result
@@ -78,7 +78,7 @@ markers = [
     "live: calls a paid external API; skipped unless TOKI_LIVE=1 and its key is set",
 ]
 
-# The Boundaries line in CLAUDE.md (Architecture) and ADR-0001, as checks.
+# The Boundaries line in CLAUDE.md (Architecture) and ADR-0033, as checks.
 # scripts/check runs them with `lint-imports`.
 [tool.importlinter]
 root_package = "toki"
@@ -100,7 +100,7 @@ name = "Stages never import another stage"
 type = "independence"
 modules = ["toki.stages.*"]
 
-# ADR-0002: experiments/ is a composition root outside the package; the package never
+# ADR-0033, decision 5: experiments/ is a composition root outside the package; the package never
 # imports it.
 [[tool.importlinter.contracts]]
 name = "The package never imports experiments"
@@ -108,7 +108,7 @@ type = "forbidden"
 source_modules = ["toki"]
 forbidden_modules = ["experiments"]
 
-# ADR-0027, decision 20: the package sends code to no model. Only `experiments/claude_cli.py`
+# ADR-0034, decision 2: the package sends code to no model. Only `experiments/claude_cli.py`
 # runs the `claude` CLI, and only `experiments/llm.py` calls the Anthropic API.
 [[tool.importlinter.contracts]]
 name = "The package never calls a model's API"
@@ -134,6 +134,6 @@ forbidden_modules = [
     # third-party: models, indexes, parsers, git
     "torch", "transformers", "sentence_transformers", "huggingface_hub", "faiss", "sqlite_vec",
     "tree_sitter", "tree_sitter_typescript", "tree_sitter_python", "git",
-    # third-party: file formats read only in adapters/module_map.py (ADR-0012)
+    # third-party: file formats read only in adapters/module_map.py (ADR-0038)
     "yaml",
 ]

@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # Check a diff for duplicated code
@@ -77,14 +77,14 @@ The first line printed says what happened:
   ([what the base lines are](../reference/diff-check-pipeline.md#findings-schema));
   a `lines:` line when the matched lines are not both units whole; a
   `proof:` line when equal hashes prove the copy, verbatim or renamed
-  ([ADR-0017](../decisions/0017-prove-copies-by-normalised-hash.md)); and a `company:` line when
+  ([ADR-0036](../decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md)); and a `company:` line when
   other code matches what the pair shares (`the match and 2 other functions share the run at
   new lines 12-15, 3 functions in 2 files and 1 module` for a proven copy, counting the match;
   `at least 9 other units near the new
   one, …` for a pair found by its embedding score; the
   [findings schema](../reference/diff-check-pipeline.md#findings-schema)). These are facts
   only: nothing judged the pair, every finding is printed, and the coding session decides
-  each one ([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)).
+  each one ([ADR-0035](../decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md)).
   `toki check: none` prints the `compared with` line too.
 - `toki check: not checked: …` — the base has no function large enough to index, so there
   is nothing to compare the work with, not even itself.
@@ -157,7 +157,7 @@ read; what it counts is in the
 [pipeline reference](../reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy).
 The report holds no code and no finding's text: of a private repository's report, copy only
 the counts into this repository
-([ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)).
+([ADR-0034](../decisions/0034-code-goes-only-where-the-person-running-it-names.md), decisions 8 and 9).
 
 Three things it cannot see, to check by hand: whether a session was held up by a failure
 that saved no run; whether a user answer is the user's own word; and a test session whose

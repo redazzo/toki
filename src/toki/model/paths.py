@@ -1,5 +1,5 @@
-"""Path globs and roots: the F4 exclusion filter, module paths (ADR-0012) and the sweep's
-scope roots (ADR-0015), as pure string matching."""
+"""Path globs and roots: the F4 exclusion filter, module paths (ADR-0038) and the sweep's
+scope roots (ADR-0037), as pure string matching."""
 
 import functools
 import re
@@ -16,7 +16,7 @@ def under_root(path: str, roots: tuple[str, ...]) -> str | None:
 
     `src` matches `src/x.ts` and `a/b/src/x.ts`; a root of several segments (`packages/api`)
     matches them together at any depth. A root never matches the file name itself. The check's
-    `module_of` matches a root at the top only; this is the sweep's scope (ADR-0015).
+    `module_of` matches a root at the top only; this is the sweep's scope (ADR-0037).
     """
     p = "/" + path
     hits: list[tuple[int, int]] = []

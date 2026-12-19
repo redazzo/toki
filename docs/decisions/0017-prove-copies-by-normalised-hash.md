@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-12-03
-status: current
+status: superseded
 ---
 
 # ADR-0017: An equal normalised hash of a statement run proves a copy, pairs it whatever its cosine, and is told to the judge
 
-- **Status:** Accepted (2026-12-04). Written under autopilot in session S3 of the hash-proof
+- **Status:** Superseded by [ADR-0036](./0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md) (2026-12-20). Accepted (2026-12-04). Written under autopilot in session S3 of the hash-proof
   effort, before any product code, and accepted by the user at the effort's review, with the
   bucket pick (decision 6) and the proof form in the verdict-cache key
   ([pipeline reference](../reference/diff-check-pipeline.md), stage 7) made under autopilot.
