@@ -1,7 +1,7 @@
 # Getting started
 
-This guide walks you through installing toki, configuring a repo, running your first diff
-check, wiring it into your coding agents, and running an initial repo sweep. Excluding
+This guide walks you through installing toki, configuring a repo, sweeping an existing
+codebase, running your first diff check, and wiring it into your coding agents. Excluding
 downloads, setup takes a few minutes.
 
 ## Prerequisites
@@ -53,7 +53,22 @@ asks for confirmation before writing them:
 `toki setup` never commits automatically—review and commit both files yourself. It finishes
 by running `toki status`, which prints either `ready` or a list of issues with fixes.
 
-## 3. Run your first check
+## 3. Sweep an existing codebase first
+
+If your repo already has code, start with a sweep. `toki check` only flags duplication that a
+diff introduces, so clones already sitting in the codebase stay invisible to it. A sweep of
+your main branch lists them, so you can decide which to consolidate before checks take over
+for new code. Save the report outside any repo:
+
+```bash
+toki sweep --rev main --out ~/reports/sweep.json
+```
+
+The sweep also builds the index of your main branch, which your first check then reuses when
+your branch starts from the same commit. See [Sweeping a repository](sweep.md) to learn how
+to read and act on the report. For a new repo with little code, skip this step.
+
+## 4. Run your first check
 
 Make a change in your repo, then run:
 
@@ -61,8 +76,8 @@ Make a change in your repo, then run:
 toki check
 ```
 
-The first run downloads the model weights and builds an index of your main branch, which
-takes a few minutes. Subsequent checks reuse the index and finish in seconds. The first line
+If you skipped the sweep, the first run downloads the model weights and builds an index of
+your main branch, which takes a few minutes. Subsequent checks reuse the index and finish in seconds. The first line
 summarizes the result:
 
 | First line | Meaning |
@@ -75,7 +90,7 @@ summarizes the result:
 `toki check` always exits `0`—even on failure—so it never blocks a coding session. Only a
 malformed CLI command or an unusable home directory returns exit code `2`.
 
-## 4. Let coding agents run checks
+## 5. Let coding agents run checks
 
 Once `CLAUDE.md` or `AGENTS.md` is updated, your coding agent will run `toki check` in the
 background whenever code is ready to commit. For each finding, the agent inspects both units
@@ -91,17 +106,6 @@ toki answer f-3c2a right --no-change
 
 Run `toki history` to see aggregated stats across saved runs. See
 [Reading findings](findings.md) for the full decision protocol.
-
-## 5. Run an initial sweep
-
-`toki check` only catches duplication introduced by your current diff. To find existing
-duplication across the codebase, sweep your main branch and save the report outside any repo:
-
-```bash
-toki sweep --rev main --out ~/reports/sweep.json
-```
-
-See [Sweeping a repository](sweep.md) to learn how to read and act on the report.
 
 ## Upgrade or uninstall
 
