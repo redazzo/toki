@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-14
+updated: 2026-12-19
 owns: [architecture, module-layout, layer-rules, io-boundary-check, composition-roots, code-egress, persisted-state]
 ---
 
@@ -26,7 +26,7 @@ is removed) pass immutable `model/` values along a chain. Every external service
 implemented by an adapter in `adapters/`. Only the composition root (`pipeline.py`, called
 by `cli.py`) builds adapters. The experiment harness in `experiments/` is a second
 composition root outside the package (ADR-0002). Source code leaves the machine only through
-the Voyage embedder and `experiments/llm.py`, each cleared by an ADR; the package sends code
+the hosted embedder and `experiments/llm.py`, each cleared by an ADR; the package sends code
 to no model (ADR-0027, decision 20).
 
 ```
@@ -39,7 +39,7 @@ to no model (ADR-0027, decision 20).
                     nothing in the package imports experiments/
 
   adapters/ ──► git CLI · tree-sitter · Hugging Face model (local) · FAISS files · SQLite
-             ──► Voyage API (embedder, public targets only)
+             ──► hosted embedding API (the one a config names, any target)
   experiments/llm.py ──► `claude` CLI (experiments/claude_cli.py) or Anthropic API
 ```
 
@@ -126,13 +126,14 @@ reads the environment.
 
 N5 says no source code leaves the approved environment unless the service receiving it is
 cleared for it. These are the only routes. The package sends code to no model: its one route
-out is the Voyage embedder (ADR-0027, decision 20).
+out is the hosted embedder a config names, which `toki status` and every run that sends code
+name (ADR-0027, decision 20; ADR-0032).
 
 | Route | Module | Sends | Cleared for | Decision |
 |---|---|---|---|---|
 | Experiment model calls over the `claude` CLI | `experiments/claude_cli.py`, for `experiments/llm.py` (`cli` backend) | Experiment prompts (re-implementation, container prompts) | Public targets, and repositories that meet the two conditions below | ADR-0014, ADR-0027 (decisions 20, 21) |
 | Experiment model calls over the API | `experiments/llm.py` (`api` backend) | Experiment prompts | As above | ADR-0014, ADR-0027 (decision 21) |
-| Voyage embedder | `adapters/voyage_embedder.py` | Unit code, to embed | Public targets only | ADR-0005 |
+| Hosted embedder (any OpenAI-compatible embedding API: OpenRouter, OpenAI, Voyage, a local server) | `adapters/openai_embedder.py` | Unit code, to embed, to the service the config names | Any target whose config names the service; naming it is the consent, and `toki status` and each `check`, `index` and `sweep` name its host, address and key variable. A branch or a cloned repository's config can name any host and any variable as the key, so read an untrusted repository's `.toki/config.toml` before running toki there | ADR-0032 |
 | Hugging Face model download | `adapters/hf_embedder.py` | Nothing of the target: it downloads pinned model weights | n/a | none |
 
 Nothing built from a non-public repository (its code, symbols, paths, indexes, vectors,
@@ -215,7 +216,7 @@ Checked against the code on 2026-11-24.
 | Every `Config` field | [Configuration](./configuration.md) |
 | Why pipes and filters with ports | [ADR-0001](../decisions/0001-pipes-and-filters-with-hexagonal-edges.md) |
 | Why `experiments/` is a second composition root | [ADR-0002](../decisions/0002-experiments-as-a-second-composition-root.md) |
-| What is cleared to receive code | [ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md), [ADR-0005](../decisions/0005-voyage-embedder-for-public-targets.md), [ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md) (decisions 20, 21) |
+| What is cleared to receive code | [ADR-0014](../decisions/0014-experiments-send-cleared-target-code-to-an-llm.md), [ADR-0032](../decisions/0032-hosted-embedders-are-reported-not-approved.md) (superseding [ADR-0031](../decisions/0031-hosted-embedders-need-the-users-approval.md), which superseded [ADR-0030](../decisions/0030-hosted-embedders-for-any-target.md)), [ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md) (decisions 20, 21) |
 | To run a check | [Checking a diff](../guides/checking-a-diff.md) |
 | To add an adapter or a model | [Adding an adapter](../guides/adding-an-adapter.md) |
 | To change a setting | [Changing the configuration](../guides/changing-the-configuration.md) |

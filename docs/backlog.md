@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-18
+updated: 2026-12-19
 owns: [open-work-register]
 ---
 
@@ -1324,6 +1324,41 @@ experiment](../experiments/logs/2026-12-15-phase1-sweep-usefulness.md#question-2
 2026-12-15), L2's pair (`GitRepo._git` ~ `home._git_bytes`) sat at 0.851 again, listed in
 both runs, and last of toki's 18 groups. E3 (`Result.__init__` ~ `Result.from_resp3`, 0.771
 in the checks) was missed by the cut: the one miss the cut caused among eight targets.
+
+## A cut for a hosted embedding model
+
+- **Added:** 2026-12-19
+- **Trigger to act:** someone wants a hosted model as a shipped default, or reports
+  precision trouble with one.
+
+Any OpenAI-compatible embedding API can now embed
+([ADR-0030](./decisions/0030-hosted-embedders-for-any-target.md); the
+[configuration reference](./reference/configuration.md#hosted-embedders) lists preferred
+code models), but no cut has been measured for any hosted model: v6's 0.70 was chosen for
+Qwen3-Embedding-0.6B run locally, and a repository that names a hosted model carries it over
+unchecked or sets its own. A shipped config that uses a hosted model needs its own experiment
+for the model and its cut (ADR-0030, decision 5), as V4C and the v6 cut did for the local
+models. The [smoke run](../experiments/logs/2026-12-19-baseline-openrouter-smoke.md) built
+an index through OpenRouter with Codestral Embed for about $0.002 on pypa/build, so a cut
+experiment on hono's datasets would cost little; weigh the host drift below (under
+"`Embedder.identity` leaves out the library and GPU") when reading its margins.
+
+## ADR-0014's invariant still sends the Voyage embedder to ADR-0005
+
+- **Added:** 2026-12-19
+- **Trigger to act:** PR #97 is merged (the user approved a follow-up ADR for it then), or
+  the next ADR that changes what `experiments/` or the package may send.
+
+[ADR-0014](./decisions/0014-experiments-send-cleared-target-code-to-an-llm.md)'s
+"Invariants this protects" still says code leaves "through the Voyage embedder from a public
+target only (ADR-0005)", and its decision 3 keeps "the Voyage embedder under ADR-0005".
+[ADR-0030](./decisions/0030-hosted-embedders-for-any-target.md) superseded ADR-0005, and
+[ADR-0031](./decisions/0031-hosted-embedders-need-the-users-approval.md) superseded
+ADR-0030, and [ADR-0032](./decisions/0032-hosted-embedders-are-reported-not-approved.md)
+superseded ADR-0031; each says to read ADR-0014 through it, but an ADR is never edited, so
+ADR-0014's own text stays stale. Write an ADR that supersedes ADR-0014, restating its
+decisions with the hosted embedder under ADR-0032. The same ADR can settle "Trial drivers
+run the `claude` CLI outside `claude_cli.py`" below, which also needs ADR-0014 amended.
 
 ## A re-implementation set for Python
 
@@ -2732,14 +2767,32 @@ The identity covers the model, revision, dtype, device, how a text is fed and po
 instruction a config puts in front of it, but not the torch, transformers or CUDA version or the GPU model. If one of those moves the
 vectors, cached ones from before are reused beside new ones. How far they move is unmeasured.
 
-### A model changed behind Voyage's name
+### A model changed behind a hosted service's name
 
 - **Added:** 2026-11-25
-- **Trigger to act:** Voyage changes `voyage-code-3`, or a data directory outlives one.
+- **Trigger to act:** a hosted service (Voyage, OpenRouter, any other a config names) changes
+  a model under the same name, or a data directory outlives one.
 
-The API pins no revision, so `VoyageEmbedder.identity` is the model name and width, and
-vectors from before a change would be reused. Pin a revision if Voyage offers one, or detect
-the change.
+An API pins no revision, so `OpenAICompatibleEmbedder.identity` is the service's label, the
+model name and (for Voyage) the width, and vectors from before a change would be reused. Pin
+a revision where a service offers one, or detect the change.
+
+### Host drift on OpenRouter
+
+- **Added:** 2026-12-19
+- **Trigger to act:** a hosted open-weight model is used for a repository's index, or
+  findings flip between runs under one.
+
+OpenRouter serves one model from several hosts, and toki sends no `provider` object
+([ADR-0030](./decisions/0030-hosted-embedders-for-any-target.md), decision 3), so one build
+or check may mix hosts, and an index built on one may be searched with vectors from another.
+The [smoke run](../experiments/logs/2026-12-19-baseline-openrouter-smoke.md) sent 20 texts
+to each of `qwen/qwen3-embedding-8b`'s three hosts: the two bf16 hosts agreed to 3e-4 cosine,
+the third differed from both by up to 0.010 (mean about 0.996), the size of the margin v4's
+cut rested on (0.014). One model, 20 texts, one day. Two ways out: log the reply's `provider`
+field with each build, so drift can at least be seen; or let a config pin a provider (and put
+it in the identity). Either sends or keys something ADR-0030 decision 3 chose not to, so it
+needs an ADR amending that decision first.
 
 ## CLAUDE.md does not point at the definition of done
 

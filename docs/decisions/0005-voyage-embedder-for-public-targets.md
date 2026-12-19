@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-11-22
-status: current
+status: superseded
 ---
 
 # ADR-0005: The Voyage embedding API is an embedder backend, through one adapter, for public targets only
 
-- **Status:** Accepted, amended 2026-11-23
+- **Status:** Superseded by [ADR-0030](./0030-hosted-embedders-for-any-target.md) (2026-12-19); amended 2026-11-23
 - **Date:** 2026-11-22
 - **Amends:** [ADR-0004](./0004-claude-cli-channel-in-the-package.md): its invariant (source
   code may also leave through the Voyage embedder, from a public target only).

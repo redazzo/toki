@@ -53,7 +53,8 @@ private repos, always write it outside any repository.
 ## 4. Read the summary
 
 Without `--json`, `toki sweep` prints a readable summary. Here's an excerpt from sweeping
-toki itself:
+toki itself at commit `30ec579`, before its Voyage adapter became the one for any
+OpenAI-compatible API:
 
 ```text
 toki sweep: 13 groups of copies to look at in 30ec57992f93

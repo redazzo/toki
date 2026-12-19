@@ -40,7 +40,7 @@ finding, or of the run named, so that `history` counts it (D8).
 
 `status` checks nothing and writes nothing: it looks at what a check or sweep would meet (the
 repository, its main branch, the config and its source, the home and its builds, the
-embedding model's weights, the source folders) and
+embedding model's weights, a hosted service's host, the source folders) and
 returns each with any problem and its fix (`Status`). It makes no network or model call: the
 pipeline functions it asks look at files, the PATH and the environment only (ADR-0021,
 decision 10).
@@ -49,7 +49,8 @@ decision 10).
 the source folders it finds, and the toki section of its `CLAUDE.md` or `AGENTS.md`, put in
 place of one already there. `cli.py` asks before each write and writes each file it is
 told yes to (`files.write_repository_file`); then `status` runs. It writes config and
-instructions only, never data, and never commits (ADR-0021, decision 9).
+instructions only, never data, and never commits (ADR-0021, decision 9). A hosted service is
+named before any code is sent to it (`sending_to`; ADR-0032, decision 2).
 """
 
 import json
@@ -77,7 +78,7 @@ from toki.model import (
 )
 
 if TYPE_CHECKING:
-    from toki.pipeline import CheckResult, Progress
+    from toki.pipeline import CheckResult, HostedService, Progress
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,10 +150,10 @@ def check(
     show_bars: bool | None = None,
 ) -> CheckOutcome:
     """Run the check, save the run, and return what it found. `config` is the one `cli.py`
-    built, or why it could not, which fails the check open; `waiting` is called when the
-    check first waits for another run's lock; `progress` and `show_bars` go to
-    `pipeline.run_check`. Raises only `HomeError`, a bad command line: anything else must
-    never block a session."""
+    built, or why it could not, which fails the check open; `waiting` is called when the check
+    first waits for another run's lock; `progress` and `show_bars` go to `pipeline.run_check`.
+    Raises only `HomeError`, a bad command line: anything
+    else must never block a session."""
     try:
         return _check(request, config, waiting, progress, show_bars)
     except HomeError:
@@ -286,6 +287,32 @@ def _check(
     home.write_json(run_dir / ANSWERS, _answers(findings))
 
     return replace(outcome, saved=tuple(home.saved_names(run_dir)))
+
+
+def hosted_service(config: Config) -> "HostedService | None":
+    """`config`'s hosted embedding service, or None for a local model or an address the
+    embedder refuses, whose own error `toki status` reports."""
+    from toki import pipeline  # imported here: it loads the adapters' modules
+
+    try:
+        return pipeline.hosted_service(config)
+    except TokiError:
+        return None
+
+
+def sending_to(config: Config) -> str | None:
+    """What a run says before it sends code to `config`'s hosted embedding service: its host,
+    address and key variable (ADR-0032, decision 2); None for a local model, or an address the
+    embedder refuses, whose own error says why."""
+    if (service := hosted_service(config)) is None:
+        return None
+    return f"sending code to {_service_text(service)}, to embed it"
+
+
+def _service_text(service: "HostedService") -> str:
+    """A hosted service as `toki status` and a run name it: host, address and key variable."""
+    key = f"the key in {service.key_env}" if service.key_env else "no key"
+    return f"{service.host} ({service.url}, {key})"
 
 
 def _no_main(main: str | None) -> str:
@@ -870,7 +897,8 @@ class StatusRequest:
 def status(request: StatusRequest, loaded: LoadedConfig | ConfigError) -> Status:
     """What a check or sweep in the repository would meet: the repository, its main branch,
     the config and where it came from, the home and its index builds (a store of another
-    schema included), the embedding model's weights, and whether `source_roots` matches the
+    schema included), the embedding model's weights, a hosted service's host,
+    and whether `source_roots` matches the
     code. Writes nothing, and makes no network or model call (ADR-0021, decision 10). Raises
     `StepError` only when there is no repository to look at."""
     root = request.root if request.root is not None else home.repo_root(request.repo)
@@ -897,6 +925,8 @@ def status(request: StatusRequest, loaded: LoadedConfig | ConfigError) -> Status
         items.append(_index_item(own / "data", config, base))
     if config is not None:
         items.append(_model_item(config))
+        if (service := hosted_service(config)) is not None:
+            items.append(StatusItem("embedding_service", _service_text(service)))
         if isinstance(head, str):
             items.append(_source_roots_item(root, config, head))
     bad = isinstance(loaded, ConfigError) or own is None
@@ -1008,6 +1038,8 @@ def _model_item(config: Config) -> StatusItem:
         found += ", not downloaded yet; the first index build downloads it"
     elif problem is None:
         found += ", an API: nothing to download"
+        if (limit := pipeline.embedder_limit(config)) is not None:
+            found += f"; at most {limit[0]:,} tokens a text, from {limit[1]}"
     return StatusItem("embedding_model", found, problem)
 
 

@@ -1,0 +1,29 @@
+{
+    "status": "ok",
+    "commit": "89cccef40df9011f03bec18cf52c53d1096ed6ee",
+    "config_version": "openrouter-smoke",
+    "embedder": "openrouter.ai:mistralai/codestral-embed-2505",
+    "index_format": 2,
+    "build": "c1b0bc5c73d348cc86aed1ac03adf1f3",
+    "reused": false,
+    "files": 15,
+    "units_parsed": 351,
+    "functions": 56,
+    "blocks": 111,
+    "hash_only": 2,
+    "transform_fitted": true,
+    "vectors_cached": 0,
+    "vectors_embedded": 166,
+    "builds_pruned": 0,
+    "prune_error": null,
+    "latency_s": {
+        "parse": 0.1248,
+        "prepare": 0.024,
+        "embed": 5.8329,
+        "fit_transform": 0.0008,
+        "index": 0.001,
+        "store": 0.0122,
+        "total": 5.996,
+        "prune": 0.0005
+    }
+}

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-14
+updated: 2026-12-19
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -624,7 +624,7 @@ needs, building none; ADR-0021, decision 3). Its three functions take ports, so 
   latest build of `rev`'s commit under the `BuildKey`, or `None` when there is none.
   **`embedder_identity(config)`** gives the `identity` `make_embedder(config)` would have
   without loading a model or calling an API (for a local model it imports torch to see the
-  device; `hf_embedder.identity_of`, `voyage_embedder.identity_of`), so `sweep` and a reused
+  device; `hf_embedder.identity_of`, `openai_embedder.identity_of`), so `sweep` and a reused
   `index` find their build by key. `make_embedder` and `embedder_identity` choose the adapter
   in one private helper, which hands a local model `Config.embedding_instruction` in all
   three (the embedder, its identity and `embedder_readiness`), so a build made with an
@@ -816,6 +816,14 @@ when the line is live) down the same way, through `commands.check` and the `run_
 functions to `make_embedder` and `HuggingFaceEmbedder`, so they stay off with `--json` and
 off a terminal.
 
+**Hosted services, reported** (ADR-0032, decision 2). Naming a hosted service in the config
+is the consent: no command asks or refuses. `commands.hosted_service(config)` gives
+`pipeline.HostedService` (`url`, `host`, `key_env`), or None for a local model or an address
+the embedder refuses, whose own error says why. `commands.sending_to(config)` gives what
+`check`, `index` and `sweep` print on stderr before they start ("toki check: sending code to
+openrouter.ai (https://openrouter.ai/api/v1/embeddings, the key in OPENROUTER_API_KEY), to
+embed it"; "no key" for a service with no key variable); None for a local model.
+
 `index --rev` and `sweep --rev` default to `HEAD`. `check`, `index` and `sweep` wait up to
 `--wait` seconds (default 2400, `home.DEFAULT_WAIT_S`) for the lock, and say on stderr when
 they wait ("toki check: waiting for another run on this index", as it waits). `toki check`
@@ -994,7 +1002,11 @@ another schema is a problem that quotes the store's refusal with its `rm` comman
 decision 11). There is no judge item: toki has no judge, and no command sends code to
 Anthropic (ADR-0027, decision 20). `embedding_model`: whether the pinned weights are in the
 Hugging Face cache (`pipeline.embedder_readiness`, `hf_embedder.weights_cached`, a look at
-files), or a missing Voyage key. `source_roots`: how many of HEAD's files are under the
+files), or for a hosted API its token limit and where it came from
+(`pipeline.embedder_limit`), or what stops it: a missing key, or a model of unknown context
+with no `embedding_max_tokens`. `embedding_service`, for a hosted model only: its host, address and key variable
+(`commands.hosted_service`, "openrouter.ai (https://openrouter.ai/api/v1/embeddings, the key
+in OPENROUTER_API_KEY)"), never a problem (ADR-0032, decision 2). `source_roots`: how many of HEAD's files are under the
 config's source folders, and how many of those a parser reads and `exclude_globs` keeps
 (`pipeline.source_files`, through a parser that tells a suffix without loading a grammar);
 none under them, or none of them parseable, is the check's warning with its fix. A bad config leaves
@@ -1004,8 +1016,7 @@ repository it cannot find is exit 1.
 `toki setup` is the one command that writes in the repository it works on, and it writes
 config and instructions only, never data, and never commits (ADR-0021, decision 9). It takes
 the global `-C PATH`, `--home`, `--main` and `--json`, `--config` naming the shipped config
-the file extends (default `v6`; a file's path is a bad command line, exit 2), `--yes`, and
-`--instructions CLAUDE.md|AGENTS.md`. `commands.setup_plan` finds the main branch (as
+the file extends (default `v6`; a file's path is a bad command line, exit 2), `--yes`, and `--instructions CLAUDE.md|AGENTS.md`. `commands.setup_plan` finds the main branch (as
 `status` does; none found is reported with its `--main` fix) and the source folders: each of
 `commands.SOURCE_FOLDERS` (`src`, `lib`, `app`, `apps`, `packages`, `source`) that is a
 top-level folder holding a file at HEAD that toki parses and the shipped config's
@@ -1052,8 +1063,8 @@ It names the installed command and no path. How to add it is in the
 | `ts_parser.TypeScriptParser()` | `Parser` | py-tree-sitter with tree-sitter-typescript; `.ts`, `.mts`, `.cts` with the TypeScript grammar, `.tsx` with the TSX grammar. Served through `multi_parser.MultiParser`. What it emits is below. Built on `tree_sitter_common`, the language-generic half of a tree-sitter parser: `TreeWalk` (the walk through a language's hooks, sub-block symbols, function units then sub-blocks), `tokens` (the token loop over a grammar's `TokenRules`) and `UnitMaker` (code, tokens and statement nodes from byte offsets, character and line offsets, node counts) |
 | `py_parser.PythonParser()` | `Parser` | py-tree-sitter with tree-sitter-python; `.py` and `.pyi`. Served through `multi_parser.MultiParser`. What it emits is below. Built on `tree_sitter_common`, as the TypeScript parser is |
 | `multi_parser.MultiParser(languages=LANGUAGES)` | `Parser` | What `pipeline.make_parser` gives: one parser over TypeScript and Python. `parse` and `exports` go to the first language in `LANGUAGES` whose suffixes the path ends with; `supports` is that suffix test. Each language's parser is built when a file of it is first parsed, so `supports` alone (`toki status`, `pipeline.source_files`) loads no grammar. `LANGUAGES` restates each parser's suffixes for that reason; a test holds them equal |
-| `hf_embedder.HuggingFaceEmbedder(model="microsoft/unixcoder-base", device=None, batch_size=16, show_bars=None)` | `Embedder` | Below. `pipeline.make_embedder` builds it for any `Config.embedding_model` but `voyage-code-3` |
-| `voyage_embedder.VoyageEmbedder(model="voyage-code-3")` | `Embedder` | Below. Built for `voyage-code-3` (`VOYAGE_MODEL`); a `Config` refuses it with alignment on; public targets only (ADR-0005) |
+| `hf_embedder.HuggingFaceEmbedder(model="microsoft/unixcoder-base", device=None, batch_size=16, show_bars=None)` | `Embedder` | Below. `pipeline.make_embedder` builds it unless `Config.hosted_embedder` |
+| `openai_embedder.OpenAICompatibleEmbedder(model, service=VOYAGE)` | `Embedder` | Below. Built when `Config.hosted_embedder`: `embedding_url` is set, or the model is `voyage-code-3` (`VOYAGE_MODEL`); a `Config` refuses it with alignment on; any target whose config names it (ADR-0032) |
 | `faiss_index.FaissVectorIndex(directory=None)` | `VectorIndex` | Below |
 | `sqlite_store.SqliteStore(path)` | `Store` | Below |
 | `module_map.read_module_map(repo, rev, source_roots, files=None)` | none | The module map at `rev`, read through the `Repo` port, each file once; it never runs a file. `files` are the files at `rev` when the caller has listed them (`pipeline.check` lists them once for the map and the public surfaces). Modules derived from the workspace manifests (below), merged with the override file, `.toki/modules.toml` in the target repository (format below); with neither, the fallback map. A derived file that cannot be read loses only its facts, listed in `unread`. Any error in the override (not TOML, an unknown key, `version` other than 1, a name starting `dir:`, no `paths`, a path glob that is absolute or holds `..`, a module declared twice, a `depends_on` naming no module in the merged map, an entry naming no source file) raises `OverrideError` (an `AdapterError`) naming the file; the whole file is refused, never half applied. The `digest` is `model.extend_digest("", ...)` over every file read: a SHA-256 over each path and the SHA-256 of its text (`text_hash`), in path order; `pipeline.with_public_surfaces` extends it the same way with the surface files. The source is `derived`, `override` or `derived+override`, or `fallback` when no module was declared. Called only by `pipeline.check` (ADR-0012) |
@@ -1293,25 +1304,63 @@ holds only the context to its left. On hono, aligning a function pair takes 30-7
 on the RTX 3050, nearly all of it the two forward passes.
 
 
-### The Voyage embedder
+### The hosted embedder
 
-`VoyageEmbedder` sends texts to Voyage AI's embeddings endpoint over HTTPS with
-`urllib.request` (no client library), with no `input_type` (so Voyage prepends no retrieval
-prompt; `Config` refuses `embedding_instruction` with this model) and truncation off. It is the one module that sends code to
-Voyage, and is cleared for public target code only (ADR-0005). The key is read from
-`VOYAGE_API_KEY` when it is built; a missing key raises `AdapterError`. Requests carry at
-most 128 texts and 100k tokens. A rate limit (429), a server error (5xx) or a dropped
-connection is retried five times, waiting 2, 4, 8, 16 and 32 s, or the server's
-`Retry-After`, never over 60 s; anything else, or the last failure, raises `AdapterError`.
-Each request times out after 60 s, and a timeout is not retried. The pipeline checks the
-time budget between stages, not between requests, so slow requests can run a check past its
-budget before it fails open (N2; backlog, "Let the time budget interrupt a running stage").
-Vectors have 1024 floats. `identity` (`identity_of(model)`, with no key) is the model name and that width: the API pins no
-revision, so a model Voyage changes under one name would reuse cached vectors. `max_tokens` is 31900, a margin under the 32000-token context in
-case the server counts a few tokens more; tokens are counted with Voyage's published
-tokenizer (`MongoDB/voyage-code-3` on Hugging Face, pinned revision, loaded on first use through
-transformers). `embed_nodes` raises `AdapterError`: the API returns no
-token states, so alignment cannot run on this embedder.
+`OpenAICompatibleEmbedder` sends texts to an embedding API with OpenAI's `/embeddings`
+request shape (a model and a list of texts in, rows of `index` and `embedding` out) over
+HTTP(S) with `urllib.request` (no client library), with no `input_type` (so the service
+prepends no retrieval prompt; `Config` refuses `embedding_instruction` with a hosted model).
+It is the one module that sends code to an embedding service, from any target whose config
+names it (ADR-0032, decision 2). `address_of(config)` gives the address, host and key
+variable that `toki status` and each run name (`pipeline.hosted_service`), before any limit
+is looked at. A `Service` says where and how:
+`service_for(config)` gives `VOYAGE` for `voyage-code-3` with no `embedding_url` or at
+Voyage's own address (whatever the case of its host, or a trailing slash); another model at
+Voyage's address gets Voyage's label, key variable and `truncation: false`, but not
+voyage-code-3's width, tokenizer or limit; anything else is the config's `embedding_url` and
+`embedding_key_env`, labelled with the address's host. A config with no hosted model, an
+address with no host or a bad port, and an `http://` address with a key variable whose host
+is not a loopback one (`localhost`, or a loopback IP address such as `127.0.0.1` or `::1`)
+raise `AdapterError`. The key is
+read from the service's variable when the embedder is built (`api_key`), without the
+whitespace around it; an unset or blank one, or one holding a space, a control character or
+a non-ASCII character, raises `AdapterError` naming the variable, never the value, and a
+service with no variable gets no `Authorization` header. No redirect is followed: a 3xx
+reply raises `AdapterError` naming where it pointed, so the body and the key go only to the
+configured address.
+Requests carry at most the service's `batch_texts` and `batch_tokens`: the config's
+`embedding_batch_texts` and `embedding_batch_tokens`, else 128 texts and 100k tokens (or
+the token limit, when larger); a set token batch under the limit raises `AdapterError`. A
+rate limit (429), a server error (5xx)
+or a dropped connection is retried five times, waiting 2, 4, 8, 16 and 32 s, or the
+server's `Retry-After`, never over 60 s; anything else, or the last failure, raises
+`AdapterError` with the start of the error body. Each request times out after 60 s, and a
+timeout is not retried. The pipeline checks the time budget between stages, not between
+requests, so slow requests can run a check past its budget before it fails open (N2;
+backlog, "Let the time budget interrupt a running stage"). A reply with an `error` member
+that is not empty, even under HTTP 200, raises `AdapterError` with its message (`"error":
+null` beside the data is no error); one that is not that shape,
+or whose width differs from the first reply's, raises `AdapterError` too. `identity`
+(`identity_of(model, service)`, with no key and no call) is the label and the model, and a
+pinned width or, for a service counting bytes, its token limit: `voyage:voyage-code-3/1024`,
+`openrouter.ai:qwen/qwen3-embedding-8b/max40960` (ADR-0032, decision 3); the batch sizes
+are not in it. An API
+pins no revision, so a model a service changes under one name would reuse cached vectors.
+`embed_nodes` raises `AdapterError`: an API returns no token states, so alignment cannot
+run on this embedder.
+
+`VOYAGE` adds `truncation: false`, so an over-long text is an error rather than cut. Its
+vectors have 1024 floats; `max_tokens` is 31900, a margin under the 32000-token context in
+case the server counts a few tokens more, and tokens are counted with Voyage's published
+tokenizer (`MongoDB/voyage-code-3` on Hugging Face, pinned revision, loaded on first use
+through transformers). Any other service takes its width from the first reply and counts
+tokens as UTF-8 bytes, an upper bound for byte-level tokenizers, under a `max_tokens` that
+`service_for` sets: the config's `embedding_max_tokens`, else the model's context in
+`KNOWN_CONTEXTS` (matched by the name after the last `/`), else it raises `AdapterError`
+saying to set `embedding_max_tokens`, so `toki status` names the problem and a check fails
+open; `VOYAGE` refuses the setting. `limit_from` says which, and `pipeline.embedder_limit`
+gives both to `toki status`. Stage 3 splits longer units first. Which models suit code is in the
+[configuration reference](./configuration.md#hosted-embedders).
 
 ### The TypeScript parser
 

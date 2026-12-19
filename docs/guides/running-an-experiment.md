@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-14
+updated: 2026-12-19
 ---
 
 # Run an experiment and log it
@@ -23,7 +23,7 @@ guide gives only the order of the steps.
   call. The runner itself calls no model but the embedder.
 - Only public target code may go to a model, except that `experiments/llm.py` may also send
   code from a repository cleared under ADR-0027, decision 21 (ADR-0014). The pinned hono
-  commit qualifies for all routes, Voyage included (ADR-0005). Data built from a non-public
+  commit qualifies for all routes, Voyage included (ADR-0032, decision 1). Data built from a non-public
   repository never goes inside toki's working tree, and its log quotes no code
   (ADR-0014, decisions 4 and 5).
 

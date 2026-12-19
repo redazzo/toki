@@ -43,6 +43,9 @@ refused home with the rest, then exits 2; any other problem it finds is its job 
 in the repository, when stdin and stderr are terminals and neither `--yes` nor `--json` is
 given; the question and the text it would write go to stderr. Otherwise it writes every file
 with `--yes`, and none without, printing what it would write.
+
+`check`, `index` and `sweep` name a hosted embedding service's host, address and key variable
+on stderr before they start (ADR-0032, decision 2).
 """
 
 import argparse
@@ -229,6 +232,7 @@ def _index(args: argparse.Namespace, loaded: LoadedConfig) -> int:
 
     config = loaded.config
     root, own = home.repo_home_for(args.repo, args.home)
+    _say_sending(args, config)
     try:
         with _progress(args) as progress:
             result = pipeline.run_index(
@@ -254,6 +258,12 @@ def _index(args: argparse.Namespace, loaded: LoadedConfig) -> int:
     return 0
 
 
+def _say_sending(args: argparse.Namespace, config: Config) -> None:
+    """Name a hosted embedding service on stderr before a run starts (ADR-0032, decision 2)."""
+    if (said := commands.sending_to(config)) is not None:
+        print(f"toki {args.command}: {said}", file=sys.stderr)
+
+
 def _check(args: argparse.Namespace, config: LoadedConfig | ConfigError) -> int:
     if args.commits is not None and args.main is not None:  # A is the base: --main is unused
         message = "toki check: --commits A..B names its own base; leave out --main, or --commits"
@@ -266,9 +276,15 @@ def _check(args: argparse.Namespace, config: LoadedConfig | ConfigError) -> int:
         home=args.home,
         wait_s=args.wait,
     )
+    if isinstance(config, LoadedConfig):
+        _say_sending(args, config.config)
     with _progress(args) as progress:
         outcome = commands.check(
-            request, config, waiting=progress.waiting, progress=progress, show_bars=progress.live
+            request,
+            config,
+            waiting=progress.waiting,
+            progress=progress,
+            show_bars=progress.live,
         )
     tone = {"failed_open": "bad", "not_checked": "warn"}.get(outcome.status)
     tone = tone or ("warn" if outcome.findings else "good")
@@ -334,7 +350,8 @@ def _setup(args: argparse.Namespace, _: None) -> int:
     # Without --main: the checks show what later commands meet, the saved main branch or none.
     request = commands.StatusRequest(args.repo, _main_of(None, root), args.home, root)
     checks = commands.status(request, loaded)
-    outcome = commands.SetupOutcome(plan, tuple(written), not (asking or args.yes), checks)
+    unasked = not (asking or args.yes)
+    outcome = commands.SetupOutcome(plan, tuple(written), unasked, checks)
     good = outcome.status == "ok" and checks.status == "ok"
     _print(args, outcome.to_dict(), _setup_text(outcome), "good" if good else "warn")
     return 2 if checks.bad_setup else 0
@@ -562,6 +579,7 @@ def _sweep(args: argparse.Namespace, loaded: LoadedConfig) -> int:
 
     config = loaded.config
     root, own = home.repo_home_for(args.repo, args.home)
+    _say_sending(args, config)
     try:
         with _progress(args) as progress:
             result = pipeline.run_sweep(

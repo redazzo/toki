@@ -4,10 +4,11 @@ checked, the snapshot commit, the lock, and the run folders (ADR-0021, decision 
 The home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.local/share/toki`
 (`home_for`), and a repository's own directory under it is named by `repo_key`. Runs and builds
 quote private code, so a home inside the repository checked, or inside toki's own checkout, is
-refused. The lock (`locked`) is held shared by commands that use a build, side by side, and
-exclusive to make one; pruning asks `try_locked` first (ADR-0022, decisions 7 and 8). Nothing
-here opens a network connection or calls a model (N5). No port: only `toki.commands`,
-`toki.pipeline` (the lock) and `experiments/` call it, and nothing swaps it, as with `files.py`.
+refused. The lock (`locked`) is held
+shared by commands that use a build, side by side, and exclusive to make one; pruning asks
+`try_locked` first (ADR-0022, decisions 7 and 8). Nothing here opens a network connection or
+calls a model (N5). No port: only `toki.commands`, `toki.cli`, `toki.pipeline` (the lock) and
+`experiments/` call it, and nothing swaps it, as with `files.py`.
 """
 
 import argparse

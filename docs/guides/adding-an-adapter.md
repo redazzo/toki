@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-14
+updated: 2026-12-19
 ---
 
 # Add an adapter or an embedding model
@@ -19,7 +19,7 @@ steps.
 - A branch cut from `main` (CLAUDE.md, Branching and releases).
 - Decide whether the adapter sends source code off the machine (an API, a hosted model).
   If it does, it needs an ADR clearing that service before any code is written (N5;
-  ADR-0005, which clears the Voyage API for public targets, is the example). Raise it with the project owner first.
+  ADR-0030, which clears hosted embedding APIs, is the example). Raise it with the project owner first.
 - Decide whether an existing port fits. A service no port covers needs a new port, which
   changes the architecture: raise it before writing code (CLAUDE.md, Architecture).
 

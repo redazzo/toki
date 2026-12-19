@@ -27,8 +27,8 @@ toki setup --instructions AGENTS.md # writes instructions to AGENTS.md
 Creates `.toki/config.toml` and adds the toki section to `CLAUDE.md` or `AGENTS.md`. If a
 config already exists, it's left untouched; an existing toki section is replaced with the
 latest text so upgrades stay in sync. In non-interactive shells without `--yes`, it prints
-what it would write without modifying anything. Never commits, and finishes by running
-`toki status`.
+what it would write without modifying anything. Never commits, and
+finishes by running `toki status`.
 
 ## toki status
 
