@@ -55,8 +55,8 @@ background.
 ## What does it cost?
 
 `toki check` itself is free and runs locally—no paid APIs under the default config. The real
-cost is the tokens and time your coding agent spends inspecting findings (in one trial, 61%
-higher session cost and 2.5× longer runtime). See [Evidence and limits](evidence.md).
+cost is the tokens and time your coding agent spends inspecting findings, which grows with
+the number of findings it reads. See [Evidence and limits](evidence.md).
 
 ## Do I need a GPU?
 
