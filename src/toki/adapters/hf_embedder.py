@@ -21,8 +21,8 @@ one, every text, the index's and the checked code's alike, is the instruction in
 format (`ModelSpec.instruction_format`; Qwen3's is `Instruct: {task}\\nQuery:`, from its model
 card) followed by the code, tokenised as one string: `count_tokens` counts the instruction,
 so stage 3 splits a long unit with it in place and every piece carries it. The identity then
-ends `+instruct-` and the hash of what goes in front of a text (ADR-0040, decision 1).
-A model with no format refuses an instruction, and `embed_nodes` refuses to run
+ends `+instruct-` and the hash of what goes in front of a text (ADR-0022's amendment of
+2026-12-08). A model with no format refuses an instruction, and `embed_nodes` refuses to run
 with one: its spans are offsets into the bare text.
 
 `embed_nodes` gives alignment (stage 6) one vector per statement node (D9): the mean of the
@@ -149,8 +149,8 @@ def instruction_prefix(model: str, instruction: str) -> str:
 
 def identity_of(model: str, device: str | None = None, instruction: str = "") -> str:
     """The `identity` a `HuggingFaceEmbedder(model, device, instruction)` has, without loading
-    the model, so a command can find a build by its key before it loads one (ADR-0040,
-    decision 7). With no `device`, it imports torch to see whether CUDA is there, as the
+    the model, so a command can find a build by its key before it loads one (ADR-0022,
+    decision 4). With no `device`, it imports torch to see whether CUDA is there, as the
     embedder does. An instruction appends `instruction_suffix(model, instruction)`."""
     spec = _spec(model)
     suffix = instruction_suffix(model, instruction)  # refuses before torch is imported

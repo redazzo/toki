@@ -9,15 +9,19 @@ status: current
 - **Status:** Accepted (2026-12-20), on the user's approval of the rationalisation plan
   that day and of its decision D5 (the panel's model is the most capable generally
   available one when the audit runs, recorded by id). Written under autopilot; the user
-  reads the text in the effort's report, and the merge answer is the acceptance.
+  reads the text in the effort's report, and the merge answer is the acceptance. Decisions
+  2 and 5 revised before merge on the user's ruling in the pull request's review
+  (2026-12-20): a panel's audit is sufficient, with no person reading the sample, and the
+  high-risk items it judges right are reported for a person to read.
 - **Date:** 2026-12-20
 - **Supersedes:**
   [ADR-0029](./0029-an-agent-panel-may-audit-precision.md), decisions 1, 3 and 4, its
   Amends line and the rulings in its consequences. Its decision 1's model floor ("Opus 5.5
   or a later model at least as capable; the user decides whether a later model is") is
   replaced by decision 2 here. Its consequence that a panel's audit "may let agents act
-  without the user" under N1's phase 3 gate is replaced by decision 5: an audit is
-  necessary for phase 3 and never enough on its own. Its decision 2 went to ADR-0034.
+  without the user" under N1's phase 3 gate is narrowed by decision 5: a panel's audit,
+  with no person reading the sample, meets phase 3's audit condition, and phase 3's other
+  conditions still apply. Its decision 2 went to ADR-0034.
   The decision map below says where each went.
 - **Builds on:** [ADR-0035](./0035-findings-are-facts-and-the-caller-decides-each-one.md)
   (the caller decides each finding; no agent acts alone; precision rests on the caller's
@@ -84,6 +88,12 @@ reading of the code.
      judges by the same definitions as the two judges.
    - **What is reported:** the agreement rate between the two judges, the adjudicated
      items, and each judge's answers, beside the final figure.
+   - **High-risk items judged right are listed for a person:** the report lists every item
+     the panel finally judged right that is high risk, for a person to read. The panel's
+     written definitions say what counts as high risk; at the least, every `extract`
+     decision, since an extraction edits code outside the diff. A person's reading of them
+     is a spot-check of the panel where an error costs most; the figure stands on the
+     panel's answers.
 3. **A panel is a review outside the package.** It is run by a coding session or an
    experiment, not by toki, which judges nothing and calls no model but the embedder
    (ADR-0035, decision 1; ADR-0034, decision 2). Where its code may go and where its
@@ -91,12 +101,13 @@ reading of the code.
 4. **An audit measures; it does not clear.** No pass mark turns an audited report into
    something more than leads: the sweep's report, audited, is still leads that its reader
    decides one by one, as the caller decides the check's findings (ADR-0035, decision 4).
-5. **An audit is necessary for phase 3, and never enough on its own.** Meeting N1's phase 3
-   target in an audit, of any kind, is one of phase 3's entry conditions. It does not by
-   itself let any agent act on a finding without the user. That needs a rule, measured, in
-   its own ADR, which the user accepts (ADR-0035, decision 8); that ADR says which audits it
-   rests on. Until it is accepted, every change for a finding waits for the user's yes,
-   whatever an audit found.
+5. **A panel's audit is sufficient for phase 3's audit, and the audit is one condition of
+   several.** Meeting N1's phase 3 target in a panel's audit under decision 2 meets phase
+   3's audit condition, with no person reading the sample; a person's or a mixed audit
+   meets it too. The audit is one of phase 3's entry conditions: it does not by itself let
+   any agent act on a finding without the user. That needs a rule, measured, in its own
+   ADR, which the user accepts (ADR-0035, decision 8). Until it is accepted, every change
+   for a finding waits for the user's yes, whatever an audit found.
 6. **The sweep usefulness experiment's panel counts, as the user ruled.** It ran before
    ADR-0029's rules and misses two of them: no judge's model id was recorded one by one
    (the session ran on Claude Opus 5.5, `claude-opus-5-5`, through the Agent tool's `opus`
@@ -116,8 +127,11 @@ reading of the code.
 - **Three judges and a majority vote.** The user preferred two blind judges and an
   adjudicator, which is what the sweep experiment ran.
 - **Let a panel's audit open phase 3 on its own (ADR-0029's consequence).** It would let
-  agents act without any person reading a sample or accepting the rule they act under; and
-  it read against ADR-0027, decision 5, which this ADR's decision 5 and ADR-0035 settle.
+  agents act without the user accepting the rule they act under; and it read against
+  ADR-0027, decision 5, which this ADR's decision 5 and ADR-0035 settle.
+- **Ask for a person's audit, or a person's reading of the sample, before phase 3.** The
+  user ruled that a panel's audit is sufficient; a person reads only the high-risk items
+  the panel judged right (decision 2).
 - **Keep the floor at Opus 5.5 with a ruling per later model.** Every new model would wait
   on the user before a panel could run on it, for a question the recorded model id already
   answers.
@@ -136,9 +150,12 @@ reading of the code.
     runs it; the recorded model id lets a reader disagree later.
   - Phase 3 needs more than an audit: a rule, measured, its own ADR and the user's
     acceptance.
+  - No person need read a phase 3 sample: a person reads only the high-risk items the
+    panel judged right, so an error the panel makes on a low-risk item goes unseen.
   - A panel costs model usage for each audit.
 - **Invariants this protects:** every precision figure names the kind of audit behind it
-  and, for a panel, its agreement rate and its judges' model ids; no audit, of any kind,
+  and, for a panel, its agreement rate and its judges' model ids; every high-risk item a
+  panel judged right is listed for a person; no audit, of any kind,
   lets an agent act on a finding without the user; toki itself judges nothing.
 
 ## Decision map
@@ -155,7 +172,7 @@ Every decision of the ADR this supersedes, and where it is now.
 | ADR-0029 d4 (an audit does not change what a report is; no pass mark for the sweep) | d4 |
 | ADR-0029 Amends line (ADR-0027 d12's 100 audited sweep findings count a panel's audit) | d1; ADR-0027 d12 itself goes to [ADR-0037](./0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md) |
 | ADR-0029 consequence: the sweep experiment's panel counts by the user's ruling | d6 |
-| ADR-0029 consequence: under N1's phase 3 gate a panel's audit may let agents act without the user | replaced by d5: an audit is necessary for phase 3 and never enough on its own |
+| ADR-0029 consequence: under N1's phase 3 gate a panel's audit may let agents act without the user | d5, narrowed: a panel's audit is sufficient for phase 3's audit, with no person reading the sample, and phase 3's other conditions (its own ADR among them) still apply; d2 adds the list of high-risk items judged right |
 | ADR-0029 invariants (every figure names its audit and agreement rate; code reaches a model only on ADR-0014's and ADR-0027 d21's terms; toki judges nothing) | this ADR's invariants and d3; where code goes is ADR-0034's |
 
 ## References

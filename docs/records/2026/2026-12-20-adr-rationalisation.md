@@ -6,8 +6,8 @@ status: current
 
 # The ADRs in force rationalised: fourteen replaced by nine
 
-**Date:** 2026-12-20 · **Status:** open, on branch `docs/adr-rationalisation`, uncommitted,
-not yet reviewed or merged.
+**Date:** 2026-12-20 · **Status:** open, in [pull request #100](https://github.com/redazzo/toki/pull/100) on branch
+`docs/adr-rationalisation`, with the version bump to 0.8.0; not yet merged.
 
 The user asked for the ADRs to be rationalised: find the ones that are too restrictive, in
 tension with each other or contradictory, and recommend an updated set. Fourteen ADRs were in
@@ -110,7 +110,7 @@ check them.
   `src/toki/instructions.md`; the ADRs name the settings and keep the invariants. The
   user's yes.
 - **D3. Remove the hidden `review` in the next release**, as a session of this effort; the
-  version bump is the user's at merge. The user's yes.
+  version bump is the user's at merge. The user's yes; they chose 0.8.0, a commit of its own.
 - **D4. Compatibility: none before 1.0**, stated once in ADR-0039 decision 11. The user's
   yes.
 - **D5. The audit panel's model floor: the most capable generally available model when the
@@ -129,9 +129,14 @@ check them.
 - **D10. Autopilot on, on the branch `docs/adr-rationalisation`.** The user's yes (D0).
 - **ADR-0002 stayed in force in part for one session.** The plan had ADR-0033 supersede it
   whole; its decision 3 (egress) went to ADR-0034 in the next session.
-- **Configs whose hash an experiment log records keep their old citations**
-  (`src/toki/configs/v1.toml`–`v4.toml`, `v6.toml`, and four experiment configs), so the
-  logged SHA-256s still match. The seven configs changed had no recorded hash.
+- **Files whose hash an experiment log records keep their old citations**
+  (`src/toki/configs/v1.toml`–`v4.toml`, `v6.toml`, four experiment configs, and three
+  source files: `experiments/instructed_embedder.py`, `src/toki/adapters/hf_embedder.py` and
+  `src/toki/model/paths.py`), so the logged SHA-256s still match. The three source files were
+  re-pointed at first and put back after the pull request's review found their hashes no
+  longer matched; a check of every file the branch changes against every SHA-256 in
+  `experiments/` and `docs/` then found no other. The seven configs changed had no recorded
+  hash.
 
 ### Changes to code
 
@@ -153,10 +158,23 @@ check them.
 Each of these changes, or adds to, what an old ADR or a ruling said. Each is within the
 recommendation the user approved, but none was put to the user on its own.
 
-- **ADR-0041 decision 5 reverses ADR-0029's consequence that the user ruled on
-  2026-12-17**: that a panel's audit may let agents act without the user. Now an audit is
-  necessary for phase 3 and never enough on its own; an agent acts alone only under a new
-  ADR. This settles the contradiction between ADR-0027 decision 5 and ADR-0029.
+- **ADR-0041 decision 5 narrows ADR-0029's consequence that the user ruled on
+  2026-12-17**: that a panel's audit may let agents act without the user. As first
+  written, decision 5 made an audit necessary for phase 3 and never enough on its own. The
+  pull request's review asked the user to confirm it; the user ruled (2026-12-20) that a
+  panel's audit is sufficient, with no person reading the sample, and that the high-risk
+  items it judges right are reported for a person to read. Asked which they meant, they
+  chose that the panel replaces a person's audit while phase 3 still needs its own ADR, and
+  that the report lists the panel's high-risk "right" verdicts. Decisions 2 and 5 were
+  revised before merge to say so, and the spec's N1 and phase 3 with them. An agent still
+  acts alone only under a new ADR, which settles the contradiction between ADR-0027
+  decision 5 and ADR-0029. What counts as high risk is left to each panel's written
+  definitions, with every `extract` decision at the least: that floor is this effort's
+  reading, not the user's words.
+- **ADR-0034 decision 7 turns the two conditions for an experiment sending a non-public
+  repository's code into guidance**, under D1's one rule for every route: the one place the
+  effort loosens a rule rather than restating it. The pull request's review asked the user
+  to confirm it; the user confirmed it (2026-12-20).
 - **ADR-0036 decision 12 adds a rule**: a new run length (`RUN_LENGTH`, a code constant)
   bumps the index format number (`INDEX_FORMAT`), drawn from ADR-0022 decision 4.
 - **ADR-0034 decision 1 names the audit panel's model as a route**, beside the hosted
@@ -178,7 +196,7 @@ recommendation the user approved, but none was put to the user on its own.
 
 ## What is left
 
-- The version bump for the `review` removal, at merge: the user's choice (D3).
+- Merging the pull request, and the tag `v0.8.0`: the user's.
 - Where the release notes from 1.0 live —
   [backlog entry](../../backlog.md#the-release-notes-adr-0039-names-have-no-home)
 - The message test leaves out the ignored-keys warning —

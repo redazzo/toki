@@ -5,7 +5,7 @@ Qwen3-Embedding's model card formats an instructed text as `Instruct: {task}\\nQ
 adapter feeds no instruction (`src/toki/adapters/hf_embedder.py`, its module docstring); this
 wrapper adds one on every side, the index's and the checked code's alike, for the instruction
 experiment (`experiments/logs/2026-12-07-e4-embedding-instruction.md`). It lives in
-`experiments/`, the second composition root (ADR-0033, decision 5), and is passed to the runner's
+`experiments/`, the second composition root (ADR-0002), and is passed to the runner's
 `embedder` seam; nothing under `src/` changes.
 """
 
