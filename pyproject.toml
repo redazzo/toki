@@ -1,6 +1,6 @@
 [project]
 name = "toki"
-version = "0.8.0"
+version = "0.9.0"
 description = "Diff-driven similar-function detection for code written by coding agents."
 readme = "README.md"
 license = "MIT"
