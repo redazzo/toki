@@ -534,7 +534,7 @@ def test_instructions_decide_prints_the_shipped_rules(capsys: pytest.CaptureFixt
         "git log -L <start>,<end>:<file> <base>",
         "Say what you could not verify.",
         "toki answer <finding> --agent --decision reuse|extract|keep",
-        "toki answer <finding> right|wrong",
+        "toki answer <finding> copy|not-copy",
         "List every finding in your report",
     ):
         assert needed in prose, needed

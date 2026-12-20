@@ -814,7 +814,7 @@ def test_history_counts_a_real_runs_recorded_answer_and_checks_nothing(
     out = capsys.readouterr().out
     assert out.startswith("toki history: config t1, ")
     assert "branches: 1 " in out and "findings shown: 1 " in out
-    assert "read by a person: 1, right: 1" in out and "not yet read" not in out
+    assert "answered by a person: 1, real copies: 1" in out and "not yet answered" not in out
     assert len(setup.runs()) == 1  # the history saved no run
 
 

@@ -1284,7 +1284,10 @@ def test_the_shipped_texts_name_only_what_the_tool_takes_and_prints() -> None:
     rules = files.decision_rules_text()
     answer = cli._subparsers(cli._parser()).choices["answer"]
     (verdict,) = [a for a in answer._actions if a.dest == "answer"]
-    assert "|".join(verdict.choices or ()) in rules and "|".join(commands.DECISIONS) in rules
+    # The words the rules teach; the words before 0.10.0 are taken, never taught.
+    assert verdict.metavar in rules and "|".join(commands.DECISIONS) in rules
+    assert set(verdict.metavar.split("|")) <= set(verdict.choices or ())
+    assert "right|wrong" not in rules
     found = cli._check_text(commands.CheckOutcome(base="a" * 40, config_version="v6", main="main"))
     failed = cli._check_text(commands.CheckOutcome(failure=("embed", "the model ran out")))
     empty = cli._check_text(commands.CheckOutcome(base="a" * 40, nothing_to_index=True))
@@ -1384,7 +1387,7 @@ def test_history_answer_and_status_say_what_they_did_in_words_a_newcomer_knows(
     assert said["answer again"].startswith(
         "toki answer: recorded the user's answer to f-aaaa, changing what an earlier answer said"
     )
-    assert "  right: yes (was no)\n" in said["answer again"]
+    assert "  a real copy: yes (was no)\n" in said["answer again"]
     assert "  note: a guard\n" in said["answer again"]  # given for the first time: no "was"
     assert (
         said["planted"]

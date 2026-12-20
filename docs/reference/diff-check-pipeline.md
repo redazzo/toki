@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-20
+updated: 2026-12-21
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -1061,10 +1061,11 @@ branches (`sessions` and `planted_sessions` in `--json`: a branch, or the head c
 detached, with a run that finished `ok` and checked a function, less those that showed only
 findings planted as tests), the
 findings shown (each once, with the user's latest answers from `answers.json`; planted ones
-left out), how many a person read and found right, and how many led to an approved change
-(only when marked right too), then each finding not yet read with the run that last showed
+left out), how many a person answered and found a real copy (`read` and `right` in `--json`,
+the keys from before 0.10.0), and how many led to an approved change
+(only when marked a copy too), then each finding not yet answered (`not_yet_read`) with the run that last showed
 it, and then the `toki answer` form that records the user's answer. A finding marked as
-leading to a change but not as right gets a warning naming the `toki answer … right
+leading to a change but not as a real copy gets a warning naming the `toki answer … copy
 --changed` that fixes it. Runs of other groups are named in one line with their number, and how to count one; runs
 that failed open at `config` (`History.no_config`; `no readable config` among
 `other_configs` in JSON) get a line of their own,
@@ -1072,7 +1073,7 @@ as no `--config` counts them. Runs it cannot read, a `run.json` or an `ok` run's
 `findings.json` missing or not as `check` writes them (left by an older toki, or damaged),
 are skipped and counted in one line naming the first and why (D6), ending with the step (fix
 each by hand, or delete its folder); an `answers.json` it cannot read leaves that run's
-findings not yet read, with a warning that says why and to fix it by hand. The report holds no code
+findings not yet answered, with a warning that says why and to fix it by hand. The report holds no code
 and no finding's text, so its counts may be quoted where the runs may not (ADR-0034, decision 9).
 
 `toki answer FINDING …` checks nothing and saves no run (ADR-0039, decision 1; the shape is
@@ -1086,13 +1087,14 @@ repository's `answers.lock` (beside `runs/`) from reading to writing, and writes
 whole, so answers given side by side are all kept; after waiting 30 s for another it fails
 at `lock`. FINDING is a
 finding's id, or its start when no other finding's id in those runs starts so. Two forms
-(`cli._answer_fields`): the person's, `toki answer FINDING right|wrong [--changed |
+(`cli._answer_fields`): the person's, `toki answer FINDING copy|not-copy [--changed |
 --no-change] [--decision reuse|extract|keep] [--note TEXT] [--planted]`, sets `user`'s
-`right`, `led_to_change`, `decision`, `note` and `planted`; the agent's, `toki answer FINDING
+`right` (true for `copy`), `led_to_change`, `decision`, `note` and `planted`; the agent's, `toki answer FINDING
 --agent --decision reuse|extract|keep --evidence TEXT`, sets `llm`'s `decision` and
-`evidence`. The person's form needs right or wrong (`toki history` counts a change only for
-a finding marked right); any other field not given keeps what it holds. A command line that mixes the forms, or
-lacks right or wrong (the person's) or `--decision` and `--evidence` (the agent's), is a
+`evidence`. The person's form needs `copy` or `not-copy` (`right` and `wrong`, the words before
+0.10.0, are still taken: read after a list of the agent's decisions, "right" was taken to mean
+"the agent is right"; `toki history` counts a change only for a finding marked a copy); any other field not given keeps what it holds. A command line that mixes the forms, or
+lacks `copy` or `not-copy` (the person's) or `--decision` and `--evidence` (the agent's), is a
 bad command line (exit 2, `bad_command_line`); a run or finding it cannot find, or a start
 that more than one finding's id shares (each named), fails with exit 1. It prints the side
 it wrote, field by field, each field it changed with what it held before (`replaced` in

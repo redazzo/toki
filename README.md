@@ -75,7 +75,7 @@ toki setup                          # once per repository: write .toki/config.to
 toki status                         # what is set up, and the fix for what is not
 toki check                          # check the work on your branch, committed or not
 toki check --commits HEAD~1..HEAD   # check the last commit against the one before it
-toki answer <finding> right         # record your answer to a finding
+toki answer <finding> copy          # record your answer to a finding
 toki history                        # count the answers over the saved runs
 toki sweep                          # report copies and near copies across HEAD
 ```

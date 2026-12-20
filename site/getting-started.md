@@ -119,10 +119,10 @@ logs its decision via `toki answer`. To read the rules yourself, run
 `toki instructions --decide`.
 
 In its final report, the agent lists every finding and asks you whether each one is a genuine
-clone. Record your own verdict (it needs `right` or `wrong`) with:
+clone. Record your own verdict (it needs `copy` or `not-copy`) with:
 
 ```bash
-toki answer f-3c2a right --no-change
+toki answer f-3c2a copy --no-change
 ```
 
 Run `toki history` to see aggregated stats across saved runs. See

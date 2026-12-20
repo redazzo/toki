@@ -48,7 +48,7 @@ def test_records_the_users_answer_in_the_latest_run_that_showed_it(
     out = capsys.readouterr().out
     assert out.splitlines() == [
         "toki answer: recorded the user's answer to f-aaaa",
-        "  right: yes",
+        "  a real copy: yes",
         "  led to a change: yes",
         "  planted as a test: not answered",
         "  decision: not answered",
@@ -60,7 +60,7 @@ def test_records_the_users_answer_in_the_latest_run_that_showed_it(
     assert runs.entry("2", "f-aaaa")["llm"] == {"decision": None, "evidence": None}
 
     counted = commands.tally(runs.dir, ("v2", None))
-    assert (counted.read, counted.right, counted.led_to_change) == (1, 1, 1)
+    assert (counted.answered, counted.copies, counted.led_to_change) == (1, 1, 1)
 
 
 def test_a_later_answer_keeps_the_fields_it_does_not_give(runs: Runs) -> None:
@@ -87,7 +87,7 @@ def test_a_second_answer_says_what_it_changed(
     assert runs.answer("f-aaaa", "wrong", "--note", "same rule", "--changed") == 0
     assert capsys.readouterr().out.splitlines()[:6] == [
         "toki answer: recorded the user's answer to f-aaaa, changing what an earlier answer said",
-        "  right: no (was yes)",
+        "  a real copy: no (was yes)",
         "  led to a change: yes",
         "  planted as a test: not answered",
         "  decision: not answered",
@@ -165,9 +165,12 @@ def test_a_start_shared_by_two_findings_or_by_none_is_refused(
 @pytest.mark.parametrize(
     ("args", "said"),
     [
-        (["right", "--agent", "--decision", "keep", "--evidence", "x"], "takes no right or wrong"),
+        (
+            ["right", "--agent", "--decision", "keep", "--evidence", "x"],
+            "takes no copy or not-copy",
+        ),
         (["--agent", "--decision", "keep"], "needs both --decision and --evidence"),
-        (["--changed"], "say whether the finding is right or wrong"),
+        (["--changed"], "say whether the finding is a real copy (copy or not-copy)"),
         (["right", "--evidence", "x"], "--evidence records the agent's answer: add --agent"),
     ],
 )
@@ -202,7 +205,7 @@ def test_an_answers_file_history_cannot_read_is_not_written(
 
     assert runs.answer("f-aaaa", "right") == 0  # the latest run history can read
     assert runs.entry("1", "f-aaaa")["user"]["right"] is True
-    assert commands.tally(runs.dir, ("v2", None)).right == 1
+    assert commands.tally(runs.dir, ("v2", None)).copies == 1
 
 
 def test_answers_given_side_by_side_are_all_kept(runs: Runs) -> None:
@@ -218,3 +221,17 @@ def test_answers_given_side_by_side_are_all_kept(runs: Runs) -> None:
         call.join(60)
     assert [call.exitcode for call in calls] == [0] * len(ids)
     assert [runs.entry("1", i)["user"]["note"] for i in ids] == ids
+
+
+@pytest.mark.parametrize(
+    ("word", "copy"), [("copy", True), ("not-copy", False), ("right", True), ("wrong", False)]
+)
+def test_the_answer_words_say_copy_or_not_and_the_old_words_are_still_taken(
+    runs: Runs, capsys: pytest.CaptureFixture[str], word: str, copy: bool
+) -> None:
+    """`right` read as "the agent is right"; `copy` and `not-copy` cannot. Both pairs are
+    stored as `right`, as before, so saved runs and `--json` do not change."""
+    save(runs.dir, "1", {"f-aaaa": {}})
+    assert runs.answer("f-aaaa", word) == 0
+    assert runs.entry("1", "f-aaaa")["user"]["right"] is copy
+    assert f"  a real copy: {'yes' if copy else 'no'}" in capsys.readouterr().out

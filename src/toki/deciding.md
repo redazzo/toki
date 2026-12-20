@@ -72,16 +72,19 @@ toki answer <finding> --agent --decision reuse|extract|keep --evidence "<file:li
 ```
 
 **Report, ask, and record the user's answer.** List every finding in your report with your
-decision and its evidence, or "none", and ask the user whether each is right: it names code
-that really is a copy or a re-write, whether or not it is worth changing. Change nothing
+decision and its evidence, or "none", and ask the user of each: is it a real copy or
+re-write, whether or not it is worth changing? Ask it in those words, not "is each right?",
+which reads as "is your decision right?". Change nothing
 because of a finding without the user's yes. Record only what the user said, in their words:
 
 ```bash
-toki answer <finding> right|wrong [--changed|--no-change] [--decision reuse|extract|keep] [--note "<their words>"]
+toki answer <finding> copy|not-copy [--changed|--no-change] [--decision reuse|extract|keep] [--note "<their words>"]
 ```
 
-`right` or `wrong` is their answer to whether it is a real copy, and `toki answer` needs one:
-if they have not given it, ask, and record their answer once they do. `--changed` or
+`copy` or `not-copy` is their answer to whether it is a real copy, and `toki answer` needs
+one: if they have not given it, ask, and record their answer once they do. An answer such as
+"agree" or "all right" says what they think of your decisions, not whether each is a copy:
+ask which they mean before you record it. `--changed` or
 `--no-change` is their yes or no to a change it led to; `--decision` and `--note` only if they
 gave them; add `--planted` only if they say the copy was a test. Leave out each of these they
 have not answered: an answer given again keeps what it leaves out and changes what it gives.

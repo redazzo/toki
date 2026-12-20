@@ -112,12 +112,13 @@ to a common module), or `keep` (leave both as-is).
 You record your own verdict separately:
 
 ```bash
-toki answer f-3c2a right --changed
-toki answer f-3c2a wrong --note 'a guard, not a rule'
+toki answer f-3c2a copy --changed
+toki answer f-3c2a not-copy --note 'a guard, not a rule'
 ```
 
-- `right` / `wrong`: Whether the finding is a genuine clone or re-implementation (regardless
-  of whether you chose to refactor it). Your answer needs one of the two.
+- `copy` / `not-copy`: Whether the finding is a genuine clone or re-implementation (regardless
+  of whether you chose to refactor it). Your answer needs one of the two. `right` and `wrong`,
+  the words before 0.10.0, are still taken.
 - `--changed` / `--no-change`: Whether the finding led to an approved code change.
 - `--planted`: Marks a clone intentionally introduced as a test, which `toki history` then
   leaves out. No later answer takes it back: edit the run's `answers.json` by hand.
@@ -136,7 +137,7 @@ toki history --config v1
 ```
 
 Aggregates all saved `toki check` runs for the current repo and config: total runs (and how
-many failed), branches, findings shown, and how many you reviewed, marked `right`, and acted
+many failed), branches, findings shown, and how many you answered, marked `copy`, and acted
 on. Also lists any unanswered findings with the run that last surfaced them. Read-only and
 prints no source code. Runs from other configs are listed by name but excluded from counts:
 after `toki setup` writes a config naming your `source_roots`, earlier runs made under plain

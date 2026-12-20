@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Upgrade toki on a repository in use
@@ -103,6 +103,23 @@ Reinstall the old toki
 checkout, `git checkout <old commit>`, then `uv sync`). The store the new toki made has its
 schema, so the old one refuses it: delete it, as `toki status` says, and move back the files
 you moved aside in step 2. Checks run since the upgrade lose their events.
+
+## Across the least-surprise release
+
+On 2026-12-21, in 0.10.0, toki's messages and usage were made to fit least surprise (the
+[record](../records/2026/2026-12-20-toki-least-surprise/README.md)). Coming from a toki
+before it:
+
+- **Run `toki setup` in each repository** (step 3), to take the reworded section and skill.
+- **The user's answer is `copy` or `not-copy`**: `toki answer FINDING copy|not-copy`.
+  `right` and `wrong` are still taken and mean the same. Asked after a list of the agent's
+  decisions, "is each right?" was read as "is the agent right?", so the rules now ask "is it
+  a real copy or re-write?". Saved answers and `--json` keys are unchanged. If a past
+  "right" meant agreement with the agent rather than a real copy, record the finding again
+  with `not-copy`.
+- **Exit codes and refusals:** no repository exits 2 in every command but `check`; Ctrl-C
+  exits 130; an option a command does not take is refused before or after it. A script that
+  reads exit codes must allow for them.
 
 ## Across the decision rules from the tool
 

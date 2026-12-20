@@ -601,7 +601,7 @@ def _group_name(group: tuple[str, str | None]) -> str:
 @dataclass(frozen=True, slots=True)
 class History:
     """What `toki history` counted (`tally`): the group and runs directory, the runs by
-    status, the branches, the findings and their answers, the findings not yet read with the
+    status, the branches, the findings and their answers, the findings not yet answered with the
     run that last showed each, the other configs' runs, the runs whose config could not be
     read, the runs skipped (each `name: why`), and its warnings. `--json` keeps the older
     names `sessions` and `planted_sessions` for the branches."""
@@ -613,10 +613,10 @@ class History:
     planted_branches: int  # branches that showed only planted findings, left out
     findings: int
     planted: int
-    read: int
-    right: int
+    answered: int  # findings a person answered
+    copies: int  # of them, the ones they called a real copy
     led_to_change: int
-    unread: tuple[tuple[str, str], ...]  # (finding id, run last shown in)
+    unanswered: tuple[tuple[str, str], ...]  # (finding id, run last shown in)
     others: tuple[tuple[str, int], ...]  # (config name, runs)
     no_config: int  # runs whose config could not be read
     skipped: tuple[str, ...]
@@ -638,10 +638,11 @@ class History:
             "planted_sessions": self.planted_branches,
             "findings_shown": self.findings,
             "planted": self.planted,
-            "read": self.read,
-            "right": self.right,
+            # The keys from before 0.10.0, kept for callers: `read` is answered, `right` copies.
+            "read": self.answered,
+            "right": self.copies,
             "led_to_change": self.led_to_change,
-            "not_yet_read": [{"finding_id": i, "last_shown_in": r} for i, r in self.unread],
+            "not_yet_read": [{"finding_id": i, "last_shown_in": r} for i, r in self.unanswered],
             "other_configs": [{"config": g, "runs": k} for g, k in self._other_configs()],
             "skipped": list(self.skipped),
             "warnings": list(self.warnings),
@@ -654,7 +655,7 @@ def tally(runs: Path, group: tuple[str, str | None]) -> History:
     A branch counts when it has a run that finished `ok` and checked at least one function,
     unless every finding its runs showed was planted. A finding counts once, however many runs
     showed it, with the user's latest answer to each question; one marked `planted` is left
-    out, and one counts as leading to a change only when it is marked right too. Runs of other
+    out, and one counts as leading to a change only when it is marked a real copy too. Runs of other
     groups are named with their number; runs that cannot be read (left by an older toki, or
     damaged) are skipped and counted (D6). The counts hold no code and no finding's text, and
     may be quoted where the runs may not (ADR-0034, decision 9).
@@ -700,8 +701,8 @@ def tally(runs: Path, group: tuple[str, str | None]) -> History:
     right = {i for i, a in real.items() if a.get("right")}
     led = {i for i, a in real.items() if a.get("led_to_change")}
     warnings = [
-        f"{i} is marked as leading to a change but not as right, so it is not counted as one;"
-        f" if it is right, record it with `toki answer {i} right --changed`"
+        f"{i} is marked as leading to a change but not as a real copy, so it is not counted as"
+        f" one; if it is a real copy, record it with `toki answer {i} copy --changed`"
         for i in sorted(led - right)
     ] + warnings
     return History(
@@ -712,10 +713,10 @@ def tally(runs: Path, group: tuple[str, str | None]) -> History:
         planted_branches=len(tests),
         findings=len(real),
         planted=len(planted),
-        read=sum("right" in a for a in real.values()),
-        right=len(right),
+        answered=sum("right" in a for a in real.values()),
+        copies=len(right),
         led_to_change=len(led & right),
-        unread=tuple((i, shown_in[i]) for i, a in sorted(real.items()) if "right" not in a),
+        unanswered=tuple((i, shown_in[i]) for i, a in sorted(real.items()) if "right" not in a),
         others=tuple(sorted((_group_name(g), k) for g, k in others.items() if g is not None)),
         no_config=others[None],
         skipped=tuple(unreadable),

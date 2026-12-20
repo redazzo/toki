@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Check a diff for duplicated code
@@ -159,16 +159,16 @@ toki answer f-3c2a --agent --decision keep --evidence 'src/cart.ts:12 rounds; sr
 both can use it) or `keep` (keep both). The user's answer is recorded in their words only:
 
 ```bash
-toki answer f-3c2a right --changed
-toki answer f-3c2a wrong --note 'a guard, not a rule'
+toki answer f-3c2a copy --changed
+toki answer f-3c2a not-copy --note 'a guard, not a rule'
 ```
 
-`right` or `wrong` says whether the finding names code that really is a copy or a re-write,
-worth changing or not; `--changed` or `--no-change`, whether it led to a change the user
+`copy` or `not-copy` says whether the finding names code that really is a copy or a re-write,
+worth changing or not (`right` and `wrong`, the words before 0.10.0, are still taken); `--changed` or `--no-change`, whether it led to a change the user
 approved; `--planted`, that the copy was planted as a test, so the finding counts for
 nothing. `--planted` cannot be taken back with another answer: edit or delete the run's
 `answers.json` by hand ([backlog](../backlog.md#an-answer-cannot-undo---planted)). The [definition of done](../definition-of-done.md#3-it-proves-useful-on-real-work)
-owns what they mean. The user's answer needs `right` or `wrong`; any other field not given
+owns what they mean. The user's answer needs `copy` or `not-copy`; any other field not given
 keeps what an earlier answer gave it, and the output says which fields an answer changed and
 whether `toki history` counts it (it counts the user's answers, under the config of the run
 that holds them, and leaves out a copy planted as a test). `toki answer` writes into the

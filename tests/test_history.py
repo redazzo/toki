@@ -51,7 +51,7 @@ def rows(runs: Path) -> list[str]:
 COUNT_ONE = "to count one, name it with --config, or a file that extends it and sets the same"
 NOTHING_COUNTS = "nothing counts them, so fix each by hand or delete its folder"
 NO_RUN = "run.json is missing, cannot be read or is not a JSON object"
-ANSWER_ONE = "record the user's answer to one with: toki answer FINDING right|wrong"
+ANSWER_ONE = "record the user's answer to one with: toki answer FINDING copy|not-copy"
 
 
 def branches_row(branches: int, tests: int = 0) -> str:
@@ -76,7 +76,7 @@ def test_counts_branches_and_only_runs_that_checked_a_function(tmp_path: Path) -
         "runs: 7 (1 failed, 1 unfinished, 2 with no function to check)",
         branches_row(2),
         "findings shown: 0 (0 more planted as tests, left out)",
-        "read by a person: 0, right: 0",
+        "answered by a person: 0, real copies: 0",
         "led to an approved change: 0",
         f"other configs, not counted: v1 (1 run); {COUNT_ONE}",
     ]
@@ -119,14 +119,14 @@ def test_a_finding_counts_once_with_its_latest_answers(tmp_path: Path) -> None:
     save(tmp_path, "2", {"f-a": {"right": True, "led_to_change": True}, "f-b": {}})
     assert rows(tmp_path)[2:] == [
         "findings shown: 3 (0 more planted as tests, left out)",
-        "read by a person: 2, right: 2",
+        "answered by a person: 2, real copies: 2",
         "led to an approved change: 1",
-        "not yet read: f-c, last shown in 1",
+        "not yet answered: f-c, last shown in 1",
         ANSWER_ONE,
     ]
 
 
-def test_a_change_counts_only_for_a_finding_marked_right(tmp_path: Path) -> None:
+def test_a_change_counts_only_for_a_finding_marked_a_copy(tmp_path: Path) -> None:
     answers = {
         "f-a": {"led_to_change": True},  # nobody has said it is right
         "f-b": {"right": False, "led_to_change": True},
@@ -136,14 +136,15 @@ def test_a_change_counts_only_for_a_finding_marked_right(tmp_path: Path) -> None
 
     def marked(i: str) -> str:
         return (
-            f"warning: {i} is marked as leading to a change but not as right, so it is not"
-            f" counted as one; if it is right, record it with `toki answer {i} right --changed`"
+            f"warning: {i} is marked as leading to a change but not as a real copy, so it is"
+            f" not counted as one; if it is a real copy, record it with"
+            f" `toki answer {i} copy --changed`"
         )
 
     assert rows(tmp_path)[3:] == [
-        "read by a person: 2, right: 1",
+        "answered by a person: 2, real copies: 1",
         "led to an approved change: 1",
-        "not yet read: f-a, last shown in 1",
+        "not yet answered: f-a, last shown in 1",
         ANSWER_ONE,
         marked("f-a"),
         marked("f-b"),
@@ -156,7 +157,7 @@ def test_a_planted_copy_is_left_out(tmp_path: Path) -> None:
     assert rows(tmp_path)[1:] == [
         branches_row(1),
         "findings shown: 1 (1 more planted as tests, left out)",
-        "read by a person: 1, right: 0",
+        "answered by a person: 1, real copies: 0",
         "led to an approved change: 0",
     ]
 
@@ -171,11 +172,11 @@ def test_a_branch_that_showed_only_planted_findings_is_left_out(tmp_path: Path) 
     ]
 
 
-def test_answers_saved_before_the_flags_existed_are_not_yet_read(tmp_path: Path) -> None:
+def test_answers_saved_before_the_flags_existed_are_not_yet_answered(tmp_path: Path) -> None:
     run_dir = save(tmp_path, "1", {"f-a": {}})
     old = {"finding_id": "f-a", "llm": {}, "user": {"decision": None, "note": None}}
     (run_dir / "answers.json").write_text(json.dumps({"findings": [old]}))
-    assert "not yet read: f-a, last shown in 1" in rows(tmp_path)
+    assert "not yet answered: f-a, last shown in 1" in rows(tmp_path)
 
 
 @pytest.mark.parametrize(
@@ -193,16 +194,16 @@ def test_answers_saved_before_the_flags_existed_are_not_yet_read(tmp_path: Path)
         ("", "no list of findings"),
     ],
 )
-def test_answers_that_cannot_be_read_leave_their_findings_not_yet_read(
+def test_answers_that_cannot_be_read_leave_their_findings_not_yet_answered(
     tmp_path: Path, text: str, why: str
 ) -> None:
     run_dir = save(tmp_path, "1", {"f-a": {"right": True}})
     (run_dir / "answers.json").write_text(text)
     assert rows(tmp_path)[2:] == [
         "findings shown: 1 (0 more planted as tests, left out)",
-        "read by a person: 0, right: 0",
+        "answered by a person: 0, real copies: 0",
         "led to an approved change: 0",
-        "not yet read: f-a, last shown in 1",
+        "not yet answered: f-a, last shown in 1",
         ANSWER_ONE,
         f"warning: cannot read 1/answers.json ({why}), so its answers are not counted;"
         " fix it by hand, in the shape `toki check` wrote it",
@@ -216,9 +217,9 @@ def test_the_findings_shown_come_from_the_findings_not_the_answers(tmp_path: Pat
     (run_dir / "answers.json").write_text(json.dumps(answers))
     assert rows(tmp_path)[2:] == [
         "findings shown: 2 (0 more planted as tests, left out)",
-        "read by a person: 1, right: 1",
+        "answered by a person: 1, real copies: 1",
         "led to an approved change: 0",
-        "not yet read: f-a, last shown in 1",
+        "not yet answered: f-a, last shown in 1",
         ANSWER_ONE,
     ]
 

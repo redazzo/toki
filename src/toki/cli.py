@@ -6,7 +6,7 @@ command and prints what it says (ADR-0033, decision 5).
     toki status
     toki setup [--yes] [--instructions CLAUDE.md|AGENTS.md] [--no-skill]
     toki history
-    toki answer FINDING (right|wrong [--changed|--no-change] [--note TEXT] [--planted] |
+    toki answer FINDING (copy|not-copy [--changed|--no-change] [--note TEXT] [--planted] |
                          --agent --decision DECISION --evidence TEXT) [--run RUN]
     toki index [--rev REV] [--rebuild]
     toki sweep [--rev REV] [--out FILE]
@@ -521,7 +521,7 @@ def _answer_fields(args: argparse.Namespace) -> tuple[str, dict[str, object]] | 
     given = {  # the user's fields the command line sets, in `commands.USER_FIELDS`
         name: value
         for name, value in {
-            "right": None if args.answer is None else args.answer == "right",
+            "right": None if args.answer is None else _ANSWERS[args.answer],
             "led_to_change": args.led_to_change,
             "planted": args.planted or None,
             "decision": args.decision,
@@ -539,12 +539,19 @@ def _answer_fields(args: argparse.Namespace) -> tuple[str, dict[str, object]] | 
     if args.evidence is not None:
         return "--evidence records the agent's answer: add --agent"
     if args.answer is None:
-        return "say whether the finding is right or wrong, as the user answered it"
+        return (
+            f"say whether the finding is a real copy ({_FLAGS['right']}), as the user answered it"
+        )
     return "user", given
 
 
 # How the command line sets a user's field that is not `--<field>`.
-_FLAGS = {"right": "right or wrong", "led_to_change": "--changed or --no-change"}
+_FLAGS = {"right": "copy or not-copy", "led_to_change": "--changed or --no-change"}
+# The user's answer: a real copy or re-write, or not. `right` and `wrong`, the words before
+# 0.10.0, are still taken: read after a list of the agent's decisions, "right" was taken to
+# mean "the agent is right". Stored as `right`, true or false, as before.
+_ANSWERS = {"copy": True, "not-copy": False, "right": True, "wrong": False}
+_TAUGHT = "copy|not-copy"  # the words help and the rules teach
 
 
 def _print(args: argparse.Namespace, document: dict[str, Any], text: str, tone: str | None) -> None:
@@ -948,12 +955,12 @@ def _history_text(h: commands.History) -> str:
         f"  branches: {h.branches} (with a run that checked a function;"
         f" {h.planted_branches} more showed only findings planted as tests, left out)",
         f"  findings shown: {h.findings} ({h.planted} more planted as tests, left out)",
-        f"  read by a person: {h.read}, right: {h.right}",
+        f"  answered by a person: {h.answered}, real copies: {h.copies}",
         f"  led to an approved change: {h.led_to_change}",
     ]
-    lines += [f"  not yet read: {i}, last shown in {run}" for i, run in h.unread]
-    if h.unread:
-        lines.append("  record the user's answer to one with: toki answer FINDING right|wrong")
+    lines += [f"  not yet answered: {i}, last shown in {run}" for i, run in h.unanswered]
+    if h.unanswered:
+        lines.append(f"  record the user's answer to one with: toki answer FINDING {_TAUGHT}")
     if h.others:
         named = "; ".join(f"{group} ({count(k, 'run')})" for group, k in h.others)
         lines.append(
@@ -976,7 +983,11 @@ def _history_text(h: commands.History) -> str:
 
 
 # How `toki answer` names a field of an answer that is not its own name.
-_LABELS = {"led_to_change": "led to a change", "planted": "planted as a test"}
+_LABELS = {
+    "right": "a real copy",
+    "led_to_change": "led to a change",
+    "planted": "planted as a test",
+}
 
 
 def _answer_text(a: commands.AnswerOutcome) -> str:
@@ -1256,9 +1267,9 @@ def _parser() -> argparse.ArgumentParser:
         "history",
         "count the saved runs of `toki check` and the answers to their findings",
         "Count the runs `toki check` saved for this repository under the config: runs (and"
-        " how many failed), branches, findings shown, and how many a person read, found"
-        " right, and acted on. A finding the user marked as planted as a test (`toki answer"
-        " FINDING right --planted`), and a branch that showed only such findings, are left"
+        " how many failed), branches, findings shown, and how many a person answered, found"
+        " a real copy, and acted on. A finding the user marked as planted as a test (`toki answer"
+        " FINDING copy --planted`), and a branch that showed only such findings, are left"
         " out. Checks nothing. Runs saved under other configs are named, not counted.",
         "  toki history                     the runs under this repository's config\n"
         "  toki history --config v1         the runs under v1",
@@ -1270,27 +1281,29 @@ def _parser() -> argparse.ArgumentParser:
         "record an answer to a finding of `toki check`",
         "Record an answer to a finding `toki check` showed, in the saved run that last showed"
         " it (or the run --run names), for `toki history` to count. The user's answer says"
-        " whether the finding is right (it names code that really is a copy or a re-write)"
+        " whether the finding names code that really is a copy or a re-write (copy or not-copy)"
         " and whether it led to a change they approved. With --agent, the answer is the coding"
         " agent's decision and its evidence. FINDING is the finding's id, or its start when no"
-        " other finding's id starts so. The user's answer needs right or wrong; any other field"
+        " other finding's id starts so. The user's answer needs copy or not-copy (right or wrong,"
+        " the words before 0.10.0, are still taken); any other field"
         " not given keeps what an earlier answer gave it, and one given again replaces it, as"
         " the output says. `toki history` counts only the user's answers, under the config of"
         " the run that holds them.",
-        "  toki answer f-3c2a right --changed         the user: right, and it led to a change\n"
-        "  toki answer f-3c2a wrong --note 'a guard'  the user: wrong, in their words\n"
+        "  toki answer f-3c2a copy --changed      the user: a real copy, which led to a change\n"
+        "  toki answer f-3c2a not-copy --note 'a guard'\n"
+        "                                         the user: not a copy, in their words\n"
         "  toki answer f-3c2a --agent --decision keep --evidence 'src/a.ts:12 differs'\n"
-        "                                             the agent's decision and evidence",
+        "                                         the agent's decision and evidence",
         exclude={"config", "main", "wait"},
     )
     answer.add_argument("finding", type=_finding, metavar="FINDING", help="the finding's id")
     answer.add_argument(
         "answer",
         nargs="?",
-        choices=("right", "wrong"),
-        metavar="right|wrong",
-        help="right or wrong, which the user's answer needs: the finding names a real copy or"
-        " re-write, or not",
+        choices=_ANSWERS,
+        metavar=_TAUGHT,
+        help="copy or not-copy, which the user's answer needs: the finding names a real copy or"
+        " re-write, or not (right or wrong are still taken)",
     )
     answer.add_argument(
         "--run",
