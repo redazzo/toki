@@ -1064,14 +1064,16 @@ input names neither), else the first holding a toki section, else `CLAUDE.md`. W
 file is `CLAUDE.md` and `--no-skill` is not given, the third is the skill,
 `.claude/skills/toki-check/SKILL.md` (`files.SKILL_FILE`): the text of `src/toki/skill.md`
 (`files.skill_text()`), a file toki owns whole, so `create` when there is none, `current`
-when it equals the shipped text, and `rewrite` (replaced whole) for any other text. The
+when it equals the shipped text, and `rewrite` (replaced whole) for any other text, even
+text that is not UTF-8; like the other files, it is written through a symbolic link. The
 skill says when it applies, and points at the check and the rules it prints; it holds no
 decision rule. With `AGENTS.md` no skill is offered. `cli.py` asks
 before each file (its text and the question on stderr) when stdin and stderr are terminals
 and neither `--yes` nor `--json` is given; with `--yes` it writes every file; otherwise it
 writes none and prints each file's text (`status` `not_written`). Files are written whole,
 through a temporary file, keeping the mode of the one replaced
-(`files.write_repository_file`). It then runs `commands.status` under the config now on disk and prints
+(`files.write_repository_file`). An instruction file that is not UTF-8 text is reported as
+one that cannot be read, and nothing is written. It then runs `commands.status` under the config now on disk and prints
 its report under the plan (in JSON, `checks`). It exits as `status` does (2 for a bad config
 or refused home; a refused home is found before any write, so nothing is written), and 1
 when a file cannot be read or written, naming what it wrote before.

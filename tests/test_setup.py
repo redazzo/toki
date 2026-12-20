@@ -366,6 +366,29 @@ def test_any_other_text_at_the_skill_path_is_replaced_whole(
     assert f"{SKILL}: already the current one" in capsys.readouterr().out
 
 
+def test_a_skill_that_is_not_utf8_is_replaced(
+    repo: Repo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.fx.write("CLAUDE.md", "# Project\n")
+    (repo.fx.root / SKILL).parent.mkdir(parents=True)
+    (repo.fx.root / SKILL).write_bytes(b"\xff\xfe not text\n")
+    code, document = repo.document(capsys, "--yes")
+    assert code == 0
+    assert document["files"][2]["action"] == "rewrite"
+    assert repo.text(SKILL) == files.skill_text()
+
+
+def test_an_instruction_file_that_is_not_utf8_fails_and_writes_nothing(
+    repo: Repo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (repo.fx.root / "CLAUDE.md").write_bytes(b"# Project \xff\n")
+    assert repo.setup("--yes") == 1
+    err = capsys.readouterr().err
+    assert "cannot read or write" in err and "CLAUDE.md" in err and "not UTF-8 text" in err
+    assert "Traceback" not in err
+    assert repo.changed() == ["CLAUDE.md"]
+
+
 def test_no_skill_leaves_the_skill_out(repo: Repo, capsys: pytest.CaptureFixture[str]) -> None:
     code, document = repo.document(capsys, "--yes", "--instructions", "CLAUDE.md", "--no-skill")
     assert code == 0
@@ -397,3 +420,12 @@ def test_the_skill_names_no_harness_and_holds_no_decision_rule() -> None:
         assert barred not in text
     for barred in ("yotamake", "harness", "/simplify", "plugin", "claude"):
         assert barred not in text.lower()
+
+
+def test_this_repository_holds_the_shipped_section_and_skill() -> None:
+    """This repository runs what it ships: `toki setup` here would change nothing, so a change
+    to `instructions.md` or `skill.md` needs `uv run toki setup` in the same branch."""
+    top = Path(__file__).resolve().parents[1]
+    claude = (top / "CLAUDE.md").read_text(encoding="utf-8")
+    assert files.with_instructions(claude)[0] == claude
+    assert (top / SKILL).read_text(encoding="utf-8") == files.skill_text()

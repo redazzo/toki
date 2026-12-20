@@ -1223,10 +1223,11 @@ def _instructions_file(root: Path, name: str) -> SetupFile:
 
 
 def _skill_file(root: Path) -> SetupFile:
-    """The skill, a file toki owns whole: any text there but the shipped one is replaced."""
-    old = files.repository_text(root, files.SKILL_FILE)
+    """The skill, a file toki owns whole: any text there but the shipped one is replaced, even
+    one that is not UTF-8."""
     new = files.skill_text()
-    action = "create" if old is None else "current" if old == new else "rewrite"
+    same = files.repository_file_is(root, files.SKILL_FILE, new)
+    action = "create" if same is None else "current" if same else "rewrite"
     return SetupFile(str(files.SKILL_FILE), action, new, new)
 
 

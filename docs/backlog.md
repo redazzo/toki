@@ -704,6 +704,21 @@ Whether another agent runs the check unprompted, waits for a background check, a
 and lists every finding is unknown. A check like that one, on the same six public cases
 with the other agent's own command line, would show it.
 
+## `toki setup` offers no skill when the section is in `AGENTS.md`
+
+- **Added:** 2026-12-20
+- **Trigger to act:** a user of a repository whose section is in `AGENTS.md` (with
+  `CLAUDE.md` importing it, say) asks for the skill, or reports Claude sessions there that
+  skip the check.
+
+[ADR-0042](./decisions/0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md),
+decision 6, offers the skill only when the instruction file is `CLAUDE.md`. A repository
+that keeps the section in `AGENTS.md` and has `CLAUDE.md` hold `@AGENTS.md` runs Claude
+Code sessions that could use the skill, but `toki setup` offers none and has no option to
+ask for it. PR #101's review found this; the section alone still tells those sessions to
+run the check. A fix would be an option that asks for the skill whatever the instruction
+file, which changes decision 6 and so needs an ADR.
+
 ## The sweep report does not roll up related groups
 
 - **Priority:** High (set by the user, 2026-12-01)

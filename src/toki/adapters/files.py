@@ -9,6 +9,7 @@ Boundaries). No port: only `cli.py`, `commands.py` and `adapters/home.py` (and `
 ADR-0033) use it, never a stage.
 """
 
+import errno
 import json
 import os
 import re
@@ -311,10 +312,23 @@ def same_repository_file(root: Path, first: Path | str, second: Path | str) -> b
 
 def repository_text(root: Path, name: Path | str) -> str | None:
     """The text of the file `name` at the repository's top `root`, or None when there is none.
+    Raises `OSError` when it is there but cannot be read or is not UTF-8 text."""
+    if not repository_file_exists(root, name):
+        return None
+    path = root / name
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as e:
+        raise OSError(errno.EILSEQ, f"not UTF-8 text: {e.reason}", str(path)) from e
+
+
+def repository_file_is(root: Path, name: Path | str, text: str) -> bool | None:
+    """Whether the file `name` at the repository's top `root` holds exactly `text` (as UTF-8
+    bytes, so a file that is not UTF-8 text is simply not it), or None when there is none.
     Raises `OSError` when it is there but cannot be read."""
     if not repository_file_exists(root, name):
         return None
-    return (root / name).read_text(encoding="utf-8")
+    return (root / name).read_bytes() == text.encode("utf-8")
 
 
 def write_repository_file(root: Path, name: Path | str, text: str) -> Path:

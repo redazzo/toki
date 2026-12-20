@@ -6,10 +6,10 @@ status: current
 
 # The decision rules come from toki, the section is short, and `toki setup` offers a skill
 
-**Date:** 2026-12-20 · **Status:** open: on `feat/toki-rules-from-the-tool`, uncommitted,
-waiting for the user's merge answer, which also accepts
+**Date:** 2026-12-20 · **Status:** merged into `main` (PR #101); the user's merge answer
+accepted
 [ADR-0042](../../decisions/0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md);
-the version bump to 0.9.0 and the release follow it.
+the tag and release of 0.9.0 follow it.
 
 `toki setup` wrote a 111-line section into a repository's `CLAUDE.md` or `AGENTS.md`, and
 every coding session loaded all of it, though about 85 of those lines (what a finding's
@@ -30,8 +30,8 @@ holds what was built, in what order, and what was decided on the way.
 
 ## What was built
 
-All on `feat/toki-rules-from-the-tool`, cut from `main` at `e2c7ad9`, uncommitted until the
-merge answer.
+All on `feat/toki-rules-from-the-tool`, cut from `main` at `e2c7ad9`: one commit for the
+effort (`ce301d8`), the 0.9.0 bump (`9923335`), and the fixes from PR #101's review.
 
 | Session | What |
 |---|---|
@@ -99,11 +99,22 @@ change does not touch. Eight sessions, no re-run, $7.83 as the CLI reports it (n
 - **The deny list stopped every session from running tests**: a deny list by command prefix
   denies a compound command whole. Each report said so and asked.
 
+## PR #101's review
+
+The review found that a file that was not UTF-8 text stopped `toki setup` with a traceback: a skill like that is now replaced, and an instruction file
+like that is reported as one toki cannot read, with nothing written. A test now keeps this
+repository's section and skill equal to the shipped texts, and the run files no longer name
+the home folder in its dashed form. The review also raised that setup writes the skill
+through a symbolic link, which may point outside the repository. That is left as it is: a
+link is the repository owner's choice, toki writes through it as git and editors do, and
+ADR-0042 names the paths toki writes, not where links lead. A guard against links was built
+and taken out, on the user's word that this is not toki's call to make.
+
 ## What is left
 
-- The version bump to 0.9.0, the pull request, and the tag and release, on the user's yes;
-  the release notes name the two new `toki setup --json` `files[].action` values, `rewrite`
-  and `current` (caller-facing before 1.0, ADR-0039, decision 11), and say to run `toki
+- The tag and release of 0.9.0, on the user's yes; the release notes name the three new
+  `toki setup --json` `files[].action` values, `rewrite` and `current`
+  (caller-facing before 1.0, ADR-0039, decision 11), and say to run `toki
   setup` in each repository ([upgrading](../../guides/upgrading-toki.md#across-the-decision-rules-from-the-tool)).
 - `toki status` says nothing of a stale section or skill —
   [backlog entry](../../backlog.md#toki-status-does-not-say-when-a-repositorys-toki-section-or-skill-is-out-of-date)
