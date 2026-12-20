@@ -44,7 +44,8 @@ scripts/check    # the one gate: lint, format, types, tests, docs
 ```
 
 The embedding model runs on torch and transformers. Both are core dependencies, so
-`uv sync` installs them: about 5 GB on Linux, where torch's default build bundles CUDA. (The
+`uv sync` installs them: most of the 5.5 GB above, as torch's default Linux build bundles
+CUDA. (The
 `models` dependency group is empty and kept only so `uv sync --group models`, as older notes
 give it, still works.) The model weights download to the Hugging Face cache
 (`~/.cache/huggingface`) on first use; the GPU is used when torch sees CUDA. The tests
@@ -64,19 +65,19 @@ key. A test that calls a paid service is marked `live` and runs only with `TOKI_
 
 ## Usage
 
-Run toki inside a git repository, or name one with `-C PATH`. The commands below run from a
-checkout, after `uv sync`; with the [installed tool](./docs/guides/installing-toki.md), leave
-out `uv run`. `uv run toki` with no command prints a short start guide, and each command's
-`--help` ends with examples and its exit codes.
+Run toki inside a git repository, or name one with `-C PATH`. The commands below are the
+[installed tool](./docs/guides/installing-toki.md)'s; from a checkout of toki, after
+`uv sync`, put `uv run` in front of each. `toki` with no command prints a short start guide,
+and each command's `--help` ends with examples and its exit codes.
 
 ```bash
-uv run toki setup                          # once per repository: write .toki/config.toml and the instructions
-uv run toki status                         # what is set up, and the fix for what is not
-uv run toki check                          # check uncommitted work against the main branch
-uv run toki check --commits main..my-branch
-uv run toki answer <finding> right         # record your answer to a finding
-uv run toki history                        # count the answers over the saved runs
-uv run toki sweep                          # report copies and near-copies across HEAD
+toki setup                          # once per repository: write .toki/config.toml and the toki section
+toki status                         # what is set up, and the fix for what is not
+toki check                          # check the work on your branch, committed or not
+toki check --commits HEAD~1..HEAD   # check the last commit against the one before it
+toki answer <finding> right         # record your answer to a finding
+toki history                        # count the answers over the saved runs
+toki sweep                          # report copies and near copies across HEAD
 ```
 
 The everyday commands:
@@ -85,30 +86,36 @@ The everyday commands:
   `.toki/config.toml`, the short section of `CLAUDE.md` or `AGENTS.md` that makes the
   repository's coding sessions run `toki check`, and, with `CLAUDE.md`, a skill that does the
   same (`--no-skill` leaves it out); it writes each only after a yes (or `--yes`), and never
-  commits.
-- `toki status` reports the repository, main branch, config, home, index builds and
+  commits: commit the files it wrote, so every clone has them.
+- `toki status` reports the repository, main branch, config, home, indexes and
   model weights, each problem with its fix. It calls no model.
-- `toki check` checks uncommitted work (or `--commits A..B`) against the main branch. It
-  builds the base commit's index first when there is none, prints the findings (each with
+- `toki check` checks the work on your branch, committed or not (or, with `--commits A..B`,
+  commit B against commit A), against the commit where the branch left the main branch. It
+  makes that commit's index first when there is none, prints the findings (each with
   `proof` or its cosine and embedding model, and both sides' places) and saves the
-  run in the repository's own folder under toki's home (`--home`, else `TOKI_HOME`, else
-  `$XDG_DATA_HOME/toki`, else `~/.local/share/toki`). When it shows a finding it ends with the
-  decision rules, how the coding agent decides and records each one. It is report-only: if it errors or runs
-  out of time it still exits 0, and prints what it was doing, the reason and the fix.
+  run in the repository's own folder in toki's home, the folder outside the repository
+  where toki keeps indexes and saved runs (`--home`, else `TOKI_HOME`, else
+  `$XDG_DATA_HOME/toki`, else `~/.local/share/toki`). Saved runs are kept until you delete
+  them; how the home grows, and how to remove toki from a repository or wholly, are in
+  [checking a diff](./docs/guides/checking-a-diff.md#what-a-run-saves) and
+  [installing toki](./docs/guides/installing-toki.md#undo-it). When it shows a finding it
+  ends with the rules, how the coding agent decides and records each one. It is report-only:
+  if it errors or runs out of time it still exits 0, and prints what it was doing, the
+  reason and the fix.
 - `toki answer` records the coding agent's or your answer to a finding in its saved run;
   `toki history` counts those answers over the runs.
-- `toki sweep` lists the copies and near-copies already in a whole commit, report-only
+- `toki sweep` lists the copies and near copies already in a whole commit, report-only
   ([ADR-0037](./docs/decisions/0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md)). It
   judges nothing, lists every group with its cosines and prints a text summary; the
   ranked group report goes to `--out FILE` or, with `--json`, to stdout. A repository can
   declare deliberate copies for it to leave out in `.toki/sweep.toml`.
 
-The low-level commands: `toki index` builds or reuses a commit's index (`--rebuild` replaces
+The low-level commands: `toki index` makes or reuses a commit's index (`--rebuild` replaces
 a damaged one), and `toki instructions` prints the section `toki setup` adds (with `--decide`,
-the decision rules `toki check` prints after its findings). Every command
+the rules `toki check` prints after its findings). Every command but `toki instructions`
 prints text by default and one JSON document with `--json`.
 
-`check` and `sweep` call no model but the embedder, which runs locally under the shipped
+`check` and `sweep` call no model but the embedding model, which runs locally under the shipped
 configs, so no code leaves the machine. Without `--config` a command runs under the
 repository's `.toki/config.toml`, else under `v6`: TypeScript and Python settings, hash
 proof on, an instruction for the embedding model, and no judge. `--config` takes the name
@@ -120,7 +127,7 @@ Where each subject is described:
 
 - step by step, with troubleshooting: [checking a diff](./docs/guides/checking-a-diff.md) and
   [running a sweep](./docs/guides/running-a-sweep.md);
-- the commands, their output and exit codes:
+- the commands, their output and exit codes (each command's `--help` lists its own):
   [the pipeline reference](./docs/reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy);
   the findings document and the sweep report: its
   [findings schema](./docs/reference/diff-check-pipeline.md#findings-schema);

@@ -3,7 +3,7 @@
 `toki check` only catches duplication introduced by a new diff. To surface pre-existing
 duplication across your codebase, use `toki sweep`: it runs an all-pairs comparison across
 every function and block in a commit (comparing functions to functions and blocks to blocks)
-and clusters exact and near-duplicates into groups.
+and clusters copies and near copies into groups.
 
 Sweeps are strictly report-only. You—or a coding agent—inspect the groups and decide what to
 consolidate. Run a sweep when you first adopt toki, and periodically afterward to clear
@@ -11,7 +11,7 @@ accumulated duplication. Unlike `toki check`, it isn't part of your commit loop.
 
 ## 1. Define the scope
 
-A unit is included if it lives under your config's `source_roots` (`["src"]` by default) at
+A function or block is included if it lives under your config's `source_roots` (`["src"]` by default) at
 any depth and passes the standard noise filter: at least 5 statements for functions and 3 for
 blocks, excluding tests, type declarations, generated code, and vendored files. `toki setup`
 populates `source_roots` in `.toki/config.toml`, and `toki status` shows how many files it
@@ -43,8 +43,9 @@ groups.
 toki sweep --rev main --out ~/reports/sweep.json
 ```
 
-`--rev` defaults to `HEAD`. If the commit isn't indexed yet, `toki sweep` builds the index
-first (or reuses an existing index from `toki check`). Including index creation, a full sweep
+`--rev` defaults to `HEAD`. A sweep reads only that commit, so uncommitted work is not in
+it: commit it first, or run `toki check` on it. If the commit isn't indexed yet,
+`toki sweep` makes the index first (or reuses an existing index from `toki check`). Including index creation, a full sweep
 took 34 seconds on hono (single GPU) and 49–127 seconds on redis-py.
 
 While the report doesn't quote source code, it does list file paths and function names. For
@@ -60,26 +61,27 @@ OpenAI-compatible API:
 toki sweep: 13 groups of copies to look at in 30ec57992f93
   under config v6, cosines from Qwen/Qwen3-Embedding-0.6B
 
-g-near_copies-d75abe53105ad19a  2 functions (near_copies), best cosine 0.968
+g-near_copies-d75abe53105ad19a  2 functions (near copies), best cosine 0.968
   src/toki/adapters/py_parser.py:239-270 _statements
   src/toki/adapters/ts_parser.py:393-441 _statements
 
-g-near_copies-ff8d60f226a1e306  2 functions (near_copies), best cosine 0.954
+g-near_copies-ff8d60f226a1e306  2 functions (near copies), best cosine 0.954
   src/toki/adapters/hf_embedder.py:299-310 HuggingFaceEmbedder.embed
   src/toki/adapters/voyage_embedder.py:124-139 VoyageEmbedder.embed
 ```
 
 Each group includes an ID, size, kind, and member list. There are two kinds:
 
-- **Copy groups (`copies`)**: Units with identical normalized code. In a 100-group audit by a
+- **Copy groups (`copies` in the JSON report)**: Functions or blocks with identical
+  normalized code. In a 100-group audit by a
   panel of LLM agents, 100% of copy groups were accurate.
-- **Near-copy groups (`near_copies`)**: Mutual nearest neighbors in embedding space with a
+- **Near-copy groups (`near_copies` in the JSON report)**: Mutual nearest neighbors in embedding space with a
   cosine of at least `0.85`. Treat these as leads—roughly half of sampled near-copy groups
   were accurate.
 
 The excerpt above shows why inspection matters: the two `_statements` functions implement the
 same traversal across two language parsers, while the two `embed` methods belong to separate
-embedder backends. Only reading the code tells you which—if either—should be consolidated.
+embedding backends. Only reading the code tells you which—if either—should be consolidated.
 
 ## 5. Triage each group
 
@@ -90,11 +92,12 @@ clones that maintainers later fixed or consolidated appeared at rank 250 or belo
 at the top.
 
 For each group, apply the same two checks as a diff finding
-([Reading findings](findings.md#the-decision-protocol)): are they functionally equivalent,
+([Reading findings](findings.md#the-rules)): are they functionally equivalent,
 and has one drifted from the other (`git log -L`)? Always get the code owner's approval
 before refactoring.
 
-For large reports, start with `roll_up`:
+For large reports, start with the JSON report's `roll_up` (written with `--out FILE` or
+`--json`; the text summary has no roll-up):
 - `findings` merges nested groups within the same file (a function and its inner blocks
   usually represent one issue).
 - `places` highlights files containing multiple consolidated findings where a single refactor
@@ -106,7 +109,7 @@ shared structural boilerplate.
 
 ## Sweep limitations
 
-- **No hash proof.** Sweeps catch whole units with identical normalized code, but short
+- **No hash proof.** Sweeps catch whole functions and blocks with identical normalized code, but short
   copied runs inside otherwise different functions are only caught by `toki check`.
 - **Doesn't fail open.** Config errors (like a malformed `.toki/sweep.toml`) abort the sweep
   with a fix message and write no report.

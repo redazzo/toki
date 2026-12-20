@@ -2,6 +2,7 @@
 loaded and nothing is called. There is no judge to report (ADR-0035, A8)."""
 
 import json
+import os
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -63,7 +64,7 @@ def test_a_ready_repository_reports_each_thing_and_no_judge_or_anthropic(
     for label in ("repository:", "main branch:", "config:", "home:", "index:"):
         assert f"\n  {label}" in out
     words = " ".join(out.split())  # long lines wrap
-    assert "not made yet" in words and "none built yet" in words
+    assert "not made yet" in words and "none made yet" in words
     assert "judge" not in words and "Anthropic" not in words  # A8; ADR-0034, decision 2
 
     code, document = repo.document(capsys)
@@ -99,7 +100,7 @@ def test_it_says_whether_the_index_the_work_is_compared_with_is_built(
 
     _, document = repo.document(capsys)
     assert document["items"]["index"]["found"] == (
-        f"1 build in {repo.data()}; the one your work is compared with is built"
+        f"1 index in {repo.data()}; the commit your work is compared with has one"
     )
     assert _files(repo.data()) == before  # the store only read
 
@@ -109,7 +110,7 @@ def test_it_says_whether_the_index_the_work_is_compared_with_is_built(
     repo.fx._git("branch", "-f", "main", "HEAD")
     _, document = repo.document(capsys)
     assert "none yet of" in document["items"]["index"]["found"]
-    assert "the next check builds it" in document["items"]["index"]["found"]
+    assert "the next check makes it" in document["items"]["index"]["found"]
 
 
 def _files(data: Path) -> dict[str, bytes]:
@@ -135,7 +136,7 @@ def test_a_store_of_another_schema_is_reported_with_how_to_delete_it(
     assert code == 0 and document["status"] == "problems"
     index = document["items"]["index"]
     assert index["found"] == f"the store in {data} cannot be used"
-    assert "schema 1" in index["problem"] and index["problem"].endswith("store.sqlite-shm")
+    assert "schema 1" in index["problem"] and index["problem"].endswith("store.sqlite-shm`")
 
 
 def test_no_main_branch_is_a_problem_that_names_main(
@@ -189,6 +190,27 @@ def test_a_bad_config_or_a_refused_home_is_reported_with_the_rest_and_exits_2(
     assert "index" not in document["items"]
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root writes in any folder")
+def test_a_home_that_cannot_be_written_is_a_problem_not_ready(
+    repo: Repo, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """The walk-through: a home in a folder this user cannot write was "ready", and "the first
+    check makes it", and the first check then failed."""
+    locked = tmp_path / "locked"
+    locked.mkdir(mode=0o555)
+    try:
+        code, document = repo.document(capsys, "--home", str(locked))
+    finally:
+        locked.chmod(0o755)
+    item = document["items"]["home"]
+    assert (code, document["status"]) == (0, "problems")
+    assert item["found"].endswith(", not made yet")
+    assert item["problem"] == (
+        f"{locked} cannot be written, so a check cannot save its index or runs there; make it"
+        " writable, or name another home with --home or TOKI_HOME"
+    )
+
+
 def test_a_repositorys_own_config_is_named_with_what_it_sets(
     repo: Repo, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -219,11 +241,13 @@ def test_a_judge_key_in_the_repositorys_config_is_a_problem_in_status_and_setup(
     cli.main(["status", "--json", *where])
     out = capsys.readouterr()
     problem = json.loads(out.out)["items"]["config"]["problem"]
-    assert "sets judge_backend, ignored" in problem and problem.endswith("delete the line")
+    assert "sets judge_backend, which toki no longer uses" in problem and problem.endswith(
+        "delete the line"
+    )
     assert "judge_backend" not in out.err  # said once, in the item
     cli.main(["setup", "--json", "--yes", *where])
     checks = json.loads(capsys.readouterr().out)["checks"]
-    assert "sets judge_backend, ignored" in checks["items"]["config"]["problem"]
+    assert "sets judge_backend, which toki no longer uses" in checks["items"]["config"]["problem"]
 
 
 def test_it_counts_the_files_toki_parses_and_says_when_none_is_under_the_roots(
@@ -237,7 +261,7 @@ def test_it_counts_the_files_toki_parses_and_says_when_none_is_under_the_roots(
     _, document = repo.document(capsys)
     roots = document["items"]["source_roots"]
     assert roots == {
-        "found": "src: 4 of the 4 files at HEAD are under them, 2 of them parseable",
+        "found": "src: 4 of the 4 files at HEAD are under them, 2 of them in a language toki reads",
         "problem": None,
     }
 
@@ -247,7 +271,9 @@ def test_it_counts_the_files_toki_parses_and_says_when_none_is_under_the_roots(
     code, document = repo.document(capsys)
     roots = document["items"]["source_roots"]
     assert code == 0 and document["status"] == "problems"
-    assert roots["found"] == "src: 2 of the 2 files at HEAD are under them, 0 of them parseable"
+    assert roots["found"] == (
+        "src: 2 of the 2 files at HEAD are under them, 0 of them in a language toki reads"
+    )
     # toki parses the test file, but a glob drops it: the problem names the glob.
     assert roots["problem"].startswith(
         "exclude_globs drops every file at HEAD that toki parses, by **/*.test.* (1 file), so"
@@ -256,10 +282,10 @@ def test_it_counts_the_files_toki_parses_and_says_when_none_is_under_the_roots(
     )
 
 
-def test_outside_a_repository_it_fails_with_exit_1(
+def test_outside_a_repository_it_exits_2(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert cli.main(["status", "-C", str(tmp_path)]) == 1
+    assert cli.main(["status", "-C", str(tmp_path)]) == 2
     assert "is not in a git working tree" in capsys.readouterr().err
 
 

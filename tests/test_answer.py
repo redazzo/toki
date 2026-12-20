@@ -53,7 +53,7 @@ def test_records_the_users_answer_in_the_latest_run_that_showed_it(
         "  planted as a test: not answered",
         "  decision: not answered",
         "  note: same rule",
-        f"Saved in {runs.dir / '2' / 'answers.json'}; `toki history` counts it",
+        f"Saved in {runs.dir / '2' / 'answers.json'}; `toki history` counts it under config v2",
     ]
     assert runs.entry("2", "f-aaaa")["user"]["right"] is True
     assert runs.entry("1", "f-aaaa")["user"]["right"] is None
@@ -77,6 +77,46 @@ def test_a_later_answer_keeps_the_fields_it_does_not_give(runs: Runs) -> None:
     }
 
 
+def test_a_second_answer_says_what_it_changed(
+    runs: Runs, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """F40: an answer given again says which fields it changed, and what they held."""
+    save(runs.dir, "1", {"f-aaaa": {}})
+    assert runs.answer("f-aaaa", "right", "--note", "same rule") == 0
+    capsys.readouterr()
+    assert runs.answer("f-aaaa", "wrong", "--note", "same rule", "--changed") == 0
+    assert capsys.readouterr().out.splitlines()[:6] == [
+        "toki answer: recorded the user's answer to f-aaaa, changing what an earlier answer said",
+        "  right: no (was yes)",
+        "  led to a change: yes",
+        "  planted as a test: not answered",
+        "  decision: not answered",
+        "  note: same rule",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("version", "planted", "said"),
+    [
+        ("v1", False, "`toki history` counts it under config v1"),
+        ("v2", True, "`toki history` leaves it out of its counts, as a copy planted as a test"),
+        (None, False, "`toki history` cannot count it, as that run's config is not known"),
+    ],
+)
+def test_the_answer_says_how_history_counts_it(
+    runs: Runs,
+    capsys: pytest.CaptureFixture[str],
+    version: str | None,
+    planted: bool,
+    said: str,
+) -> None:
+    """F41: an answer goes to the run that showed the finding, under that run's config, which
+    may not be the one `toki history` counts by default; the last line says which."""
+    save(runs.dir, "1", {"f-aaaa": {}}, version=version)
+    assert runs.answer("f-aaaa", "right", *(["--planted"] if planted else [])) == 0
+    assert capsys.readouterr().out.splitlines()[-1].endswith(said)
+
+
 def test_records_the_agents_answer_as_json(runs: Runs, capsys: pytest.CaptureFixture[str]) -> None:
     save(runs.dir, "1", {"f-aaaa": {}})
     evidence = "src/a.ts:3 checks the cart, src/b.ts:9 the order"
@@ -89,6 +129,8 @@ def test_records_the_agents_answer_as_json(runs: Runs, capsys: pytest.CaptureFix
         "answers_file": str(runs.dir / "1" / "answers.json"),
         "who": "llm",
         "answer": {"decision": "keep", "evidence": evidence},
+        "replaced": {},
+        "counted_under": "v2",
     }
     assert runs.entry("1", "f-aaaa")["user"]["right"] is None
 

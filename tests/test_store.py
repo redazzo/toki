@@ -114,7 +114,7 @@ def test_removed_builds_take_their_records_and_units_and_nothing_else(store: Sto
     store.use_build("b2")
     assert store.get_units([UNIT.id]) == {UNIT.id: UNIT}  # the last one left
     store.use_build("b1")
-    with pytest.raises(AdapterError, match="b1 is not in the store"):
+    with pytest.raises(AdapterError, match=r"build b1\) was deleted"):
         store.get_units([])
     assert store.get_suppression(entry.pair_fingerprint) is not None
     assert set(store.get_vectors("e", ["h"])) == {"h"} and store.get_transform(KEY) is not None
@@ -141,7 +141,7 @@ def test_a_removal_is_one_transaction_and_is_synced(tmp_path: Path) -> None:
         store._conn.execute(
             "CREATE TRIGGER no BEFORE DELETE ON builds BEGIN SELECT RAISE(ABORT, 'no'); END"
         )
-        with pytest.raises(AdapterError, match="cannot remove"):
+        with pytest.raises(AdapterError, match="cannot delete their records"):
             store.remove_builds(["b3"])
         store.use_build("b3")
         assert store.get_units([UNIT.id]) == {UNIT.id: UNIT}
@@ -186,7 +186,7 @@ def test_runs_and_hash_only_units_round_trip(store: Store) -> None:
     assert store.runs_by_fingerprint(["fp-a"]) == {}
     store.remove_builds(["b1"])
     store.use_build("b1")
-    with pytest.raises(AdapterError, match="not in the store"):
+    with pytest.raises(AdapterError, match="was deleted meanwhile"):
         store.runs_by_fingerprint(["fp-a"])
 
 
@@ -236,7 +236,7 @@ def test_a_publication_is_invisible_until_it_is_whole(tmp_path: Path) -> None:
         for s in (reader, writer):
             assert s.get_builds()[0] == _info("b1")
             s.use_build("b2")
-            with pytest.raises(AdapterError, match="not in the store"):
+            with pytest.raises(AdapterError, match="was deleted meanwhile"):
                 s.get_units([BLOCK.id])
         writer._conn.execute("DROP TRIGGER full")
         writer.publish_build(_info("b2"), [BLOCK])
@@ -398,7 +398,7 @@ def test_a_store_of_another_schema_is_refused_and_left_as_it_was(
     message = str(refused.value)
     assert f"{path} is a toki store of schema {version}" in message
     assert f"reads only schema {SCHEMA_VERSION}" in message
-    assert "cached vectors, transforms, event log and index builds" in message
+    assert "the code it embedded and the records of its indexes and runs" in message
     assert f"rm -f '{path}' '{path}-wal' '{path}-shm'" in message
     with sqlite3.connect(path) as conn:
         assert conn.execute("SELECT version FROM schema_version").fetchall() == [(version,)]

@@ -30,7 +30,7 @@ from typing import IO, Any
 
 from toki.adapters import files
 from toki.adapters.git_repo import no_commit, run_git
-from toki.model import BuildKey
+from toki.model import WAIT, BuildKey, TokiError
 
 _POLL_S = 1.0
 # How long one other holder may keep the lock from a run: the longest holder is a first build
@@ -58,11 +58,12 @@ _IDENTITY = {
 }
 
 
-class StepError(Exception):
-    """A command cannot go on; `stage` names the step that failed."""
+class StepError(TokiError):
+    """A command cannot go on; `stage` names the step that failed. `str()` is the message
+    alone, as `reason` is."""
 
-    def __init__(self, stage: str, message: str) -> None:
-        super().__init__(message)
+    def __init__(self, stage: str, message: str, fix: str | None = None) -> None:
+        super().__init__(message, fix=fix)
         self.stage = stage
 
 
@@ -74,18 +75,63 @@ class HomeError(StepError):
         super().__init__("home", message)
 
 
+class NoRepositoryError(StepError):
+    """`-C` names no directory, or a place in no git working tree: a bad command line, exit 2
+    in every command but `check`, which fails open (ADR-0039, decision 5, amended 2026-12-20)."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__("git", message)
+
+
 # --- The repository checked: read, and unreferenced objects added, nothing else ---------------
 
 
 def repo_root(repo: Path) -> Path:
-    """The top of the working tree `repo` is in; `StepError` saying so when it is in none."""
+    """The top of the working tree `repo` is in; `NoRepositoryError` when it is no directory,
+    or git says it is in no repository; `StepError`, with git's words, when git cannot be run
+    or fails otherwise (it refuses a repository another user owns, say)."""
     if not repo.is_dir():
-        raise StepError("git", f"there is no directory {repo}: name a repository with -C PATH")
-    failed = (
-        f"{repo.resolve()} is not in a git working tree: run toki inside a repository, or name"
-        " one with -C PATH"
+        raise NoRepositoryError(f"there is no directory {repo}: name a repository with -C PATH")
+
+    def no_repository(code: int, said: str) -> StepError | None:
+        # git's words, read in its own untranslated locale: outside any repository, or in
+        # one with no working tree (inside `.git`, or a bare repository).
+        if "not a git repository" not in said and "must be run in a work tree" not in said:
+            return None
+        return NoRepositoryError(
+            f"{repo.resolve()} is not in a git working tree: run toki inside a repository, or"
+            " name one with -C PATH"
+        )
+
+    top = run_git(
+        repo,
+        "rev-parse",
+        "--show-toplevel",
+        error=_step_error,
+        env={"LC_ALL": "C"},
+        refuse=no_repository,
     )
-    return Path(_git(repo, "rev-parse", "--show-toplevel", failed=failed))
+    return Path(os.fsdecode(top).strip())
+
+
+class _NoCommitError(Exception):
+    """`git rev-parse --verify -q` found no commit: it exits 1 and says nothing."""
+
+
+def _unborn(code: int, said: str) -> Exception | None:
+    return _NoCommitError() if code == 1 and not said else None
+
+
+def has_commit(root: Path) -> bool:
+    """Whether the repository at `root` has a commit at HEAD: False in one with no commit
+    yet; `StepError` when git cannot be run or fails otherwise."""
+    try:
+        run_git(
+            root, "rev-parse", "--verify", "-q", "HEAD^{commit}", error=_step_error, refuse=_unborn
+        )
+    except _NoCommitError:
+        return False
+    return True
 
 
 def repo_key(root: Path) -> str:
@@ -159,8 +205,8 @@ def _origin_head(root: Path) -> str | None:
 def merge_base(root: Path, ref: str) -> str:
     """The merge base of HEAD and `ref`; `StepError` saying what to do when there is none."""
     failed = (
-        f"HEAD and {ref.removeprefix('refs/heads/')} share no commit, so there is no base to"
-        " check your work against: name the branch it started from with --main, or check two"
+        f"HEAD and {ref.removeprefix('refs/heads/')} share no commit, so there is no commit to"
+        " compare your work with: name the branch it started from with --main, or check two"
         " commits with --commits A..B"
     )
     return _git(root, "merge-base", "HEAD", ref, failed=failed)
@@ -363,6 +409,13 @@ def is_made(own: Path) -> bool:
     return own.is_dir()
 
 
+def unwritable(own: Path) -> Path | None:
+    """The folder that keeps a run from making or writing `own`: `own`, or the nearest of its
+    parents that exists, when this user cannot write in it. None when it can."""
+    folder = next(p for p in (own, *own.parents) if p.exists())
+    return None if os.access(folder, os.W_OK | os.X_OK) else folder
+
+
 def run_dirs(runs: Path) -> list[Path]:
     """The run folders in `runs`: named by start time, so oldest first."""
     return sorted(runs.glob("*/"))
@@ -401,7 +454,8 @@ def locked(
     `wait_s` seconds. Each holder writes its pid and start time into the file, and a waiter
     restarts its clock when that changes, so a queue of healthy runs, each within `wait_s`,
     never times out. The system releases the lock when the process ends, however it ends.
-    `waiting` is called once, when the run first waits.
+    `waiting` is called once, when the run first waits. The `StepError` leaves `--wait` out,
+    which not every command takes: its `fix` is `WAIT`, which a command that takes it words.
     """
     with path.open("a+") as f:  # "a+", not "w": a waiter must not erase the holder's mark
         mode = fcntl.LOCK_SH if shared else fcntl.LOCK_EX
@@ -440,9 +494,9 @@ def _acquire(
             elif now - since >= wait_s:
                 message = (
                     f"another toki run has held this repository's lock ({path}) for over"
-                    f" {wait_s:g} s: run again once it ends, or wait longer with --wait SECONDS"
-                )
-                raise StepError("lock", message) from None
+                    f" {wait_s:g} s: run again once it ends"
+                )  # a command that takes --wait adds it (`WAIT`)
+                raise StepError("lock", message, WAIT) from None
             if not waited:
                 if waiting is not None:
                     waiting()

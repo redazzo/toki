@@ -25,6 +25,9 @@ from typing import Any, Self
 import numpy as np
 
 from toki.model import (
+    CHECK_ACCESS,
+    CHECK_DISK,
+    FREE_SPACE,
     AdapterError,
     BuildKey,
     Change,
@@ -45,6 +48,7 @@ from toki.model import (
     TransformKind,
     Unit,
     Vector,
+    os_words,
 )
 
 _NAME = "sqlite"
@@ -165,13 +169,15 @@ class SqliteStore:
                 self._wal()
             self._conn.execute("PRAGMA synchronous=NORMAL")
             self._open()
-        except (sqlite3.Error, OSError) as e:
+        except sqlite3.Error as e:
+            raise AdapterError(_NAME, _said(path, e)) from e
+        except OSError as e:
             fix = (
                 "check that it can be read, or name another home with --home"
                 if read_only
                 else "check that its directory can be written, or name another home with --home"
             )
-            raise AdapterError(_NAME, f"cannot open {path}: {e}; {fix}") from e
+            raise AdapterError(_NAME, f"cannot open {path}: {os_words(e)}; {fix}") from e
 
     def close(self) -> None:
         self._conn.close()
@@ -207,7 +213,9 @@ class SqliteStore:
                     (*record, *counts),
                 )
         except sqlite3.Error as e:
-            raise AdapterError(_NAME, f"cannot publish build {info.build}: {e}") from e
+            raise AdapterError(
+                _NAME, f"cannot record the new index (build {info.build}): {_said(self.path, e)}"
+            ) from e
 
     def get_builds(self) -> Sequence[IndexInfo]:
         rows = self._read(
@@ -234,8 +242,8 @@ class SqliteStore:
                     self._conn.executemany("DELETE FROM builds WHERE build = ?", rows)
             finally:
                 self._conn.execute("PRAGMA synchronous=NORMAL")
-        except sqlite3.Error as e:
-            raise AdapterError(_NAME, f"cannot remove old builds: {e}") from e
+        except sqlite3.Error as e:  # shown only as why old indexes were not deleted
+            raise AdapterError(_NAME, f"cannot delete their records from {self.path}: {e}") from e
 
     def use_build(self, build: str) -> None:
         self._build = build
@@ -418,7 +426,11 @@ class SqliteStore:
         """Called after reading: a build is removed whole, so one still there now was whole
         in every read before."""
         if not self._read("SELECT 1 FROM builds WHERE build = ?", [build]):
-            raise AdapterError(_NAME, f"index build {build} is not in the store (pruned?)")
+            raise AdapterError(
+                _NAME,
+                f"the index it was reading (build {build}) was deleted meanwhile by another toki"
+                " run, which made a newer one; run it again",
+            )
 
     def _runs(self, build: str, fingerprints: list[str]) -> list[tuple[str, StatementRun]]:
         """The build's hash rows whose fingerprint is among `fingerprints`, ordered by unit id
@@ -437,7 +449,7 @@ class SqliteStore:
             with self._conn:
                 self._conn.executemany(sql, rows)
         except sqlite3.Error as e:
-            raise AdapterError(_NAME, str(e)) from e
+            raise AdapterError(_NAME, _said(self.path, e)) from e
 
     def _read_in(self, sql: str, params: list[str], keys: list[str]) -> list[tuple[Any, ...]]:
         """`sql` over `keys`, whose placeholders go in its `{}`, after `params`, in batches:
@@ -452,7 +464,32 @@ class SqliteStore:
         try:
             return self._conn.execute(sql, params).fetchall()
         except sqlite3.Error as e:
-            raise AdapterError(_NAME, str(e)) from e
+            raise AdapterError(_NAME, _said(self.path, e)) from e
+
+
+# The step for a store SQLite cannot use, by the primary result code of its error, and the
+# step for any other code.
+_SQLITE_STEPS = {
+    sqlite3.SQLITE_BUSY: "another program holds it: run again once that ends",
+    sqlite3.SQLITE_LOCKED: "another program holds it: run again once that ends",
+    sqlite3.SQLITE_FULL: FREE_SPACE,
+    sqlite3.SQLITE_IOERR: CHECK_DISK,
+    sqlite3.SQLITE_READONLY: "check that you can write it, or name another home with --home",
+    sqlite3.SQLITE_PERM: "check that you can write it, or name another home with --home",
+    sqlite3.SQLITE_CANTOPEN: (
+        "check that you can read and write it, or name another home with --home"
+    ),
+    sqlite3.SQLITE_CORRUPT: "it is damaged: move it away, or name another home with --home",
+    sqlite3.SQLITE_NOTADB: "it is damaged: move it away, or name another home with --home",
+}
+_SQLITE_STEP = CHECK_ACCESS
+
+
+def _said(path: Path | str, error: sqlite3.Error) -> str:
+    """What SQLite said of the store at `path`, with the file and the step for its kind."""
+    code = getattr(error, "sqlite_errorcode", None)
+    step = _SQLITE_STEPS.get(-1 if code is None else code & 0xFF, _SQLITE_STEP)
+    return f"toki's store {path} cannot be used ({error}): {step}"
 
 
 def _refusal(path: Path | str, version: int) -> str:
@@ -460,9 +497,10 @@ def _refusal(path: Path | str, version: int) -> str:
     (ADR-0040, decision 12)."""
     return (
         f"{path} is a toki store of schema {version}, and this toki reads only schema "
-        f"{SCHEMA_VERSION}. Deleting it loses its cached vectors, transforms, event log and "
-        "index builds; later runs rebuild the index. To delete it: "
-        "rm -f " + " ".join(shlex.quote(f"{path}{end}") for end in ("", "-wal", "-shm"))
+        f"{SCHEMA_VERSION}. Deleting it loses what it saved, the code it embedded and the"
+        " records of its indexes and runs; later runs make the index again. To delete it: `rm -f "
+        + " ".join(shlex.quote(f"{path}{end}") for end in ("", "-wal", "-shm"))
+        + "`"
     )
 
 

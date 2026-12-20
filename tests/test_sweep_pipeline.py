@@ -240,7 +240,7 @@ def test_the_sweep_text_lists_every_group_with_its_members(
     assert lines[0] == f"toki sweep: 2 groups of copies to look at in {COMMIT}"
     assert lines[1] == f"  under config t, cosines from {CONFIG.embedding_model}"
     assert "2 functions (copies), best cosine 1.000" in out
-    assert "2 functions (near_copies), best cosine 0.950" in out
+    assert "2 functions (near copies), best cosine 0.950" in out
     assert "src/a.ts:1-10 a" in out and "src/d.ts:1-10 d" in out
     assert "judge" not in out and "verdict" not in out
 

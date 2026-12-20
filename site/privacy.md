@@ -33,12 +33,12 @@ of locally: any service with OpenAI's embeddings API, such as OpenRouter
 (`embedding_url = "https://openrouter.ai/api/v1/embeddings"`, with the model in
 `embedding_model` and the name of the variable holding your key in `embedding_key_env`),
 or Voyage AI (`embedding_model = "voyage-code-3"`). This sends your code to that service,
-the whole codebase when the index is built, and bills per token. `toki status` shows the
+the whole codebase when the index is made, and bills per token. `toki status` shows the
 service's host and the variable your key is read from, and every check, index and sweep
 names them before it sends code. A branch or a cloned repository's config can name any host,
 and any environment variable as the key, so read an untrusted repository's
 `.toki/config.toml` before you run toki there. toki does not check whether the repository is
-public, so name only a service your code may go to. No shipped preset uses one.
+public, so name only a service your code may go to. No shipped config uses one.
 
 See
 [where code can leave the machine](https://github.com/redazzo/toki/blob/main/docs/reference/architecture.md#where-code-can-leave-the-machine)

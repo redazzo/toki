@@ -89,7 +89,12 @@ class VectorCache:
             chunk = missing[start : start + _CACHE_CHUNK]
             vectors = self._embedder.embed([by_hash[h] for h in chunk])
             if not np.isfinite(vectors).all():  # would be reused by every later build
-                raise StageError(_STAGE, "the embedder returned a vector that is not finite")
+                raise StageError(
+                    _STAGE,
+                    "the embedding model gave a vector holding a value that is not a number, so"
+                    " none of this batch was kept; run it again, and if it happens again, please"
+                    " report it",
+                )
             new = dict(zip(chunk, vectors, strict=True))
             self._store.put_vectors(identity, new)
             found.update(new)
@@ -161,7 +166,12 @@ def split(text: str, embedder: Embedder, breaks: Sequence[int] = ()) -> list[str
         inner = [i + 1 for i, c in enumerate(text[:-1]) if c.isspace()]
     if not inner:
         if len(text) < 2:
-            raise StageError(_STAGE, "a single character exceeds the model's input")
+            raise StageError(
+                _STAGE,
+                f"one character is over the {embedder.max_tokens} tokens the embedding model"
+                " takes in one text, so the code cannot be split to fit; raise"
+                " embedding_max_tokens in the config if it sets one, else please report it",
+            )
         inner = [len(text) // 2]
     cut = min(inner, key=lambda b: abs(b - len(text) / 2))
     rest = [b - cut for b in inner if b > cut]
@@ -194,7 +204,11 @@ def fit_transform(raw: Vector, config: Config) -> FittedTransform:
     if config.transform is TransformKind.NONE:
         return FittedTransform(TransformKind.NONE, np.zeros(x.shape[1], np.float32))
     if len(x) < 2:
-        raise StageError(_STAGE, f"fitting {config.transform} needs at least 2 vectors")
+        raise StageError(
+            _STAGE,
+            "the commit has only one function or block toki can index, and an index needs two"
+            " or more to compare: commit more code, or index another commit",
+        )
     mean = x.mean(axis=0)
     if config.transform is TransformKind.MEAN_CENTRE:
         return FittedTransform(TransformKind.MEAN_CENTRE, mean.astype(np.float32))

@@ -183,7 +183,7 @@ def test_a_unit_without_a_fingerprint_raises(store: Store, index: FakeVectorInde
 
 def test_a_suppressed_pair_without_a_current_vector_raises(store: Store) -> None:
     store.add_suppression(_entry())
-    with pytest.raises(StageError, match="no current vector"):
+    with pytest.raises(StageError, match="holds no vector for"):
         suppress([_pair()], {NEW.id: A}, FakeVectorIndex(), store, CONFIG)
 
 

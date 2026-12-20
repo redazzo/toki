@@ -84,7 +84,7 @@ def test_without_breaks_line_starts_are_used_then_spaces_then_the_middle() -> No
     e = FakeEmbedder(max_tokens=2)
     assert split("a b\nc d", e) == ["a b\n", "c d"]
     assert split("a b c d", e) == ["a b ", "c d"]
-    with pytest.raises(StageError, match="single character"):
+    with pytest.raises(StageError, match="one character is over"):
         split("abcd", FakeEmbedder(max_tokens=0))  # halved down to one character
 
 
@@ -166,7 +166,7 @@ def test_a_stopped_build_keeps_the_chunks_it_finished(monkeypatch: pytest.Monkey
 def test_a_vector_that_is_not_finite_is_never_cached(monkeypatch: pytest.MonkeyPatch) -> None:
     store, e = FakeStore(), FakeEmbedder()
     monkeypatch.setattr(e, "embed", lambda texts: np.full((len(texts), 4), np.nan, np.float32))
-    with pytest.raises(StageError, match="not finite"):
+    with pytest.raises(StageError, match="not a number"):
         VectorCache(store, e).embed(["x"])
     assert store.vectors == {}
 
@@ -451,7 +451,7 @@ def test_an_instruction_goes_in_front_of_every_text_as_one_string(
     end = e._suffix
     assert sorted(fed) == sorted([[ord(c) for c in front + t] + end for t in ("a", "bc")])
     # The instruction counts against the input length: a text that fits bare may not fit.
-    with pytest.raises(AdapterError, match="split it"):
+    with pytest.raises(AdapterError, match="toki splits longer code"):
         e.embed(["y" * (e.max_tokens - len(front) + 1)])
     with pytest.raises(AdapterError, match="no node vectors with an instruction"):
         e.embed_nodes("a = 1", [(0, 5)])

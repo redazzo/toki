@@ -40,7 +40,7 @@ from typing import Any, Literal
 import numpy as np
 import numpy.typing as npt
 
-from toki.model import AdapterError, Vector
+from toki.model import AdapterError, Vector, words_of
 
 _NAME = "hf_embedder"
 # What to do when torch or transformers is missing. Both are core dependencies, so the
@@ -51,6 +51,33 @@ INSTALL_HINT = (
     "`uv tool install --reinstall git+https://github.com/redazzo/toki` "
     "(in a checkout: `uv sync`)"
 )
+# What to try when a model or a file it needs cannot be fetched from Hugging Face.
+DOWNLOAD_HINT = (
+    "the first run downloads it from Hugging Face, so check the network connection and the"
+    " free disk space, then run it again"
+)
+
+
+def too_long(tokens: int, limit: int) -> str:
+    """The message for a text over the embedding model's input, which stage 3 should have
+    split: a bug, not something a person can fix."""
+    return (
+        f"code of {tokens} tokens is over the {limit} the embedding model takes in one text,"
+        " though toki splits longer code before it embeds it; please report it"
+    )
+
+
+def model_failed(error: BaseException, device: str) -> str:
+    """The message for the embedding model failing to load or run on `device`: out of memory
+    (several runs at once share one GPU), with its step, or what it said, as a bug."""
+    where = "GPU" if device.startswith("cuda") else "CPU"
+    if "out of memory" in str(error).lower():
+        return (
+            f"the embedding model ran out of memory on the {where}; another toki run or"
+            " program may be using it: run one check, index or sweep at a time, then run"
+            " it again"
+        )
+    return f"the embedding model failed on the {where}: {words_of(error)}; please report it"
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,7 +153,11 @@ def batches(
 def _spec(model: str) -> ModelSpec:
     spec = MODELS.get(model)
     if spec is None:
-        raise AdapterError(_NAME, f"unknown model {model!r}; known: {', '.join(MODELS)}")
+        raise AdapterError(
+            _NAME,
+            f"unknown model {model!r}; known: {', '.join(MODELS)}; set embedding_model to one"
+            " of them",
+        )
     return spec
 
 
@@ -251,10 +282,10 @@ class HuggingFaceEmbedder:
             )
         except (OSError, ValueError) as e:
             raise AdapterError(
-                _NAME,
-                f"cannot load the embedding model {model}: {e}; the first run downloads it from"
-                " Hugging Face, so check the network connection and the free disk space",
+                _NAME, f"cannot load the embedding model {model}: {words_of(e)}; {DOWNLOAD_HINT}"
             ) from e
+        except RuntimeError as e:  # CUDA out of memory as the weights move to the GPU
+            raise AdapterError(_NAME, model_failed(e, self.device)) from e
         self._prefix = self._token_ids(spec.prefix)
         self._suffix = self._token_ids(spec.suffix)
         self._max_tokens = spec.positions - len(self._prefix) - len(self._suffix)
@@ -298,11 +329,9 @@ class HuggingFaceEmbedder:
 
     def embed(self, texts: Sequence[str]) -> Vector:
         ids = [self._ids(t) for t in texts]
-        for i, seq in enumerate(ids):
+        for seq in ids:
             if len(seq) > self._max_tokens:
-                raise AdapterError(
-                    _NAME, f"text {i} has {len(seq)} tokens, over {self._max_tokens}; split it"
-                )
+                raise AdapterError(_NAME, too_long(len(seq), self._max_tokens))
         out = np.zeros((len(ids), self.dim), np.float32)
         specials = len(self._prefix) + len(self._suffix)
         for batch in batches(ids, specials, self.batch_size, self._spec.batch_tokens):
@@ -312,13 +341,14 @@ class HuggingFaceEmbedder:
     def _forward(self, seqs: list[list[int]]) -> Vector:
         torch = self._torch
         width = max(len(s) for s in seqs)
-        # The mask, built from the lengths, keeps padding out.
-        input_ids = torch.tensor(
-            [s + [self._pad] * (width - len(s)) for s in seqs], device=self.device
-        )
-        lengths = torch.tensor([len(s) for s in seqs], device=self.device)
-        mask = torch.arange(width, device=self.device)[None, :] < lengths[:, None]
+        # Inside the try: putting the tensors on a full GPU runs out of memory too.
         try:
+            # The mask, built from the lengths, keeps padding out.
+            input_ids = torch.tensor(
+                [s + [self._pad] * (width - len(s)) for s in seqs], device=self.device
+            )
+            lengths = torch.tensor([len(s) for s in seqs], device=self.device)
+            mask = torch.arange(width, device=self.device)[None, :] < lengths[:, None]
             with torch.inference_mode():
                 # [0]: the last hidden state, whatever the output class.
                 states = self._model(input_ids=input_ids, attention_mask=mask.long())[0]
@@ -330,19 +360,19 @@ class HuggingFaceEmbedder:
                     m = mask.unsqueeze(-1).to(states.dtype)
                     pooled = (states * m).sum(1) / m.sum(1)
         except RuntimeError as e:  # CUDA out of memory, among others
-            raise AdapterError(_NAME, f"forward pass failed: {e}") from e
+            raise AdapterError(_NAME, model_failed(e, self.device)) from e
         result: Vector = pooled.float().cpu().numpy()
         return result
 
     def _token_states(self, ids: list[int]) -> Vector:
         """The last-layer state of each of `ids`, encoded between the model's specials."""
         torch = self._torch
-        input_ids = torch.tensor([self._prefix + ids + self._suffix], device=self.device)
         try:
+            input_ids = torch.tensor([self._prefix + ids + self._suffix], device=self.device)
             with torch.inference_mode():
                 states = self._model(input_ids=input_ids)[0][0]
         except RuntimeError as e:
-            raise AdapterError(_NAME, f"forward pass failed: {e}") from e
+            raise AdapterError(_NAME, model_failed(e, self.device)) from e
         start = len(self._prefix)
         result: Vector = states[start : start + len(ids)].float().cpu().numpy()
         return result

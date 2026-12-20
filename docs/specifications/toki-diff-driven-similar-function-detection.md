@@ -206,6 +206,40 @@ Decision rules, written down before running:
 - Decision accuracy: a person or an agent panel (ADR-0041) audits a random sample of the agent's `reuse`, `extract` and `keep` decisions each month (weekly during phase 3).
 - Trend in duplicate clusters found by the full-repo sweep.
 
+## Glossary
+
+The words toki uses with a person: in its output, its help, the texts it ships and the docs a
+newcomer reads first (`README.md`, the public site, the user guides). The rest of this spec,
+the reference docs, the ADRs and the code keep the developers' words, given after each entry
+where they differ (unit, sub-block, base, embedder).
+
+- **Main branch:** the branch your work is compared with. _Avoid:_ base branch.
+- **The commit your work is compared with:** where your branch left the main branch (git's
+  merge base); `toki check` names it on its `compared with` line. Developers' word: base.
+  _Avoid:_ base commit, merge base.
+- **Index:** toki's record of every function and block of one commit, made once for that
+  commit and kept in the home; making one takes minutes. _Avoid:_ build, base index.
+- **Home:** the folder, outside the repository, where toki keeps indexes and saved runs.
+  _Avoid:_ data home, home directory, data folder.
+- **Saved run:** what one `toki check` saved in the home. _Avoid:_ run, for an index or a
+  sweep.
+- **Finding:** a pair `toki check` shows: new code, and the code it resembles.
+- **Function or block:** what toki compares: a named function, or a loop or conditional body
+  inside one. Developers' words: unit, sub-block. _Avoid:_ piece, code unit.
+- **Shipped config:** a config that comes with toki, such as `v6`. _Avoid:_ preset.
+- **The section:** the `## Duplicate check (toki)` text in `CLAUDE.md` or `AGENTS.md` that
+  makes a repository's coding sessions run `toki check`. _Avoid:_ the instructions, agent
+  instructions.
+- **The rules:** what `toki check` prints after its findings: how to decide and record each
+  one. _Avoid:_ decision protocol.
+- **Embedding model:** the model that turns code into vectors. Developers' word: embedder.
+- **Cut:** the cosine a pair must reach to be shown (`embedding_threshold`). _Avoid:_
+  cutoff, threshold; "cut" for making a config.
+- **Proven copy:** a pair whose statements are equal once names and values are set aside.
+  _Avoid:_ proven duplicate.
+- **Branch:** what `toki history` counts, one per branch its saved runs checked. _Avoid:_
+  session, which is a coding session.
+
 ## Risks and open questions
 
 | Risk | Mitigation |

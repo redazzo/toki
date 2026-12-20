@@ -11,7 +11,8 @@ status: current
   11 in force. Accepted (2026-12-20), on the user's approval of the rationalisation plan
   that day and of its decisions D3 (the hidden `review` command is removed) and D4 (no
   compatibility before 1.0). Written under autopilot; the user reads the text in the
-  effort's report, and the merge answer is the acceptance.
+  effort's report, and the merge answer is the acceptance. Amended 2026-12-20 (decision 5:
+  no repository, Ctrl-C, and `check`'s `--json` failure).
 - **Date:** 2026-12-20
 - **Supersedes:**
   [ADR-0021](./0021-command-line-for-everyday-use.md), decisions 1, 2, 4, 5 and 7 to 9, with
@@ -288,3 +289,28 @@ Every decision of the ADRs this supersedes, and where it is now.
   `repository_main`), `src/toki/model/config.py` (`OVERRIDABLE_KEYS`),
   `src/toki/adapters/module_map.py` (`OVERRIDE_PATH`), `src/toki/adapters/sweep_file.py`
   (`SWEEP_FILE_PATH`).
+
+## Amendment, 2026-12-20
+
+From the least-surprise effort, on the user's approval of its plan and of its decisions D1
+and D2, before any code moved. Decision 5's rule stands; this adds two cases it did not
+state and says where one field goes.
+
+- **No repository is a bad command line.** A `-C` that names no directory, and a place in
+  no git working tree, exit 2 in every command that works on a repository, as a refused
+  home does; they exited 1, a failure, though nothing had started. `toki check` still exits
+  0 after them, its text and `status` saying what happened, for the reason decision 5
+  gives. `toki instructions` reads no repository, so neither case reaches it.
+- **Ctrl-C stops any command with exit 130.** A command stopped by Ctrl-C prints one line
+  on stderr saying that it was stopped, with `--json` one document saying so too, and exits
+  130, the code a shell gives a program stopped that way. It printed a Python traceback.
+  `toki check` is no exception: a check the person running it stopped did not fail open,
+  and whoever stopped it is not waiting on its report.
+- **`check`'s `--json` failure names its error.** The document of a check that failed open
+  gains an `error` field, the text of its `failure`'s message, so every command's failure
+  document has `status` and `error`; `failure` stays, so nothing a caller reads goes away.
+  Decision 4 already allowed the field.
+
+The codes, as they now stand: 0 when the command did its job; 1 when it started and could
+not finish; 2 for a bad command line, config or home, or no repository; 130 when Ctrl-C
+stopped it. `toki check` exits 0 after any valid command line, and 130 when stopped.

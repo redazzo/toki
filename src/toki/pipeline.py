@@ -45,11 +45,12 @@ from pathlib import Path
 from typing import NamedTuple
 
 from toki.adapters import home
-from toki.adapters.files import REPOSITORY_CONFIG
 from toki.adapters.module_map import OVERRIDE_PATH, OverrideError, read_module_map
 from toki.adapters.sweep_file import read_deliberate_copies
 from toki.model import (
     INDEX_FORMAT,
+    MORE_TIME,
+    REBUILD,
     UNIT_LEVELS,
     BuildKey,
     CandidateGroup,
@@ -100,13 +101,12 @@ Progress = Callable[[str, int, int | None], None]
 
 
 class BudgetExceededError(TokiError):
-    """The check's time budget (`Config.time_budget_s`) ran out before `stage` could start."""
+    """The check's time budget (`Config.time_budget_s`) ran out before `stage` could start.
+    Its step, where to raise the budget, is the caller's to word (`MORE_TIME`): only it knows
+    where the config came from."""
 
     def __init__(self, stage: str, budget_s: float) -> None:
-        super().__init__(
-            f"the check used up its {budget_s:g} s of time; to give it longer, raise"
-            f" time_budget_s in the repository's {REPOSITORY_CONFIG}"
-        )
+        super().__init__(f"the check used up its {budget_s:g} s of time", fix=MORE_TIME)
         self.stage = stage
 
 
@@ -567,8 +567,9 @@ def _load_index(
     if transform is None:
         raise StageError(
             _LOAD_INDEX,
-            f"the index of {base[:12]} is incomplete: no vector transform is stored for"
-            f" {_described(key)}",
+            f"the index of {base[:12]} is incomplete: it lacks what it needs to compare code"
+            f" (its vector transform) for {_described(key)}",
+            REBUILD,
         )
     load_build(index, store, info)
     return transform
@@ -583,16 +584,16 @@ def _require_build(store: Store, key: BuildKey, commit: str) -> IndexInfo:
         held = dict.fromkeys(f"{i.commit[:12]} ({_described(i.key)})" for i in builds)
         raise StageError(
             _LOAD_INDEX,
-            f"there is no index of {commit[:12]} for {_described(key)}; build one with"
-            f" `toki index --rev {commit[:12]}`, with the same -C, --home and --config as"
-            " this run; "
-            + ("no commit is indexed yet" if not held else "indexed: " + ", ".join(held)),
+            f"there is no index of {commit[:12]} for {_described(key)} ("
+            + ("no commit is indexed yet" if not held else "indexed: " + ", ".join(held))
+            + f"); make one with `toki index --rev {commit[:12]}`, with the same -C, --home"
+            " and --config as this run",
         )
     return info
 
 
 def _described(key: BuildKey) -> str:
-    return f"config {key.config_version!r} and embedder {key.embedder}"
+    return f"config {key.config_version!r} and embedding model {key.embedder}"
 
 
 def _check_embedder(embedder: Embedder, config: Config) -> None:
@@ -641,8 +642,8 @@ class _Run:
 
     @contextmanager
     def stage(self, name: str) -> Iterator[None]:
+        self.check_budget(name)  # first: a failure then names the step that used the time
         self.current = name
-        self.check_budget(name)
         with _timed(self.latency, name):
             yield
 
@@ -668,6 +669,7 @@ class _Run:
             error_type=type(error).__name__,
             message=reason_of(error),
             config_version=self.config.version,
+            fix=error.fix if isinstance(error, TokiError) else None,
         )
         if store is not None:
             # A broken store must not stop the review stage either.
@@ -1039,7 +1041,7 @@ def _locked(
             latency["lock"] = latency.get("lock", 0.0) + time.monotonic() - start
             yield
     except home.StepError as e:  # only the lock raises it here
-        raise LockError(e.stage, str(e)) from e
+        raise LockError(e.stage, e.reason, e.fix) from e
 
 
 def _pruned_alone(data_dir: Path, store: Store, made: IndexResult) -> IndexResult:

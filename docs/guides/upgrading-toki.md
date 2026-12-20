@@ -17,19 +17,22 @@ This guide gives only the steps.
 What carries across an upgrade, and what does not:
 
 - **A store of another schema is refused, never migrated.** Delete it when `toki status`
-  says so (step 2); the next runs rebuild the index
+  says so (step 2); the next runs make the index again
   ([the SQLite store](../reference/diff-check-pipeline.md#the-sqlite-store)).
-- **An index rebuilds by itself when it must.** An upgrade that changes what an index holds
-  makes the first `check` or `sweep` build again, which takes a few minutes; nothing to do
+- **An index is made again by itself when it must.** An upgrade that changes what an index
+  holds makes the first `check` or `sweep` make it again, which takes a few minutes; nothing
+  to do
   ([ADR-0040](../decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decision 7).
 - **Saved runs are not migrated.** `toki history` counts the runs it can read and names the
   rest in one `skipped:` line.
 
 ## Before you start
 
-- The toki you run now. For an installed tool, note `toki --version` and the day you
-  installed it; in a checkout, note `git rev-parse HEAD`. The package version changes only
-  at a release, so between releases the commit is the version.
+- The toki you run now. For an installed tool, note `toki --version`; the commit it was
+  installed from is in any saved run's `run.json`, under `toki_build` (the run folders are
+  under the home, in the folder `toki status` names). In a checkout, note
+  `git rev-parse HEAD`. The package version changes only at a release, so between releases
+  the commit is the version.
 - No `toki check`, `sweep` or `index` running on the machine while you upgrade.
 
 ## Steps
@@ -61,7 +64,7 @@ problem ends with its fix. After an upgrade, look for these:
   that the new toki reads differently. The message names the file, the key and what is
   accepted ([the TOML file](../reference/configuration.md#the-toml-file)).
 
-### 3. Take the new instructions
+### 3. Take the new section
 
 A newer toki may change the section that makes a repository's coding sessions run the
 check. In each repository you set up:
@@ -73,7 +76,7 @@ toki setup
 It replaces the toki section of `CLAUDE.md` or `AGENTS.md` with the current one (or says the
 file already holds it), replaces the skill `.claude/skills/toki-check/SKILL.md` with the
 current one when the file is `CLAUDE.md` (`--no-skill` leaves it out), and keeps an existing
-`.toki/config.toml`. Review and commit the change yourself. The decision rules a session
+`.toki/config.toml`. Review and commit the change yourself. The rules a session
 follows come with each check from the installed toki, so a change to them needs no
 `toki setup`.
 
@@ -83,9 +86,9 @@ follows come with each check from the installed toki, so a change to them needs 
 toki check
 ```
 
-When the store was deleted, or the build key changed, it first builds the base's index
-again, which takes a few minutes. A `toki check: warning:` line that names keys "ignored:
-toki has no judge or delivery rule now" comes from a config made for an older toki
+When the store was deleted, or what an index holds changed, it first makes the index of the
+commit your work is compared with again, which takes a few minutes. A `toki check: warning:` line that names keys "which toki no
+longer uses" comes from a config made for an older toki
 ([below](#across-the-removal-of-the-judge)).
 
 ## Check it worked
@@ -148,7 +151,7 @@ Coming from a toki before it:
   repository (step 3), so that its sessions read the new findings.
 - **`v6` is the default.** It is `v5` without the judge's keys, with `v5`'s cut and
   embedder. A repository whose `.toki/config.toml` extends `v2` to `v5` keeps working; move
-  it to `v6` by changing `extends`, and its next check builds a `v6` index. A judge key in any config
+  it to `v6` by changing `extends`, and its next check makes a `v6` index. A judge key in any config
   (`judge_backend`, `judge_model`, `prompt_version`, `judge_effort`, `enabled_verdicts`,
   `sweep_judge_budget`, `alignment_threshold`) is ignored, and one warning names it; delete
   the lines a repository's own file sets
@@ -205,7 +208,7 @@ yotadiff, with nothing running:
 1. In each target repository that has one, `git mv .yotadiff .toki` (for `modules.toml` and
    `sweep.toml`).
 2. Set `TOKI_LIVE=1` wherever `YOTADIFF_LIVE=1` was set.
-3. Delete the old data home, `~/.local/share/yotadiff`: its stores have an older schema, so
+3. Delete the old home, `~/.local/share/yotadiff`: its stores have an older schema, so
    toki would refuse them, and its runs are not counted.
 
 ## Troubleshooting
@@ -227,7 +230,7 @@ check`, …" instead.) Run `toki check` (or
 A config the new toki reads differently. Fix the key the message names, or name another
 config with `--config`.
 
-### "toki: error: unrecognized arguments: …"
+### "toki <command>: error: unrecognized arguments: …"
 
 A command line from before the redesign: `--data`, `--if-missing`, `--base`, `--head` or a
 repository argument. It exits 2. Use the commands in

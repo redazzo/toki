@@ -116,7 +116,8 @@ given before the command or after it, with either of:
 
 - **a shipped config's name** (`--config v6`): a value with no directory part and no `.toml`
   ending. An unknown name is a bad config (exit code 2), and the message lists the names
-  shipped;
+  shipped and how to give a file's path instead (`toki setup --config` and `extends`, which
+  take only a name, list the names alone);
 - **the path of a TOML file** (`--config ./my.toml`, `--config path/to/v3.toml`): any other
   value.
 
@@ -199,7 +200,8 @@ The keys it sets under the shipped version still change what a run reports, so t
 `config_to_mapping` spells it. `toki check` records them as `config_overrides` in `run.json`
 and in the findings document, `toki sweep` in its report (after `config_version`; `{}` for
 none), and `toki history` counts the runs of one version and one set of overrides together
-(`model.overrides_id`, a short hash of them; the [pipeline reference](./diff-check-pipeline.md)
+(`model.overrides_id`, the keys and values as a person writes them, such as
+`source_roots = ["src"]`, which names the group; the [pipeline reference](./diff-check-pipeline.md)
 says how). `extends` works in any file `--config` names too; a file without it is read as
 above, except that a shipped config's version is refused there too unless the file holds
 exactly that config's values (a copy of `v2.toml` is `v2`): the error names the file and says

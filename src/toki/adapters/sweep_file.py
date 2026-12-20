@@ -17,13 +17,20 @@ _NAME = "sweep_file"
 SWEEP_FILE_PATH = ".toki/sweep.toml"
 _TOP_KEYS = frozenset({"deliberate"})
 _ENTRY_KEYS = frozenset({"paths", "reason"})
+# What the file should hold, the end of every message about one that is invalid.
+_SHOULD_HOLD = (
+    "each [[deliberate]] entry holds paths, two or more globs from the top of the repository,"
+    " and reason, why the code is kept in each place; fix the file, commit it and sweep again"
+)
 
 
 class SweepFileError(AdapterError):
-    """The sweep file cannot be read or is invalid: the sweep stops (ADR-0037, decision 6)."""
+    """The sweep file cannot be read or is invalid: the sweep stops (ADR-0037, decision 6).
+    An invalid file's message ends with what the file should hold."""
 
-    def __init__(self, message: str) -> None:
-        super().__init__(_NAME, f"{SWEEP_FILE_PATH}: {message}")
+    def __init__(self, message: str, invalid: bool = True) -> None:
+        end = f"; {_SHOULD_HOLD}" if invalid else ""
+        super().__init__(_NAME, f"{SWEEP_FILE_PATH}: {message}{end}")
 
 
 _checks = TableChecks(SweepFileError)
@@ -41,9 +48,13 @@ def read_deliberate_copies(repo: Repo, rev: str) -> tuple[DeliberateCopy, ...]:
     if SWEEP_FILE_PATH not in repo.files_at(rev):
         return ()
     try:
-        data = tomllib.loads(repo.read_file(rev, SWEEP_FILE_PATH))
-    except (tomllib.TOMLDecodeError, AdapterError) as e:
-        raise SweepFileError(f"not valid TOML, or not readable: {e}") from e
+        text = repo.read_file(rev, SWEEP_FILE_PATH)
+    except AdapterError as e:  # its reason, without the name of the part that raised it
+        raise SweepFileError(f"cannot be read: {e.reason}", invalid=False) from e
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as e:
+        raise SweepFileError(f"not valid TOML ({e})") from e
     return parse_sweep_file(data)
 
 

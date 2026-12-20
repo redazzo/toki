@@ -190,3 +190,54 @@ def test_two_processes_open_and_write_one_new_store_at_once(tmp_path: Path) -> N
         assert p.returncode == 0, err
     with SqliteStore(path) as store:
         assert all(store.get_suppression(pair_fingerprint(f"{n}-199", "x")) for n in "ab")
+
+
+def _git_says(monkeypatch: pytest.MonkeyPatch, code: int, stderr: bytes) -> None:
+    """Make every git run exit `code` with `stderr`."""
+    from toki.adapters import git_repo
+
+    def run(argv: list[str], **kwargs: object) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.CompletedProcess(argv, code, b"", stderr)
+
+    monkeypatch.setattr(git_repo.subprocess, "run", run)
+
+
+def test_repo_root_says_no_repository_only_when_git_says_so(tmp_path: Path) -> None:
+    with pytest.raises(home.NoRepositoryError, match="is not in a git working tree"):
+        home.repo_root(tmp_path)
+
+
+def test_repo_root_says_no_repository_in_any_locale_and_with_no_working_tree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """git's words are read untranslated, and a place inside `.git` (or a bare repository)
+    is in no working tree, as ADR-0039's amendment says."""
+    monkeypatch.setenv("LANGUAGE", "de")
+    monkeypatch.setenv("LC_ALL", "de_DE.UTF-8")
+    with pytest.raises(home.NoRepositoryError):
+        home.repo_root(tmp_path)
+    subprocess.run(["git", "init", "-q", str(tmp_path / "r")], check=True)
+    with pytest.raises(home.NoRepositoryError, match="is not in a git working tree"):
+        home.repo_root(tmp_path / "r" / ".git")
+
+
+def test_repo_root_keeps_another_git_failure_in_gits_words(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """git refusing a repository another user owns is not "no repository": a bad command line
+    would send the person to look for one, where git says what to fix."""
+    _git_says(monkeypatch, 128, b"fatal: detected dubious ownership in repository at '/r'")
+    with pytest.raises(home.StepError) as raised:
+        home.repo_root(tmp_path)
+    assert not isinstance(raised.value, home.NoRepositoryError)
+    assert "detected dubious ownership" in raised.value.reason
+
+
+def test_has_commit_tells_no_commit_yet_from_git_failing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    assert home.has_commit(tmp_path) is False
+    _git_says(monkeypatch, 128, b"fatal: detected dubious ownership in repository at '/r'")
+    with pytest.raises(home.StepError, match="dubious ownership"):
+        home.has_commit(tmp_path)

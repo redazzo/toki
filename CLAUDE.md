@@ -70,9 +70,12 @@ is built for everyday use (the
 [ADR-0040](./docs/decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md)): run inside a
 repository, `toki setup` writes its `.toki/config.toml` and the section that makes its
 coding sessions run `toki check`; `toki status` says what is set up; `toki check` checks
-uncommitted work, building the base index on demand; `toki answer` and `toki history`
+the work on a branch, committed or not, making the base index on demand; `toki answer` and `toki history`
 record and count the answers to findings; `toki sweep` reports a whole commit; `toki index`
-and `toki instructions` are the low-level commands. toki parses TypeScript and Python, in
+and `toki instructions` are the low-level commands. Every message
+says what happened and the step to take, in a newcomer's words, and the commands share one
+rule for options, exit codes and `--json` failures (the
+[least-surprise record](./docs/records/2026/2026-12-20-toki-least-surprise/README.md)). toki parses TypeScript and Python, in
 one repository or both together; `src/toki/configs/v3.toml` (v2 plus Python's exclude globs
 and a judge prompt that names no language, a key now ignored) is not the default, and a source root may have
 several segments (`src/toki`), so this repository splits into its packages as modules (the
@@ -218,7 +221,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   runs the check and follows the rules it prints (package data, read the same way; ADR-0042);
   `pipeline.py` the composition root (wires adapters, chains stages, enforces the time budget
   and fail-open; the sweep's chain, which judges nothing); `commands.py` the
-  everyday commands' order of steps: `toki check` of uncommitted work or two commits (the
+  everyday commands' order of steps: `toki check` of the work on a branch or two commits (the
   order of its steps, the run it saves, what it found as a `CheckOutcome`), `toki
   history`, the counts of saved runs' answers (`History`), and `toki answer`, which writes
   one answer into the run that last showed the finding (`AnswerOutcome`), `toki status`,
@@ -263,11 +266,15 @@ not list stops before any edit and is raised with the user, whoever asked for it
   vector (`with_vectors`), roots
   at any depth (`under_root` in `model/paths.py`), location ids (`location_id`, `finding_id`), a unit's place (`place_of`), where it is in the base commit (`Unit.base_place`, mapped by `FileDiff.base_lines`) and a base place in the checked tree (`ToHead`),
   the vector transform
-  (`apply_transform` in `model/records.py`), the sweep's groups and connected components (`components` in `model/sweep.py`), and whether a saved run showed a finding (`is_shown` in `model/findings.py`: every one since ADR-0027, all but `not_similar` before). Port fakes
+  (`apply_transform` in `model/records.py`), the sweep's groups and connected components (`components` in `model/sweep.py`), and whether a saved run showed a finding (`is_shown` in `model/findings.py`: every one since ADR-0027, all but `not_similar` before), and how any error becomes a person's text (`reason_of`, `words_of` for a library's error, and for an `OSError` `os_reason`, `os_words` and `os_step`, with the steps several adapters share, in `model/errors.py`), with the kind of fix a `TokiError` names in `fix` (`WAIT`, `REBUILD`, `MORE_TIME`), which `commands.py` words from the steps the command that runs can offer (`said`, `rebuild_command`, `more_time`), and a number with its noun (`count` in `model/words.py`). Port fakes
   for tests in `tests/fakes/`. The
   [pipeline reference](./docs/reference/diff-check-pipeline.md) lists them.
 - **Patterns:** errors: stages raise typed errors; `pipeline.py` catches them, logs, and lets
-  the caller's review stage proceed (fail open, N6). Config: one versioned `Config` object (N4) built
+  the caller's review stage proceed (fail open, N6). Every error a person sees is one
+  `TokiError` family (`StepError` included): the raiser says what happened and the step,
+  `reason_of` gives the text, `commands.py` adds a step only it knows, and `cli._run` catches
+  once for every command (an `OSError` too; Ctrl-C in `cli.main`, exit 130), so no command
+  prints a traceback; `tests/test_messages.py` holds each message to the rules. Config: one versioned `Config` object (N4) built
   by `cli.py` and passed in; stages never read the environment. A config `cli.py` cannot
   build fails `toki check` open, as the check reports (ADR-0039, decision 6). Logging: structured JSON
   outcome events through the `Store` port (F12). Data access: only through ports.
@@ -289,12 +296,15 @@ repository. It reports only: it changes nothing here, and nothing waits on it.
 On every branch that changes code (more than comments), once the code is what you mean to
 commit and before you propose the commit, start `toki check` from the repository root in the
 background and go on with the rest of your review. It compares your work with the main
-branch (add `--main <branch>` if it names the wrong one), takes a few minutes, longer the
-first time, and exits 0 except on a bad command line. If `toki` is not installed, or its
-first line says `failed` or `not checked`, say so in your report and go on. You may report
-before it finishes: say that it is still running, and report its findings when it ends. If
-a later fix adds a new function, run it again. Never commit, or treat the branch as blocked
-or cleared, because of it.
+branch, which its `compared with` line names: if that is the wrong branch, run it again with
+`--main <branch>`. It takes a few minutes when it must first make an index of the commit your
+work is compared with, and less than a minute once that index is made. It exits 0, or 2 when
+its command line or its home (where it keeps indexes and saved runs) is wrong. If `toki` is
+not installed, or exits 2, or prints a line that starts `toki check: failed` or
+`toki check: not checked`, say so in your report and go on. You may report before it
+finishes: say that it is still running, and report its findings when it ends. If a later fix
+adds a new function, run it again. Never commit, or treat the branch as blocked or cleared,
+because of it.
 
 When it prints findings, it prints after them how to decide and record each one: follow
 those rules. If it prints findings and no rules, run `toki instructions --decide`; if that

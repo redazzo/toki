@@ -22,7 +22,7 @@ Defaults in `v6` were chosen through logged experiments with pre-registered deci
 - **100% accurate sweep copy groups.** In a 100-group sample audited by a panel of LLM agents
   (not human annotators), all 17 copy groups were accurate, along with 62 of 100 groups
   overall (plus 10 partially accurate).
-- **Fast incremental checks.** Once indexed, checks finished in 5–11 seconds. Building an
+- **Fast incremental checks.** Once indexed, checks finished in 5–11 seconds. Making an
   index from scratch took 33–107 seconds on `hono` and `redis-py`.
 
 ## Overhead

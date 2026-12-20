@@ -200,7 +200,7 @@ recommendation the user approved, but none was put to the user on its own.
 - Where the release notes from 1.0 live —
   [backlog entry](../../backlog.md#the-release-notes-adr-0039-names-have-no-home)
 - The message test leaves out the ignored-keys warning —
-  [backlog entry](../../backlog.md#the-message-test-does-not-cover-the-ignored-keys-warning)
+  [backlog entry](./2026-12-20-toki-least-surprise/README.md#backlog)
 - The store's refusal leaves out the suppression list —
   [backlog entry](../../backlog.md#the-stores-refusal-does-not-say-that-deleting-it-loses-the-suppression-list)
 - Whether a trial driver's headless coding session on a public clone is a route under

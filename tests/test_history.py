@@ -48,19 +48,22 @@ def rows(runs: Path) -> list[str]:
     ]
 
 
+COUNT_ONE = "to count one, name it with --config, or a file that extends it and sets the same"
+NOTHING_COUNTS = "nothing counts them, so fix each by hand or delete its folder"
+NO_RUN = "run.json is missing, cannot be read or is not a JSON object"
 ANSWER_ONE = "record the user's answer to one with: toki answer FINDING right|wrong"
 
 
-def sessions_row(sessions: int, tests: int = 0) -> str:
+def branches_row(branches: int, tests: int = 0) -> str:
     return (
-        f"sessions: {sessions} (branches with a run that checked a function;"
-        f" {tests} more showed only planted findings, left out)"
+        f"branches: {branches} (with a run that checked a function;"
+        f" {tests} more showed only findings planted as tests, left out)"
     )
 
 
-def test_counts_sessions_by_branch_and_only_runs_that_checked_a_function(tmp_path: Path) -> None:
+def test_counts_branches_and_only_runs_that_checked_a_function(tmp_path: Path) -> None:
     save(tmp_path, "1", branch="feat/a")
-    save(tmp_path, "2", branch="feat/a")  # a second round of the same session
+    save(tmp_path, "2", branch="feat/a")  # a second round on the same branch
     save(tmp_path, "3", branch="feat/b")
     save(tmp_path, "4", branch="feat/c", checked=0)
     save(tmp_path, "5", branch="feat/d", status="not_checked")
@@ -68,14 +71,14 @@ def test_counts_sessions_by_branch_and_only_runs_that_checked_a_function(tmp_pat
     save(tmp_path, "7", branch="feat/f", status=None)  # still running, or killed
     save(tmp_path, "8", branch="feat/g", version="v1")
     heading = cli._history_text(commands.tally(tmp_path, ("v2", None))).splitlines()[0]
-    assert heading == f"toki history: config v2, {tmp_path}"
+    assert heading == f"toki history: config v2, saved runs in {tmp_path}"
     assert rows(tmp_path) == [
-        "runs: 7 (1 failed open, 1 unfinished, 2 with no function to check)",
-        sessions_row(2),
-        "findings shown: 0 (0 more planted, left out)",
+        "runs: 7 (1 failed, 1 unfinished, 2 with no function to check)",
+        branches_row(2),
+        "findings shown: 0 (0 more planted as tests, left out)",
         "read by a person: 0, right: 0",
         "led to an approved change: 0",
-        "other configs: v1 (1 run); run with --config to count one",
+        f"other configs, not counted: v1 (1 run); {COUNT_ONE}",
     ]
 
 
@@ -86,11 +89,12 @@ def test_runs_of_other_configs_are_named_not_counted(tmp_path: Path) -> None:
     save(tmp_path, "4", version=None, status="failed_open")  # its config could not be read
     save(tmp_path, "5")
     assert rows(tmp_path)[0].startswith("runs: 1 ")
-    assert rows(tmp_path)[2] == "findings shown: 0 (0 more planted, left out)"
-    assert rows(tmp_path)[-1] == (
-        "other configs: no readable config (1 run), t1 (1 run), v1 (2 runs);"
-        " run with --config to count one"
-    )
+    assert rows(tmp_path)[2] == "findings shown: 0 (0 more planted as tests, left out)"
+    assert rows(tmp_path)[-2:] == [
+        f"other configs, not counted: t1 (1 run); v1 (2 runs); {COUNT_ONE}",
+        # the walk-through: --config cannot name a config that could not be read
+        "not counted: 1 run whose config could not be read, which no config counts",
+    ]
 
 
 def test_a_run_that_recorded_a_judge_key_override_counts_under_its_config(tmp_path: Path) -> None:
@@ -104,17 +108,17 @@ def test_a_run_that_recorded_a_judge_key_override_counts_under_its_config(tmp_pa
     assert result.to_dict()["other_configs"] == []
 
 
-def test_a_detached_head_is_a_session_of_its_commit(tmp_path: Path) -> None:
+def test_a_detached_head_counts_as_a_branch_of_its_commit(tmp_path: Path) -> None:
     save(tmp_path, "1", branch="")
     save(tmp_path, "2", branch="")
-    assert rows(tmp_path)[1].startswith("sessions: 1 ")
+    assert rows(tmp_path)[1].startswith("branches: 1 ")
 
 
 def test_a_finding_counts_once_with_its_latest_answers(tmp_path: Path) -> None:
     save(tmp_path, "1", {"f-a": {"right": False}, "f-b": {"right": True}, "f-c": {}})
     save(tmp_path, "2", {"f-a": {"right": True, "led_to_change": True}, "f-b": {}})
     assert rows(tmp_path)[2:] == [
-        "findings shown: 3 (0 more planted, left out)",
+        "findings shown: 3 (0 more planted as tests, left out)",
         "read by a person: 2, right: 2",
         "led to an approved change: 1",
         "not yet read: f-c, last shown in 1",
@@ -150,20 +154,20 @@ def test_a_planted_copy_is_left_out(tmp_path: Path) -> None:
     planted = {"right": True, "led_to_change": True, "planted": True}
     save(tmp_path, "1", {"f-a": planted, "f-b": {"right": False, "planted": False}})
     assert rows(tmp_path)[1:] == [
-        sessions_row(1),
-        "findings shown: 1 (1 more planted, left out)",
+        branches_row(1),
+        "findings shown: 1 (1 more planted as tests, left out)",
         "read by a person: 1, right: 0",
         "led to an approved change: 0",
     ]
 
 
-def test_a_session_that_showed_only_planted_findings_is_left_out(tmp_path: Path) -> None:
+def test_a_branch_that_showed_only_planted_findings_is_left_out(tmp_path: Path) -> None:
     save(tmp_path, "1", {"f-a": {"planted": True}}, branch="test/plant")
     save(tmp_path, "2", {"f-a": {}}, branch="test/plant")  # the same copy, shown again
-    save(tmp_path, "3", branch="feat/nothing-found")  # a real session may show nothing
+    save(tmp_path, "3", branch="feat/nothing-found")  # a real branch may show nothing
     assert rows(tmp_path)[1:3] == [
-        sessions_row(1, 1),
-        "findings shown: 0 (1 more planted, left out)",
+        branches_row(1, 1),
+        "findings shown: 0 (1 more planted as tests, left out)",
     ]
 
 
@@ -175,26 +179,33 @@ def test_answers_saved_before_the_flags_existed_are_not_yet_read(tmp_path: Path)
 
 
 @pytest.mark.parametrize(
-    "text",
+    ("text", "why"),
     [
-        '{"findings": [{"finding_id": "f-a", "user": null}]}',
-        '{"findings": [{"finding_id": "f-a", "user": {"right": "yes"}}]}',  # not a boolean
-        "{",
-        "",
+        (
+            '{"findings": [{"finding_id": "f-a", "user": null}]}',
+            "entry 1 of its findings has no finding_id or no user answer",
+        ),
+        (
+            '{"findings": [{"finding_id": "f-a", "user": {"right": "yes"}}]}',  # not a boolean
+            'f-a\'s right is "yes", not true, false or null',
+        ),
+        ("{", "no list of findings"),
+        ("", "no list of findings"),
     ],
 )
 def test_answers_that_cannot_be_read_leave_their_findings_not_yet_read(
-    tmp_path: Path, text: str
+    tmp_path: Path, text: str, why: str
 ) -> None:
     run_dir = save(tmp_path, "1", {"f-a": {"right": True}})
     (run_dir / "answers.json").write_text(text)
     assert rows(tmp_path)[2:] == [
-        "findings shown: 1 (0 more planted, left out)",
+        "findings shown: 1 (0 more planted as tests, left out)",
         "read by a person: 0, right: 0",
         "led to an approved change: 0",
         "not yet read: f-a, last shown in 1",
         ANSWER_ONE,
-        "warning: cannot read 1/answers.json: its answers are not counted",
+        f"warning: cannot read 1/answers.json ({why}), so its answers are not counted;"
+        " fix it by hand, in the shape `toki check` wrote it",
     ]
 
 
@@ -204,7 +215,7 @@ def test_the_findings_shown_come_from_the_findings_not_the_answers(tmp_path: Pat
     answers["findings"][0]["finding_id"] = "f-made-up"  # f-a's entry lost in an edit
     (run_dir / "answers.json").write_text(json.dumps(answers))
     assert rows(tmp_path)[2:] == [
-        "findings shown: 2 (0 more planted, left out)",
+        "findings shown: 2 (0 more planted as tests, left out)",
         "read by a person: 1, right: 1",
         "led to an approved change: 0",
         "not yet read: f-a, last shown in 1",
@@ -229,8 +240,8 @@ NO_STATUS = "run.json holds a status this toki does not know"
         ),
         ("run.json", '{"config_version": "v2", "status": 7}', NO_STATUS),
         ("run.json", '{"config_version": "v2", "status": "unreadable"}', NO_STATUS),
-        ("run.json", "{", "run.json is missing or is not a JSON object"),  # cut off mid-write
-        ("run.json", None, "run.json is missing or is not a JSON object"),
+        ("run.json", "{", NO_RUN),  # cut off mid-write
+        ("run.json", None, NO_RUN),
     ],
 )
 def test_a_run_that_cannot_be_read_is_skipped_in_one_line_and_the_rest_still_count(
@@ -244,12 +255,13 @@ def test_a_run_that_cannot_be_read_is_skipped_in_one_line_and_the_rest_still_cou
         (run_dir / name).write_text(text)
     report = rows(tmp_path)
     assert report[:3] == [
-        "runs: 1 (0 failed open, 0 unfinished, 0 with no function to check)",
-        sessions_row(1),
-        "findings shown: 1 (0 more planted, left out)",
+        "runs: 1 (0 failed, 0 unfinished, 0 with no function to check)",
+        branches_row(1),
+        "findings shown: 1 (0 more planted as tests, left out)",
     ]
     assert report[-1] == (
-        f"skipped: 1 run that cannot be read (left by an older toki, or damaged), first 2: {why}"
+        f"skipped: 1 run that cannot be read (left by an older toki, or damaged), first 2: {why};"
+        f" {NOTHING_COUNTS}"
     )
 
 
@@ -260,7 +272,7 @@ def test_unreadable_runs_take_one_line_whatever_their_number(tmp_path: Path) -> 
     skipped = [line for line in rows(tmp_path) if line.startswith("skipped:")]
     assert skipped == [
         "skipped: 3 runs that cannot be read (left by an older toki, or damaged),"
-        " first 1: run.json is missing or is not a JSON object"
+        f" first 1: {NO_RUN}; {NOTHING_COUNTS}"
     ]
 
 

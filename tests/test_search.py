@@ -202,7 +202,7 @@ def test_a_unit_with_nothing_to_match_gives_no_pairs(index: VectorIndex) -> None
 
 def test_an_index_id_missing_from_the_store_raises(index: VectorIndex) -> None:
     index.add(Level.FUNCTION, [NEAR.id], _rows(vec(1)))
-    with pytest.raises(StageError, match="not in the store"):
+    with pytest.raises(StageError, match="does not hold"):
         search([OLD_F], _rows(vec(1)), frozenset(), index, FakeStore(), Config("t"))
 
 

@@ -6,7 +6,7 @@ import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
-from toki.model import AdapterError, FileDiff, Hunk
+from toki.model import AdapterError, FileDiff, Hunk, os_words
 
 # Options that keep `git diff` output machine-readable whatever the user's git config says.
 _DIFF_OPTS = (
@@ -22,7 +22,7 @@ _HUNK_HEADER = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 def git_missing(error: OSError) -> str:
     """What to say when git itself cannot be run, for every adapter that starts it."""
-    return f"cannot run git ({error.strerror or error}): install git"
+    return f"cannot run git ({os_words(error)}): install git"
 
 
 # The variables that tie git to one repository (`git rev-parse --local-env-vars`), less the
@@ -52,6 +52,31 @@ def clean_environ() -> dict[str, str]:
     return {k: v for k, v in os.environ.items() if k not in _REPO_VARS}
 
 
+# What toki was doing when git failed, by git's subcommand: the words of `failed_git`.
+_DOING = {
+    "add": "copy your uncommitted work, to check it",
+    "write-tree": "copy your uncommitted work, to check it",
+    "commit-tree": "copy your uncommitted work, to check it",
+    "ls-tree": "list the files of a commit",
+    "show": "read a file of a commit",
+    "diff": "compare two commits",
+    "merge-base": "find where your branch left the main branch",
+    "for-each-ref": "list the branches",
+    "symbolic-ref": "find the main branch",
+    "branch": "read the current branch",
+}
+
+
+def failed_git(subcommand: str, said: str) -> str:
+    """What to say when `git <subcommand>` exits non-zero with `said` on its stderr: what toki
+    was doing, git's own words, and a step."""
+    doing = _DOING.get(subcommand, "read the repository")
+    return (
+        f"git could not {doing} (git {subcommand}: {said or 'no reason given'}); check that"
+        " `git status` works in this repository, then run it again"
+    )
+
+
 def run_git(
     root: Path,
     *args: str,
@@ -59,11 +84,12 @@ def run_git(
     options: Sequence[str] = (),
     env: Mapping[str, str] | None = None,
     failed: str | None = None,
+    refuse: Callable[[int, str], Exception | None] | None = None,
 ) -> bytes:
     """git's output for `git <options> <args>`, its subcommand first in `args`, run in `root`
     in `clean_environ()` plus `env`: every adapter that starts git starts it here. Raises
-    `error(reason)` when git cannot be run, or with `failed` (else git's own words) when it
-    exits non-zero."""
+    `error(reason)` when git cannot be run, and when it exits non-zero, the error `refuse`
+    makes of its exit code and stderr, else `error` with `failed` (else git's own words)."""
     try:
         done = subprocess.run(
             ["git", "-C", str(root), *options, *args],
@@ -75,7 +101,9 @@ def run_git(
         raise error(git_missing(exc)) from exc
     if done.returncode != 0:
         said = done.stderr.decode("utf-8", "replace").strip()
-        raise error(failed or f"git {args[0]} failed: {said}")
+        if refuse is not None and (refused := refuse(done.returncode, said)) is not None:
+            raise refused
+        raise error(failed or failed_git(args[0], said))
     return done.stdout
 
 

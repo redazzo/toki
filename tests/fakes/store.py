@@ -51,7 +51,10 @@ class FakeStore:
         if self._build is None and self.builds:
             raise AdapterError("fake_store", "no index build chosen")
         if self._build is not None and self._build not in self.builds:
-            raise AdapterError("fake_store", f"index build {self._build} is not in the store")
+            raise AdapterError(
+                "fake_store",
+                f"the index it was reading (build {self._build}) was deleted meanwhile",
+            )
         # As `SqliteStore`: the runs are read by fingerprint, not with the units.
         found = {i: self.units[i] for i in ids if i in self.units}
         return {i: replace(u, runs=()) if u.runs else u for i, u in found.items()}

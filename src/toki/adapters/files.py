@@ -22,7 +22,14 @@ from pathlib import Path
 from typing import Any, Literal
 
 from toki.adapters.toml_tables import TableChecks
-from toki.model import JUDGE_KEYS, Config, ConfigError, config_from_mapping, resolve_config
+from toki.model import (
+    JUDGE_KEYS,
+    Config,
+    ConfigError,
+    config_from_mapping,
+    os_words,
+    resolve_config,
+)
 
 _checks = TableChecks(ConfigError)
 
@@ -122,11 +129,14 @@ def _repository_table(data: Mapping[str, Any]) -> dict[str, str]:
     are non-empty strings."""
     table = data.get(REPOSITORY_TABLE, {})
     if not isinstance(table, dict):
-        _checks.fail(f"{REPOSITORY_TABLE}: expected a table, got {type(table).__name__}")
+        _checks.fail(
+            f"{REPOSITORY_TABLE} must be a table: a line [{REPOSITORY_TABLE}], with main ="
+            ' "<branch>" on the line after it'
+        )
     _checks.no_unknown_keys(table, frozenset({"main"}), f"[{REPOSITORY_TABLE}]")
     for key, value in table.items():
         if not isinstance(value, str) or not value:
-            _checks.fail(f"{REPOSITORY_TABLE}.{key}: expected a branch name, got {value!r}")
+            _checks.fail(f'{key} under [{REPOSITORY_TABLE}] must name a branch, such as "main"')
     return table
 
 
@@ -159,7 +169,13 @@ def read_config(name_or_path: str) -> LoadedConfig:
     """The config a `--config` value names: a shipped config for a bare name (`v2`: no
     directory part and no `.toml` ending), else the TOML file at that path."""
     if is_config_name(name_or_path):
-        data = _toml(_shipped_text(name_or_path), f"config {name_or_path}")
+        try:
+            text = _shipped_text(name_or_path)
+        except ConfigError as e:  # a name here may have been meant as a file's path
+            raise ConfigError(
+                f"{e.reason} (for a file of your own, give its path, such as ./my{_SUFFIX})"
+            ) from e
+        data = _toml(text, f"config {name_or_path}")
         return LoadedConfig(
             config_from_mapping(data), name_or_path, kind="shipped", ignored=_judge_keys(data)
         )
@@ -197,7 +213,7 @@ def _file_text(path: Path) -> str:
     try:
         return path.read_text(encoding="utf-8")
     except OSError as e:
-        raise ConfigError(f"cannot read {path}: {e.strerror or e}") from e
+        raise ConfigError(f"cannot read {path}: {os_words(e)}") from e
     except UnicodeDecodeError as e:
         raise ConfigError(f"cannot read {path}: not UTF-8 text") from e
 
@@ -205,10 +221,7 @@ def _file_text(path: Path) -> str:
 def _shipped_text(name: str) -> str:
     shipped = shipped_config_versions()
     if name not in shipped:
-        raise ConfigError(
-            f"no shipped config named {name!r}; shipped: {', '.join(shipped)} "
-            f"(for a file of your own, give its path, such as ./my{_SUFFIX})"
-        )
+        raise ConfigError(f"no shipped config named {name!r}; shipped: {', '.join(shipped)}")
     return (_SHIPPED / f"{name}{_SUFFIX}").read_text(encoding="utf-8")
 
 
@@ -242,19 +255,24 @@ def has_instructions(text: str) -> bool:
 
 def with_instructions(text: str | None) -> tuple[str, bool]:
     """A `CLAUDE.md` or `AGENTS.md` text (None: no such file yet) with the instruction text
-    as its toki section: in place of the one it holds, else added at its end. Never two. Also
-    whether it replaced a section the text held."""
-    section = instructions_text().strip("\n").splitlines()
-    lines = [] if text is None else text.splitlines()
-    found = _section(lines)
+    as its toki section: in place of the one it holds, else added at its end, after a blank
+    line. Never two. Every other character stays, line ends included, and the section takes
+    the line end of the text's first line. Also whether it replaced a section the text
+    held."""
+    lines = [] if text is None else text.splitlines(keepends=True)
+    end_of = "\r\n" if lines and lines[0].endswith("\r\n") else "\n"
+    section = [line + end_of for line in instructions_text().strip("\n").splitlines()]
+    found = _section([line.rstrip("\r\n") for line in lines])
     if found is not None:
         start, end = found
-        lines[start:end] = [*section, ""] if end < len(lines) else section
+        lines[start:end] = [*section, end_of] if end < len(lines) else section
     else:
-        while lines and not lines[-1].strip():
-            lines.pop()
-        lines += [""] * bool(lines) + section
-    return "\n".join(lines) + "\n", found is not None
+        if lines and lines[-1] == lines[-1].rstrip("\r\n"):
+            lines[-1] += end_of  # a last line with no line end gets one
+        if lines and lines[-1].strip():
+            lines.append(end_of)
+        lines += section
+    return "".join(lines), found is not None
 
 
 def _section(lines: Sequence[str]) -> tuple[int, int] | None:
@@ -311,15 +329,16 @@ def same_repository_file(root: Path, first: Path | str, second: Path | str) -> b
 
 
 def repository_text(root: Path, name: Path | str) -> str | None:
-    """The text of the file `name` at the repository's top `root`, or None when there is none.
-    Raises `OSError` when it is there but cannot be read or is not UTF-8 text."""
+    """The text of the file `name` at the repository's top `root`, its line ends as they are,
+    or None when there is none. Raises `OSError` when it is there but cannot be read or is
+    not UTF-8 text."""
     if not repository_file_exists(root, name):
         return None
     path = root / name
     try:
-        return path.read_text(encoding="utf-8")
+        return path.read_bytes().decode("utf-8")  # line ends as they are
     except UnicodeDecodeError as e:
-        raise OSError(errno.EILSEQ, f"not UTF-8 text: {e.reason}", str(path)) from e
+        raise OSError(errno.EILSEQ, f"not UTF-8 text at byte {e.start + 1}", str(path)) from e
 
 
 def repository_file_is(root: Path, name: Path | str, text: str) -> bool | None:
@@ -339,14 +358,24 @@ def write_repository_file(root: Path, name: Path | str, text: str) -> Path:
     path = root / name
     if path.is_symlink():
         path = path.resolve()
-    if path.exists():
-        mode = path.stat().st_mode & 0o777
-    else:
-        umask = os.umask(0)
-        os.umask(umask)
-        mode = 0o666 & ~umask
-    _write_whole(path, text, mode)
+    _write_whole(path, text, _own_mode(path))
     return path
+
+
+def write_report(path: Path, document: object) -> None:
+    """`document` as `write_json` writes it, as a file of the person's own (`sweep --out`):
+    the mode of the file it replaces, else the one their umask gives a new file, not the
+    user-only mode of a file in the home."""
+    _write_whole(path, dumps_json(document), _own_mode(path))
+
+
+def _own_mode(path: Path) -> int:
+    """The mode of the file at `path`, else the one the umask gives a new file."""
+    if path.exists():
+        return path.stat().st_mode & 0o777
+    umask = os.umask(0)
+    os.umask(umask)
+    return 0o666 & ~umask
 
 
 def dumps_json(document: object) -> str:
@@ -363,11 +392,15 @@ def write_json(path: Path, document: object) -> None:
 
 def _write_whole(path: Path, text: str, mode: int | None = None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    except OSError as e:
+        e.filename = str(path)  # the file a person named, not the temporary one beside it
+        raise
     try:
         if mode is not None:
             os.fchmod(fd, mode)
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
             f.write(text)
         os.replace(tmp, path)
     except BaseException:

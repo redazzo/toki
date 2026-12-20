@@ -207,12 +207,14 @@ class ModuleMapEvent:
 
 @dataclass(frozen=True, slots=True)
 class FailureEvent:
-    """The check failed or ran out of time and failed open (N6)."""
+    """The check failed or ran out of time and failed open (N6). `fix` is the error's
+    `TokiError.fix`, the kind of step the caller adds to `message`, or None."""
 
     stage: str
     error_type: str
     message: str
     config_version: str
+    fix: str | None = None
 
 
 # Every event the `Store` port logs (F12, N6).

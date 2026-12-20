@@ -72,9 +72,13 @@ def read_module_map(
     derive = True
     if OVERRIDE_PATH in reader.files:
         try:
-            data = tomllib.loads(reader.text(OVERRIDE_PATH))
-        except (tomllib.TOMLDecodeError, AdapterError) as e:
-            raise OverrideError(f"not valid TOML, or not readable: {e}") from e
+            text = reader.text(OVERRIDE_PATH)
+        except AdapterError as e:  # its reason, without the name of the part that raised it
+            raise OverrideError(f"cannot be read: {e.reason}") from e
+        try:
+            data = tomllib.loads(text)
+        except tomllib.TOMLDecodeError as e:
+            raise OverrideError(f"not valid TOML ({e})") from e
         override, derive = parse_override(data)
         override = tuple(_resolve_override(m, reader.files) for m in override)
     derived = _derive(reader) if derive else ()

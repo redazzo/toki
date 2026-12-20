@@ -4,9 +4,9 @@ status: current
 updated: 2026-12-20
 ---
 
-# Run a sweep for copies and near-copies
+# Run a sweep for copies and near copies
 
-This guide lists the copies and near-copies already in a whole TypeScript or Python repository at one
+This guide lists the copies and near copies already in a whole TypeScript or Python repository at one
 commit, with `toki sweep`. The sweep is report-only: it reads the report to a person or a
 coding session, which decides each group, and changes nothing
 ([ADR-0037](../decisions/0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md)). Nothing judges the groups. How it groups and ranks is in
@@ -38,7 +38,7 @@ writes one with the folders it finds;
 [the repository's own config](../reference/configuration.md#the-repositorys-own-config)).
 To leave out code you do not want swept (docs, examples, benchmarks), add globs to
 `exclude_globs`: that changes what is indexed, so it needs a config with a `version` of its
-own, which builds its own index, as
+own, which makes its own index, as
 [changing the configuration](./changing-the-configuration.md) says. The
 [hono run's config](../../experiments/configs/v1-sweep-hono.toml) is `src/toki/configs/v1.toml`
 plus five such globs.
@@ -64,9 +64,12 @@ entry left out.
 toki sweep --rev main --out /path/outside/any/repository/sweep.json
 ```
 
-`--rev` defaults to `HEAD`. When the commit has no index under the config, the sweep builds
-it first and says so on stderr (`toki sweep: building an index of main, which can take a few
-minutes`); an index a check already built for that commit and config serves the sweep too.
+`--rev` defaults to `HEAD`. The sweep reads that commit only: uncommitted work is not in it,
+so commit it first, or run `toki check` on it
+([backlog](../backlog.md#toki-sweep-says-nothing-of-uncommitted-work)). When the commit has
+no index under the config, the sweep makes it first and says so on stderr (`toki sweep:
+making an index of main, which can take a few minutes`); an index a check already made for
+that commit and config serves the sweep too.
 It prints a summary, its first line the number of groups of copies to look at; without
 `--out` the summary is all you get, and with `--json` the report itself goes to stdout.
 Warnings go to stderr ([Troubleshooting](#troubleshooting)). The summary's lines and the
@@ -76,8 +79,8 @@ exit codes are in the
 ### 4. Read the report
 
 Open `sweep.json`. `groups` lists every group left after the deliberate copies and the
-suppression list, copies first by size, then near-copies by best cosine. Each group names its
-members, and each pair its two units and their cosine. The order says nothing about which
+suppression list, copies first by size, then near copies by best cosine. Each group names its
+members, and each pair its two functions or blocks and their cosine. The order says nothing about which
 groups matter: on redis-py, where a sweep lists hundreds of groups, three of the four copies it
 listed that its maintainers later merged, kept or fixed on one side came 250 or more groups down
 ([sweep usefulness experiment](../../experiments/logs/2026-12-15-phase1-sweep-usefulness.md#question-2-recall-x2)),

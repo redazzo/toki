@@ -25,10 +25,12 @@ the steps.
   `.py` and `.pyi` files are parsed, less the files `exclude_globs` drops (tests, type declarations, generated and vendored
   code).
 - A GPU is used when torch sees CUDA; on a CPU the model runs in fp32, more slowly. An index
-  is kept per kind of machine, so one built on a GPU is not used on a CPU: the check there
-  builds its own.
+  is kept per kind of machine, so one made on a GPU is not used on a CPU: the check there
+  makes its own.
 
-## Check uncommitted work in one command
+<a id="check-uncommitted-work-in-one-command"></a>
+
+## Check your work in one command
 
 From anywhere inside the repository (or name it with `-C PATH`), first see what the check
 will use:
@@ -50,32 +52,36 @@ Then check:
 toki check
 ```
 
-It checks the work as it stands, committed, uncommitted and untracked (ignored files are
-left out), against the merge base of `HEAD` and the main branch. The main branch is the one
+It checks the work on your branch as it stands, committed or not, untracked files included
+(ignored files are left out), against the commit where your branch left the main branch
+(git's merge base of `HEAD` and the main branch). The main branch is the one
 `origin/HEAD` points at, else `main`, else `master`, unless the repository's
 `.toki/config.toml` saves another; name another with `--main BRANCH`. The
 config is the repository's `.toki/config.toml`, else the shipped `v6`; `--config` names
 another (a shipped config's name or a TOML file,
 [configuration](../reference/configuration.md#the-toml-file)).
 
-The first check in a repository builds the index of that merge base and says so on stderr
-(`toki check: building an index of the main branch, which can take a few minutes`); later
-checks of the same base reuse it. The check makes no model call but the embedder's, which
-runs on the machine under the shipped configs, so no code leaves it
+The first check in a repository makes the index of that commit and says so on stderr
+(`toki check: making an index of the main branch, which can take a few minutes`); later
+checks of the same commit reuse it, and take under a minute. The check makes no model call
+but the embedding model's, which runs on the machine under the shipped configs, so no code
+leaves it
 ([where code leaves the machine](../reference/architecture.md#where-code-can-leave-the-machine));
-run it in the background all the same, since the first build takes minutes. A second toki run on the
-same repository waits while one builds the index, up to `--wait` seconds (2400 by default).
+run it in the background all the same, since making the first index takes minutes. A second
+toki run on the same repository waits while one makes the index, up to `--wait` seconds
+(2400 by default).
 
 The first line printed says what happened:
 
 - `toki check: none` — no finding.
-- `toki check: 2 findings` — then a line `compared with <base> under config <version>`, and
+- `toki check: 2 findings` — then a line `compared with <base>, where your branch left
+  <main branch>, under config <version>`, and
   each finding: its id (`f-` and 16 hex digits) and how the pair was found, `proof` or
   `cosine 0.912 (<embedding model>)`; the `new` and `match` code as `file:start-end symbol`,
   with `(base 43-60)` when its place in the base commit differs (and the old path, if the file
   was renamed, and the base function's name, if it is another), or `(all lines new)`
   ([what the base lines are](../reference/diff-check-pipeline.md#findings-schema));
-  a `lines:` line when the matched lines are not both units whole; a
+  a `lines:` line when the matched lines are not both sides whole; a
   `proof:` line when equal hashes prove the copy, verbatim or renamed
   ([ADR-0036](../decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md)); and a `company:` line when
   other code matches what the pair shares (`the match and 2 other functions share the run at
@@ -86,14 +92,14 @@ The first line printed says what happened:
   only: nothing judged the pair, every finding is printed, and the coding session decides
   each one ([ADR-0035](../decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md)).
   `toki check: none` prints the `compared with` line too.
-- `toki check: not checked: …` — the base has no function large enough to index, so there
-  is nothing to compare the work with, not even itself.
+- `toki check: not checked: …` — the commit your work is compared with has no function
+  large enough to index, so there is nothing to compare the work with, not even itself.
 - `toki check: failed while <what it was doing>, so your work was not checked` — the next
   line gives the reason and its fix ([Troubleshooting](#troubleshooting)). The check only
   reports, so work goes on.
 
 Warnings follow, each on a line starting `toki check: warning:`, then where the run was
-saved, and, when it showed a finding, the decision rules: what each line of a finding
+saved, and, when it showed a finding, the rules: what each line of a finding
 states, how to decide it (keep both by default; reuse or extract only on evidence), how to
 record the decision and the user's answer with `toki answer`
 ([below](#record-and-count-the-answers)), and what the report holds. They come with the
@@ -111,19 +117,32 @@ at, which git prunes later.
 ### Check one commit against another
 
 ```bash
-toki check --commits main..my-branch
+toki check --commits HEAD~1..HEAD
 ```
 
-checks commit `my-branch` against commit `main`, with no snapshot; the base's index is built
-the first time, as above. Both sides must name commits.
+checks the last commit against the one before it: commit B against commit A, as given, not
+against the commit where B left A, and with no snapshot. A's index is made the first time,
+as above. Both sides must name commits, and `--main` may not be given with it (exit 2), since
+the main branch plays no part.
 
 ### What a run saves
 
-Everything goes under the home (`~/.local/share/toki` by default; `--home DIR` or
-`TOKI_HOME` names another), in one directory per repository that `toki status` names: the
-indexes and store in `data/`, and one folder per check under `runs/`, whose files the check
-lists as it ends. Runs quote the code they checked, so keep the home out of every
-repository; toki refuses one inside the repository it checks. Where each piece lives and how
+Everything goes under the home, the folder outside the repository where toki keeps
+indexes and saved runs: `--home DIR`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else
+`~/.local/share/toki`. Each repository has one folder there, which `toki status` names on
+its `home:` line: the indexes and store in `data/`, and one folder per check under `runs/`,
+whose files the check lists as it ends (with findings, the rules follow that line). Runs
+quote the code they checked, so keep the home out of every repository; toki refuses one
+inside the repository it checks.
+
+How it grows: toki keeps the latest index of each of the last five commits it indexed (per
+config and embedding model) and removes older ones itself. Saved runs are never removed:
+each holds the findings and the patch of the work it checked, so the `runs/` folder grows by
+one small folder per check. `toki history` counts them; delete old run folders by hand when
+you no longer want them counted
+([backlog](../backlog.md#saved-runs-are-never-pruned)). The folder is named after the
+repository's git directory, so a repository that moves gets a new folder, and its history
+starts over there; move the old folder to the name `toki status` gives to keep it. Where each piece lives and how
 long it is kept is in the [architecture reference](../reference/architecture.md#persisted-state);
 what a run folder holds, in the
 [pipeline reference](../reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy).
@@ -147,8 +166,12 @@ toki answer f-3c2a wrong --note 'a guard, not a rule'
 `right` or `wrong` says whether the finding names code that really is a copy or a re-write,
 worth changing or not; `--changed` or `--no-change`, whether it led to a change the user
 approved; `--planted`, that the copy was planted as a test, so the finding counts for
-nothing. The [definition of done](../definition-of-done.md#3-it-proves-useful-on-real-work)
-owns what they mean. Fields not given keep what they hold. `toki answer` writes into the
+nothing. `--planted` cannot be taken back with another answer: edit or delete the run's
+`answers.json` by hand ([backlog](../backlog.md#an-answer-cannot-undo---planted)). The [definition of done](../definition-of-done.md#3-it-proves-useful-on-real-work)
+owns what they mean. The user's answer needs `right` or `wrong`; any other field not given
+keeps what an earlier answer gave it, and the output says which fields an answer changed and
+whether `toki history` counts it (it counts the user's answers, under the config of the run
+that holds them, and leaves out a copy planted as a test). `toki answer` writes into the
 latest run that showed the finding (`--run` names another), so it works after a fix made the
 finding go away; it takes the start of an id when no other finding's id starts so.
 
@@ -160,15 +183,17 @@ toki history
 
 It checks nothing. It counts the runs saved under the config's version and overrides
 (`--config` names another), as the definition of done asks, and lists each finding not yet
-read; what it counts is in the
+read. Runs saved under another config are named, not counted: after `toki setup` writes a
+`.toki/config.toml` with `source_roots`, earlier runs (made under plain `v6`) count under
+`v6`, so `toki history --config v6` shows them. What it counts is in the
 [pipeline reference](../reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy).
 The report holds no code and no finding's text: of a private repository's report, copy only
 the counts into this repository
 ([ADR-0034](../decisions/0034-code-goes-only-where-the-person-running-it-names.md), decisions 8 and 9).
 
-Three things it cannot see, to check by hand: whether a session was held up by a failure
+Three things it cannot see, to check by hand: whether a coding session was held up by a failure
 that saved no run; whether a user answer is the user's own word; and a test session whose
-planted copy was missed, which shows no finding and so counts as a session.
+planted copy was missed, which shows no finding and so counts as a branch.
 
 ## Add the check to a repository
 
@@ -179,8 +204,10 @@ cd path/to/repo
 toki setup
 ```
 
-It finds the main branch and the top-level source folders, then offers up to three files,
-showing each and asking before it writes:
+It finds the main branch and the source folders (the top-level `src`, `lib`, `app`, `apps`,
+`packages` and `source` it finds; with none, it names none, and every file's module is its
+top-level folder, which `toki status` says), then offers up to three files, showing each and
+asking before it writes:
 
 - `.toki/config.toml` — `extends = "v6"` and the `source_roots` it found, and the main
   branch when you name it with `--main BRANCH`, so that later commands find it without
@@ -188,7 +215,7 @@ showing each and asking before it writes:
   one already there is kept.
 - the toki section of `CLAUDE.md` or `AGENTS.md` — the text `toki instructions` prints,
   about 20 lines: when a session runs the check, that it only reports, to follow the
-  decision rules the check prints after its findings (and to run `toki instructions
+  rules the check prints after its findings (and to run `toki instructions
   --decide` when a check prints findings and no rules), to list every finding in its
   report, and to change nothing without the user's yes. The rules themselves are not in
   it: they come from the installed toki with each check. A toki section already there is
@@ -201,11 +228,22 @@ showing each and asking before it writes:
   differs from the installed toki's text is replaced. `--no-skill` leaves it out; with
   `AGENTS.md` it is never offered.
 
-`--yes` writes them all without asking; `--instructions AGENTS.md` picks the file. Where one of
-the two is a symbolic link to the other they count as one file, and setup writes through the
-link. With no
-terminal and no `--yes` it writes nothing and prints what it would write. It never commits:
-review and commit the files yourself. It ends with the checks of `toki status`.
+Which file gets the section: the one `--instructions` names, else the one of `CLAUDE.md`
+and `AGENTS.md` the repository has, else, when it has both, the one that holds a toki
+section. It asks which only when that leaves both or neither; that question only picks the
+file. Each file then gets its own `[y/N]` question, which says whether it creates the file,
+adds the section or replaces the one there (a replaced section loses any edits made to it).
+An answer it does not take is asked again, with the answers it takes. Where one of the two
+files is a symbolic link to the other they count as one file, and setup writes through the
+link. `--yes` writes them all without asking. With no terminal, or with `--json`, and no
+`--yes`, it asks no one, writes nothing and prints what it would write. `--config` here
+names the shipped config the new `.toki/config.toml` extends (`v6` by default), not a file;
+`--main` and `--config` apply only to a new `.toki/config.toml`, and the summary says when
+they were not applied to one it kept. It ends with a line for each file not written and why,
+then the checks of `toki status`. It never commits: after it writes, commit
+`.toki/config.toml`, the section and the skill, so every clone has them (the summary's
+`next:` line names the files). Nothing goes in `.gitignore`: toki writes nothing else in the
+repository.
 
 When the repository's config names a hosted embedding service, `toki status` shows the
 service's host, its address and the variable your key is read from, and `toki check`,
@@ -229,10 +267,13 @@ across several short functions is not seen: leave that case to the review
 
 ## Undo it
 
-Delete the repository's directory under the home (`toki status` names it). Nothing else is
-written, except the snapshot objects git prunes later, the model weights in
-`~/.cache/huggingface`, and the files `toki setup` wrote, which you delete from the
-repository.
+To remove toki from one repository, delete the repository's folder under the home
+(`toki status` names it on its `home:` line), and delete from the repository the files
+`toki setup` wrote: `.toki/config.toml`, the `## Duplicate check (toki)` section of
+`CLAUDE.md` or `AGENTS.md`, and `.claude/skills/toki-check/`. Nothing else is written, but
+the snapshot objects git prunes later and the model weights in `~/.cache/huggingface`, which
+other repositories share. To remove toki wholly, see
+[Install toki as a tool](./installing-toki.md#undo-it).
 
 ## Troubleshooting
 
@@ -245,12 +286,13 @@ refuses after an upgrade in [upgrading's](./upgrading-toki.md#troubleshooting).
 
 ### "The index it uses may be missing or damaged; rebuild it with toki index … --rebuild"
 
-The base's index could not be loaded: its files are gone or damaged. Run the command the
-line gives, then check again.
+The index of the commit your work is compared with is damaged or incomplete: a file of it is gone, or what it holds does not
+fit together. Run the command the line gives, then check again. `toki sweep` ends the same
+message with "rebuild it with" and the command.
 
 ### "no main branch found: origin/HEAD names none, and there is no main or master branch, …"
 
-toki found no main branch, so it had no base to compare the work with: nothing was checked.
+toki found no main branch, so it had no commit to compare the work with: nothing was checked.
 Name the repository's main branch, `toki check --main develop` say, or save it once: run
 `toki setup --main develop` before the repository has a `.toki/config.toml`, or add
 `main = "develop"` under `[repository]` in the one it has. `toki status` checks the same.
@@ -277,7 +319,7 @@ the roots hold only tests or vendored code: name the source folders in `source_r
 for "no file is under a source_roots directory (…)" below. `toki status` says the same at
 HEAD.
 
-### "HEAD and … share no commit, so there is no base to check your work against: …"
+### "HEAD and … share no commit, so there is no commit to compare your work with: …"
 
 The branch did not start from the main branch toki found. Name the one it started from with
 `--main`, or check two commits with `--commits A..B`.
@@ -297,14 +339,16 @@ the warning says; `toki setup` writes one with the folders it finds.
 
 ### "another toki run has held this repository's lock (…) for over … s: …"
 
-Another run built or pruned the index for longer than `--wait`. Run again once it ends, or
+Another run made or pruned the index for longer than `--wait`. Run again once it ends, or
 give `--wait` more seconds.
 
 ### "the check used up its … s of time; …"
 
-The check ran past `time_budget_s` (1800 s in the shipped configs), after its base index
-was found or built. Try a smaller diff, or raise `time_budget_s` in the repository's
-`.toki/config.toml`.
+The check ran past `time_budget_s` (1800 s in the shipped configs from `v1` on; 120 s in
+`v0`), after the index it compares with was found or made; the first line names the step
+that used the time. Try a smaller diff,
+or raise `time_budget_s` where the message says: the config file the check ran under, or,
+when the repository has none, the `.toki/config.toml` that `toki setup` writes.
 
 ### "unknown model '…'; known: …"
 
@@ -313,7 +357,8 @@ The config's `embedding_model` is mistyped or not a supported model. Check it ag
 
 ## Related docs
 
-- [Install toki as a tool](./installing-toki.md) — the installed command, and the first run
+- [Install toki as a tool](./installing-toki.md) — the installed command, the first run, and
+  removing toki
 - [Run a sweep](./running-a-sweep.md) — the copies across a whole repository
 - [Architecture](../reference/architecture.md) — the home and where code leaves the machine
 - [Configuration](../reference/configuration.md) — every field, what each config version

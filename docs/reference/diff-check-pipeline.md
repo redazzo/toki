@@ -689,9 +689,11 @@ needs, building none; ADR-0033, decision 5). Its three functions take ports, so 
   and a spent budget (`BudgetExceededError`) end the run with no findings and a
   `FailureEvent` (the step that was running, the error's type, its message as a person
   reads it, and the config version; the message is a `TokiError`'s `reason`, its text
-  without the name of the part that raised it, or for any other error
-  `model.reason_of`'s "a bug in toki stopped it (…); please report it") logged through the store; if logging fails too, the result still carries it.
-  `KeyboardInterrupt` is not caught. Outcome events a stage logged before the failure stay
+  without the name of the part that raised it, for a file or folder toki cannot use (an
+  `OSError`) its path, what the system said and a step, and for any other error
+  `model.reason_of`'s "a bug in toki stopped it (…); please report it"; and the error's
+  `fix`, below) logged through the store; if logging fails too, the result still carries it.
+  `KeyboardInterrupt` is not caught: `cli.py` stops the command (exit 130, below). Outcome events a stage logged before the failure stay
   in the log. A module map that cannot be read does not fail the check. Each derived file
   it could not read logs a `ModuleMapEvent` (`kind` `module_map_partial`, `file` that file,
   `detail` the facts lost and the error), and the map is used without them. A module whose
@@ -777,7 +779,11 @@ reuse loads no model and writes or prunes nothing.
 global options `-C PATH` (the repository, default the one the current directory is in),
 `--home DIR`, `--config CONFIG`, `--main BRANCH`, `--wait SECONDS` and `--json` are defined
 once (`cli._global_options`) and go before the command or after it; a command's `--help`
-shows the ones it uses, and one given after the command overrides one before it. It builds
+shows the ones it uses, and one given after the command overrides one before it. One the
+command does not use is refused as a bad command line (exit 2) on either side of it
+(`cli._parse`; `toki --wait 5 status`, `toki --json instructions`), never taken and
+ignored, with that command's usage and `toki <command>: error: unrecognized arguments: …`. A relative path given to `--config`, `--home` or `--out` is read from the current
+directory, not from `-C`'s, as each one's help says for `-C`. It builds
 the one config (`cli._config_of`) from `--config` (a shipped config's name or a TOML file, see the
 [configuration reference](./configuration.md#the-toml-file)), else the repository's own
 `.toki/config.toml` ([its rules](./configuration.md#the-repositorys-own-config)), else the
@@ -791,8 +797,10 @@ whether or not stdout is a terminal; `cli.py` builds it from the result objects
 (`_check_text` from `commands.CheckOutcome`, `_status_text` from `commands.Status`, `_setup_text` from `commands.SetupOutcome`, `_history_text` from `commands.History`,
 `_answer_text` from `commands.AnswerOutcome`, `_index_text` from the `IndexResult`, `_sweep_text` from the `SweepResult`).
 `check`'s text starts `toki check: 2 findings` (or `none`), then `  compared with <base, 12
-characters> under config <version>` (the run's base commit and config version, once;
-ADR-0035, decision 2), then each finding: its id and how it was found (`cosine 0.912
+characters>, where your branch left <main branch>, under config <version>` (the run's base
+commit, the main branch it is on as a person names it, `main` or `origin/main`, and the
+config version, once; ADR-0035, decision 2; without the branch for `--commits`), then each
+finding: its id and how it was found (`cosine 0.912
 (<model>)`, or `proof`, with its cosine when it has one), its `new:` and `match:` units as
 `file:start-end symbol`, each followed by `(base 43-60)` (`(base <old path>:43-60)` in a
 renamed file, `(base 43-60 <symbol>)` when the base unit there is another) when its place in
@@ -803,12 +811,17 @@ lines (a proof's runs, or alignment's range), a `proof:` line for a proven pair 
 the decision rules (below).
 `sweep`'s text starts `toki sweep: 3 groups of copies to look at in <commit>` (or `no group
 of copies to look at`), then `  under config <version>, cosines from <model>`, then each
-group with its id, size, layer and best cosine and its members, and, with `--out`,
+group with its id, size, layer (`copies` or `near copies`) and best cosine and its members,
+and, with `--out`,
 `Report written to …`. With
 `--json` it prints one JSON document instead, its outcome in `status`: `check` the
-`CheckOutcome` (`status` `ok`, `not_checked` or `failed_open`; `base`, `head`,
+`CheckOutcome` (`status` `ok`, `not_checked` or `failed_open`; `base`, `main` (the main
+branch's name, `null` for `--commits` or a check that failed before it found the branch),
+`head`,
 `config_version` (`null` when the config could not be built), the findings shown (every one
-in the findings document), `failure` as `stage` and `message`, `rebuild`, the command that rebuilds a damaged
+in the findings document), `failure` as `stage` and `message`, `error`, the same message
+(`null` when the check did not fail), so that every command's failure document has `status`
+and `error` (ADR-0039, decision 5, amended), `rebuild`, the command that rebuilds a damaged
 base index, `warnings`, `run_dir` and the files `saved` there; the run's `findings.json`
 keeps the whole findings document); `status` the `Status` (`status` `ok` or `problems`,
 `repository`, `items` by name, each `found` and `problem`); `history` its counts (`status` `ok`); `answer` the
@@ -818,19 +831,24 @@ keeps the whole findings document); `status` the `Status` (`status` `ok` or `pro
 `sweep` the sweep report, which leads with `status` (`SweepResult.status`: `ok` or
 `nothing_to_index`; `failed`, with the reason in `error`, when `--out` cannot be written). Each result object holds its own
 `status`; `cli.py` works none out. A command that fails after a valid command line
-(exit 1), a bad config, a refused home or a bad `answer` command line (exit 2) prints its
-message on stderr and, with `--json`, `{"status": "failed" | "bad_config" | "bad_home" |
-"bad_command_line", "error": <the message>}` on stdout. On a terminal the outcome line is coloured (green for nothing to look at, yellow for
+(exit 1), a bad config, a refused home, no repository or a bad `answer` command line (exit
+2), or that
+Ctrl-C stops (exit 130), prints its message on stderr and, with `--json`, `{"status":
+"failed" | "bad_config" | "bad_home" | "bad_command_line" | "stopped", "error": <the
+message>}` on stdout. On a terminal the outcome line is coloured (green for nothing to look at, yellow for
 findings or groups to look at, red for a check that failed open), unless `NO_COLOR` is set
-to anything but empty; never with `--json`. Diagnostics stay on stderr.
+to anything but empty; never with `--json`. Diagnostics stay on stderr, but for the
+warnings of `check` and `history`, which are lines of their text on stdout (`toki check:
+warning: …`), so that a session reading stdout sees them beside the findings; `index` and
+`sweep` warn on stderr ([backlog](../backlog.md#toki-check-and-toki-history-print-warnings-in-their-own-text)).
 
 **Progress** (decisions 5 and 6). `index`, `check` and `sweep` hand the pipeline a
 `cli._Progress` as its `progress` callback. When stderr is a terminal and `--json` is not
 given, it redraws one line on stderr, `toki check: parsing files 120 of 450` (loading the
-embedding model, parsing files, embedding code: pieces done),
+embedding model, parsing files, `embedding code: 40 functions and blocks done`),
 at most ten times a second within a step, and clears it when the command ends. Otherwise it
 prints nothing for the steps. Either way, a new build prints one plain line on stderr,
-`toki check: building an index of the main branch, which can take a few minutes` (of the
+`toki check: making an index of the main branch, which can take a few minutes` (of the
 `--commits` base for `check --commits`, of `--rev` for `index` and `sweep`, a full hash cut
 to 12 characters), since
 a first build takes minutes and a coding session's command may time out. The Hugging Face
@@ -857,7 +875,9 @@ it with `--rebuild` on a damaged build, which a plain `index` would reuse. When 
 has no unit past the F4 filter (`NothingToIndexError`) `index` says so (`toki index: nothing
 to index: …`, or its JSON above) and exits 0: an outcome, not a failure. `sweep --out FILE`
 writes the report to FILE and prints the text, or the report with `--json`, all the same.
-When FILE cannot be written, it says why on stderr, still prints the report, its text under
+FILE is written as a file of the person's own (`files.write_report`): the mode of the file
+it replaces, else the one the umask gives a new file, not the user-only mode of the home's
+files. When FILE cannot be written, it says why on stderr, still prints the report, its text under
 that line or its document with `status` `failed` and the reason in `error`, and exits 1. On stderr
 `sweep` warns of a level with no unit in scope although the build holds units of it (naming
 `source_roots` and `.toki/config.toml`) and that old indexes were not deleted after it made
@@ -870,32 +890,83 @@ or Python error class. `tests/test_messages.py` raises each failure a person can
 holds it to that. A check that failed prints `toki check: failed while <what it was doing>,
 so your work was not checked` (`cli._DOING` words the step `failure.stage` names), the
 reason on the next line, any rebuild command, and that the check only reports, so the work
-goes on. A command that fails at a step of its own prints `toki <command>: <reason>` on
-stderr. Errors from the adapters carry their fix: git outside a repository (`-C PATH`),
-a name that is no commit, no merge base (`--main` or `--commits`), the lock held too long
-(`--wait`), a store of another schema (the `rm -f` that deletes it) and a model that cannot
-load (the network and disk space). `pipeline` and `cli.py` say what a commit with nothing
+goes on. A failure becomes text one way in every command. The place that raises says what
+happened and the step to take, in its `TokiError`'s `reason` (`StepError`, `adapters/home.py`'s
+error for a step of an everyday command, is one too); `model.reason_of` words any error,
+an `OSError` as its path, what the system said (no `[Errno N]`) and a step by its kind (no
+space left, no permission, no such file, a file where a folder goes), and only what is
+left as a bug in toki. A stage or adapter names no command-line option: an error whose
+step needs one names its kind in `TokiError.fix` (`model.WAIT`: the lock held too long),
+and `commands.said` adds the step's words for a command that takes the option (`or wait
+longer with --wait SECONDS` in `check`, `index` and `sweep`; `answer` takes no `--wait`, so
+its lock message ends with "run again once it ends"); `FailureEvent.fix` carries it out of
+a check. `cli._run` catches, once for every command, a `TokiError` or an `OSError` and
+prints `toki <command>: <reason>` on stderr (exit 1; exit 2 for a refused home or no
+repository, below), and `cli.main` catches Ctrl-C and
+prints `toki <command>: stopped` (exit 130), each with `--json` as a document too, so no
+command prints a traceback. Errors from the adapters carry their fix: git outside a
+repository (`-C PATH`), a name that is no commit, no merge base (`--main` or `--commits`),
+the lock held too long (`--wait`, as above), a store of another schema (the `rm -f` that
+deletes it, quoted), a store SQLite cannot use (the file, SQLite's words and a step by its
+result code: another program holds it, no space, no permission, damaged), an index that
+cannot be saved or loaded (its folder, the system's words and the step, `os_words` and
+`os_step`),
+git that exits non-zero (`git_repo.failed_git`: what toki was doing, git's words, and to
+check that `git status` works), a `.toki/sweep.toml` git cannot read (git's reason, without
+the part's name) or that is invalid (each check ends with what the file should hold), and
+a model that cannot load (the network and disk space). An index found damaged names its
+fix by kind (`model.REBUILD`), and `commands.said` adds `rebuild it with` the quoted
+`toki index … --rebuild` command for `index` and `sweep` (`cli._rebuild_of`, from their
+`-C`, `--rev`, `--config` and `--home`; each command passes `said` the steps it can offer,
+`cli._steps`); `check` prints it on its own line, above.
+A pair set aside as answered whose vectors are of another width (another embedding model
+under the same config version) is not damage: its message says to run under that model or
+give the config a version of its own. The embedding model's failures follow the same rule: one
+that runs out of memory says to run one check, index or sweep at a time, and any other
+failure of the model asks for a bug report (`hf_embedder.model_failed`); a hosted service
+that cannot be reached names its host, says why in words and points at the connection and
+`embedding_url`; an HTTP refusal names the key variable for 401 and 403 and a step for each
+other status; an answer that is not embeddings, or the wrong number of them, says what
+`embedding_url` and `embedding_model` should name. A library's own text goes in as its
+first line, with no `[Errno N]` (`model.words_of`). A commit with one function or block to
+index says it needs two (stage 3's transform is fitted on two or more vectors). A config
+that cannot be built names the key and what to set: a value of the wrong kind in a config
+file's words (`expected a whole number, got the text "10"`, `model.config._takes` and
+`_given`), a value out of range with its value and its range, and each refusal the key that
+turns it off; every command that reads a config adds `commands.FIX_CONFIG` ("fix it, or name
+another with --config"), and `setup`, whose `--config` takes only a shipped config's name,
+says to name one of them or leave it out. Only a `--config` value suggests a file's path
+(`files.read_config`); `extends` and `setup --config` take a name alone. The judge's keys
+are "no longer used": a file's are to be deleted, a shipped config's need nothing done
+(`commands.ignored_keys_warning`). `pipeline` and `cli.py` say what a commit with nothing
 to index lacks in one wording, `pipeline.NO_CODE_TO_INDEX`; `home.py` and `git_repo.py` run
 git through one function, `git_repo.run_git`, which says that git cannot be run in one wording
 (`git_repo.git_missing`) and raises each one's own error (`StepError`, `AdapterError`).
 Its caller picks `--out`: a report from a non-public repository never goes inside this
 working tree (ADR-0034, decision 8). `toki` with no command prints a start guide
-(`cli.START_GUIDE`: the everyday commands, that the first run builds an index, and that
-neither `check` nor `sweep` sends code to a model but the embedder) on stdout and exits 0; with
-`--json`, `{"status": "ok", "guide": <the guide>}`. A command line argparse refuses prints
+(`cli.START_GUIDE`: the everyday commands, that the first check makes an index, and that
+`check` and `sweep` send code only to the embedding model) on stdout and exits 0; with
+`--json`, `{"status": "ok", "guide": <the guide>}`. It takes no other global option: `toki
+-C x` is refused as a command line argparse refuses (exit 2), as an option a command does
+not use is. A command line argparse refuses prints
 its usage and error on stderr and exits 2; with `--json` anywhere on it, also
 `{"status": "bad_command_line", "error": <the error>}` on stdout (`cli._Parser`). Each
 command's `--help` ends with examples, then the exit codes, and cites no ADR or requirement
 number. How to run them is in the [README](../../README.md#usage). Exit codes, the same for
-every command: 0 when it did its job (nothing to index included); 1 when it failed (no
-repository at `-C`; a failed `index` or a `sweep` that cannot start or
-write its report); 2 for a bad command line (an unknown command among them, `toki review` too: the hidden
+every command: 0 when it did its job (nothing to index included); 1 when it failed (a
+failed `index` or a `sweep` that cannot start or
+write its report; a file or folder it cannot use); 2 for a bad command line (an unknown
+command or an option the command does not use among them, `toki review` too: the hidden
 command that said what replaced it is removed,
 [ADR-0039](../decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md),
 decision 1), a bad config file, a refused home (`toki
 <command>: bad home: …`, for `check` too, as ADR-0039, decision 2, counts it a bad command
-line). `check` exits 0 for anything else after a valid command line,
-a check that failed open and a bad config included (ADR-0039, decision 5). `status` reports a
+line), or no repository: a `-C` that names no directory, or a place in no git working tree
+(`home.NoRepositoryError`, `toki <command>: there is no directory …` or `… is not in a git
+working tree: …`, each ending with `-C PATH`; `bad_command_line` with `--json`; ADR-0039,
+decision 5, amended). `check` exits 0 for anything else after a valid command line,
+a check that failed open, a bad config and no repository included (ADR-0039, decision 5). Ctrl-C stops any
+command, `check` included, with exit 130 (ADR-0039, decision 5, amended). `status` reports a
 bad config or a refused home with everything else, then exits 2; every other problem it
 finds is its job done, exit 0.
 
@@ -964,32 +1035,44 @@ roots, with the advice to name the source folders in `source_roots` beside it (t
 may hold only tests), when a file outside them is parseable, else every file of the
 snapshot (`commands._source_problem`, which
 `toki status` shares); and, when the check failed
-open at `load_index` (a reused build whose files are gone), the `toki index --rebuild`
-command that rebuilds the base, with the check's `-C`, `--config` (when one was given) and
-`--home`.
+open at any step on an error that says the index is damaged or incomplete
+(`TokiError.fix` is `model.REBUILD`: a reused build's file gone or unreadable, its two files
+of a level that disagree, no transform for it, an id the store does not hold, no vector for
+a unit, a build an older toki made), the `toki index --rebuild` command that rebuilds the
+base (`commands.rebuild_command`), with the check's `-C`, `--config` (when one was given)
+and `--home`. A check that ran out of time names the step that used it, and its message
+ends with where to raise `time_budget_s` (`model.MORE_TIME`; `commands.more_time`): the
+config file it ran under, else, for a shipped config `--config` named, a file that extends
+it, else `toki setup` and the repository's `.toki/config.toml`.
 
 `toki history` checks nothing and saves nothing (ADR-0039, decision 1). `cli.py` takes the
 global `-C PATH`, `--home` and `--config`, builds the one `Config` (a bad config is exit 2, as
 for the other commands) and prints the `History` `commands.history(repo, config, home)` returns; a
-repository it cannot find is said on stderr (`… is not in a git working tree: …`) with exit 1, a refused home exit 2. It counts the
+repository it cannot find is said on stderr (`… is not in a git working tree: …`) with exit 2, as a refused home is; that is only when git says so (`not a git repository`, or `must be run in a work tree` inside `.git` or a bare repository; git is run in the C locale so its words are untranslated), and git refusing a repository another way (one another user owns, say) is exit 1 with git's words. It counts the
 runs saved under the config's group: its version and the id of its overrides
-(`model.overrides_id` over `run.json`'s `config_version` and `config_overrides`;
+(`model.overrides_id` over `run.json`'s `config_version` and `config_overrides`: each key
+with its JSON value, sorted by key, which a person can write in a config file;
 `commands._group_of_run` and `_group_of_config`; ADR-0039, decision 6). A run saved before
-runs recorded overrides has none. The heading names the group, `config v2`, or `config v2
-with overrides 1a2b3c4d5e6f`; to count another group, `--config` names a config with those
-overrides (`--config v2` counts the runs with none). It prints the
-runs by status, the sessions (branches, or the head commit when detached, with a run that
-finished `ok` and checked a function, less those that showed only planted findings), the
+runs recorded overrides has none. The heading names the group and the runs directory,
+`config v2, saved runs in …`, or `config v2 with source_roots = ["src"], saved runs in …`; to
+count another group, `--config` names a config with those overrides (`--config v2` counts
+the runs with none). It prints the runs by status (`failed` for a check that failed open), the
+branches (`sessions` and `planted_sessions` in `--json`: a branch, or the head commit when
+detached, with a run that finished `ok` and checked a function, less those that showed only
+findings planted as tests), the
 findings shown (each once, with the user's latest answers from `answers.json`; planted ones
 left out), how many a person read and found right, and how many led to an approved change
 (only when marked right too), then each finding not yet read with the run that last showed
 it, and then the `toki answer` form that records the user's answer. A finding marked as
 leading to a change but not as right gets a warning naming the `toki answer … right
---changed` that fixes it. Runs of other groups are named in one line with their number (`no readable config` for a
-run that failed open at `config`). Runs it cannot read, a `run.json` or an `ok` run's
+--changed` that fixes it. Runs of other groups are named in one line with their number, and how to count one; runs
+that failed open at `config` (`History.no_config`; `no readable config` among
+`other_configs` in JSON) get a line of their own,
+as no `--config` counts them. Runs it cannot read, a `run.json` or an `ok` run's
 `findings.json` missing or not as `check` writes them (left by an older toki, or damaged),
-are skipped and counted in one line naming the first and why (D6); an `answers.json` it
-cannot read leaves that run's findings not yet read, with a warning. The report holds no code
+are skipped and counted in one line naming the first and why (D6), ending with the step (fix
+each by hand, or delete its folder); an `answers.json` it cannot read leaves that run's
+findings not yet read, with a warning that says why and to fix it by hand. The report holds no code
 and no finding's text, so its counts may be quoted where the runs may not (ADR-0034, decision 9).
 
 `toki answer FINDING …` checks nothing and saves no run (ADR-0039, decision 1; the shape is
@@ -1007,11 +1090,15 @@ finding's id, or its start when no other finding's id in those runs starts so. T
 --no-change] [--decision reuse|extract|keep] [--note TEXT] [--planted]`, sets `user`'s
 `right`, `led_to_change`, `decision`, `note` and `planted`; the agent's, `toki answer FINDING
 --agent --decision reuse|extract|keep --evidence TEXT`, sets `llm`'s `decision` and
-`evidence`. Fields not given keep what they hold. A command line that mixes the forms, or
+`evidence`. The person's form needs right or wrong (`toki history` counts a change only for
+a finding marked right); any other field not given keeps what it holds. A command line that mixes the forms, or
 lacks right or wrong (the person's) or `--decision` and `--evidence` (the agent's), is a
 bad command line (exit 2, `bad_command_line`); a run or finding it cannot find, or a start
 that more than one finding's id shares (each named), fails with exit 1. It prints the side
-it wrote, field by field, and the file it saved.
+it wrote, field by field, each field it changed with what it held before (`replaced` in
+`--json`), and the file it saved; for the person's answer, also how `toki history` counts it:
+under the config of the run that holds it (`counted_under` in `--json`, null when that run's
+config is not known), or not at all for a copy planted as a test.
 
 `toki status` changes nothing and makes no network or model call (ADR-0039, decision 1;
 ADR-0034, decision 2). It takes the global `-C PATH`, `--home`, `--config`, `--main` and `--json`, and
@@ -1022,7 +1109,8 @@ the branch detected or named, and the merge base a check compares the work with 
 names `--main`). `config`: the version and where it came from (`--config`'s file, the
 repository's `.toki/config.toml` with the keys it sets, or shipped with toki), or a config
 that cannot be read, with its error. `home`: the repository's directory under the home, or a
-refused home; nothing is made. `index`: the builds in `data/store.sqlite`, read through
+refused home, or a problem when it, or the nearest of its parents that exists, cannot be
+written (`home.unwritable`); nothing is made. `index`: the builds in `data/store.sqlite`, read through
 `pipeline.stored_builds` (the store opened read-only, `SqliteStore(path, read_only=True)`),
 and whether one is built of that merge base under the config's build key
 (`pipeline.build_key`, which imports torch to see the device but loads no model); a store of
@@ -1039,7 +1127,7 @@ config's source folders, and how many of those a parser reads and `exclude_globs
 (`pipeline.source_files`, through a parser that tells a suffix without loading a grammar);
 none under them, or none of them parseable, is the check's warning with its fix. A bad config leaves
 out the model, build-key and source-folder items; a refused home the index. A
-repository it cannot find is exit 1.
+repository it cannot find is exit 2, a bad command line.
 
 `toki setup` is the one command that writes in the repository it works on, and it writes
 config and instructions only, never data, and never commits
@@ -1047,7 +1135,10 @@ config and instructions only, never data, and never commits
 decisions 6 and 7). It takes
 the global `-C PATH`, `--home`, `--main` and `--json`, `--config` naming the shipped config
 the file extends (default `v6`; a file's path is a bad command line, exit 2), `--yes`, `--instructions CLAUDE.md|AGENTS.md`, and `--no-skill`. `commands.setup_plan` finds the main branch (as
-`status` does; none found is reported with its `--main` fix) and the source folders: each of
+`status` does; none found is reported with its `--main` fix; a `--main` that names no branch,
+in a repository git says has a commit and no `.toki/config.toml`, is a bad command line,
+exit 2 (`commands.NoBranchError`), refused by `commands.check_main` before any question, as it would be saved in the new
+config; git failing otherwise stops setup with git's words, exit 1) and the source folders: each of
 `commands.SOURCE_FOLDERS` (`src`, `lib`, `app`, `apps`, `packages`, `source`) that is a
 top-level folder holding a file at HEAD that toki parses and the shipped config's
 `exclude_globs` keep (`pipeline.source_files`, the files `toki status` counts). It plans up to three files (`commands.SetupFile`, its action a key of
@@ -1057,10 +1148,16 @@ offered), or `kept` when the repository has one; and the toki section of `CLAUDE
 `AGENTS.md` (`files.with_instructions`): the text `toki instructions` prints, in place of
 the section that starts with its heading (`## Duplicate check (toki)`, the same in every
 version) and runs to the next heading of level 1 or 2 outside a fenced block, else added at
-the end; `unchanged` when the file already holds it, so a second run writes nothing. The
-file is the one of the two the repository has; with both or neither it is asked on a
-terminal, after the section is shown (naming a file is the yes; a blank answer or the end of
-input names neither), else the first holding a toki section, else `CLAUDE.md`. When that
+the end, after a blank line; `unchanged` when the file already holds it, so a second run
+writes nothing. Every other character of the file stays, line ends included, and the
+section takes the line end of the file's first line; files are written with no newline
+translation. The file is `--instructions`, else the one of the two the repository has, else,
+with both, the one that holds a toki section (`commands.instruction_file`); when that leaves
+both or neither it is asked on a terminal (`[1 CLAUDE.md, 2 AGENTS.md, N neither]`; a blank
+answer or the end of input names neither), else `CLAUDE.md`. Picking the file is not the
+yes to write it
+([ADR-0042](../decisions/0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md),
+amendment of 2026-12-20). When that
 file is `CLAUDE.md` and `--no-skill` is not given, the third is the skill,
 `.claude/skills/toki-check/SKILL.md` (`files.SKILL_FILE`): the text of `src/toki/skill.md`
 (`files.skill_text()`), a file toki owns whole, so `create` when there is none, `current`
@@ -1069,17 +1166,31 @@ text that is not UTF-8; like the other files, it is written through a symbolic l
 skill says when it applies, and points at the check and the rules it prints; it holds no
 decision rule. With `AGENTS.md` no skill is offered. `cli.py` asks
 before each file (its text and the question on stderr) when stdin and stderr are terminals
-and neither `--yes` nor `--json` is given; with `--yes` it writes every file; otherwise it
-writes none and prints each file's text (`status` `not_written`). Files are written whole,
-through a temporary file, keeping the mode of the one replaced
-(`files.write_repository_file`). An instruction file that is not UTF-8 text is reported as
-one that cannot be read, and nothing is written. It then runs `commands.status` under the config now on disk and prints
-its report under the plan (in JSON, `checks`). It exits as `status` does (2 for a bad config
-or refused home; a refused home is found before any write, so nothing is written), and 1
+and neither `--yes` nor `--json` is given, in a question that says what writing does
+(`SetupAction.question`: `Create …?`, `Add the toki section to …?`, `Replace the toki section
+of …?`, `Replace …?`), and a replacement's lead says that the edits made to what it replaces
+go; `y` or `yes` is a yes, `n`, `no`, a blank answer or the end of input a no, and any other
+answer, to either kind of question, is said to be one it does not take, with the answers it
+takes, and asked again. With `--yes` it writes every file; otherwise it writes none and
+prints each file's text (`status` `not_written`). Files are written whole, through a
+temporary file, keeping the mode of the one replaced (`files.write_repository_file`). An
+instruction file that is not UTF-8 text is reported with the byte where it stops being
+UTF-8 and the step to save it as UTF-8 text, and nothing is written. Under the main branch
+and the source folders, the summary has a line for each file, one for each file not offered
+and why (`SetupPlan.left_out`: no section when no file was named; the skill with
+`AGENTS.md`, with `--no-skill`, or with no section), one for each of `--main` and `--config`
+given while `.toki/config.toml` is kept, which takes neither (`SetupPlan.not_applied`; the
+main branch shown is then the saved or found one), and, after a write, the next step:
+commit the files, then `toki check` (`SetupOutcome.next`). In JSON these are `left_out`,
+`not_applied` and `next`; with `--json`, which asks no one, `next` says so and how to write
+the files. It then runs `commands.status` under the config now on disk and prints
+its report under the plan (in JSON, `checks`). It exits as `status` does (2 for a bad config,
+a refused home or no repository; a refused home and no repository are found before any
+write, so nothing is written), and 1
 when a file cannot be read or written, naming what it wrote before.
 
 What `check` does, prints and saves is in the
-[guide](../guides/checking-a-diff.md#check-uncommitted-work-in-one-command).
+[guide](../guides/checking-a-diff.md#check-your-work-in-one-command).
 
 `toki instructions` runs nothing: `cli.py` prints one of two texts the package ships and
 exits 0
@@ -1087,7 +1198,8 @@ exits 0
 decisions 1 to 4). Plain, it prints the section, `src/toki/instructions.md`
 (`files.instructions_text()`): what a repository puts in its `CLAUDE.md` or `AGENTS.md` so
 that its coding sessions run `toki check`, at most 25 lines. It says when to run the check,
-that the check only reports, to follow the rules printed after the findings (and to get
+how long it takes, its exit codes, the outcome lines that mean it did not check, that the
+check only reports, to follow the rules printed after the findings (and to get
 them with `toki instructions --decide` when a check prints findings and none, or to say that
 the installed toki is older than the section), to list every finding in the report, and to
 change nothing because of a finding without the user's yes. With `--decide` it prints the
@@ -1100,7 +1212,10 @@ the `git log -L` history question), how to record the agent's and the user's ans
 `toki answer`, and what the report holds. Neither text names a judge or says anything about
 code sent to a language model, since no command sends any
 ([ADR-0034](../decisions/0034-code-goes-only-where-the-person-running-it-names.md), decision 2),
-and both name the installed command and no path. How to add the section is in the
+and both name the installed command and no path. `tests/test_messages.py` holds the three
+texts (the skill too) to what the tool does: each option they name is one its command
+takes, their answer words are the ones `toki answer` takes, and the lines they name are
+lines `toki check` prints. How to add the section is in the
 [guide](../guides/checking-a-diff.md#add-the-check-to-a-repository).
 
 ## Adapters
@@ -1175,8 +1290,8 @@ one new file both succeed. Tables:
 
 A new file is made by one script, `_SCHEMA`, at `SCHEMA_VERSION`; there are no in-place
 upgrades. A file of any other version, older or newer, is refused with `AdapterError`, left as
-it was: the message names the file, says that deleting it loses the cached vectors, transforms,
-event log and index builds (later runs rebuild the index), and gives the
+it was: the message names the file, says that deleting it loses what it saved, the code it
+embedded and the records of its indexes and runs (later runs make the index again), and gives the
 `rm -f` command that deletes it and its WAL files
 ([ADR-0040](../decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decision 12). A
 change to the layout bumps the version. The script makes each table only if it is missing,
@@ -1383,7 +1498,8 @@ the token limit, when larger); a set token batch under the limit raises `Adapter
 rate limit (429), a server error (5xx)
 or a dropped connection is retried five times, waiting 2, 4, 8, 16 and 32 s, or the
 server's `Retry-After`, never over 60 s; anything else, or the last failure, raises
-`AdapterError` with the start of the error body. Each request times out after 60 s, and a
+`AdapterError` with the service's host, the status, the start of the error body and the step
+for that status. Each request times out after 60 s, and a
 timeout is not retried. The pipeline checks the time budget between stages, not between
 requests, so slow requests can run a check past its budget before it fails open (N2;
 backlog, "Let the time budget interrupt a running stage"). A reply with an `error` member

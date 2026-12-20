@@ -8,6 +8,7 @@ swapped in for `pipeline`'s factories.
 import dataclasses
 import io
 import json
+import os
 import sys
 import threading
 import time
@@ -344,7 +345,7 @@ def test_without_config_or_a_repository_config_the_commands_run_under_the_shippe
     GitFixture(tmp_path / "repo").commit("empty")
     for where in (tmp_path / "repo", tmp_path):  # a repository without one, and no repository
         for command in ("index", "check", "sweep", "history"):
-            args = cli._parser().parse_args(["-C", str(where), command])
+            args = cli._parse(["-C", str(where), command])
             assert args.config is None
             loaded = cli._config_of(args.config, cli._repo_root(args.repo))
             assert loaded.source == cli.DEFAULT_CONFIG == "v6"
@@ -499,7 +500,8 @@ def test_instructions_prints_the_shipped_section(capsys: pytest.CaptureFixture[s
         "--main <branch>",
         "It reports only",
         "Never commit, or treat the branch as blocked or cleared, because of it.",
-        "`failed` or `not checked`",
+        "`toki check: failed` or `toki check: not checked`",
+        "`compared with` line",
         "follow those rules",
         "`toki instructions --decide`",
         "older than this section",
@@ -726,7 +728,7 @@ def test_toki_alone_prints_a_start_guide_and_exits_0(capsys: pytest.CaptureFixtu
     assert out == cli.START_GUIDE and err == ""
     for needed in ("toki check", "toki sweep", "toki history", "-C PATH", "--help"):
         assert needed in out
-    assert "Neither check\nnor sweep sends code to a model" in out
+    assert "send code\nonly to the embedding model" in out
     assert "ADR" not in out
 
 
@@ -804,9 +806,9 @@ def test_each_command_prints_text_or_one_json_document(
 def test_a_failure_with_json_is_one_document_too(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert cli.main(["history", "-C", str(tmp_path), "--home", str(tmp_path / "h"), "--json"]) == 1
+    assert cli.main(["history", "-C", str(tmp_path), "--home", str(tmp_path / "h"), "--json"]) == 2
     out, err = capsys.readouterr()
-    assert json.loads(out) == {"status": "failed", "error": err.strip()}
+    assert json.loads(out) == {"status": "bad_command_line", "error": err.strip()}
     assert err.startswith(f"toki history: {tmp_path} is not in a git working tree: ")
 
 
@@ -826,7 +828,7 @@ def test_the_outcome_is_coloured_on_a_terminal_unless_no_color(
 
 def build_line(command: str, of: str) -> str:
     """The one line a command prints on stderr when it starts a new index build of `of`."""
-    return f"toki {command}: building an index of {of}, which can take a few minutes\n"
+    return f"toki {command}: making an index of {of}, which can take a few minutes\n"
 
 
 @pytest.mark.parametrize(("terminal", "as_json"), [(True, False), (True, True), (False, False)])
@@ -856,3 +858,19 @@ def test_progress_shows_on_a_terminal_and_a_first_build_says_so_anywhere(
     else:
         assert said == line
     assert bars == [terminal and not as_json]
+
+
+def test_a_sweep_report_gets_the_mode_of_a_file_of_ones_own(tmp_path: Path) -> None:
+    """F54: `sweep --out` writes the mode the umask gives a new file, not the home's user-only
+    one, and keeps the mode of a file it replaces."""
+    umask = os.umask(0o022)
+    try:
+        new, kept = tmp_path / "new" / "sweep.json", tmp_path / "kept.json"
+        kept.write_text("{}")
+        kept.chmod(0o640)
+        files.write_report(new, {"status": "ok"})
+        files.write_report(kept, {"status": "ok"})
+    finally:
+        os.umask(umask)
+    assert (new.stat().st_mode & 0o777, kept.stat().st_mode & 0o777) == (0o644, 0o640)
+    assert json.loads(new.read_text()) == {"status": "ok"}

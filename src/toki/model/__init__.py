@@ -21,11 +21,21 @@ from toki.model.config import (
     without_judge_keys,
 )
 from toki.model.errors import (
+    CHECK_ACCESS,
+    CHECK_DISK,
+    FREE_SPACE,
+    MORE_TIME,
+    REBUILD,
+    WAIT,
     AdapterError,
     ConfigError,
     StageError,
     TokiError,
+    os_reason,
+    os_step,
+    os_words,
     reason_of,
+    words_of,
 )
 from toki.model.findings import (
     COMPANY_SHOWN,
@@ -137,19 +147,26 @@ from toki.model.units import (
     with_vectors,
     within,
 )
+from toki.model.words import count
 
 __all__ = [
     "CALLBACK_KIND",
+    "CHECK_ACCESS",
+    "CHECK_DISK",
     "COMPANY_SHOWN",
     "DEFAULT_EXCLUDE_GLOBS",
     "EXISTING_KEPT",
     "FALLBACK_PREFIX",
+    "FREE_SPACE",
     "INDEX_FORMAT",
     "JUDGE_KEYS",
+    "MORE_TIME",
     "OVERRIDABLE_KEYS",
+    "REBUILD",
     "RUN_LENGTH",
     "UNIT_LEVELS",
     "VOYAGE_MODEL",
+    "WAIT",
     "AdapterError",
     "BasePlace",
     "BuildKey",
@@ -216,6 +233,7 @@ __all__ = [
     "components",
     "config_from_mapping",
     "config_to_mapping",
+    "count",
     "extend_digest",
     "finding_id",
     "fingerprint_of",
@@ -234,6 +252,9 @@ __all__ = [
     "module_of",
     "named_nodes",
     "normalise_rows",
+    "os_reason",
+    "os_step",
+    "os_words",
     "overlaps_any",
     "overrides_id",
     "pair_fingerprint",
@@ -254,4 +275,5 @@ __all__ = [
     "with_vectors",
     "within",
     "without_judge_keys",
+    "words_of",
 ]

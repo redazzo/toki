@@ -29,7 +29,7 @@ Runs quote private code, so they stay outside every repository, in
 `$XDG_DATA_HOME/toki`, else `~/.local/share/toki` (ADR-0039, decision 2).
 
 `history` checks nothing: it counts the repository's saved runs under the config `cli.py`
-built (sessions, findings shown, and the user's answers to them), names the other configs
+built (branches, findings shown, and the user's answers to them), names the other configs
 runs were saved under, and prints the counts. A config is its version and the overrides a
 repository's `.toki/config.toml` sets on top of it (ADR-0039, decision 6): each run records
 them in `run.json` and the findings document, and `history` groups runs by both.
@@ -58,7 +58,7 @@ import json
 import shlex
 import time
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -68,9 +68,13 @@ from toki.adapters import files, home
 from toki.adapters.files import REPOSITORY_CONFIG, LoadedConfig, repository_config_unused
 from toki.adapters.home import HomeError, StepError
 from toki.model import (
+    MORE_TIME,
+    REBUILD,
+    WAIT,
     Config,
     ConfigError,
     TokiError,
+    count,
     glob_matches,
     is_shown,
     overrides_id,
@@ -103,8 +107,10 @@ class CheckOutcome:
     under (None when it failed before the config was read), the findings it shows (every one
     in the findings document; ADR-0035), the step it failed at and why, the command that
     rebuilds a damaged base index, its warnings, where the run was saved (None when it failed
-    before a run folder was made) with the files saved there, and whether the base had
-    nothing to index. Its `status` follows from those."""
+    before a run folder was made) with the files saved there, whether the base had nothing
+    to index, and the main branch the work's base is on, as a person names it (None for two
+    commits, or a check that failed before it found the branch). Its `status` follows from
+    those."""
 
     base: str | None = None
     head: str | None = None
@@ -116,6 +122,7 @@ class CheckOutcome:
     run_dir: Path | None = None
     saved: tuple[str, ...] = ()
     nothing_to_index: bool = False
+    main: str | None = None
 
     @property
     def status(self) -> str:
@@ -130,12 +137,15 @@ class CheckOutcome:
         return {
             "status": self.status,
             "base": self.base,
+            "main": self.main,
             "head": self.head,
             "config_version": self.config_version,
             "findings": list(self.findings),
             "failure": None
             if self.failure is None
             else {"stage": self.failure[0], "message": self.failure[1]},
+            # Every command's failure document has `error` (ADR-0039, decision 5, amended).
+            "error": None if self.failure is None else self.failure[1],
             "rebuild": self.rebuild,
             "warnings": list(self.warnings),
             "run_dir": None if self.run_dir is None else str(self.run_dir),
@@ -153,16 +163,68 @@ def check(
     """Run the check, save the run, and return what it found. `config` is the one `cli.py`
     built, or why it could not, which fails the check open; `waiting` is called when the check
     first waits for another run's lock; `progress` and `show_bars` go to `pipeline.run_check`.
-    Raises only `HomeError`, a bad command line: anything
-    else must never block a session."""
+    Raises only `HomeError`, a bad command line: anything else must never block a session."""
     try:
         return _check(request, config, waiting, progress, show_bars)
     except HomeError:
         raise
-    except StepError as e:
-        return CheckOutcome(failure=(e.stage, str(e)))
     except Exception as e:  # fail open (N6)
-        return CheckOutcome(failure=("check", reason_of(e)))
+        stage = e.stage if isinstance(e, StepError) else "check"
+        return CheckOutcome(failure=(stage, said(e, {WAIT: WAIT_LONGER})))
+
+
+# The step a failure whose `fix` is `WAIT` ends with, in a command that takes --wait.
+WAIT_LONGER = ", or wait longer with --wait SECONDS"
+
+
+def rebuild_step(rebuild: str) -> str:
+    """The step a failure whose `fix` is `REBUILD` ends with: `rebuild`, the command that
+    rebuilds the index (`rebuild_command`)."""
+    return f"; rebuild it with `{rebuild}`"
+
+
+def said(error: BaseException, steps: Mapping[str, str]) -> str:
+    """What a command says of `error`: its words (`reason_of`), then the step its `fix` names
+    in `steps`, the steps that command can offer, each as it follows the words (its separator
+    first). The stage or adapter that raised it leaves such a step out (`TokiError.fix`), so
+    it is added here (ADR-0039, decision 1)."""
+    fix = error.fix if isinstance(error, TokiError) else None
+    return reason_of(error) + (steps.get(fix, "") if fix is not None else "")
+
+
+def rebuild_command(root: Path, rev: str, config_name: str | None, home_flag: Path | None) -> str:
+    """The `toki index --rebuild` command line, quoted for a shell, that rebuilds the index of
+    `rev` in the repository at `root`, under the `--config` and `--home` a run was given."""
+    return shlex.join(
+        [
+            "toki",
+            "index",
+            "-C",
+            str(root),
+            "--rev",
+            rev,
+            "--rebuild",
+            *(["--config", config_name] if config_name is not None else []),
+            *(["--home", str(home_flag)] if home_flag is not None else []),
+        ]
+    )
+
+
+def more_time(loaded: LoadedConfig | ConfigError, config_name: str | None) -> str:
+    """Where to give a check that ran out of time a longer `time_budget_s`: the file its
+    config came from; for a shipped config `--config` named, a file of the person's own; else
+    the repository's own, which `toki setup` writes."""
+    if isinstance(loaded, LoadedConfig) and loaded.kind != "shipped":
+        return f"to give it longer, raise time_budget_s in {loaded.source}"
+    if config_name is not None:
+        return (
+            f"to give it longer, write a config file with extends = {json.dumps(config_name)}"
+            " and a larger time_budget_s, and name it with --config"
+        )
+    return (
+        f"to give it longer, run `toki setup` to write the repository's {REPOSITORY_CONFIG},"
+        " then raise time_budget_s in it"
+    )
 
 
 def history(repo: Path, config: LoadedConfig, home_flag: Path | None) -> "History":
@@ -247,42 +309,33 @@ def _check(
             warnings.append(not_pruned(result.built.prune_error))
         if result.failure is not None:
             f = result.failure
-            failure = StepError(f.stage, f.message)
+            failure = StepError(f.stage, f.message, f.fix)
     except StepError as e:
         failure = e
     except Exception as e:
         failure = StepError("check", reason_of(e))
     findings = _shown(document["findings"]) if result is not None and failure is None else []
+    steps = {WAIT: WAIT_LONGER, MORE_TIME: f"; {more_time(loaded, request.config_name)}"}
+    message = "" if failure is None else said(failure, steps)
     rebuild = None
-    if failure is not None and failure.stage == "load_index":  # a reused build's files gone
-        rebuild = shlex.join(
-            [
-                "toki",
-                "index",
-                "-C",
-                str(root),
-                "--rev",
-                base,
-                "--rebuild",
-                *(["--config", request.config_name] if request.config_name is not None else []),
-                *(["--home", str(request.home)] if request.home is not None else []),
-            ]
-        )
+    if failure is not None and failure.fix == REBUILD:  # at any step (the index is damaged)
+        rebuild = rebuild_command(root, base, request.config_name, request.home)
     outcome = CheckOutcome(
         base,
         head,
         None if isinstance(loaded, ConfigError) else loaded.config.version,
         tuple(findings),
-        None if failure is None else (failure.stage, str(failure)),
+        None if failure is None else (failure.stage, message),
         rebuild,
         tuple(warnings),
         run_dir,
         nothing_to_index=failure is None and result is not None and result.nothing_to_index,
+        main=None if main_ref is None else _branch_name(main_ref),
     )
 
     run["seconds"] = round(time.monotonic() - began, 1)
     run["status"] = outcome.status
-    run["failure"] = None if failure is None else {"stage": failure.stage, "message": str(failure)}
+    run["failure"] = None if failure is None else {"stage": failure.stage, "message": message}
     run["warnings"] = warnings
     home.write_json(run_dir / "run.json", run)
     home.write_json(run_dir / ANSWERS, _answers(findings))
@@ -341,13 +394,14 @@ def ignored_keys_warning(loaded: LoadedConfig) -> str | None:
     config's stay, read by an older toki."""
     if not loaded.ignored:
         return None
-    said = (
-        f"{'config ' if loaded.kind == 'shipped' else ''}{loaded.source} sets"
-        f" {', '.join(loaded.ignored)}, ignored: toki has no judge or delivery rule now"
-    )
+    keys = ", ".join(loaded.ignored)
     if loaded.kind == "shipped":
-        return said
-    return f"{said}; delete the line{'s' if len(loaded.ignored) > 1 else ''}"
+        return (
+            f"shipped config {loaded.source} sets {keys}, which toki no longer uses: it ignores"
+            " them, and nothing needs doing"
+        )
+    lines = "lines" if len(loaded.ignored) > 1 else "line"
+    return f"{loaded.source} sets {keys}, which toki no longer uses; delete the {lines}"
 
 
 def not_pruned(error: str) -> str:
@@ -473,16 +527,17 @@ _NAME_ROOTS = (
 
 def _none_parseable(where: str) -> str:
     """What to say when no file of the snapshot (`where`) is one toki parses and
-    `exclude_globs` keeps."""
+    `exclude_globs` keeps: none is TypeScript or Python, as `_all_excluded` is said first."""
     return (
         f"no file {where} is one toki parses and exclude_globs keeps, so a check has nothing"
-        " to compare your work with; toki reads TypeScript and Python files"
+        " to compare your work with; toki reads only TypeScript and Python files, so run it"
+        " in a repository that holds some"
     )
 
 
-def count(k: int, noun: str) -> str:
-    """`k` and `noun`, plural unless `k` is 1: `1 file`, `3 files`."""
-    return f"{k} {noun}" if k == 1 else f"{k} {noun}s"
+def listed(names: Sequence[str]) -> str:
+    """`names` as a person lists them: `a`, `a and b`, `a, b and c`."""
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
 # The user's answers `history` counts, each true, false or null (not answered).
@@ -518,12 +573,12 @@ def _answers(findings: Sequence[dict[str, Any]]) -> dict[str, object]:
 
 
 # A group of saved runs that `history` counts together: the config's version and the id of
-# its overrides (None for none; ADR-0039, decision 6), or None for a run whose config could not
-# be read. A run saved before runs recorded overrides has none.
+# its overrides, which names them (None for none; ADR-0039, decision 6), or None for a run
+# whose config could not be read. A run saved before runs recorded overrides has none.
 Group = tuple[str, str | None] | None
 
 
-def _group_of_config(loaded: LoadedConfig) -> Group:
+def _group_of_config(loaded: LoadedConfig) -> tuple[str, str | None]:
     return loaded.config.version, overrides_id(loaded.overrides)
 
 
@@ -534,34 +589,43 @@ def _group_of_run(run: dict[str, Any]) -> Group:
     return (version, overrides_id(overrides)) if isinstance(version, str) else None
 
 
-def _group_name(group: Group) -> str:
-    if group is None:
-        return "no readable config"
+# The name `--json` gives the runs whose config could not be read: no config counts them.
+_NO_READABLE_CONFIG = "no readable config"
+
+
+def _group_name(group: tuple[str, str | None]) -> str:
     version, overrides = group
-    return version if overrides is None else f"{version} with overrides {overrides}"
+    return version if overrides is None else f"{version} with {overrides}"
 
 
 @dataclass(frozen=True, slots=True)
 class History:
     """What `toki history` counted (`tally`): the group and runs directory, the runs by
-    status, the sessions, the findings and their answers, the findings not yet read with the
-    run that last showed each, the other groups' runs, the runs skipped (each `name: why`),
-    and its warnings."""
+    status, the branches, the findings and their answers, the findings not yet read with the
+    run that last showed each, the other configs' runs, the runs whose config could not be
+    read, the runs skipped (each `name: why`), and its warnings. `--json` keeps the older
+    names `sessions` and `planted_sessions` for the branches."""
 
     group: str
     runs_dir: Path
     runs: dict[str, int]  # by status: ok, failed_open, unfinished, not_checked
-    sessions: int
-    planted_sessions: int  # sessions that showed only planted findings, left out
+    branches: int
+    planted_branches: int  # branches that showed only planted findings, left out
     findings: int
     planted: int
     read: int
     right: int
     led_to_change: int
     unread: tuple[tuple[str, str], ...]  # (finding id, run last shown in)
-    others: tuple[tuple[str, int], ...]  # (group name, runs)
+    others: tuple[tuple[str, int], ...]  # (config name, runs)
+    no_config: int  # runs whose config could not be read
     skipped: tuple[str, ...]
     warnings: tuple[str, ...]
+
+    def _other_configs(self) -> list[tuple[str, int]]:
+        """`others`, with the runs whose config could not be read under their own name."""
+        unread = [(_NO_READABLE_CONFIG, self.no_config)] if self.no_config else []
+        return sorted([*self.others, *unread])
 
     def to_dict(self) -> dict[str, object]:
         """The document `toki history --json` prints."""
@@ -570,24 +634,24 @@ class History:
             "config": self.group,
             "runs_dir": str(self.runs_dir),
             "runs": {"total": sum(self.runs.values()), **self.runs},
-            "sessions": self.sessions,
-            "planted_sessions": self.planted_sessions,
+            "sessions": self.branches,
+            "planted_sessions": self.planted_branches,
             "findings_shown": self.findings,
             "planted": self.planted,
             "read": self.read,
             "right": self.right,
             "led_to_change": self.led_to_change,
             "not_yet_read": [{"finding_id": i, "last_shown_in": r} for i, r in self.unread],
-            "other_configs": [{"config": g, "runs": k} for g, k in self.others],
+            "other_configs": [{"config": g, "runs": k} for g, k in self._other_configs()],
             "skipped": list(self.skipped),
             "warnings": list(self.warnings),
         }
 
 
-def tally(runs: Path, group: Group) -> History:
+def tally(runs: Path, group: tuple[str, str | None]) -> History:
     """What the runs saved in `runs` under `group` show, as counts.
 
-    A session is a branch with a run that finished `ok` and checked at least one function,
+    A branch counts when it has a run that finished `ok` and checked at least one function,
     unless every finding its runs showed was planted. A finding counts once, however many runs
     showed it, with the user's latest answer to each question; one marked `planted` is left
     out, and one counts as leading to a change only when it is marked right too. Runs of other
@@ -597,7 +661,7 @@ def tally(runs: Path, group: Group) -> History:
     """
     n: Counter[str] = Counter()
     others: Counter[Group] = Counter()
-    sessions: dict[str, set[str]] = {}  # each session's findings
+    branches: dict[str, set[str]] = {}  # each branch's findings
     answers: dict[str, dict[str, bool]] = {}
     shown_in: dict[str, str] = {}
     unreadable: list[str] = []
@@ -606,11 +670,11 @@ def tally(runs: Path, group: Group) -> History:
         try:
             run = home.saved(run_dir / "run.json")
             if not run:  # its group is unknown, so every group's history counts it
-                raise ValueError("run.json is missing or is not a JSON object")
+                raise ValueError("run.json is missing, cannot be read or is not a JSON object")
             if (run_group := _group_of_run(run)) != group:
                 others[run_group] += 1
                 continue
-            status, session, shown = _run_facts(run_dir, run)
+            status, branch, shown = _run_facts(run_dir, run)
         except ValueError as e:
             unreadable.append(f"{run_dir.name}: {e}")
             continue
@@ -619,17 +683,20 @@ def tally(runs: Path, group: Group) -> History:
             continue
         try:
             flags = _user_flags(home.saved(run_dir / ANSWERS))
-        except ValueError:
-            warnings.append(f"cannot read {run_dir.name}/{ANSWERS}: its answers are not counted")
+        except ValueError as e:
+            warnings.append(
+                f"cannot read {run_dir.name}/{ANSWERS} ({e}), so its answers are not counted;"
+                " fix it by hand, in the shape `toki check` wrote it"
+            )
             flags = {}
-        sessions.setdefault(session, set()).update(shown)
+        branches.setdefault(branch, set()).update(shown)
         for finding_id in shown:
             answers.setdefault(finding_id, {}).update(flags.get(finding_id, {}))
             shown_in[finding_id] = run_dir.name
 
     planted = {i for i, a in answers.items() if a.get("planted")}
     real = {i: a for i, a in answers.items() if i not in planted}
-    tests = [s for s, ids in sessions.items() if ids and ids <= planted]
+    tests = [b for b, ids in branches.items() if ids and ids <= planted]
     right = {i for i, a in real.items() if a.get("right")}
     led = {i for i, a in real.items() if a.get("led_to_change")}
     warnings = [
@@ -641,25 +708,27 @@ def tally(runs: Path, group: Group) -> History:
         group=_group_name(group),
         runs_dir=runs,
         runs={s: n[s] for s in ("ok", "failed_open", "unfinished", "not_checked")},
-        sessions=len(sessions) - len(tests),
-        planted_sessions=len(tests),
+        branches=len(branches) - len(tests),
+        planted_branches=len(tests),
         findings=len(real),
         planted=len(planted),
         read=sum("right" in a for a in real.values()),
         right=len(right),
         led_to_change=len(led & right),
         unread=tuple((i, shown_in[i]) for i, a in sorted(real.items()) if "right" not in a),
-        others=tuple(sorted((_group_name(g), k) for g, k in others.items())),
+        others=tuple(sorted((_group_name(g), k) for g, k in others.items() if g is not None)),
+        no_config=others[None],
         skipped=tuple(unreadable),
         warnings=tuple(warnings),
     )
 
 
 def _run_facts(run_dir: Path, run: dict[str, Any]) -> tuple[str, str, list[str]]:
-    """A saved run's status, its session and the ids of the findings it showed.
+    """A saved run's status, its branch (or its head commit when detached) and the ids of the
+    findings it showed.
 
     An `ok` run that had no function to check is `not_checked` here, and only an `ok` run has
-    a session and findings. The findings come from `findings.json`, which nothing edits, not
+    a branch and findings. The findings come from `findings.json`, which nothing edits, not
     from `answers.json`. `ValueError` when `run.json` or an `ok` run's `findings.json` does
     not hold them.
     """
@@ -668,8 +737,8 @@ def _run_facts(run_dir: Path, run: dict[str, Any]) -> tuple[str, str, list[str]]
         raise ValueError("run.json holds a status this toki does not know")
     if status != "ok":
         return status, "", []
-    session = run.get("branch") or run.get("head_commit")
-    if not isinstance(session, str):
+    branch = run.get("branch") or run.get("head_commit")
+    if not isinstance(branch, str):
         raise ValueError("run.json names no branch or commit")
     document = home.saved(run_dir / "findings.json")
     counts, findings = document.get("counts"), document.get("findings")
@@ -681,7 +750,7 @@ def _run_facts(run_dir: Path, run: dict[str, Any]) -> tuple[str, str, list[str]]
         raise ValueError("findings.json is missing or is not a findings document")
     if not counts.get("units_checked"):
         return "not_checked", "", []
-    return status, session, [f["finding_id"] for f in _shown(findings)]
+    return status, branch, [f["finding_id"] for f in _shown(findings)]
 
 
 def _shown(findings: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -697,8 +766,12 @@ def _user_flags(answers: dict[str, Any]) -> dict[str, dict[str, bool]]:
     for answer in _answer_entries(answers):
         user = answer["user"]
         flags = {name: user[name] for name in _USER_FLAGS if user.get(name) is not None}
-        if not all(isinstance(value, bool) for value in flags.values()):
-            raise ValueError(f"not true, false or null: {flags}")
+        for name, value in flags.items():
+            if not isinstance(value, bool):
+                raise ValueError(
+                    f"{answer['finding_id']}'s {name} is {json.dumps(value)}, not true, false"
+                    " or null"
+                )
         out[answer["finding_id"]] = flags
     return out
 
@@ -710,10 +783,10 @@ def _answer_entries(answers: dict[str, Any]) -> list[dict[str, Any]]:
     findings = answers.get("findings")
     if not isinstance(findings, list):
         raise ValueError("no list of findings")
-    for answer in findings:
+    for n, answer in enumerate(findings, 1):
         user = answer.get("user") if isinstance(answer, dict) else None
         if not isinstance(user, dict) or not isinstance(answer.get("finding_id"), str):
-            raise ValueError(f"not a finding's answers: {answer!r}")
+            raise ValueError(f"entry {n} of its findings has no finding_id or no user answer")
     return findings
 
 
@@ -735,12 +808,16 @@ class AnswerRequest:
 @dataclass(frozen=True, slots=True)
 class AnswerOutcome:
     """What `toki answer` recorded: the finding, the run folder whose `answers.json` holds the
-    answer, whose answer it is, and all of that answer as it now stands."""
+    answer, whose answer it is, all of that answer as it now stands, the fields it changed
+    with what they held before (an earlier answer to them), and the config `toki history`
+    counts that run under (`_group_name`; None when it cannot read the run's config)."""
 
     finding_id: str
     run_dir: Path
     who: str
     answer: dict[str, object]
+    replaced: dict[str, object]
+    counted_under: str | None
 
     @property
     def answers_file(self) -> Path:
@@ -756,6 +833,8 @@ class AnswerOutcome:
             "answers_file": str(self.answers_file),
             "who": self.who,
             "answer": self.answer,
+            "replaced": self.replaced,
+            "counted_under": self.counted_under,
         }
 
 
@@ -823,7 +902,7 @@ def _answer(request: AnswerRequest, own: Path) -> AnswerOutcome:
         raise StepError(
             "answer",
             f"{where} showed a finding {request.finding!r}; give the id `toki check` printed"
-            " (`toki history` lists the findings not yet read)",
+            " (`toki history` lists the findings not yet answered)",
         )
     if len(found) > 1:
         raise StepError(
@@ -833,10 +912,18 @@ def _answer(request: AnswerRequest, own: Path) -> AnswerOutcome:
         )
     ((finding_id, (run_dir, document)),) = found.items()
     entry = next(e for e in _answer_entries(document) if e["finding_id"] == finding_id)
-    side = entry.get(request.who)
-    entry[request.who] = side = {**(side if isinstance(side, dict) else {}), **request.fields}
+    before = entry.get(request.who)
+    before = before if isinstance(before, dict) else {}
+    entry[request.who] = side = {**before, **request.fields}
     home.write_json(run_dir / ANSWERS, document)
-    return AnswerOutcome(finding_id, run_dir, request.who, side)
+    replaced = {k: before[k] for k, v in request.fields.items() if before.get(k) not in (None, v)}
+    run = home.saved(run_dir / "run.json")
+    try:
+        group = _group_of_run(run) if run else None
+    except ValueError:
+        group = None
+    counted_under = None if group is None else _group_name(group)
+    return AnswerOutcome(finding_id, run_dir, request.who, side, replaced, counted_under)
 
 
 @dataclass(frozen=True, slots=True)
@@ -916,7 +1003,15 @@ def status(request: StatusRequest, loaded: LoadedConfig | ConfigError) -> Status
             if home.is_made(own)
             else "not made yet; the first check makes it"
         )
-        items.append(StatusItem("home", f"{own}, {made}"))
+        if (folder := home.unwritable(own)) is None:
+            items.append(StatusItem("home", f"{own}, {made}"))
+        else:
+            cannot = (
+                f"{folder} cannot be written, so a check cannot save its index or runs there;"
+                " make it writable, or name another home with --home or TOKI_HOME"
+            )
+            made = made if home.is_made(own) else "not made yet"
+            items.append(StatusItem("home", f"{own}, {made}", cannot))
     if own is not None:
         items.append(_index_item(own / "data", config, base))
     if config is not None:
@@ -1005,9 +1100,10 @@ def _index_item(data_dir: Path, config: Config | None, base: str | None) -> Stat
         return StatusItem("index", f"the store in {data_dir} cannot be used", e.reason)
     if not builds:
         return StatusItem(
-            "index", "none built yet; the first check builds one, which takes a few minutes"
+            "index", "none made yet; the first check makes one, which takes a few minutes"
         )
-    found = f"{count(len(builds), 'build')} in {data_dir}"
+    found = "1 index" if len(builds) == 1 else f"{len(builds)} indexes"
+    found += f" in {data_dir}"
     if config is None or base is None:
         return StatusItem("index", found)
     try:
@@ -1015,10 +1111,10 @@ def _index_item(data_dir: Path, config: Config | None, base: str | None) -> Stat
     except TokiError as e:
         return StatusItem("index", found, e.reason)
     if pipeline.find_build(builds, base, key) is not None:
-        return StatusItem("index", f"{found}; the one your work is compared with is built")
+        return StatusItem("index", f"{found}; the commit your work is compared with has one")
     return StatusItem(
         "index",
-        f"{found}; none yet of {base[:12]} under this config, so the next check builds it,"
+        f"{found}; none yet of {base[:12]} under this config, so the next check makes it,"
         " which takes a few minutes",
     )
 
@@ -1031,7 +1127,7 @@ def _model_item(config: Config) -> StatusItem:
     if downloaded is True:
         found += ", downloaded"
     elif downloaded is False:
-        found += ", not downloaded yet; the first index build downloads it"
+        found += ", not downloaded yet; making the first index downloads it"
     elif problem is None:
         found += ", an API: nothing to download"
         if (limit := pipeline.embedder_limit(config)) is not None:
@@ -1050,10 +1146,11 @@ def _source_roots_item(root: Path, config: Config, head: str) -> StatusItem:
     if roots:
         found = f"{', '.join(roots)}: {len(under)} of the {count(len(files), 'file')} at HEAD"
         found += " is under them" if len(under) == 1 else " are under them"
-        found += f", {parseable} of them parseable" if under else ""
+        found += f", {parseable} of them in a language toki reads" if under else ""
     else:
         found = "none named, so a file's module is its whole top-level directory"
-        found += f"; {parseable} of the {count(len(files), 'file')} at HEAD parseable"
+        found += f"; {parseable} of the {count(len(files), 'file')} at HEAD"
+        found += " in a language toki reads"
     problem = _source_problem(config, files, under, parseable, "at HEAD")
     return StatusItem("source_roots", found, problem)
 
@@ -1069,11 +1166,13 @@ SOURCE_FOLDERS = ("src", "lib", "app", "apps", "packages", "source")
 
 
 class SetupAction(NamedTuple):
-    """What `toki setup` says of a file for one action: the question's lead before it writes
-    (None: the action writes nothing; `{name}` is the file), and the file's line before it
-    writes, once written, and when not written."""
+    """What `toki setup` says of a file for one action: before it writes, the lead of what it
+    shows (None: the action writes nothing; `{name}` is the file) and the question that asks
+    for the yes, which says what writing does; then the file's line before it writes, once
+    written, and when not written."""
 
     asks: str | None
+    question: str | None
     before: str
     done: str
     declined: str
@@ -1081,32 +1180,57 @@ class SetupAction(NamedTuple):
 
 # Each action on a file: `create` it, `add` the toki section, `replace` the one there,
 # `rewrite` a file toki owns whole (the skill) with the current one; `unchanged`, `current`
-# (a whole file already the current one) and `kept` write nothing.
+# (a whole file already the current one) and `kept` write nothing. A replacement says that
+# the edits made to what it replaces go (ADR-0042, decision 6, as amended 2026-12-20).
 SETUP_ACTIONS = {
     "create": SetupAction(
-        "create {name} with", "would be created", "created", "not created, as you said no"
+        "create {name} with",
+        "Create {name}?",
+        "would be created",
+        "created",
+        "not created, as you said no",
     ),
     "add": SetupAction(
-        "add to {name}",
+        "add this section at the end of {name}",
+        "Add the toki section to {name}?",
         "would get the toki section",
         "toki section added",
         "left as it was, as you said no",
     ),
     "replace": SetupAction(
-        "replace the toki section of {name} with",
+        "replace the toki section of {name}, and any edits made to it, with",
+        "Replace the toki section of {name}?",
         "would have its toki section replaced with the current one",
         "toki section replaced with the current one",
         "left as it was, as you said no",
     ),
     "rewrite": SetupAction(
-        "replace {name} with",
+        "replace {name}, and any edits made to it, with",
+        "Replace {name}?",
         "would be replaced with the current one",
         "replaced with the current one",
         "left as it was, as you said no",
     ),
-    "unchanged": SetupAction(None, *("already holds the current toki section",) * 3),
-    "current": SetupAction(None, *("already the current one",) * 3),
-    "kept": SetupAction(None, *("kept as it is; the checks below read it",) * 3),
+    "unchanged": SetupAction(None, None, *("already holds the current toki section",) * 3),
+    "current": SetupAction(None, None, *("already the current one",) * 3),
+    "kept": SetupAction(None, None, *("kept as it is; the checks below read it",) * 3),
+}
+
+# Why `toki setup` offers no toki section, or no skill (`SetupPlan.left_out`).
+_NO_SECTION = (
+    "no toki section written, as you named neither file; `toki setup --instructions"
+    " CLAUDE.md` or `toki setup --instructions AGENTS.md` adds one"
+)
+_SKILL_NOT_FOR_AGENTS = (
+    "not offered, as the toki section goes in AGENTS.md, and the skill is for the coding"
+    " sessions that read CLAUDE.md"
+)
+# Why an option given to `toki setup` changes nothing: the repository's config is kept.
+_NOT_APPLIED = {
+    "--main": f"not saved, as {REPOSITORY_CONFIG} is kept as it is; to change the main"
+    " branch, set main under [repository] in it",
+    "--config": f"not used, as {REPOSITORY_CONFIG} is kept as it is; to extend another"
+    " shipped config, change extends in it",
 }
 
 
@@ -1129,33 +1253,61 @@ class SetupFile:
 @dataclass(frozen=True, slots=True)
 class SetupPlan:
     """What `toki setup` found and would write: the main branch (None when none is found,
-    with the problem and its fix), the source folders, and the files."""
+    with the problem and its fix), the source folders, the files, and each file it does not
+    offer with why (the toki section when no file was named for it, the skill)."""
 
     root: Path
     main: str | None
     main_problem: str | None
     source_roots: tuple[str, ...]
     files: tuple[SetupFile, ...]
+    left_out: tuple[tuple[str, str], ...] = ()
+    not_applied: tuple[tuple[str, str], ...] = ()
 
 
 def instruction_file(root: Path) -> str | None:
-    """The one of `CLAUDE.md` and `AGENTS.md` the repository at its top `root` has, or None
-    when it has both or neither: `cli.py` asks which then. Two names for one file (a symbolic
-    link) count as one, the first of them."""
+    """The one of `CLAUDE.md` and `AGENTS.md` that gets the toki section in the repository at
+    its top `root`: the one it has, or of both the one that holds a toki section; None when
+    it has neither, or both and both or neither hold one: `cli.py` asks which then, else uses
+    `CLAUDE.md` (ADR-0042, decision 6, as amended 2026-12-20). Two names for one file (a
+    symbolic link) count as one, the first of them. Raises `OSError` when one cannot be
+    read."""
     present = [n for n in files.INSTRUCTION_FILES if files.repository_file_exists(root, n)]
     if len(present) == 2 and files.same_repository_file(root, *present):
         return present[0]
-    return present[0] if len(present) == 1 else None
+    if len(present) < 2:
+        return present[0] if present else None
+    holding = [n for n in present if files.has_instructions(files.repository_text(root, n) or "")]
+    return holding[0] if len(holding) == 1 else None
 
 
-def default_instruction_file(root: Path) -> str:
-    """The instruction file to use when no one can be asked which: the first that holds a toki
-    section, else `CLAUDE.md`. Raises `OSError` when one cannot be read."""
-    for name in files.INSTRUCTION_FILES:
-        text = files.repository_text(root, name)
-        if text is not None and files.has_instructions(text):
-            return name
-    return files.INSTRUCTION_FILES[0]
+class NoBranchError(TokiError):
+    """`toki setup --main` names a branch git knows neither locally nor on origin: a bad
+    command line, so it writes nothing."""
+
+    def __init__(self, main: str) -> None:
+        super().__init__(
+            f"no branch {main!r}, locally or on origin, so it wrote nothing; give --main a"
+            " branch that exists, or leave --main out to find the main branch"
+        )
+
+
+def check_main(root: Path, main: str | None) -> bool:
+    """Whether the repository at its top `root` keeps its `.toki/config.toml`; raises
+    `NoBranchError` when a new config would save `--main`'s `main` and git knows no branch
+    of it, so that `toki setup` refuses it before it asks anything. `StepError` when git
+    cannot be run."""
+    kept = files.repository_file_exists(root, REPOSITORY_CONFIG)
+    # A typo a later `setup --main` would not change, as it keeps the config; a repository
+    # with no commit yet has no branch at all.
+    if (
+        main is not None
+        and not kept
+        and home.main_ref(root, main) is None
+        and home.has_commit(root)
+    ):
+        raise NoBranchError(main)
+    return kept
 
 
 def setup_plan(
@@ -1165,36 +1317,60 @@ def setup_plan(
     extends: str,
     instructions: str | None,
     skill: bool,
+    config_given: bool = False,
 ) -> SetupPlan:
     """What `toki setup` would write in the repository at its top `root`: a
-    `.toki/config.toml` extending the shipped config `extends`, with the source folders found
+    `.toki/config.toml` extending the shipped config `extends` (named by `--config` when
+    `config_given`), with the source folders found
     at HEAD and `--main`'s branch `main` (kept as it is when there is one), the toki section
     of `instructions` (None: none), and with `skill` the skill, when `instructions` is
     `CLAUDE.md` (ADR-0042, decision 6). The main branch is `main`, else the one the
-    repository's config `saved`, else the one detected. Writes nothing. Raises `OSError` when
-    an instruction file or the skill cannot be read, `StepError` when git cannot be run."""
-    branch = main if main is not None else saved
+    repository's config `saved`, else the one detected; a kept config takes neither `main` nor
+    `extends`, and the plan says so of each given (`not_applied`). Writes
+    nothing. Raises `NoBranchError` when a new config would save a `main` git knows no
+    branch of, `OSError` when an instruction file or the skill cannot be read, `StepError`
+    when git cannot be run."""
+    kept = check_main(root, main)
+    branch = main if main is not None and not kept else saved
     ref = home.main_ref(root, branch)
     shipped = files.load_shipped_config(extends)
     roots = _source_folders(root, shipped)
     config_name = str(REPOSITORY_CONFIG)
-    if files.repository_file_exists(root, REPOSITORY_CONFIG):
+    if kept:
         planned = [SetupFile(config_name, "kept", "", "")]
     else:
         # Saved only when given: a branch found without --main is found again each time.
         text = files.repository_config_text(extends, roots, main)
         planned = [SetupFile(config_name, "create", text, text)]
-    if instructions is not None:
+    left_out: list[tuple[str, str]] = []
+    skill_file = str(files.SKILL_FILE)
+    if instructions is None:
+        left_out.append((" or ".join(files.INSTRUCTION_FILES), _NO_SECTION))
+        left_out.append((skill_file, "not offered, as no file holds the toki section"))
+    else:
         planned.append(_instructions_file(root, instructions))
-    if skill and instructions == files.INSTRUCTION_FILES[0]:
-        planned.append(_skill_file(root))
+        if instructions != files.INSTRUCTION_FILES[0]:
+            left_out.append((skill_file, _SKILL_NOT_FOR_AGENTS))
+        elif not skill:
+            left_out.append((skill_file, "left out, as --no-skill asked"))
+        else:
+            planned.append(_skill_file(root))
     return SetupPlan(
         root,
         None if ref is None else _branch_name(ref),
         _no_main(branch) if ref is None else None,
         roots,
         tuple(planned),
+        tuple(left_out),
+        _not_applied(main, extends if config_given else None) if kept else (),
     )
+
+
+def _not_applied(main: str | None, extends: str | None) -> tuple[tuple[str, str], ...]:
+    """Each of `--main` and `--config` given to `toki setup`, with its value, and why it
+    changes nothing when the repository's config is kept."""
+    given = (("--main", main), ("--config", extends))
+    return tuple((f"{o} {v}", _NOT_APPLIED[o]) for o, v in given if v is not None)
 
 
 def _source_folders(root: Path, config: Config) -> tuple[str, ...]:
@@ -1238,13 +1414,36 @@ def instruction_section() -> str:
 
 @dataclass(frozen=True, slots=True)
 class SetupOutcome:
-    """What `toki setup` did: its plan, the files it wrote, whether it could not ask and was
-    not told `--yes` (so it wrote nothing), and the status checks it ran last."""
+    """What `toki setup` did: its plan, the files it wrote, why it asked no one though not
+    told `--yes`, so it wrote nothing (`--json`'s `json`, or `no_terminal`; None when it
+    could ask or had `--yes`), and the status checks it ran last."""
 
     plan: SetupPlan
     written: tuple[str, ...]
-    unasked: bool
+    unasked: str | None
     checks: Status
+
+    @property
+    def next(self) -> str | None:
+        """The step after `toki setup`: write what it did not, as it asked no one; or commit
+        what it wrote, then check work. None when it wrote nothing for another reason."""
+        if self.status == "not_written":
+            if self.unasked == "json":
+                return (
+                    "--json asks no one, so nothing was written: add --yes to write the files"
+                    " listed, or run `toki setup` on a terminal to be asked"
+                )
+            return (
+                "run `toki setup --yes` to write what is shown below, or run `toki setup` on a"
+                " terminal to be asked"
+            )
+        if not self.written:
+            return None
+        them = "it" if len(self.written) == 1 else "them"
+        return (
+            f"commit {listed(self.written)}, so every clone of the repository has {them}; then"
+            " `toki check` checks the work on your branch"
+        )
 
     @property
     def status(self) -> str:
@@ -1271,5 +1470,8 @@ class SetupOutcome:
                 }
                 for f in p.files
             ],
+            "left_out": [{"path": name, "why": why} for name, why in p.left_out],
+            "not_applied": [{"option": given, "why": why} for given, why in p.not_applied],
+            "next": self.next,
             "checks": self.checks.to_dict(),
         }

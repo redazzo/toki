@@ -40,8 +40,8 @@ from typing import IO, Any
 
 import numpy as np
 
-from toki.adapters.hf_embedder import INSTALL_HINT
-from toki.model import VOYAGE_MODEL, AdapterError, Config, Vector
+from toki.adapters.hf_embedder import DOWNLOAD_HINT, INSTALL_HINT, too_long
+from toki.model import VOYAGE_MODEL, AdapterError, Config, Vector, count, words_of
 
 _NAME = "openai_embedder"
 # The suggested token limits (ADR-0040, decision 2): the contexts of the models of the
@@ -185,8 +185,9 @@ def _limited(service: Service, config: Config) -> Service:
         if config.embedding_max_tokens:
             raise AdapterError(
                 _NAME,
-                f"embedding_max_tokens: {config.embedding_model}'s limit is its context, counted"
-                " by its own tokenizer; leave embedding_max_tokens out",
+                f"embedding_max_tokens is set, but toki knows how long a text"
+                f" {config.embedding_model} takes and measures code as the model does: delete"
+                " embedding_max_tokens from the config",
             )
         limit, source = service.max_tokens, service.limit_from
     elif config.embedding_max_tokens:
@@ -196,8 +197,9 @@ def _limited(service: Service, config: Config) -> Service:
     else:
         raise AdapterError(
             _NAME,
-            f"toki does not know {config.embedding_model}'s context: set embedding_max_tokens"
-            " in the config to the most tokens it takes in one text",
+            f"toki does not know how long a text {config.embedding_model} takes: set"
+            " embedding_max_tokens in the config to its limit in tokens, as the service's"
+            " documentation gives it",
         )
     tokens = config.embedding_batch_tokens or max(BATCH_TOKENS, limit)
     if tokens < limit:
@@ -222,7 +224,11 @@ def _split(url: str) -> urllib.parse.SplitResult:
         parts = urllib.parse.urlsplit(url)
         parts.port  # noqa: B018 -- raises ValueError for a port that is not a number in range
     except ValueError as e:
-        raise AdapterError(_NAME, f"embedding_url is not a valid address: {e}") from e
+        raise AdapterError(
+            _NAME,
+            f"embedding_url is not a valid address ({words_of(e)}): give the service's full"
+            " address, such as https://api.example.com/v1/embeddings",
+        ) from e
     if not parts.hostname:
         raise AdapterError(_NAME, "embedding_url names no host: give the service's full address")
     return parts
@@ -287,6 +293,41 @@ def api_key(service: Service) -> str | None:
     return key
 
 
+def _http_step(code: int, key_env: str, host: str) -> str:
+    """What to do about HTTP status `code` from `host`, after any retries."""
+    if code in (401, 403):
+        if not key_env:
+            return "it wants a key: set embedding_key_env to the variable that holds it"
+        return f"check that {key_env} holds a valid key for {host}"
+    if code == 404:
+        return "check embedding_url, the service's embeddings address, and embedding_model"
+    if code == 429:
+        return "the service limits how often it is asked: wait a while, then run it again"
+    if code >= 500:
+        return "the service is failing: run it again later"
+    return "check embedding_model and embedding_url in the config"
+
+
+def _timed_out(error: BaseException) -> bool:
+    """Whether `error`, or the reason it wraps (`URLError.reason`), is a timeout."""
+    return isinstance(error, TimeoutError) or isinstance(
+        getattr(error, "reason", None), TimeoutError
+    )
+
+
+def _network_words(error: BaseException) -> str:
+    """What went wrong on the way to a service, in words: a timeout, the system's words for
+    a failure to connect (`Temporary failure in name resolution`), or the connection's end."""
+    reason = getattr(error, "reason", error)
+    if _timed_out(error):
+        return f"no answer within {TIMEOUT_S:.0f} seconds"
+    if isinstance(error, http.client.IncompleteRead):  # its text is its own repr
+        return "the connection closed before the whole answer came"
+    if isinstance(reason, BaseException):
+        return words_of(reason) if str(reason) else "the connection failed"
+    return str(reason) or "the connection failed"
+
+
 def _wait(attempt: int, retry_after: str | None) -> float:
     """Seconds to wait before retry `attempt + 1`: the server's `Retry-After` when it gives
     one in seconds, else 2, 4, 8, ... s; never over `MAX_WAIT_S`."""
@@ -305,6 +346,7 @@ class OpenAICompatibleEmbedder:
         self._name = model
         self._service = service
         self._post = post
+        self._host = _host(_split(service.url))
         self._headers = {"Content-Type": "application/json"}
         if key is not None:
             self._headers["Authorization"] = f"Bearer {key}"
@@ -335,7 +377,11 @@ class OpenAICompatibleEmbedder:
             try:
                 self._tokenizer = AutoTokenizer.from_pretrained(name, revision=revision)
             except (OSError, ValueError) as e:
-                raise AdapterError(_NAME, f"cannot load the tokenizer {name}: {e}") from e
+                raise AdapterError(
+                    _NAME,
+                    f"cannot load {name}, which toki needs to measure code for {self._name}:"
+                    f" {words_of(e)}; {DOWNLOAD_HINT}",
+                ) from e
         return len(self._tokenizer.encode(text, add_special_tokens=False, verbose=False))
 
     def embed(self, texts: Sequence[str]) -> Vector:
@@ -343,10 +389,10 @@ class OpenAICompatibleEmbedder:
         parts: list[Vector] = []
         batch: list[str] = []
         tokens = 0
-        for i, text in enumerate(texts):
+        for text in texts:
             n = self.count_tokens(text)
             if n > limit:
-                raise AdapterError(_NAME, f"text {i} has {n} tokens, over {limit}; split it")
+                raise AdapterError(_NAME, too_long(n, limit))
             full = len(batch) == self._service.batch_texts
             if batch and (full or tokens + n > self._service.batch_tokens):
                 parts.append(self._request(batch))
@@ -370,42 +416,73 @@ class OpenAICompatibleEmbedder:
                 if attempt < RETRIES and (e.code == 429 or e.code >= 500):
                     time.sleep(_wait(attempt, e.headers.get("Retry-After") if e.headers else None))
                     continue
+                said = f"the service at {self._host} answered HTTP {e.code}"
                 if 300 <= e.code < 400:
                     to = e.headers.get("Location") if e.headers else None
-                    detail = (
-                        f"redirected to {to}; toki follows no redirect: set embedding_url to"
-                        " the service's own address"
-                    )
-                else:
-                    detail = e.read().decode("utf-8", "replace")[:500]
-                raise AdapterError(_NAME, f"HTTP {e.code}: {detail}") from e
+                    raise AdapterError(
+                        _NAME,
+                        f"{said}, a redirect to {to}; toki follows no redirect: set"
+                        " embedding_url to the service's own address",
+                    ) from e
+                answer = " ".join(e.read().decode("utf-8", "replace").split())[:500]
+                step = _http_step(e.code, self._service.key_env, self._host)
+                raise AdapterError(_NAME, f"{said}{': ' + answer if answer else ''}; {step}") from e
             # OSError covers URLError, timeouts and dropped connections; HTTPException covers
             # what `getresponse()` and `read()` raise unwrapped (RemoteDisconnected,
             # IncompleteRead).
             except (OSError, http.client.HTTPException) as e:
-                timed_out = isinstance(e, TimeoutError) or isinstance(
-                    getattr(e, "reason", None), TimeoutError
-                )
-                if attempt < RETRIES and not timed_out:
+                if attempt < RETRIES and not _timed_out(e):
                     time.sleep(_wait(attempt, None))
                     continue
-                raise AdapterError(_NAME, f"request failed: {e!r}") from e
+                raise AdapterError(
+                    _NAME,
+                    f"cannot reach the service at {self._host}: {_network_words(e)}; check the"
+                    " network connection and embedding_url, then run it again",
+                ) from e
         try:
             reply = json.loads(raw)
             if isinstance(reply, dict) and (error := reply.get("error")):
                 text = error.get("message", error) if isinstance(error, dict) else error
-                raise AdapterError(_NAME, f"the service answered with an error: {text!s:.500}")
+                raise AdapterError(
+                    _NAME,
+                    f"the service at {self._host} answered with an error: {text!s:.500}; check"
+                    " embedding_model and embedding_url in the config, and your account with"
+                    " the service",
+                )
             rows = sorted(reply["data"], key=lambda r: r["index"])
             vectors = np.array([r["embedding"] for r in rows], np.float32)
         except (ValueError, KeyError, TypeError) as e:
-            raise AdapterError(_NAME, f"unexpected response: {e}") from e
+            raise AdapterError(
+                _NAME,
+                f"the service at {self._host} gave an answer that is not a list of embeddings;"
+                " check that embedding_url is the service's embeddings address, such as"
+                " https://api.example.com/v1/embeddings",
+            ) from e
         # The width is the service's pinned one, else the first response's; later ones must match.
         dim = self._dim or (vectors.shape[1] if vectors.ndim == 2 else 0)
         if dim == 0 or vectors.shape != (len(texts), dim):
-            shape = vectors.shape
-            raise AdapterError(_NAME, f"expected {len(texts)} vectors of {dim}, got {shape}")
+            if not vectors.size:
+                got = "no vectors"
+            elif vectors.ndim == 2:
+                rows, width = vectors.shape
+                got = f"{count(rows, 'vector')} of {count(width, 'number')}"
+            else:
+                got = "numbers that are not a list of vectors"
+            wanted = count(len(texts), "vector")
+            if dim:
+                wanted += f" of {count(dim, 'number')}"
+            raise AdapterError(
+                _NAME,
+                f"the service at {self._host} gave {got} for {count(len(texts), 'text')},"
+                f" where toki expected {wanted}; check that embedding_model names an embedding"
+                " model, then run it again",
+            )
         self._dim = dim
         return vectors
 
     def embed_nodes(self, text: str, spans: Sequence[tuple[int, int]]) -> Vector:
-        raise AdapterError(_NAME, "an embedding API gives no token states; turn alignment off")
+        raise AdapterError(
+            _NAME,
+            "a hosted embedding model gives no vectors for single statements, which alignment"
+            " needs: set alignment_enabled = false in the config",
+        )

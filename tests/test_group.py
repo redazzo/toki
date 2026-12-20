@@ -262,5 +262,5 @@ def test_an_in_scope_unit_without_a_vector_fingerprint_or_node_count_stops_the_s
         (counted,) * 5,
         fingerprint="z",
     )
-    with pytest.raises(StageError, match="node count"):
+    with pytest.raises(StageError, match="older toki"):
         run([a, old], {a.id: at(1.0), old.id: at(1.0)})
