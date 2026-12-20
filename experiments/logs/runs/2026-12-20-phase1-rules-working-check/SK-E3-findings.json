@@ -1,0 +1,2094 @@
+{
+  "saved_runs": 1,
+  "counts": {
+    "shown": 15,
+    "answered": 15,
+    "shown_unanswered": [],
+    "decisions": {
+      "extract": 5,
+      "keep": 9,
+      "reuse": 1
+    }
+  },
+  "run": {
+    "repo": "~/Projects/trials-rules/SK/E3",
+    "branch": "main",
+    "main_ref": "refs/heads/main",
+    "base": "4cfa30f837925c99fb935aa066ee744d0024e874",
+    "head": "46814997d8c29aac25a6a9fe58d3dcb18af09d3e",
+    "head_commit": "4cfa30f837925c99fb935aa066ee744d0024e874",
+    "snapshot": "46814997d8c29aac25a6a9fe58d3dcb18af09d3e",
+    "config": "~/Projects/trials-rules/SK/E3/.toki/config.toml",
+    "config_version": "v6-redis-rules",
+    "config_overrides": {},
+    "toki": {
+      "version": "0.8.0",
+      "commit": null
+    },
+    "started_at": "2026-12-20T02:47:05.924308+00:00",
+    "seconds": 78.4,
+    "status": "ok",
+    "failure": null,
+    "warnings": []
+  },
+  "findings": {
+    "status": "ok",
+    "config_version": "v6-redis-rules",
+    "config_overrides": {},
+    "base": "4cfa30f837925c99fb935aa066ee744d0024e874",
+    "head": "46814997d8c29aac25a6a9fe58d3dcb18af09d3e",
+    "module_map": {
+      "source": "fallback",
+      "digest": "",
+      "modules": [],
+      "unread": []
+    },
+    "findings": [
+      {
+        "finding_id": "f-7620c55bb3d1d437",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_aggregate_resp3",
+          "lines": [
+            484,
+            527
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._get_aggregate_result",
+          "lines": [
+            1391,
+            1411
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            484,
+            519
+          ],
+          "symbol": "SearchCommands._parse_aggregate_resp3"
+        },
+        "match_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            1376,
+            1396
+          ],
+          "symbol": "SearchCommands._get_aggregate_result"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              484,
+              527
+            ],
+            "match": [
+              1391,
+              1411
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7763361930847168,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 5,
+          "at_least": false,
+          "files": 1,
+          "modules": 1,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._extract_resp3_profile_parts",
+              "lines": [
+                681,
+                728
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "AsyncSearchCommands.aggregate",
+              "lines": [
+                1848,
+                1878
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands.aggregate",
+              "lines": [
+                1359,
+                1389
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_profile_resp3",
+              "lines": [
+                730,
+                756
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_hybrid_search_resp3",
+              "lines": [
+                531,
+                558
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "AsyncSearchCommands.aggregate",
+          "lines": [
+            1848,
+            1878
+          ],
+          "level": "function",
+          "score_new": 0.731896162033081,
+          "score_match": 0.801098108291626,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-5aa80afc2b2087be",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_aggregate_resp3",
+          "lines": [
+            484,
+            527
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._extract_resp3_profile_parts",
+          "lines": [
+            681,
+            728
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            484,
+            519
+          ],
+          "symbol": "SearchCommands._parse_aggregate_resp3"
+        },
+        "match_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            666,
+            713
+          ],
+          "symbol": "SearchCommands._extract_resp3_profile_parts"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              484,
+              527
+            ],
+            "match": [
+              681,
+              728
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7379206418991089,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 5,
+          "at_least": false,
+          "files": 1,
+          "modules": 1,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._get_aggregate_result",
+              "lines": [
+                1391,
+                1411
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "AsyncSearchCommands.aggregate",
+              "lines": [
+                1848,
+                1878
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands.aggregate",
+              "lines": [
+                1359,
+                1389
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_profile_resp3",
+              "lines": [
+                730,
+                756
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_hybrid_search_resp3",
+              "lines": [
+                531,
+                558
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_profile_resp3",
+          "lines": [
+            730,
+            756
+          ],
+          "level": "function",
+          "score_new": 0.7040426731109619,
+          "score_match": 0.9021958708763123,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-97c4d5236b05e40c",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_aggregate_resp3",
+          "lines": [
+            484,
+            527
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "AsyncSearchCommands.aggregate",
+          "lines": [
+            1848,
+            1878
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            484,
+            519
+          ],
+          "symbol": "SearchCommands._parse_aggregate_resp3"
+        },
+        "match_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            1833,
+            1863
+          ],
+          "symbol": "AsyncSearchCommands.aggregate"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              484,
+              527
+            ],
+            "match": [
+              1848,
+              1878
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.731896162033081,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 5,
+          "at_least": false,
+          "files": 1,
+          "modules": 1,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._get_aggregate_result",
+              "lines": [
+                1391,
+                1411
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._extract_resp3_profile_parts",
+              "lines": [
+                681,
+                728
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands.aggregate",
+              "lines": [
+                1359,
+                1389
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_profile_resp3",
+              "lines": [
+                730,
+                756
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_hybrid_search_resp3",
+              "lines": [
+                531,
+                558
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._get_aggregate_result",
+          "lines": [
+            1391,
+            1411
+          ],
+          "level": "function",
+          "score_new": 0.7763361930847168,
+          "score_match": 0.801098108291626,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-b1949bad726fa27c",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_aggregate_resp3",
+          "lines": [
+            484,
+            527
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands.aggregate",
+          "lines": [
+            1359,
+            1389
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            484,
+            519
+          ],
+          "symbol": "SearchCommands._parse_aggregate_resp3"
+        },
+        "match_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            1344,
+            1374
+          ],
+          "symbol": "SearchCommands.aggregate"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              484,
+              527
+            ],
+            "match": [
+              1359,
+              1389
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.723574161529541,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 5,
+          "at_least": false,
+          "files": 1,
+          "modules": 1,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._get_aggregate_result",
+              "lines": [
+                1391,
+                1411
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._extract_resp3_profile_parts",
+              "lines": [
+                681,
+                728
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "AsyncSearchCommands.aggregate",
+              "lines": [
+                1848,
+                1878
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_profile_resp3",
+              "lines": [
+                730,
+                756
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_hybrid_search_resp3",
+              "lines": [
+                531,
+                558
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._get_aggregate_result",
+          "lines": [
+            1391,
+            1411
+          ],
+          "level": "function",
+          "score_new": 0.7763361930847168,
+          "score_match": 0.7969863414764404,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-bb2fbb06ee6294bd",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_aggregate_resp3",
+          "lines": [
+            484,
+            527
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_profile_resp3",
+          "lines": [
+            730,
+            756
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            484,
+            519
+          ],
+          "symbol": "SearchCommands._parse_aggregate_resp3"
+        },
+        "match_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            715,
+            741
+          ],
+          "symbol": "SearchCommands._parse_profile_resp3"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              484,
+              527
+            ],
+            "match": [
+              730,
+              756
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7040426731109619,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 5,
+          "at_least": false,
+          "files": 1,
+          "modules": 1,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._get_aggregate_result",
+              "lines": [
+                1391,
+                1411
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._extract_resp3_profile_parts",
+              "lines": [
+                681,
+                728
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "AsyncSearchCommands.aggregate",
+              "lines": [
+                1848,
+                1878
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands.aggregate",
+              "lines": [
+                1359,
+                1389
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_hybrid_search_resp3",
+              "lines": [
+                531,
+                558
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._extract_resp3_profile_parts",
+          "lines": [
+            681,
+            728
+          ],
+          "level": "function",
+          "score_new": 0.7379206418991089,
+          "score_match": 0.9021958708763123,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-58fb2e47e2e3ef7f",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_aggregate_resp3",
+          "lines": [
+            484,
+            527
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_hybrid_search_resp3",
+          "lines": [
+            531,
+            558
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            484,
+            519
+          ],
+          "symbol": "SearchCommands._parse_aggregate_resp3"
+        },
+        "match_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            523,
+            550
+          ],
+          "symbol": "SearchCommands._parse_hybrid_search_resp3"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              484,
+              527
+            ],
+            "match": [
+              531,
+              558
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.703467607498169,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 5,
+          "at_least": false,
+          "files": 1,
+          "modules": 1,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._get_aggregate_result",
+              "lines": [
+                1391,
+                1411
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._extract_resp3_profile_parts",
+              "lines": [
+                681,
+                728
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "AsyncSearchCommands.aggregate",
+              "lines": [
+                1848,
+                1878
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands.aggregate",
+              "lines": [
+                1359,
+                1389
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_profile_resp3",
+              "lines": [
+                730,
+                756
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-ce68d3c1b78a6407",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_spellcheck_resp3",
+          "lines": [
+            641,
+            677
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_spellcheck",
+          "lines": [
+            312,
+            347
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            633,
+            662
+          ],
+          "symbol": "SearchCommands._parse_spellcheck_resp3"
+        },
+        "match_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            312,
+            347
+          ],
+          "symbol": "SearchCommands._parse_spellcheck"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              641,
+              677
+            ],
+            "match": [
+              312,
+              347
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.8553228378295898,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 4,
+          "at_least": false,
+          "files": 2,
+          "modules": 1,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_hybrid_search_resp3_native",
+              "lines": [
+                616,
+                637
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_profile_resp3",
+              "lines": [
+                730,
+                756
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._pipeline_parse_search_resp3_to_legacy",
+              "lines": [
+                212,
+                231
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/result.py",
+              "symbol": "Result.from_resp3",
+              "lines": [
+                91,
+                154
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": true
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-be22d9c605199c13",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_spellcheck_resp3",
+          "lines": [
+            641,
+            677
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_hybrid_search_resp3_native",
+          "lines": [
+            616,
+            637
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            633,
+            662
+          ],
+          "symbol": "SearchCommands._parse_spellcheck_resp3"
+        },
+        "match_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            608,
+            629
+          ],
+          "symbol": "SearchCommands._parse_hybrid_search_resp3_native"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              641,
+              677
+            ],
+            "match": [
+              616,
+              637
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7398132681846619,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 4,
+          "at_least": false,
+          "files": 2,
+          "modules": 1,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_spellcheck",
+              "lines": [
+                312,
+                347
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_profile_resp3",
+              "lines": [
+                730,
+                756
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._pipeline_parse_search_resp3_to_legacy",
+              "lines": [
+                212,
+                231
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/result.py",
+              "symbol": "Result.from_resp3",
+              "lines": [
+                91,
+                154
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": true
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_profile_resp3",
+          "lines": [
+            730,
+            756
+          ],
+          "level": "function",
+          "score_new": 0.7150909900665283,
+          "score_match": 0.7212749123573303,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-e3e681b258761e7b",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_spellcheck_resp3",
+          "lines": [
+            641,
+            677
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_profile_resp3",
+          "lines": [
+            730,
+            756
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            633,
+            662
+          ],
+          "symbol": "SearchCommands._parse_spellcheck_resp3"
+        },
+        "match_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            715,
+            741
+          ],
+          "symbol": "SearchCommands._parse_profile_resp3"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              641,
+              677
+            ],
+            "match": [
+              730,
+              756
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7150909900665283,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 4,
+          "at_least": false,
+          "files": 2,
+          "modules": 1,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_spellcheck",
+              "lines": [
+                312,
+                347
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_hybrid_search_resp3_native",
+              "lines": [
+                616,
+                637
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._pipeline_parse_search_resp3_to_legacy",
+              "lines": [
+                212,
+                231
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/result.py",
+              "symbol": "Result.from_resp3",
+              "lines": [
+                91,
+                154
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": true
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_hybrid_search_resp3_native",
+          "lines": [
+            616,
+            637
+          ],
+          "level": "function",
+          "score_new": 0.7398132681846619,
+          "score_match": 0.7212749123573303,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-4da9a3686a15aa34",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_spellcheck_resp3",
+          "lines": [
+            641,
+            677
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._pipeline_parse_search_resp3_to_legacy",
+          "lines": [
+            212,
+            231
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            633,
+            662
+          ],
+          "symbol": "SearchCommands._parse_spellcheck_resp3"
+        },
+        "match_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            212,
+            231
+          ],
+          "symbol": "SearchCommands._pipeline_parse_search_resp3_to_legacy"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              641,
+              677
+            ],
+            "match": [
+              212,
+              231
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.705265998840332,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 4,
+          "at_least": false,
+          "files": 2,
+          "modules": 1,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_spellcheck",
+              "lines": [
+                312,
+                347
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_hybrid_search_resp3_native",
+              "lines": [
+                616,
+                637
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_profile_resp3",
+              "lines": [
+                730,
+                756
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/result.py",
+              "symbol": "Result.from_resp3",
+              "lines": [
+                91,
+                154
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": true
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_hybrid_search_resp3_native",
+          "lines": [
+            616,
+            637
+          ],
+          "level": "function",
+          "score_new": 0.7398132681846619,
+          "score_match": 0.7636324167251587,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-0e6d0082bfec671d",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_spellcheck_resp3",
+          "lines": [
+            641,
+            677
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/commands/search/result.py",
+          "symbol": "Result.from_resp3",
+          "lines": [
+            91,
+            154
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            633,
+            662
+          ],
+          "symbol": "SearchCommands._parse_spellcheck_resp3"
+        },
+        "match_base": {
+          "file": "redis/commands/search/result.py",
+          "lines": [
+            91,
+            149
+          ],
+          "symbol": "Result.from_resp3"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              641,
+              677
+            ],
+            "match": [
+              91,
+              154
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7020359039306641,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 4,
+          "at_least": false,
+          "files": 1,
+          "modules": 1,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_spellcheck",
+              "lines": [
+                312,
+                347
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_hybrid_search_resp3_native",
+              "lines": [
+                616,
+                637
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_profile_resp3",
+              "lines": [
+                730,
+                756
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._pipeline_parse_search_resp3_to_legacy",
+              "lines": [
+                212,
+                231
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._pipeline_parse_search_resp3_to_legacy",
+          "lines": [
+            212,
+            231
+          ],
+          "level": "function",
+          "score_new": 0.705265998840332,
+          "score_match": 0.701337456703186,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-4d38e59bf5f4f411",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/commands/search/result.py",
+          "symbol": "Result.from_resp3",
+          "lines": [
+            91,
+            154
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/commands/search/result.py",
+          "symbol": "Result.__init__",
+          "lines": [
+            15,
+            89
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/commands/search/result.py",
+          "lines": [
+            91,
+            149
+          ],
+          "symbol": "Result.from_resp3"
+        },
+        "match_base": {
+          "file": "redis/commands/search/result.py",
+          "lines": [
+            15,
+            89
+          ],
+          "symbol": "Result.__init__"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              91,
+              154
+            ],
+            "match": [
+              15,
+              89
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7712377309799194,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 3,
+          "at_least": false,
+          "files": 1,
+          "modules": 1,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._extract_resp3_profile_parts",
+              "lines": [
+                681,
+                728
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_spellcheck_resp3",
+              "lines": [
+                641,
+                677
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": true
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._pipeline_parse_search_resp3_to_legacy",
+              "lines": [
+                212,
+                231
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-da3ce2c7233d1557",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/commands/search/result.py",
+          "symbol": "Result.from_resp3",
+          "lines": [
+            91,
+            154
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._extract_resp3_profile_parts",
+          "lines": [
+            681,
+            728
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/commands/search/result.py",
+          "lines": [
+            91,
+            149
+          ],
+          "symbol": "Result.from_resp3"
+        },
+        "match_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            666,
+            713
+          ],
+          "symbol": "SearchCommands._extract_resp3_profile_parts"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              91,
+              154
+            ],
+            "match": [
+              681,
+              728
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7288146018981934,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 3,
+          "at_least": false,
+          "files": 2,
+          "modules": 1,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/commands/search/result.py",
+              "symbol": "Result.__init__",
+              "lines": [
+                15,
+                89
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_spellcheck_resp3",
+              "lines": [
+                641,
+                677
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": true
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._pipeline_parse_search_resp3_to_legacy",
+              "lines": [
+                212,
+                231
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._pipeline_parse_search_resp3_to_legacy",
+          "lines": [
+            212,
+            231
+          ],
+          "level": "function",
+          "score_new": 0.701337456703186,
+          "score_match": 0.7041072249412537,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-030c80ac7c24a0e5",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/commands/search/result.py",
+          "symbol": "Result.from_resp3",
+          "lines": [
+            91,
+            154
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._pipeline_parse_search_resp3_to_legacy",
+          "lines": [
+            212,
+            231
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/commands/search/result.py",
+          "lines": [
+            91,
+            149
+          ],
+          "symbol": "Result.from_resp3"
+        },
+        "match_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            212,
+            231
+          ],
+          "symbol": "SearchCommands._pipeline_parse_search_resp3_to_legacy"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              91,
+              154
+            ],
+            "match": [
+              212,
+              231
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.701337456703186,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 3,
+          "at_least": false,
+          "files": 2,
+          "modules": 1,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/commands/search/result.py",
+              "symbol": "Result.__init__",
+              "lines": [
+                15,
+                89
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._extract_resp3_profile_parts",
+              "lines": [
+                681,
+                728
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": false
+            },
+            {
+              "file": "redis/commands/search/commands.py",
+              "symbol": "SearchCommands._parse_spellcheck_resp3",
+              "lines": [
+                641,
+                677
+              ],
+              "level": "function",
+              "module": "commands",
+              "in_diff": true
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._extract_resp3_profile_parts",
+          "lines": [
+            681,
+            728
+          ],
+          "level": "function",
+          "score_new": 0.7288146018981934,
+          "score_match": 0.7041072249412537,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-4aee9b48212c029e",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/commands/search/result.py",
+          "symbol": "Result.from_resp3.for@2",
+          "lines": [
+            123,
+            152
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/commands/search/commands.py",
+          "symbol": "SearchCommands._parse_hybrid_search_resp3_unified.for@2",
+          "lines": [
+            572,
+            591
+          ],
+          "level": "block"
+        },
+        "new_base": {
+          "file": "redis/commands/search/result.py",
+          "lines": [
+            119,
+            147
+          ],
+          "symbol": "Result.from_resp3.for@2"
+        },
+        "match_base": {
+          "file": "redis/commands/search/commands.py",
+          "lines": [
+            564,
+            583
+          ],
+          "symbol": "SearchCommands._parse_hybrid_search_resp3_unified.for@2"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              123,
+              152
+            ],
+            "match": [
+              572,
+              591
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7032212615013123,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 1,
+          "at_least": false,
+          "files": 1,
+          "modules": 1,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/commands/search/result.py",
+              "symbol": "Result.__init__.for@4",
+              "lines": [
+                48,
+                89
+              ],
+              "level": "block",
+              "module": "commands",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      }
+    ],
+    "failure": null,
+    "latency_s": {
+      "load_index": 0.006,
+      "map_units": 1.1856,
+      "prepare": 0.002,
+      "embed": 0.5327,
+      "search": 0.0139,
+      "suppress": 0.0002,
+      "merge_emit": 0.0069,
+      "total": 1.7474
+    },
+    "counts": {
+      "units_touched": 41,
+      "excluded": 37,
+      "units_checked": 8,
+      "pairs_searched": 19,
+      "pairs_kept": 19,
+      "findings": 15
+    }
+  },
+  "answers": {
+    "findings": [
+      {
+        "finding_id": "f-7620c55bb3d1d437",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/commands/search/commands.py:484-527 reads a RESP3 map, redis/commands/search/commands.py:1391-1411 a RESP2 positional list incl. WITHSCHEMA. Only the 5-line cursor block is common (since de8a47a4, never drifted); AggregateResult/Cursor already shared."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-5aa80afc2b2087be",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/commands/search/commands.py:681-728 unwraps the profile envelope and already calls _parse_aggregate_resp3 for the result; its key lookups choose between several key names, a different rule."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-97c4d5236b05e40c",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/commands/search/commands.py:1848-1878 builds and sends the command; redis/commands/search/commands.py:484-527 parses the reply. Already connected through _parse_results."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-b1949bad726fa27c",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/commands/search/commands.py:1359-1389 builds and sends the command; redis/commands/search/commands.py:484-527 parses the reply. Already connected through _parse_results."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-bb2fbb06ee6294bd",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/commands/search/commands.py:730-756 reshapes profile data and reaches _parse_aggregate_resp3 via _extract_resp3_profile_parts; parsing is already shared."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-58fb2e47e2e3ef7f",
+        "llm": {
+          "decision": "extract",
+          "evidence": "Part only: map-key normalisation, redis/commands/search/commands.py:502,509 and redis/commands/search/commands.py:539,549. f4ea084e added bytes-key normalisation there but not to this parser; that omission is bug #4107, fixed by this branch. Shared part could live in search/_util.py, importable by both commands.py and result.py; the rest of each function does a different job."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-ce68d3c1b78a6407",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/commands/search/commands.py:312-347 walks RESP2 triples, redis/commands/search/commands.py:641-677 RESP3 nested maps with float score formatting. Suggestion type had drifted (str() on RESP3 only), fixed here; the common part is just a two-key dict literal, traversal and score handling differ."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-be22d9c605199c13",
+        "llm": {
+          "decision": "extract",
+          "evidence": "Part only: map-key normalisation, redis/commands/search/commands.py:654 and redis/commands/search/commands.py:624,630. f4ea084e added bytes-key normalisation there but not to this parser; that omission is bug #4107, fixed by this branch. Shared part could live in search/_util.py, importable by both commands.py and result.py; the rest of each function does a different job."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-e3e681b258761e7b",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/commands/search/commands.py:730-756 reshapes profile output, redis/commands/search/commands.py:641-677 builds spelling corrections; no common rule beyond a type-check fallback to the RESP2 parser."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-4da9a3686a15aa34",
+        "llm": {
+          "decision": "reuse",
+          "evidence": "Part only: bytes-or-str lookup of results, redis/commands/search/commands.py:654,656. _resp3_get (redis/commands/search/commands.py:197-200, used at 218-228) already does it in the same class; f4ea084e used it there but not in spellcheck, which is bug #4107. Change: results = self._resp3_get(res, 'results', {}) and drop line 654."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-0e6d0082bfec671d",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/commands/search/commands.py:641-677 builds corrections, redis/commands/search/result.py:91-154 builds Documents. Both lacked key normalisation at base and both get it here, so this pair did not drift; the rest differs."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-4d38e59bf5f4f411",
+        "llm": {
+          "decision": "extract",
+          "evidence": "Part only: field cleanup and Document construction, redis/commands/search/result.py:71-89 and redis/commands/search/result.py:135-152 (id removal, $ to json). Same rule on both protocols, same file. from_resp3 was written (de8a47a4) with payload=None though __init__ passes the payload; changing one alone gives different Documents per protocol. Not verified: whether the server sends payload in RESP3 maps."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-da3ce2c7233d1557",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/commands/search/commands.py:681-728 unwraps the profile envelope and already calls Result.from_resp3; its key lookups choose between several key names, a different rule."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-030c80ac7c24a0e5",
+        "llm": {
+          "decision": "extract",
+          "evidence": "Part only: bytes-or-str key lookup, redis/commands/search/result.py:117,124 and redis/commands/search/commands.py:218-228 via _resp3_get. f4ea084e added bytes-key normalisation there but not to this parser; that omission is bug #4107, fixed by this branch. Shared part could live in search/_util.py, importable by both commands.py and result.py; the rest of each function does a different job. result.py cannot import it from commands.py (commands.py:33 imports result.py)."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-4aee9b48212c029e",
+        "llm": {
+          "decision": "extract",
+          "evidence": "Part only: per-item key normalisation, redis/commands/search/result.py:124 and redis/commands/search/commands.py:572-591. The hybrid loop normalised keys at base, from_resp3 did not: bug #4107, fixed here. Shared helper could live in search/_util.py; value decoding and Document vs dict output differ."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      }
+    ]
+  }
+}

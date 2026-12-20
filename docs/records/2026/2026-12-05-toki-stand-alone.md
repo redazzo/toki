@@ -170,6 +170,6 @@ and a CPU-only torch, raised to high priority.
   count, a main branch with no shared history —
   [backlog entry](../../backlog.md#toki-check-small-gaps-left-from-the-reviews-move-into-the-package)
 - The instruction text and the review's words kept in step by hand —
-  [backlog entry](../../backlog.md#the-instruction-text-is-kept-in-step-with-toki-check-by-hand)
+  [backlog entry](../../backlog.md#the-decision-rules-are-kept-in-step-with-toki-check-by-hand)
 - The experiment runners' `--config` —
   [backlog entry](../../backlog.md#experiment-runners---config-takes-a-path-only-and-defaults-to-v0)

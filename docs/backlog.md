@@ -49,7 +49,11 @@ no precision figure. The other 24, all cosine findings, are unread and can stay 
 [its entry](#point-a-finding-at-the-abstraction-that-already-exists).
 
 What is left: a session that writes new code. Three of the four branches took duplication
-out, so they did not test whether the check finds a copy.
+out, so they did not test whether the check finds a copy. From the release after 0.8.0 the
+decision rules come from the tool after the findings and the section is short
+([ADR-0042](./decisions/0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md)):
+before that session, upgrade toki there and run `toki setup` (each step the user's to
+approve), so that it is also the first use of the printed rules on real work.
 
 (The v2 runs before were judged; their counts are not comparable with runs under `v6`, where
 every pair over the cut is shown.) Copy counts only into this repository
@@ -602,8 +606,11 @@ cases, one run each, not a labelled set. The
 [caller rerun](../experiments/logs/2026-12-14-phase1-caller-rerun.md#decision) ran the same
 cases twice with toki `v0.6.1` and twice without toki: toki gained one case (E2) and lost
 one (K1, a part of a mirror extracted under ADR-0028), and the user's review of 89 findings
-called every one right, so it labels copies, not decisions. Still six cases, chosen and
-scored by toki's developers.
+called every one right, so it labels copies, not decisions. The
+[working check of the printed rules](../experiments/logs/2026-12-20-phase1-rules-working-check.md)
+ran the same six cases once more under the short section and the rules printed by toki
+(2026-12-20): every finding got a decision, and the copies' decisions matched the
+maintainers' on E2, E3, E4 and K2. Still six cases, chosen and scored by toki's developers.
 The judge's held-out sets were for verdicts; what carries over is their raw material, real
 copies and wrong pairs labelled blind:
 
@@ -614,20 +621,19 @@ copies and wrong pairs labelled blind:
 - the family rule trial's six cases with the maintainers' later changes
   ([log](../experiments/logs/2026-12-13-abstractions-family-rule-trial.md)).
 
-Freeze a set from repositories no instruction text was drafted on, labelled by the decision
-rule in the instruction text before any session reads it, and score each change to the
-instruction or to what a finding shows against it, under a rule written first. The four
+Freeze a set from repositories no decision rule was drafted on, labelled by the decision
+rules (`src/toki/deciding.md`) before any session reads them, and score each change to the
+rules, the section or what a finding shows against it, under a rule written first. The four
 2026-12-09 trial projects are development data. (This entry replaces *Verbatim copies judged
 `intentional`* and its parts, which were about the judge's prompt.)
 
 ## A session can leave its findings out of the report
 
-- **Added:** 2026-12-18
-- **Trigger to act:** a second session that decides its findings and does not list them, or
-  the next change to `src/toki/instructions.md`.
+- **Added:** 2026-12-18 (updated 2026-12-20)
+- **Trigger to act:** a second session that decides its findings and does not list them.
 
-The instruction text says to list every finding in the report, with the decision and its
-evidence, and to ask the user whether each is right. In the
+The section and the decision rules toki prints both say to list every finding in the
+report, with the decision and its evidence, and to ask the user whether each is right. In the
 [first use without the judge](./records/2026/2026-12-16-first-use-without-the-judge.md) the session
 recorded `keep` for all 35 findings, and its report said only that the checks found no copies
 worth merging. So the user had nothing to answer, and none of the 35 was read by a person
@@ -637,6 +643,14 @@ asked to validate anything overnight, so this may be one session's reading of th
 go: say in the text that a session working unattended still lists the findings, in its last
 report; or shorten what it must list when every decision is `keep`, since 35 entries with
 evidence is a lot to read ([More findings to read under `v6`](#more-findings-to-read-under-v6)).
+
+The second trigger, a change to the text, fired on 2026-12-20, when the rules moved out of the
+section into toki's output
+([ADR-0042](./decisions/0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md)).
+Its [working check](../experiments/logs/2026-12-20-phase1-rules-working-check.md) counted
+the listing: all eight sessions listed every finding shown (4 to 38 a session), with its
+decision. They were headless sessions told to report, not unattended work after a request
+to stay quiet, so the entry stays open on the first trigger.
 
 ## No agent panel's answers have been checked against a person's
 
@@ -655,19 +669,55 @@ the judges' answers differed and a dozen they agreed on), by the entry's definit
 record how many match the panel's final answers, with the agreed and disputed groups counted
 apart. Write the match test before the labels (raised in the review of PR #94).
 
-## Separate toki's instruction text from its findings in a caller trial
+## Separate toki's decision rules from its findings in a caller trial
 
-- **Added:** 2026-12-15
+- **Added:** 2026-12-15 (updated 2026-12-20)
 - **Trigger to act:** the next caller trial with a no-toki arm, or a change to the
-  instruction text argued from the caller rerun.
+  decision rules argued from the caller rerun.
 
 The [caller rerun](../experiments/logs/2026-12-14-phase1-caller-rerun.md#decision)'s arm A
 had toki's findings and its instruction text (the history check, the pair and family rules),
 arm N neither, so A against N measures them together; its two differences (E2 gained, K1
-lost) could come from either. An arm with the text in `CLAUDE.md` and no findings (a
-`toki check` that prints none) would separate them. Where the copies sit in the fix's own
+lost) could come from either. Since 2026-12-20 the rules come only with a check that shows a
+finding
+([ADR-0042](./decisions/0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md)),
+so the shipped set-up can no longer give the rules without the findings: an arm that
+separates them gives the session the rules (`toki instructions --decide`) in its
+instruction file, and no `toki check`. Where the copies sit in the fix's own
 diff (E4, K1, K2), N found or kept them unaided, so the cases that would show the findings'
 worth are ones whose copies lie outside the fix's diff and file.
+
+## Only Claude sessions have followed toki's section and printed rules
+
+- **Added:** 2026-12-20
+- **Trigger to act:** the first repository whose coding sessions run an agent other than
+  Claude (one that reads `AGENTS.md`), or a report of one misreading the section or the
+  rules.
+
+`toki setup` writes its section into `AGENTS.md` as well as `CLAUDE.md`, and the decision
+rules reach any agent that reads `toki check`'s text
+([ADR-0042](./decisions/0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md)).
+But every trial and check so far ran Claude: the
+[working check of the printed rules](../experiments/logs/2026-12-20-phase1-rules-working-check.md)
+stood in for an `AGENTS.md` reader with two Claude sessions given the section and no skill.
+Whether another agent runs the check unprompted, waits for a background check, and decides
+and lists every finding is unknown. A check like that one, on the same six public cases
+with the other agent's own command line, would show it.
+
+## `toki setup` offers no skill when the section is in `AGENTS.md`
+
+- **Added:** 2026-12-20
+- **Trigger to act:** a user of a repository whose section is in `AGENTS.md` (with
+  `CLAUDE.md` importing it, say) asks for the skill, or reports Claude sessions there that
+  skip the check.
+
+[ADR-0042](./decisions/0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md),
+decision 6, offers the skill only when the instruction file is `CLAUDE.md`. A repository
+that keeps the section in `AGENTS.md` and has `CLAUDE.md` hold `@AGENTS.md` runs Claude
+Code sessions that could use the skill, but `toki setup` offers none and has no option to
+ask for it. PR #101's review found this; the section alone still tells those sessions to
+run the check. A fix would be an option that asks for the skill whatever the instruction
+file, which changes decision 6 and so needs an ADR.
 
 ## The sweep report does not roll up related groups
 
@@ -1712,15 +1762,25 @@ drops after judging are in no saved run with a cosine
 dropped pair in `findings.json` with its cosine and the rule that dropped it; a field or two
 in the saved run, no ADR.
 
-## `toki status` does not say when a repository's instruction section is out of date
+## `toki status` does not say when a repository's toki section or skill is out of date
 
-- **Added:** 2026-12-13
-- **Trigger to act:** the next release that changes `src/toki/instructions.md`.
+- **Added:** 2026-12-12 (two entries merged, and the skill added, 2026-12-20)
+- **Trigger to act:** a release that changes `src/toki/instructions.md` or
+  `src/toki/skill.md`, or a session in a set-up repository meets a line its section does not
+  explain.
 
-`toki status` checks only that a repository has the instruction section (`has_instructions`),
-not that it matches the installed toki's text. A repository set up before ADR-0026 keeps
-"Do not widen it to other copies" until `toki setup` is run again. Until status compares the
-two, a release that changes the text says in its notes to re-run `toki setup`.
+`toki setup` writes the section into a repository's `CLAUDE.md` or `AGENTS.md`, and with
+`CLAUDE.md` the skill `.claude/skills/toki-check/SKILL.md`; only a later `toki setup`
+updates them. `toki status` reads neither, so a repository whose copy differs from the
+installed toki's text is not told to run `toki setup` again (PR #82 added the `company:`
+line to the then long section; a repository set up before kept the old words). Since
+[ADR-0042](./decisions/0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md)
+the decision rules come from the installed toki with each check, so a stale copy is a short
+one, and the release after 0.8.0 is the first whose section and skill a repository set up
+before lacks: a repository with the old long section reads the rules twice until then. Add a
+status item that reads the section (`files.with_instructions` already finds it) and the
+skill, and names the fix when either differs. Until then, a release that changes either text
+says in its notes to re-run `toki setup`. Found in PR #82's review.
 
 ## A check that runs out of GPU memory asks for a bug report
 
@@ -1943,21 +2003,24 @@ The messages rewritten for people name `--wait`, `--home` and other `toki` optio
 adapters raise them, so `experiments/` callers, which take none of those options, read the
 same advice.
 
-## The printed instruction text carries no version
+## The section and skill a repository holds carry no version
 
-- **Added:** 2026-12-05
-- **Trigger to act:** the text `src/toki/instructions.md` holds changes after a repository
-  has appended it.
+- **Added:** 2026-12-05 (updated 2026-12-20)
+- **Trigger to act:** the text `src/toki/instructions.md` or `src/toki/skill.md` holds
+  changes after a repository has taken it.
 
-`toki setup` (or `toki instructions >> CLAUDE.md`) leaves a copy in the repository, and
-nothing in it shows which toki printed it, so a copy that has fallen behind the tool looks
-current: the command-line redesign left the trial repository's copy naming a command that
-is gone. `toki setup` replaces the section when run again, but nothing says when to run it. A marker
-line in the text (a revision bumped when the text changes, or the version that printed it)
-would show it; a `toki instructions --check FILE` could compare. Raised at the review of
-pull request #48. The trigger was met on 2026-12-10, when the text gained the drift question
-([entry](#the-coding-agent-kept-a-real-copy-whose-two-sides-had-already-drifted)): a
-repository set up before then holds the older text and nothing shows it.
+`toki setup` (or `toki instructions >> CLAUDE.md`) leaves a copy of the section in the
+repository, and with `CLAUDE.md` the skill, and nothing in either shows which toki wrote it,
+so a copy that has fallen behind the tool looks current: the command-line redesign left the
+trial repository's copy naming a command that is gone. `toki setup` replaces both when run
+again, but nothing says when to run it. A marker line in each text (a revision bumped when
+the text changes, or the version that wrote it) would show it; a `toki instructions --check
+FILE` could compare. Raised at the review of pull request #48. Since 2026-12-20 the decision
+rules, the part that changed most, are no longer copied: `toki check` prints them from the
+installed toki
+([ADR-0042](./decisions/0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md)),
+so the copies left are the short section and the skill. The status item that would compare
+them is [its own entry](#toki-status-does-not-say-when-a-repositorys-toki-section-or-skill-is-out-of-date).
 
 ### A stale toki section under another heading is left in place
 
@@ -1971,21 +2034,27 @@ copy under `### Duplicate check (toki)`, which named `toki review`, so its sessi
 conflicting instructions; setup left it, and `toki status` said nothing. Setup, or status,
 could look for the heading at any level and report (or offer to remove) a second one.
 
-## The instruction text is kept in step with `toki check` by hand
+## The decision rules are kept in step with `toki check` by hand
 
-- **Added:** 2026-12-05
+- **Added:** 2026-12-05 (updated 2026-12-20)
 - **Trigger to act:** the next change to what `toki check` prints (`failed`, `not checked`,
-  the `proof:` line), to its options, or to `toki answer`'s forms; or a session is seen
-  misreading the instruction.
+  the `proof:` line, the `base` places), to its options, or to `toki answer`'s forms; or a
+  session is seen misreading the rules.
 
-`src/toki/instructions.md`, which `toki instructions` prints and `toki setup` adds, names
-those words, options and forms ([pipeline reference](./reference/diff-check-pipeline.md),
-the `toki instructions` paragraph). Nothing ties the text to the code but a test that bars a
-few words; a test that reads the words from `cli.py` and `commands.py` and looks for each in
-the text would. The text was rewritten in the command-line redesign without being tried on a
-session (the
-[first entry](#run-the-installed-toki-check-end-to-end-in-the-trial-repository)
-has its first use).
+The decision rules, `src/toki/deciding.md`, which `toki check` prints after its findings,
+name those lines, options and forms, and the section, `src/toki/instructions.md`, names
+`failed`, `not checked`, `--main` and `toki instructions --decide`
+([pipeline reference](./reference/diff-check-pipeline.md), the `toki instructions`
+paragraph). Since 2026-12-20 the rules ship with the toki that prints the findings
+([ADR-0042](./decisions/0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md)),
+so a repository's copy can no longer fall behind the output; but within one release the
+words are still kept in step by hand. Nothing ties the texts to the code but a test of
+phrases and a test that bars a few words; a test that reads the words from `cli.py` and
+`commands.py` and looks for each in the texts would. The rules were tried on eight headless
+sessions on public cases
+([working check](../experiments/logs/2026-12-20-phase1-rules-working-check.md)), not yet on
+real work (the
+[first entry](#run-the-installed-toki-check-end-to-end-in-the-trial-repository)).
 
 ## No rule says when the version changes
 
@@ -2076,26 +2145,9 @@ old experiment data directories are refused or rebuilt.
 
 <a id="trial-sessions-may-fetch-and-run-packages"></a>
 
-## The trial allow-list denies multi-line `toki answer`
-
-- **Added:** 2026-12-15
-- **Trigger to act:** the next trial that runs coding sessions with `claude -p` and an
-  allow-list (before its runs start).
-
-The [caller rerun](../experiments/logs/2026-12-14-phase1-caller-rerun.md#beside-the-score)
-gave its sessions a read-only allow-list (`driver/run-session.sh` in its run folder: `toki`,
-read-only `git` and file commands; no `npx`, test runners, package runners or edits), after
-the facts-caller trial's planted E1 session ran `npx tsc` and npm fetched and ran an
-unrelated package. No session fetched anything; the list denied every test runner and `npx`
-call. But `Bash(toki:*)` matches one command only: 12 `toki answer` commands, each a
-multi-line script (a shell function, a `for` loop, `&&` chains), were denied in 7 of 12
-sessions with toki, and one session left a finding without an answer. Either let a trial
-allow such scripts, or measure how often sessions retry, and count unanswered findings in
-each trial's Metrics.
-
 ## Trial drivers run the `claude` CLI outside `claude_cli.py`
 
-- **Added:** 2026-12-15
+- **Added:** 2026-12-15 (updated 2026-12-20, after a fourth use)
 - **Trigger to act:** the next trial that copies a caller trial's driver, before its
   pre-registration.
 
@@ -2128,6 +2180,19 @@ again with the next tool. Its review also found: keep every assistant message, n
 closing note and its report was recovered from the transcript by hand; and record each
 ground-truth side's toki symbol, so recall matches the unit and not any one-line overlap
 (L1's first hit was a 4-line `except` block; the functions came at rank 662).
+
+The [working check of the printed rules](../experiments/logs/runs/2026-12-20-phase1-rules-working-check/)
+(2026-12-20) is the fourth driver to run `claude -p` outside `claude_cli.py`, on the user's
+subscription, with this entry left open by the user's choice. It fixed the one case table,
+the tools given outright (`--tools Read,Glob,Grep,Bash,Skill`), the `stream-json`
+transcript, a fixed `PATH`, and a fresh home per session; and it allowed `Bash` whole with a
+deny list of package runners, fetchers and `git commit`/`push`, so every multi-line `toki
+answer` ran (the rerun's prefix allow-list denied them in 7 of 12 sessions, and one
+finding went unanswered). Two new ones for the next copy: a deny list by prefix denies a
+compound command whole, so no session could run the tests (a sandbox with no network would
+let them); and a background `toki check`'s output reaches the session in a notification
+that the `stream-json` transcript does not hold, so a collector must read the background
+task's output file, as that check's `driver/collect.sh` does.
 
 ## Experiment data directories keyed by every config field
 
@@ -2829,19 +2894,6 @@ one. The experiment runners still take a file path only, and without one use the
 checkout, where the path `src/toki/configs/v2.toml` works, so the stand-alone work left them.
 Taking a name through `files.read_config` is small; changing the default would change
 what a bare run measures, so past logs' commands would no longer reproduce as written.
-
-## `toki status` does not say when a repository's toki section is out of date
-
-- **Added:** 2026-12-12
-- **Trigger to act:** the instruction text (`src/toki/instructions.md`) next changes in a
-  release, or a session in a set-up repository meets a line its section does not explain.
-
-`toki setup` writes the instruction text into a repository's `CLAUDE.md` or `AGENTS.md`, and
-only a later `toki setup` updates it. When the text changes (PR #82 added the `company:`
-line), a repository set up before keeps the old words, and `toki status` does not compare the
-section with the installed text, so nothing says to run `toki setup` again. Add a status
-item that reads the section (`files.with_instructions` already finds it) and names the fix
-when it differs. Found in PR #82's review.
 
 ## `toki` is taken on PyPI
 

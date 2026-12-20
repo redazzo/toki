@@ -43,6 +43,8 @@ from toki.model import (
 
 CONFIG = 'version = "t1"\nembedding_model = "fake-bag-of-tokens"\n'
 COPY = SUM_PRICES.replace("sumPrices", "orderTotal")
+# The decision rules' first line, which `toki check` prints only after findings (ADR-0042, d3).
+RULES = files.decision_rules_text().splitlines()[0]
 
 
 class Setup:
@@ -131,7 +133,7 @@ def test_the_base_is_the_merge_base(setup: Setup) -> None:
 def test_prints_none(setup: Setup, capsys: pytest.CaptureFixture[str]) -> None:
     assert setup.run() == 0
     out = capsys.readouterr().out
-    assert "toki check: none" in out and "Record each finding's answers" not in out
+    assert "toki check: none" in out and RULES not in out  # ADR-0042 d3: no finding, no rules
     assert setup.saved("answers.json") == {"findings": []}
 
 
@@ -148,6 +150,14 @@ def test_every_finding_is_printed_with_no_judge(
     assert findings and all("verdict" not in f for f in findings)
     assert all(f["finding_id"] in out for f in findings)
     assert "reasoning:" not in out and "proposed:" not in out
+
+
+def test_json_carries_no_decision_rules(setup: Setup, capsys: pytest.CaptureFixture[str]) -> None:
+    """ADR-0042 d3: the rules are for the text a session reads; `--json` is facts only."""
+    setup.fx.write("src/orders/sum.ts", COPY)
+    setup.run("--json")
+    document = json.loads(capsys.readouterr().out)
+    assert document["findings"] and RULES not in json.dumps(document)
 
 
 def _printed(**fields: Any) -> list[str]:
@@ -259,7 +269,7 @@ def test_says_when_the_check_fails_open(
     assert run["status"] == "failed_open" and "logged out" in run["failure"]["message"]
     assert out.startswith("toki check: failed while starting up, so your work was not checked\n")
     assert "\n  logged out\n" in out and "none" not in out
-    assert "rebuild it with" not in out
+    assert "rebuild it with" not in out and RULES not in out
 
 
 def test_a_reused_build_with_its_files_gone_says_how_to_rebuild(
@@ -339,6 +349,7 @@ def test_a_base_with_nothing_to_index_is_not_checked(
     )
     assert "nothing to compare your work with" in out
     assert "failed" not in out and "(answers.json, findings.json, run.json, snapshot.patch)" in out
+    assert RULES not in out
     run_dir = next(setup.home.glob("docs-*/runs/*"))
     run = json.loads((run_dir / "run.json").read_text())
     assert (run["status"], run["failure"]) == ("not_checked", None)
@@ -785,7 +796,10 @@ def test_history_counts_a_real_runs_recorded_answer_and_checks_nothing(
 ) -> None:
     setup.fx.write("src/orders/sum.ts", COPY)
     setup.run()
-    assert "Record your decision on each finding with `toki answer" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    # ADR-0042 d3: the text ends with the decision rules, after the line naming the saved run.
+    assert out.endswith("\n\n" + files.decision_rules_text())
+    assert out.index("\nRun saved in ") < out.index(RULES)
     finding = setup.saved("answers.json")["findings"][0]["finding_id"]
     where = ["-C", str(setup.fx.root), "--home", str(setup.home)]
     assert cli.main(["answer", *where, finding[:8], "right"]) == 0  # A11

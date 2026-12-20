@@ -93,8 +93,15 @@ The first line printed says what happened:
   reports, so work goes on.
 
 Warnings follow, each on a line starting `toki check: warning:`, then where the run was
-saved, and, when it showed a finding, the two `toki answer` commands that record the answers
-([below](#record-and-count-the-answers)). A failed check still exits 0, so a session goes on;
+saved, and, when it showed a finding, the decision rules: what each line of a finding
+states, how to decide it (keep both by default; reuse or extract only on evidence), how to
+record the decision and the user's answer with `toki answer`
+([below](#record-and-count-the-answers)), and what the report holds. They come with the
+installed toki, so they are as new as the tool; `toki instructions --decide` prints them
+alone
+([ADR-0042](../decisions/0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md)).
+A check that failed, was not checked or found nothing prints none, and `--json` never
+carries them. A failed check still exits 0, so a session goes on;
 the exit codes and the `--json` document are in the
 [pipeline reference](../reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy).
 
@@ -172,20 +179,29 @@ cd path/to/repo
 toki setup
 ```
 
-It finds the main branch and the top-level source folders, then offers two files, showing
-each and asking before it writes:
+It finds the main branch and the top-level source folders, then offers up to three files,
+showing each and asking before it writes:
 
 - `.toki/config.toml` — `extends = "v6"` and the `source_roots` it found, and the main
   branch when you name it with `--main BRANCH`, so that later commands find it without
   `--main` ([the repository's own config](../reference/configuration.md#the-repositorys-own-config));
   one already there is kept.
-- the toki section of `CLAUDE.md` or `AGENTS.md` — the text `toki instructions` prints:
-  when a session runs the check, how it decides each finding, that it changes nothing
-  without the user's yes, and how it records the answers with `toki answer`. A toki section
-  already there is replaced with the current one, never added twice, so run `toki setup`
-  again to take a newer toki's text.
+- the toki section of `CLAUDE.md` or `AGENTS.md` — the text `toki instructions` prints,
+  about 20 lines: when a session runs the check, that it only reports, to follow the
+  decision rules the check prints after its findings (and to run `toki instructions
+  --decide` when a check prints findings and no rules), to list every finding in its
+  report, and to change nothing without the user's yes. The rules themselves are not in
+  it: they come from the installed toki with each check. A toki section already there is
+  replaced with the current one, never added twice, so run `toki setup` again to take a
+  newer toki's text.
+- with `CLAUDE.md` only, the skill `.claude/skills/toki-check/SKILL.md`, which a Claude
+  Code session can open when its branch changes code and a commit is near: start `toki
+  check`, follow the rules it prints, record and list each finding, ask the user. It holds
+  no decision rule, and it does not replace the section. The file is toki's whole: one that
+  differs from the installed toki's text is replaced. `--no-skill` leaves it out; with
+  `AGENTS.md` it is never offered.
 
-`--yes` writes both without asking; `--instructions AGENTS.md` picks the file. Where one of
+`--yes` writes them all without asking; `--instructions AGENTS.md` picks the file. Where one of
 the two is a symbolic link to the other they count as one file, and setup writes through the
 link. With no
 terminal and no `--yes` it writes nothing and prints what it would write. It never commits:

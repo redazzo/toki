@@ -1,0 +1,522 @@
+{
+  "saved_runs": 1,
+  "counts": {
+    "shown": 4,
+    "answered": 4,
+    "shown_unanswered": [],
+    "decisions": {
+      "keep": 4
+    }
+  },
+  "run": {
+    "repo": "~/Projects/trials-rules/SK/E1",
+    "branch": "main",
+    "main_ref": "refs/heads/main",
+    "base": "840c73fc253623ed28dfeba6c63b47891b640ca3",
+    "head": "9dcf504eba4faaed4ba2eff77f48601c2049e12c",
+    "head_commit": "840c73fc253623ed28dfeba6c63b47891b640ca3",
+    "snapshot": "9dcf504eba4faaed4ba2eff77f48601c2049e12c",
+    "config": "~/Projects/trials-rules/SK/E1/.toki/config.toml",
+    "config_version": "v6-hono-rules",
+    "config_overrides": {},
+    "toki": {
+      "version": "0.8.0",
+      "commit": null
+    },
+    "started_at": "2026-12-20T02:41:48.296533+00:00",
+    "seconds": 35.1,
+    "status": "ok",
+    "failure": null,
+    "warnings": []
+  },
+  "findings": {
+    "status": "ok",
+    "config_version": "v6-hono-rules",
+    "config_overrides": {},
+    "base": "840c73fc253623ed28dfeba6c63b47891b640ca3",
+    "head": "9dcf504eba4faaed4ba2eff77f48601c2049e12c",
+    "module_map": {
+      "source": "fallback",
+      "digest": "",
+      "modules": [],
+      "unread": []
+    },
+    "findings": [
+      {
+        "finding_id": "f-e8505be5bcdb10f3",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "src/jsx/base.ts",
+          "symbol": "JSXNode.toStringToBuffer",
+          "lines": [
+            172,
+            244
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "src/jsx/base.ts",
+          "symbol": "JSXFunctionNode.toStringToBuffer",
+          "lines": [
+            248,
+            288
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "src/jsx/base.ts",
+          "lines": [
+            172,
+            241
+          ],
+          "symbol": "JSXNode.toStringToBuffer"
+        },
+        "match_base": {
+          "file": "src/jsx/base.ts",
+          "lines": [
+            245,
+            285
+          ],
+          "symbol": "JSXFunctionNode.toStringToBuffer"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              172,
+              244
+            ],
+            "match": [
+              248,
+              288
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.8767999410629272,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 2,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "src/jsx/base.ts",
+              "symbol": "childrenToStringToBuffer",
+              "lines": [
+                97,
+                118
+              ],
+              "level": "function",
+              "module": "jsx",
+              "in_diff": false
+            },
+            {
+              "file": "src/utils/html.ts",
+              "symbol": "stringBufferToString",
+              "lines": [
+                53,
+                88
+              ],
+              "level": "function",
+              "module": "utils",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "src/jsx/base.ts",
+          "symbol": "childrenToStringToBuffer",
+          "lines": [
+            97,
+            118
+          ],
+          "level": "function",
+          "score_new": 0.7515607476234436,
+          "score_match": 0.8615947961807251,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-4ff5023e1dfebd59",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "src/jsx/base.ts",
+          "symbol": "JSXNode.toStringToBuffer",
+          "lines": [
+            172,
+            244
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "src/jsx/base.ts",
+          "symbol": "childrenToStringToBuffer",
+          "lines": [
+            97,
+            118
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "src/jsx/base.ts",
+          "lines": [
+            172,
+            241
+          ],
+          "symbol": "JSXNode.toStringToBuffer"
+        },
+        "match_base": {
+          "file": "src/jsx/base.ts",
+          "lines": [
+            97,
+            118
+          ],
+          "symbol": "childrenToStringToBuffer"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              172,
+              244
+            ],
+            "match": [
+              97,
+              118
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7515607476234436,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 2,
+          "at_least": false,
+          "files": 2,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "src/jsx/base.ts",
+              "symbol": "JSXFunctionNode.toStringToBuffer",
+              "lines": [
+                248,
+                288
+              ],
+              "level": "function",
+              "module": "jsx",
+              "in_diff": false
+            },
+            {
+              "file": "src/utils/html.ts",
+              "symbol": "stringBufferToString",
+              "lines": [
+                53,
+                88
+              ],
+              "level": "function",
+              "module": "utils",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "src/jsx/base.ts",
+          "symbol": "JSXFunctionNode.toStringToBuffer",
+          "lines": [
+            248,
+            288
+          ],
+          "level": "function",
+          "score_new": 0.8767999410629272,
+          "score_match": 0.8615947961807251,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-dc9f7264f2d647b9",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "src/jsx/base.ts",
+          "symbol": "JSXNode.toStringToBuffer",
+          "lines": [
+            172,
+            244
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "src/utils/html.ts",
+          "symbol": "stringBufferToString",
+          "lines": [
+            53,
+            88
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "src/jsx/base.ts",
+          "lines": [
+            172,
+            241
+          ],
+          "symbol": "JSXNode.toStringToBuffer"
+        },
+        "match_base": {
+          "file": "src/utils/html.ts",
+          "lines": [
+            53,
+            88
+          ],
+          "symbol": "stringBufferToString"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              172,
+              244
+            ],
+            "match": [
+              53,
+              88
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.703728973865509,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 2,
+          "at_least": false,
+          "files": 1,
+          "modules": 1,
+          "run": null,
+          "members": [
+            {
+              "file": "src/jsx/base.ts",
+              "symbol": "JSXFunctionNode.toStringToBuffer",
+              "lines": [
+                248,
+                288
+              ],
+              "level": "function",
+              "module": "jsx",
+              "in_diff": false
+            },
+            {
+              "file": "src/jsx/base.ts",
+              "symbol": "childrenToStringToBuffer",
+              "lines": [
+                97,
+                118
+              ],
+              "level": "function",
+              "module": "jsx",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": {
+          "file": "src/jsx/base.ts",
+          "symbol": "JSXFunctionNode.toStringToBuffer",
+          "lines": [
+            248,
+            288
+          ],
+          "level": "function",
+          "score_new": 0.8767999410629272,
+          "score_match": 0.7565563917160034,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-c96b7a0a67a9dd1c",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "src/jsx/dom/render.ts",
+          "symbol": "applyProps.for@1",
+          "lines": [
+            170,
+            249
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "src/jsx/dom/render.ts",
+          "symbol": "applyProps.if@29",
+          "lines": [
+            250,
+            271
+          ],
+          "level": "block"
+        },
+        "new_base": {
+          "file": "src/jsx/dom/render.ts",
+          "lines": [
+            164,
+            237
+          ],
+          "symbol": "applyProps.for@1"
+        },
+        "match_base": {
+          "file": "src/jsx/dom/render.ts",
+          "lines": [
+            238,
+            253
+          ],
+          "symbol": "applyProps.if@26"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              170,
+              249
+            ],
+            "match": [
+              250,
+              271
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.8311600685119629,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 2,
+          "at_least": false,
+          "files": 1,
+          "modules": 1,
+          "run": null,
+          "members": [
+            {
+              "file": "src/jsx/dom/render.ts",
+              "symbol": "applyProps.for@30",
+              "lines": [
+                251,
+                270
+              ],
+              "level": "block",
+              "module": "jsx",
+              "in_diff": true
+            },
+            {
+              "file": "src/jsx/dom/render.ts",
+              "symbol": "applyProps.if@31",
+              "lines": [
+                253,
+                269
+              ],
+              "level": "block",
+              "module": "jsx",
+              "in_diff": true
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      }
+    ],
+    "failure": null,
+    "latency_s": {
+      "load_index": 0.0046,
+      "map_units": 0.6583,
+      "prepare": 0.0056,
+      "embed": 1.0151,
+      "search": 0.0172,
+      "suppress": 0.0001,
+      "merge_emit": 0.0039,
+      "total": 1.7048
+    },
+    "counts": {
+      "units_touched": 31,
+      "excluded": 58,
+      "units_checked": 16,
+      "pairs_searched": 11,
+      "pairs_kept": 11,
+      "findings": 4
+    }
+  },
+  "answers": {
+    "findings": [
+      {
+        "finding_id": "f-e8505be5bcdb10f3",
+        "llm": {
+          "decision": "keep",
+          "evidence": "src/jsx/base.ts:172-244 serialises an intrinsic tag and its attributes; :248-288 calls a component function and dispatches on its result (Promise, JSXNode, escaped, text). Polymorphic overrides with different jobs; escaping already shared via escapeToBuffer. Attribute validation added at :185 is not needed at :248, which writes no attributes; its returned JSXNode is validated via res.toStringToBuffer. git log -L: separate changes (c44c5c22, fbed2df6 vs 52e071a3, 3a56ec58), none found that the other needed. Not verified: whether an escaped attribute value's callbacks (:207-208) should be forwarded as :279-283 does."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-4ff5023e1dfebd59",
+        "llm": {
+          "decision": "keep",
+          "evidence": "src/jsx/base.ts:97-118 walks the child list; :172-244 writes one tag and its attributes, and already calls childrenToStringToBuffer for its children. Caller and callee, not copies. git log -L shows only 82dab251 and 4201a294 on the children side; no missed change found. The new attribute-name check has no counterpart for children."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-dc9f7264f2d647b9",
+        "llm": {
+          "decision": "keep",
+          "evidence": "src/utils/html.ts:53-88 asynchronously resolves and joins a finished buffer; src/jsx/base.ts:172-244 synchronously fills that buffer. Producer and consumer stages; escaping already shared via escapeToBuffer. git log -L: a5b2382d (await promises at once) concerns only the async resolver. The new attribute-name check does not apply to the resolver, which sees no keys."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-c96b7a0a67a9dd1c",
+        "llm": {
+          "decision": "keep",
+          "evidence": "src/jsx/dom/render.ts:170-249 applies new/changed props; :250-271 removes props that disappeared. Shared rules are already helpers called by both: normalizeIntrinsicElementKey, getEventSpec, toAttributeName, and new isIgnorableAttributeError. They did drift once: 62f11a28 used eventAliasMap only when adding listeners, not removing; 34615abe fixed it by extracting getEventSpec. This branch changes both sides. What remains is a try/catch guard and loop skeleton; add and remove actions differ. 65597a85 set checked/selected properties only on the apply side; not verified by running whether removal should reset them."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      }
+    ]
+  }
+}

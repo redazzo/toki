@@ -71,8 +71,11 @@ toki setup
 ```
 
 It replaces the toki section of `CLAUDE.md` or `AGENTS.md` with the current one (or says the
-file already holds it) and keeps an existing `.toki/config.toml`. Review and commit the
-change yourself.
+file already holds it), replaces the skill `.claude/skills/toki-check/SKILL.md` with the
+current one when the file is `CLAUDE.md` (`--no-skill` leaves it out), and keeps an existing
+`.toki/config.toml`. Review and commit the change yourself. The decision rules a session
+follows come with each check from the installed toki, so a change to them needs no
+`toki setup`.
 
 ### 4. Run one check
 
@@ -97,6 +100,25 @@ Reinstall the old toki
 checkout, `git checkout <old commit>`, then `uv sync`). The store the new toki made has its
 schema, so the old one refuses it: delete it, as `toki status` says, and move back the files
 you moved aside in step 2. Checks run since the upgrade lose their events.
+
+## Across the decision rules from the tool
+
+On 2026-12-20 the decision rules moved out of the section `toki setup` writes: `toki check`
+prints them after its findings, and the section is about 20 lines that say when to run the
+check and to follow those rules
+([ADR-0042](../decisions/0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md)).
+Coming from a toki before it:
+
+- **Run `toki setup` in each repository** (step 3). It replaces the long section in place
+  with the short one, and with `CLAUDE.md` offers the skill. Until then, a session reads the
+  rules twice, in the old section and after the check's findings; they ask the same, so
+  nothing breaks.
+- **Upgrade every machine that runs the sessions.** A toki before it, reading the new short
+  section, prints findings with no rules after them, and has no `toki instructions
+  --decide`. The section tells the session to say so in its report; upgrade that toki.
+- **`toki setup --json`'s `files[].action` has two more values**, `rewrite` (the skill
+  replaced whole) and `current` (the skill already the shipped text): a script that reads
+  them must allow for them. `toki check --json` is unchanged.
 
 ## Across base lines in findings
 

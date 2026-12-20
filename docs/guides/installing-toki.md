@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-14
+updated: 2026-12-20
 ---
 
 # Install toki as a tool
@@ -50,10 +50,10 @@ It builds toki from the main branch as it is now and ends with `Installed 1 exec
 toki`. The command names no extra: the model's packages come with every install. Where
 HTTPS to GitHub is blocked, give `git+ssh://git@github.com/redazzo/toki` instead.
 
-To install a tagged version and stay on it, name its tag; `v0.8.0` is the latest:
+To install a tagged version and stay on it, name its tag; `v0.9.0` is the latest:
 
 ```bash
-uv tool install git+https://github.com/redazzo/toki@v0.8.0
+uv tool install git+https://github.com/redazzo/toki@v0.9.0
 ```
 
 ### 2. Put `toki` on the `PATH`
@@ -79,10 +79,11 @@ cd path/to/repo
 toki setup
 ```
 
-It offers the repository's `.toki/config.toml` and the toki section of `CLAUDE.md` or
-`AGENTS.md`, asking before it writes each, and never commits. It ends with the checks of
+It offers the repository's `.toki/config.toml`, the toki section of `CLAUDE.md` or
+`AGENTS.md`, and, with `CLAUDE.md`, the skill `.claude/skills/toki-check/SKILL.md`, asking
+before it writes each, and never commits. It ends with the checks of
 `toki status`: its first line says `ready`, or how many problems to fix first, each with its
-fix. What the two files hold is in
+fix. What the files hold is in
 [Add the check to a repository](./checking-a-diff.md#add-the-check-to-a-repository), and how
 `toki setup` finds the source folders in the
 [pipeline reference](../reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy).
@@ -115,7 +116,7 @@ checking guide). It exits 0 either way.
 toki --version
 ```
 
-prints `toki` and its version (`toki 0.8.0` at the `v0.8.0` tag); `toki status` in the
+prints `toki` and its version (`toki 0.9.0` at the `v0.9.0` tag); `toki status` in the
 repository starts `toki status: ready`; and `toki check` ends with findings or `none`, not
 with `failed`. The run is saved in the folder its last lines name, under the home
 (`~/.local/share/toki` by default).
@@ -139,8 +140,8 @@ uv tool uninstall toki
 
 That removes the command and its packages. The runs and indexes stay under the home
 (`~/.local/share/toki`, or `TOKI_HOME`), and the weights in `~/.cache/huggingface`; delete
-them by hand. Remove `.toki/config.toml` and the "Duplicate check (toki)" section from any
-repository you set up.
+them by hand. Remove `.toki/config.toml`, the "Duplicate check (toki)" section and
+`.claude/skills/toki-check/` from any repository you set up.
 
 ## Troubleshooting
 

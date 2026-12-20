@@ -75,4 +75,4 @@ cap of 8 and `Company.reversed`), `tests/test_merge_emit.py` (the finding carrie
 - A repository set up before this change keeps the old instruction text until `toki setup`
   runs again, and `toki status` does not say so: [`toki status` does not say when a
   repository's toki section is out of
-  date](../../backlog.md#toki-status-does-not-say-when-a-repositorys-toki-section-is-out-of-date).
+  date](../../backlog.md#toki-status-does-not-say-when-a-repositorys-toki-section-or-skill-is-out-of-date).

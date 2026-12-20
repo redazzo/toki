@@ -4,13 +4,13 @@ command and prints what it says (ADR-0033, decision 5).
     toki [GLOBAL OPTIONS] COMMAND [OPTIONS]
     toki check [--commits A..B]
     toki status
-    toki setup [--yes] [--instructions CLAUDE.md|AGENTS.md]
+    toki setup [--yes] [--instructions CLAUDE.md|AGENTS.md] [--no-skill]
     toki history
     toki answer FINDING (right|wrong [--changed|--no-change] [--note TEXT] [--planted] |
                          --agent --decision DECISION --evidence TEXT) [--run RUN]
     toki index [--rev REV] [--rebuild]
     toki sweep [--rev REV] [--out FILE]
-    toki instructions
+    toki instructions [--decide]
 
 The global options, `-C PATH`, `--home DIR`, `--config CONFIG`, `--main BRANCH`, `--wait
 SECONDS` and `--json`, are defined once (`_global_options`) and go before the command or
@@ -38,7 +38,7 @@ refused home is a bad command line, so exit 2 there too. `status` reports a bad 
 refused home with the rest, then exits 2; any other problem it finds is its job done, exit
 0. `setup` exits as `status` does, whose checks it runs last.
 
-`setup` is the one command that asks (ADR-0039, decision 8): before each file it would write
+`setup` is the one command that asks (ADR-0042, decision 6): before each file it would write
 in the repository, when stdin and stderr are terminals and neither `--yes` nor `--json` is
 given; the question and the text it would write go to stderr. Otherwise it writes every file
 with `--yes`, and none without, printing what it would write.
@@ -65,7 +65,9 @@ from toki.adapters import files, home
 from toki.adapters.files import (
     INSTRUCTION_FILES,
     REPOSITORY_CONFIG,
+    SKILL_FILE,
     LoadedConfig,
+    decision_rules_text,
     dumps_json,
     instructions_text,
     is_config_name,
@@ -139,7 +141,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         _print(args, {"status": "ok", "guide": START_GUIDE}, START_GUIDE.rstrip("\n"), None)
         return 0
     if args.command == "instructions":
-        sys.stdout.write(instructions_text())
+        sys.stdout.write(decision_rules_text() if args.decide else instructions_text())
         return 0
     if args.command == "answer":  # reads no config, so a bad one cannot stop an answer
         return _run(_answer, args, None)
@@ -315,7 +317,9 @@ def _setup(args: argparse.Namespace, _: None) -> int:
                 approved.add(name)
         elif name is None:
             name = commands.default_instruction_file(root)
-        plan = commands.setup_plan(root, args.main, repository_main(root), extends, name)
+        plan = commands.setup_plan(
+            root, args.main, repository_main(root), extends, name, not args.no_skill
+        )
     except ConfigError as e:
         return _failed(args, 2, "bad_config", f"toki setup: bad config: {e}")
     except OSError as e:
@@ -328,9 +332,7 @@ def _setup(args: argparse.Namespace, _: None) -> int:
             try:
                 files.write_repository_file(root, planned.name, planned.text)
             except OSError as e:
-                done = (
-                    f"wrote {' and '.join(written)}, then stopped" if written else "wrote nothing"
-                )
+                done = f"wrote {_and(written)}, then stopped" if written else "wrote nothing"
                 return _failed(args, 1, "failed", _cannot(e, done))
             written.append(planned.name)
     try:
@@ -345,6 +347,11 @@ def _setup(args: argparse.Namespace, _: None) -> int:
     good = outcome.status == "ok" and checks.status == "ok"
     _print(args, outcome.to_dict(), _setup_text(outcome), "good" if good else "warn")
     return 2 if checks.bad_setup else 0
+
+
+def _and(names: Sequence[str]) -> str:
+    """`names` as a person lists them: `a`, `a and b`, `a, b and c`."""
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
 def _cannot(e: OSError, done: str) -> str:
@@ -675,8 +682,8 @@ def _check_text(outcome: commands.CheckOutcome) -> str:
     lines += [f"toki check: warning: {w}" for w in outcome.warnings]
     if outcome.run_dir is not None:
         lines.append(f"\nRun saved in {outcome.run_dir} ({', '.join(outcome.saved)})")
-    if outcome.findings:
-        lines.append(commands.RECORD)
+    if outcome.findings:  # the rules come with the findings they govern (ADR-0042, d3)
+        lines.append("\n" + decision_rules_text().rstrip("\n"))
     return "\n".join(lines)
 
 
@@ -811,7 +818,7 @@ def _fill(text: str, first: str, rest: str) -> str:
 def _setup_text(o: commands.SetupOutcome) -> str:
     p = o.plan
     if o.written:
-        head = f"toki setup: wrote {' and '.join(o.written)}"
+        head = f"toki setup: wrote {_and(o.written)}"
     elif o.status == "not_written":
         head = (
             "toki setup: wrote nothing, as no one could be asked; run `toki setup --yes` to"
@@ -1082,15 +1089,18 @@ def _parser() -> argparse.ArgumentParser:
         f" {REPOSITORY_CONFIG} (extending the shipped config --config names, default"
         f" {DEFAULT_CONFIG}) unless it has one, and put the section that makes its coding"
         f" sessions run `toki check` in {INSTRUCTION_FILES[0]} or {INSTRUCTION_FILES[1]},"
-        " replacing a toki section already there. It asks before each file on a terminal;"
+        " replacing a toki section already there. With CLAUDE.md it also writes a skill that"
+        f" runs the check, {SKILL_FILE}, replacing any other text there, unless --no-skill"
+        " is given. It asks before each file on a terminal;"
         " with --yes it writes them all; with neither it writes nothing and prints what it"
         " would write. It never commits, and writes no data in the repository. It ends with"
         " the checks of `toki status`. Neither check nor sweep sends code to a model but the"
         " embedder, and the shipped configs' local embedder sends nothing off the machine.",
         "  toki setup                       asks before each file\n"
-        "  toki setup --yes                 writes both files without asking\n"
+        "  toki setup --yes                 writes every file without asking\n"
         "  toki setup --instructions AGENTS.md\n"
-        "                                   the section goes in AGENTS.md",
+        "                                   the section goes in AGENTS.md, and no skill\n"
+        "  toki setup --no-skill            the config and the section only",
         exclude={"wait"},
         exits="Exit codes: 0 when it wrote what it was allowed to, or nothing was needed; 1"
         " when a file could not be read or written; 2 for a bad command line, config or"
@@ -1103,6 +1113,12 @@ def _parser() -> argparse.ArgumentParser:
         help="the file for the toki section (default: the one the repository has; asked"
         f" when it has both or neither, else {INSTRUCTION_FILES[0]}, or the one holding a"
         " toki section)",
+    )
+    setup.add_argument(
+        "--no-skill",
+        action="store_true",
+        help=f"leave out the skill, {SKILL_FILE}, offered when the section goes in"
+        f" {INSTRUCTION_FILES[0]}",
     )
 
     command(
@@ -1210,15 +1226,24 @@ def _parser() -> argparse.ArgumentParser:
         " text summary otherwise",
     )
 
-    command(
+    instructions = command(
         "instructions",
         "print the section that makes a repository's coding sessions run `toki check`",
-        "Print the instruction for a repository's CLAUDE.md or AGENTS.md: when to run"
-        " `toki check`, how to decide each finding, and how to record the answers.",
+        "Print the section for a repository's CLAUDE.md or AGENTS.md: when to run"
+        " `toki check`, and to follow the rules it prints after its findings. With --decide,"
+        " print those rules instead: how to decide and record each finding.",
         "  toki instructions                print the section\n"
-        "  toki setup                       add it to CLAUDE.md or AGENTS.md, replacing\n"
-        "                                   a toki section already there",
+        "  toki instructions --decide       print the rules toki check prints after its\n"
+        "                                   findings\n"
+        "  toki setup                       add the section to CLAUDE.md or AGENTS.md,\n"
+        "                                   replacing a toki section already there",
         exclude=set(options),
+    )
+    instructions.add_argument(
+        "--decide",
+        action="store_true",
+        help="print the rules for deciding and recording each finding, which toki check prints"
+        " after its findings, in place of the section",
     )
     return parser
 

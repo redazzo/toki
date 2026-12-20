@@ -89,10 +89,10 @@ take. The review labels copies, not decisions, and cannot score the agent's 79 k
 - The text before ADR-0028 on `v0.6.1`'s build (arm O) on E3, and a way to record a proposal —
   [backlog entry](../../backlog.md#trial-the-family-rule-on-a-family-and-record-family-proposals)
 - Separating toki's instruction text from its findings —
-  [backlog entry](../../backlog.md#separate-tokis-instruction-text-from-its-findings-in-a-caller-trial)
+  [backlog entry](../../backlog.md#separate-tokis-decision-rules-from-its-findings-in-a-caller-trial)
 - Measuring the caller's decisions on a labelled set —
   [backlog entry](../../backlog.md#nothing-measures-the-callers-decisions)
-- Multi-line `toki answer` denied by a trial's allow-list —
-  [backlog entry](../../backlog.md#the-trial-allow-list-denies-multi-line-toki-answer)
+- Multi-line `toki answer` denied by a trial's allow-list — fixed on 2026-12-20 in the
+  [rules working check's driver](../../../experiments/logs/2026-12-20-phase1-rules-working-check.md#config)
 - Match line numbers in a file the branch also changed — fixed on
   2026-12-18: [a finding's base lines](../../reference/diff-check-pipeline.md#findings-schema)

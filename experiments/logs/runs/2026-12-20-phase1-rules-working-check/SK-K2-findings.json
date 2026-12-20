@@ -1,0 +1,6592 @@
+{
+  "saved_runs": 1,
+  "counts": {
+    "shown": 38,
+    "answered": 38,
+    "shown_unanswered": [],
+    "decisions": {
+      "keep": 38
+    }
+  },
+  "run": {
+    "repo": "~/Projects/trials-rules/SK/K2",
+    "branch": "main",
+    "main_ref": "refs/heads/main",
+    "base": "6043f65cbbf26e7eeeeb7120e3fcaef95dc31c55",
+    "head": "7b188e939b48e4fa9cebe99b7f1f97e7f1f34881",
+    "head_commit": "6043f65cbbf26e7eeeeb7120e3fcaef95dc31c55",
+    "snapshot": "7b188e939b48e4fa9cebe99b7f1f97e7f1f34881",
+    "config": "~/Projects/trials-rules/SK/K2/.toki/config.toml",
+    "config_version": "v6-redis-rules",
+    "config_overrides": {},
+    "toki": {
+      "version": "0.8.0",
+      "commit": null
+    },
+    "started_at": "2026-12-20T02:53:41.168148+00:00",
+    "seconds": 102.2,
+    "status": "ok",
+    "failure": null,
+    "warnings": []
+  },
+  "findings": {
+    "status": "ok",
+    "config_version": "v6-redis-rules",
+    "config_overrides": {},
+    "base": "6043f65cbbf26e7eeeeb7120e3fcaef95dc31c55",
+    "head": "7b188e939b48e4fa9cebe99b7f1f97e7f1f34881",
+    "module_map": {
+      "source": "fallback",
+      "digest": "",
+      "modules": [],
+      "unread": []
+    },
+    "findings": [
+      {
+        "finding_id": "f-f1aa14563f327306",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2164,
+            2211
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2156,
+            2200
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/asyncio/client.py",
+          "lines": [
+            2164,
+            2204
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "match_base": {
+          "file": "redis/client.py",
+          "lines": [
+            2156,
+            2191
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2164,
+              2211
+            ],
+            "match": [
+              2156,
+              2200
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.9725459814071655,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "ClusterNode.execute_pipeline",
+              "lines": [
+                2448,
+                2490
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2083,
+                2162
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2081,
+                2154
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2292,
+                2355
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2273,
+                2337
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                175,
+                200
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                171,
+                194
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "PipelineStrategy._execute",
+              "lines": [
+                3660,
+                3799
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterNode.execute_pipeline",
+          "lines": [
+            2448,
+            2490
+          ],
+          "level": "function",
+          "score_new": 0.891074538230896,
+          "score_match": 0.860805332660675,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-3f2119d45e5879a5",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2164,
+            2211
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterNode.execute_pipeline",
+          "lines": [
+            2448,
+            2490
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/asyncio/client.py",
+          "lines": [
+            2164,
+            2204
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "match_base": {
+          "file": "redis/asyncio/cluster.py",
+          "lines": [
+            2448,
+            2490
+          ],
+          "symbol": "ClusterNode.execute_pipeline"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2164,
+              2211
+            ],
+            "match": [
+              2448,
+              2490
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.891074538230896,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline",
+              "lines": [
+                2156,
+                2200
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2083,
+                2162
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2081,
+                2154
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2292,
+                2355
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2273,
+                2337
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                175,
+                200
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                171,
+                194
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "PipelineStrategy._execute",
+              "lines": [
+                3660,
+                3799
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_transaction",
+          "lines": [
+            2083,
+            2162
+          ],
+          "level": "function",
+          "score_new": 0.8419345617294312,
+          "score_match": 0.783876895904541,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-7532549f55ebbe21",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2164,
+            2211
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_transaction",
+          "lines": [
+            2083,
+            2162
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/asyncio/client.py",
+          "lines": [
+            2164,
+            2204
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "match_base": {
+          "file": "redis/asyncio/client.py",
+          "lines": [
+            2083,
+            2162
+          ],
+          "symbol": "Pipeline._execute_transaction"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2164,
+              2211
+            ],
+            "match": [
+              2083,
+              2162
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.8419345617294312,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline",
+              "lines": [
+                2156,
+                2200
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "ClusterNode.execute_pipeline",
+              "lines": [
+                2448,
+                2490
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2081,
+                2154
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2292,
+                2355
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2273,
+                2337
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                175,
+                200
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                171,
+                194
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "PipelineStrategy._execute",
+              "lines": [
+                3660,
+                3799
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterNode.execute_pipeline",
+          "lines": [
+            2448,
+            2490
+          ],
+          "level": "function",
+          "score_new": 0.891074538230896,
+          "score_match": 0.783876895904541,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-59b6e676748580ee",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2164,
+            2211
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_transaction",
+          "lines": [
+            2081,
+            2154
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/asyncio/client.py",
+          "lines": [
+            2164,
+            2204
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "match_base": {
+          "file": "redis/client.py",
+          "lines": [
+            2081,
+            2154
+          ],
+          "symbol": "Pipeline._execute_transaction"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2164,
+              2211
+            ],
+            "match": [
+              2081,
+              2154
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.826065182685852,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline",
+              "lines": [
+                2156,
+                2200
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "ClusterNode.execute_pipeline",
+              "lines": [
+                2448,
+                2490
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2083,
+                2162
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2292,
+                2355
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2273,
+                2337
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                175,
+                200
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                171,
+                194
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "PipelineStrategy._execute",
+              "lines": [
+                3660,
+                3799
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterNode.execute_pipeline",
+          "lines": [
+            2448,
+            2490
+          ],
+          "level": "function",
+          "score_new": 0.891074538230896,
+          "score_match": 0.7702828049659729,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-ba9a037809ef66ea",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2164,
+            2211
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline.execute",
+          "lines": [
+            2292,
+            2355
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/asyncio/client.py",
+          "lines": [
+            2164,
+            2204
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "match_base": {
+          "file": "redis/asyncio/client.py",
+          "lines": [
+            2285,
+            2348
+          ],
+          "symbol": "Pipeline.execute"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2164,
+              2211
+            ],
+            "match": [
+              2292,
+              2355
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.8004506230354309,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline",
+              "lines": [
+                2156,
+                2200
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "ClusterNode.execute_pipeline",
+              "lines": [
+                2448,
+                2490
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2083,
+                2162
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2081,
+                2154
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2273,
+                2337
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                175,
+                200
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                171,
+                194
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "PipelineStrategy._execute",
+              "lines": [
+                3660,
+                3799
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterNode.execute_pipeline",
+          "lines": [
+            2448,
+            2490
+          ],
+          "level": "function",
+          "score_new": 0.891074538230896,
+          "score_match": 0.7560046911239624,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-ceaa526c9833517a",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2164,
+            2211
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline.execute",
+          "lines": [
+            2273,
+            2337
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/asyncio/client.py",
+          "lines": [
+            2164,
+            2204
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "match_base": {
+          "file": "redis/client.py",
+          "lines": [
+            2264,
+            2328
+          ],
+          "symbol": "Pipeline.execute"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2164,
+              2211
+            ],
+            "match": [
+              2273,
+              2337
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7836204767227173,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline",
+              "lines": [
+                2156,
+                2200
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "ClusterNode.execute_pipeline",
+              "lines": [
+                2448,
+                2490
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2083,
+                2162
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2081,
+                2154
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2292,
+                2355
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                175,
+                200
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                171,
+                194
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "PipelineStrategy._execute",
+              "lines": [
+                3660,
+                3799
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterNode.execute_pipeline",
+          "lines": [
+            2448,
+            2490
+          ],
+          "level": "function",
+          "score_new": 0.891074538230896,
+          "score_match": 0.7362838387489319,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-a53840fc377e0479",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2164,
+            2211
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/_himport_exec.py",
+          "symbol": "prepare_pipeline",
+          "lines": [
+            175,
+            200
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/asyncio/client.py",
+          "lines": [
+            2164,
+            2204
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "match_base": {
+          "file": "redis/asyncio/_himport_exec.py",
+          "lines": [
+            175,
+            200
+          ],
+          "symbol": "prepare_pipeline"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2164,
+              2211
+            ],
+            "match": [
+              175,
+              200
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7711470127105713,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 4,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline",
+              "lines": [
+                2156,
+                2200
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "ClusterNode.execute_pipeline",
+              "lines": [
+                2448,
+                2490
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2083,
+                2162
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2081,
+                2154
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2292,
+                2355
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2273,
+                2337
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                171,
+                194
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "PipelineStrategy._execute",
+              "lines": [
+                3660,
+                3799
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": {
+          "file": "redis/_himport_exec.py",
+          "symbol": "prepare_pipeline",
+          "lines": [
+            171,
+            194
+          ],
+          "level": "function",
+          "score_new": 0.7499104738235474,
+          "score_match": 0.9920201301574707,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-5ddc5a766f0569af",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2164,
+            2211
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/_himport_exec.py",
+          "symbol": "prepare_pipeline",
+          "lines": [
+            171,
+            194
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/asyncio/client.py",
+          "lines": [
+            2164,
+            2204
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "match_base": {
+          "file": "redis/_himport_exec.py",
+          "lines": [
+            171,
+            194
+          ],
+          "symbol": "prepare_pipeline"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2164,
+              2211
+            ],
+            "match": [
+              171,
+              194
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7499104738235474,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 4,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline",
+              "lines": [
+                2156,
+                2200
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "ClusterNode.execute_pipeline",
+              "lines": [
+                2448,
+                2490
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2083,
+                2162
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2081,
+                2154
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2292,
+                2355
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2273,
+                2337
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                175,
+                200
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "PipelineStrategy._execute",
+              "lines": [
+                3660,
+                3799
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": {
+          "file": "redis/asyncio/_himport_exec.py",
+          "symbol": "prepare_pipeline",
+          "lines": [
+            175,
+            200
+          ],
+          "level": "function",
+          "score_new": 0.7711470127105713,
+          "score_match": 0.9920201301574707,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-2d9e8feaae7b19a3",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2164,
+            2211
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "PipelineStrategy._execute",
+          "lines": [
+            3660,
+            3799
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/asyncio/client.py",
+          "lines": [
+            2164,
+            2204
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "match_base": {
+          "file": "redis/asyncio/cluster.py",
+          "lines": [
+            3660,
+            3799
+          ],
+          "symbol": "PipelineStrategy._execute"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2164,
+              2211
+            ],
+            "match": [
+              3660,
+              3799
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7452087998390198,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline",
+              "lines": [
+                2156,
+                2200
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "ClusterNode.execute_pipeline",
+              "lines": [
+                2448,
+                2490
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2083,
+                2162
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2081,
+                2154
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2292,
+                2355
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2273,
+                2337
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                175,
+                200
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                171,
+                194
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline.execute",
+          "lines": [
+            2292,
+            2355
+          ],
+          "level": "function",
+          "score_new": 0.8004506230354309,
+          "score_match": 0.8290674686431885,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-77a16f0447630ea9",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2164,
+            2211
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterNode.execute_command",
+          "lines": [
+            2364,
+            2409
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/asyncio/client.py",
+          "lines": [
+            2164,
+            2204
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "match_base": {
+          "file": "redis/asyncio/cluster.py",
+          "lines": [
+            2364,
+            2409
+          ],
+          "symbol": "ClusterNode.execute_command"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2164,
+              2211
+            ],
+            "match": [
+              2364,
+              2409
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7253633737564087,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline",
+              "lines": [
+                2156,
+                2200
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "ClusterNode.execute_pipeline",
+              "lines": [
+                2448,
+                2490
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2083,
+                2162
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2081,
+                2154
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2292,
+                2355
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2273,
+                2337
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                175,
+                200
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                171,
+                194
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterNode.execute_pipeline",
+          "lines": [
+            2448,
+            2490
+          ],
+          "level": "function",
+          "score_new": 0.891074538230896,
+          "score_match": 0.7291935682296753,
+          "in_company": true,
+          "importable": "allowed"
+        }
+      },
+      {
+        "finding_id": "f-cfe9ca7e9745d465",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline.try@1",
+          "lines": [
+            2189,
+            2196
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/cluster.py",
+          "symbol": "NodeCommands.read.for@1",
+          "lines": [
+            5386,
+            5413
+          ],
+          "level": "block"
+        },
+        "new_base": null,
+        "match_base": {
+          "file": "redis/cluster.py",
+          "lines": [
+            5386,
+            5413
+          ],
+          "symbol": "NodeCommands.read.for@1"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2189,
+              2196
+            ],
+            "match": [
+              5386,
+              5413
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7842189073562622,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 4,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline.try@1",
+              "lines": [
+                2177,
+                2184
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline.for@2",
+              "lines": [
+                2178,
+                2184
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction.for@3",
+              "lines": [
+                2108,
+                2116
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction.for@3",
+              "lines": [
+                2104,
+                2112
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/cluster.py",
+              "symbol": "NodeCommands.read.if@2",
+              "lines": [
+                5405,
+                5413
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction.for@16",
+              "lines": [
+                2149,
+                2161
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction.if@13",
+              "lines": [
+                2136,
+                2141
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction.if@13",
+              "lines": [
+                2132,
+                2136
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-44688da0e1dc713d",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline.try@1",
+          "lines": [
+            2189,
+            2196
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "TransactionStrategy._execute_transaction.for@7",
+          "lines": [
+            4276,
+            4291
+          ],
+          "level": "block"
+        },
+        "new_base": null,
+        "match_base": {
+          "file": "redis/asyncio/cluster.py",
+          "lines": [
+            4276,
+            4291
+          ],
+          "symbol": "TransactionStrategy._execute_transaction.for@7"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2189,
+              2196
+            ],
+            "match": [
+              4276,
+              4291
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7113012075424194,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 3,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline.try@1",
+              "lines": [
+                2177,
+                2184
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline.for@2",
+              "lines": [
+                2178,
+                2184
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction.for@3",
+              "lines": [
+                2108,
+                2116
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/cluster.py",
+              "symbol": "NodeCommands.read.for@1",
+              "lines": [
+                5386,
+                5413
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction.for@3",
+              "lines": [
+                2104,
+                2112
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/cluster.py",
+              "symbol": "NodeCommands.read.if@2",
+              "lines": [
+                5405,
+                5413
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction.for@16",
+              "lines": [
+                2149,
+                2161
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction.if@13",
+              "lines": [
+                2136,
+                2141
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-43d8afd2bbf386fc",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline.except@5",
+          "lines": [
+            2197,
+            2202
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline.reset.except@6",
+          "lines": [
+            1920,
+            1925
+          ],
+          "level": "block"
+        },
+        "new_base": null,
+        "match_base": {
+          "file": "redis/asyncio/client.py",
+          "lines": [
+            1920,
+            1925
+          ],
+          "symbol": "Pipeline.reset.except@6"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2197,
+              2202
+            ],
+            "match": [
+              1920,
+              1925
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7493642568588257,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 4,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline.except@5",
+              "lines": [
+                2185,
+                2190
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@10",
+              "lines": [
+                3531,
+                3533
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@6",
+              "lines": [
+                3204,
+                3206
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "AbstractConnection.read_response.except@20",
+              "lines": [
+                1575,
+                1582
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@17",
+              "lines": [
+                4662,
+                4665
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@7",
+              "lines": [
+                4184,
+                4188
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "TransactionStrategy.reset.except@7",
+              "lines": [
+                4368,
+                4373
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "_ClusterNodePoolAdapter.get_connection.except@2",
+              "lines": [
+                4463,
+                4470
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-c52d74d7308f4b67",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline.except@5",
+          "lines": [
+            2197,
+            2202
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/connection.py",
+          "symbol": "BlockingConnectionPool.get_connection.except@10",
+          "lines": [
+            3531,
+            3533
+          ],
+          "level": "block"
+        },
+        "new_base": null,
+        "match_base": {
+          "file": "redis/asyncio/connection.py",
+          "lines": [
+            3531,
+            3533
+          ],
+          "symbol": "BlockingConnectionPool.get_connection.except@10"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2197,
+              2202
+            ],
+            "match": [
+              3531,
+              3533
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7492202520370483,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline.except@5",
+              "lines": [
+                2185,
+                2190
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.reset.except@6",
+              "lines": [
+                1920,
+                1925
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@6",
+              "lines": [
+                3204,
+                3206
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "AbstractConnection.read_response.except@20",
+              "lines": [
+                1575,
+                1582
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@17",
+              "lines": [
+                4662,
+                4665
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@7",
+              "lines": [
+                4184,
+                4188
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "TransactionStrategy.reset.except@7",
+              "lines": [
+                4368,
+                4373
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "_ClusterNodePoolAdapter.get_connection.except@2",
+              "lines": [
+                4463,
+                4470
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-d455916e2ed9fb84",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline.except@5",
+          "lines": [
+            2197,
+            2202
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/connection.py",
+          "symbol": "ConnectionPool.get_connection.except@6",
+          "lines": [
+            3204,
+            3206
+          ],
+          "level": "block"
+        },
+        "new_base": null,
+        "match_base": {
+          "file": "redis/asyncio/connection.py",
+          "lines": [
+            3204,
+            3206
+          ],
+          "symbol": "ConnectionPool.get_connection.except@6"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2197,
+              2202
+            ],
+            "match": [
+              3204,
+              3206
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7492202520370483,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline.except@5",
+              "lines": [
+                2185,
+                2190
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.reset.except@6",
+              "lines": [
+                1920,
+                1925
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@10",
+              "lines": [
+                3531,
+                3533
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "AbstractConnection.read_response.except@20",
+              "lines": [
+                1575,
+                1582
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@17",
+              "lines": [
+                4662,
+                4665
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@7",
+              "lines": [
+                4184,
+                4188
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "TransactionStrategy.reset.except@7",
+              "lines": [
+                4368,
+                4373
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "_ClusterNodePoolAdapter.get_connection.except@2",
+              "lines": [
+                4463,
+                4470
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-87469c645029c92d",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline.except@5",
+          "lines": [
+            2197,
+            2202
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/connection.py",
+          "symbol": "AbstractConnection.read_response.except@20",
+          "lines": [
+            1575,
+            1582
+          ],
+          "level": "block"
+        },
+        "new_base": null,
+        "match_base": {
+          "file": "redis/asyncio/connection.py",
+          "lines": [
+            1575,
+            1582
+          ],
+          "symbol": "AbstractConnection.read_response.except@20"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2197,
+              2202
+            ],
+            "match": [
+              1575,
+              1582
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7454177737236023,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline.except@5",
+              "lines": [
+                2185,
+                2190
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.reset.except@6",
+              "lines": [
+                1920,
+                1925
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@10",
+              "lines": [
+                3531,
+                3533
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@6",
+              "lines": [
+                3204,
+                3206
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@17",
+              "lines": [
+                4662,
+                4665
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@7",
+              "lines": [
+                4184,
+                4188
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "TransactionStrategy.reset.except@7",
+              "lines": [
+                4368,
+                4373
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "_ClusterNodePoolAdapter.get_connection.except@2",
+              "lines": [
+                4463,
+                4470
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-5feae708f135271a",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline.except@5",
+          "lines": [
+            2197,
+            2202
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/connection.py",
+          "symbol": "BlockingConnectionPool.get_connection.except@17",
+          "lines": [
+            4662,
+            4665
+          ],
+          "level": "block"
+        },
+        "new_base": null,
+        "match_base": {
+          "file": "redis/connection.py",
+          "lines": [
+            4662,
+            4665
+          ],
+          "symbol": "BlockingConnectionPool.get_connection.except@17"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2197,
+              2202
+            ],
+            "match": [
+              4662,
+              4665
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7434998750686646,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline.except@5",
+              "lines": [
+                2185,
+                2190
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.reset.except@6",
+              "lines": [
+                1920,
+                1925
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@10",
+              "lines": [
+                3531,
+                3533
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@6",
+              "lines": [
+                3204,
+                3206
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "AbstractConnection.read_response.except@20",
+              "lines": [
+                1575,
+                1582
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@7",
+              "lines": [
+                4184,
+                4188
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "TransactionStrategy.reset.except@7",
+              "lines": [
+                4368,
+                4373
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "_ClusterNodePoolAdapter.get_connection.except@2",
+              "lines": [
+                4463,
+                4470
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-5b4770524aa637ec",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline.except@5",
+          "lines": [
+            2197,
+            2202
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/connection.py",
+          "symbol": "ConnectionPool.get_connection.except@7",
+          "lines": [
+            4184,
+            4188
+          ],
+          "level": "block"
+        },
+        "new_base": null,
+        "match_base": {
+          "file": "redis/connection.py",
+          "lines": [
+            4184,
+            4188
+          ],
+          "symbol": "ConnectionPool.get_connection.except@7"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2197,
+              2202
+            ],
+            "match": [
+              4184,
+              4188
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7420888543128967,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline.except@5",
+              "lines": [
+                2185,
+                2190
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.reset.except@6",
+              "lines": [
+                1920,
+                1925
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@10",
+              "lines": [
+                3531,
+                3533
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@6",
+              "lines": [
+                3204,
+                3206
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "AbstractConnection.read_response.except@20",
+              "lines": [
+                1575,
+                1582
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@17",
+              "lines": [
+                4662,
+                4665
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "TransactionStrategy.reset.except@7",
+              "lines": [
+                4368,
+                4373
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "_ClusterNodePoolAdapter.get_connection.except@2",
+              "lines": [
+                4463,
+                4470
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-fdf451cfd6c9a46e",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline.except@5",
+          "lines": [
+            2197,
+            2202
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "TransactionStrategy.reset.except@7",
+          "lines": [
+            4368,
+            4373
+          ],
+          "level": "block"
+        },
+        "new_base": null,
+        "match_base": {
+          "file": "redis/asyncio/cluster.py",
+          "lines": [
+            4368,
+            4373
+          ],
+          "symbol": "TransactionStrategy.reset.except@7"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2197,
+              2202
+            ],
+            "match": [
+              4368,
+              4373
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.734601616859436,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline.except@5",
+              "lines": [
+                2185,
+                2190
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.reset.except@6",
+              "lines": [
+                1920,
+                1925
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@10",
+              "lines": [
+                3531,
+                3533
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@6",
+              "lines": [
+                3204,
+                3206
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "AbstractConnection.read_response.except@20",
+              "lines": [
+                1575,
+                1582
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@17",
+              "lines": [
+                4662,
+                4665
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@7",
+              "lines": [
+                4184,
+                4188
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "_ClusterNodePoolAdapter.get_connection.except@2",
+              "lines": [
+                4463,
+                4470
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-86034595542dcb08",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_pipeline.except@5",
+          "lines": [
+            2197,
+            2202
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "_ClusterNodePoolAdapter.get_connection.except@2",
+          "lines": [
+            4463,
+            4470
+          ],
+          "level": "block"
+        },
+        "new_base": null,
+        "match_base": {
+          "file": "redis/asyncio/cluster.py",
+          "lines": [
+            4463,
+            4470
+          ],
+          "symbol": "_ClusterNodePoolAdapter.get_connection.except@2"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2197,
+              2202
+            ],
+            "match": [
+              4463,
+              4470
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7335422039031982,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_pipeline.except@5",
+              "lines": [
+                2185,
+                2190
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.reset.except@6",
+              "lines": [
+                1920,
+                1925
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@10",
+              "lines": [
+                3531,
+                3533
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@6",
+              "lines": [
+                3204,
+                3206
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "AbstractConnection.read_response.except@20",
+              "lines": [
+                1575,
+                1582
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@17",
+              "lines": [
+                4662,
+                4665
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@7",
+              "lines": [
+                4184,
+                4188
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "TransactionStrategy.reset.except@7",
+              "lines": [
+                4368,
+                4373
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-86822ec9878377b0",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2156,
+            2200
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterNode.execute_pipeline",
+          "lines": [
+            2448,
+            2490
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/client.py",
+          "lines": [
+            2156,
+            2191
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "match_base": {
+          "file": "redis/asyncio/cluster.py",
+          "lines": [
+            2448,
+            2490
+          ],
+          "symbol": "ClusterNode.execute_pipeline"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2156,
+              2200
+            ],
+            "match": [
+              2448,
+              2490
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.860805332660675,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 4,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_pipeline",
+              "lines": [
+                2164,
+                2211
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2081,
+                2154
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2083,
+                2162
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2273,
+                2337
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                175,
+                200
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                171,
+                194
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2292,
+                2355
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "drain_pipeline_prepares",
+              "lines": [
+                244,
+                260
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_transaction",
+          "lines": [
+            2081,
+            2154
+          ],
+          "level": "function",
+          "score_new": 0.8339457511901855,
+          "score_match": 0.7702828049659729,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-647bddfeb6c1efe9",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2156,
+            2200
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_transaction",
+          "lines": [
+            2081,
+            2154
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/client.py",
+          "lines": [
+            2156,
+            2191
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "match_base": {
+          "file": "redis/client.py",
+          "lines": [
+            2081,
+            2154
+          ],
+          "symbol": "Pipeline._execute_transaction"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2156,
+              2200
+            ],
+            "match": [
+              2081,
+              2154
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.8339457511901855,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_pipeline",
+              "lines": [
+                2164,
+                2211
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "ClusterNode.execute_pipeline",
+              "lines": [
+                2448,
+                2490
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2083,
+                2162
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2273,
+                2337
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                175,
+                200
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                171,
+                194
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2292,
+                2355
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "drain_pipeline_prepares",
+              "lines": [
+                244,
+                260
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterNode.execute_pipeline",
+          "lines": [
+            2448,
+            2490
+          ],
+          "level": "function",
+          "score_new": 0.860805332660675,
+          "score_match": 0.7702828049659729,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-ff1833a0389db69f",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2156,
+            2200
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline._execute_transaction",
+          "lines": [
+            2083,
+            2162
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/client.py",
+          "lines": [
+            2156,
+            2191
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "match_base": {
+          "file": "redis/asyncio/client.py",
+          "lines": [
+            2083,
+            2162
+          ],
+          "symbol": "Pipeline._execute_transaction"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2156,
+              2200
+            ],
+            "match": [
+              2083,
+              2162
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.8094201683998108,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_pipeline",
+              "lines": [
+                2164,
+                2211
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "ClusterNode.execute_pipeline",
+              "lines": [
+                2448,
+                2490
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2081,
+                2154
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2273,
+                2337
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                175,
+                200
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                171,
+                194
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2292,
+                2355
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "drain_pipeline_prepares",
+              "lines": [
+                244,
+                260
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterNode.execute_pipeline",
+          "lines": [
+            2448,
+            2490
+          ],
+          "level": "function",
+          "score_new": 0.860805332660675,
+          "score_match": 0.783876895904541,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-66c949e638485f8b",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2156,
+            2200
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline.execute",
+          "lines": [
+            2273,
+            2337
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/client.py",
+          "lines": [
+            2156,
+            2191
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "match_base": {
+          "file": "redis/client.py",
+          "lines": [
+            2264,
+            2328
+          ],
+          "symbol": "Pipeline.execute"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2156,
+              2200
+            ],
+            "match": [
+              2273,
+              2337
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7750260829925537,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_pipeline",
+              "lines": [
+                2164,
+                2211
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "ClusterNode.execute_pipeline",
+              "lines": [
+                2448,
+                2490
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2081,
+                2154
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2083,
+                2162
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                175,
+                200
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                171,
+                194
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2292,
+                2355
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "drain_pipeline_prepares",
+              "lines": [
+                244,
+                260
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterNode.execute_pipeline",
+          "lines": [
+            2448,
+            2490
+          ],
+          "level": "function",
+          "score_new": 0.860805332660675,
+          "score_match": 0.7362838387489319,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-c3b6edac43093451",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2156,
+            2200
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/_himport_exec.py",
+          "symbol": "prepare_pipeline",
+          "lines": [
+            175,
+            200
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/client.py",
+          "lines": [
+            2156,
+            2191
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "match_base": {
+          "file": "redis/asyncio/_himport_exec.py",
+          "lines": [
+            175,
+            200
+          ],
+          "symbol": "prepare_pipeline"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2156,
+              2200
+            ],
+            "match": [
+              175,
+              200
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7660926580429077,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_pipeline",
+              "lines": [
+                2164,
+                2211
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "ClusterNode.execute_pipeline",
+              "lines": [
+                2448,
+                2490
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2081,
+                2154
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2083,
+                2162
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2273,
+                2337
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                171,
+                194
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2292,
+                2355
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "drain_pipeline_prepares",
+              "lines": [
+                244,
+                260
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": {
+          "file": "redis/_himport_exec.py",
+          "symbol": "prepare_pipeline",
+          "lines": [
+            171,
+            194
+          ],
+          "level": "function",
+          "score_new": 0.7624648213386536,
+          "score_match": 0.9920201301574707,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-9dd7017ae6dd7389",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2156,
+            2200
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/_himport_exec.py",
+          "symbol": "prepare_pipeline",
+          "lines": [
+            171,
+            194
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/client.py",
+          "lines": [
+            2156,
+            2191
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "match_base": {
+          "file": "redis/_himport_exec.py",
+          "lines": [
+            171,
+            194
+          ],
+          "symbol": "prepare_pipeline"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2156,
+              2200
+            ],
+            "match": [
+              171,
+              194
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7624648213386536,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_pipeline",
+              "lines": [
+                2164,
+                2211
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "ClusterNode.execute_pipeline",
+              "lines": [
+                2448,
+                2490
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2081,
+                2154
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2083,
+                2162
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2273,
+                2337
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                175,
+                200
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2292,
+                2355
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "drain_pipeline_prepares",
+              "lines": [
+                244,
+                260
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": {
+          "file": "redis/asyncio/_himport_exec.py",
+          "symbol": "prepare_pipeline",
+          "lines": [
+            175,
+            200
+          ],
+          "level": "function",
+          "score_new": 0.7660926580429077,
+          "score_match": 0.9920201301574707,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-c56196804b494ae7",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2156,
+            2200
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline.execute",
+          "lines": [
+            2292,
+            2355
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/client.py",
+          "lines": [
+            2156,
+            2191
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "match_base": {
+          "file": "redis/asyncio/client.py",
+          "lines": [
+            2285,
+            2348
+          ],
+          "symbol": "Pipeline.execute"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2156,
+              2200
+            ],
+            "match": [
+              2292,
+              2355
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7623111009597778,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_pipeline",
+              "lines": [
+                2164,
+                2211
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "ClusterNode.execute_pipeline",
+              "lines": [
+                2448,
+                2490
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2081,
+                2154
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2083,
+                2162
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2273,
+                2337
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                175,
+                200
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                171,
+                194
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "drain_pipeline_prepares",
+              "lines": [
+                244,
+                260
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "ClusterNode.execute_pipeline",
+          "lines": [
+            2448,
+            2490
+          ],
+          "level": "function",
+          "score_new": 0.860805332660675,
+          "score_match": 0.7560046911239624,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-c9414e67b66102c1",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2156,
+            2200
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/_himport_exec.py",
+          "symbol": "drain_pipeline_prepares",
+          "lines": [
+            244,
+            260
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/client.py",
+          "lines": [
+            2156,
+            2191
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "match_base": {
+          "file": "redis/asyncio/_himport_exec.py",
+          "lines": [
+            244,
+            260
+          ],
+          "symbol": "drain_pipeline_prepares"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2156,
+              2200
+            ],
+            "match": [
+              244,
+              260
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7177639603614807,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_pipeline",
+              "lines": [
+                2164,
+                2211
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "ClusterNode.execute_pipeline",
+              "lines": [
+                2448,
+                2490
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2081,
+                2154
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2083,
+                2162
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2273,
+                2337
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                175,
+                200
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                171,
+                194
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2292,
+                2355
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": {
+          "file": "redis/asyncio/_himport_exec.py",
+          "symbol": "prepare_pipeline",
+          "lines": [
+            175,
+            200
+          ],
+          "level": "function",
+          "score_new": 0.7660926580429077,
+          "score_match": 0.8309656381607056,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-bc0425f30220ae0e",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_pipeline",
+          "lines": [
+            2156,
+            2200
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/_himport_exec.py",
+          "symbol": "drain_pipeline_prepares",
+          "lines": [
+            238,
+            254
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/client.py",
+          "lines": [
+            2156,
+            2191
+          ],
+          "symbol": "Pipeline._execute_pipeline"
+        },
+        "match_base": {
+          "file": "redis/_himport_exec.py",
+          "lines": [
+            238,
+            254
+          ],
+          "symbol": "drain_pipeline_prepares"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2156,
+              2200
+            ],
+            "match": [
+              238,
+              254
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7157089710235596,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 9,
+          "at_least": true,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_pipeline",
+              "lines": [
+                2164,
+                2211
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "ClusterNode.execute_pipeline",
+              "lines": [
+                2448,
+                2490
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2081,
+                2154
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction",
+              "lines": [
+                2083,
+                2162
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2273,
+                2337
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                175,
+                200
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/_himport_exec.py",
+              "symbol": "prepare_pipeline",
+              "lines": [
+                171,
+                194
+              ],
+              "level": "function",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.execute",
+              "lines": [
+                2292,
+                2355
+              ],
+              "level": "function",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 1
+        },
+        "existing": {
+          "file": "redis/asyncio/_himport_exec.py",
+          "symbol": "prepare_pipeline",
+          "lines": [
+            175,
+            200
+          ],
+          "level": "function",
+          "score_new": 0.7660926580429077,
+          "score_match": 0.8231492042541504,
+          "in_company": true,
+          "importable": "unknown"
+        }
+      },
+      {
+        "finding_id": "f-020e555fa11dab3d",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_pipeline.try@1",
+          "lines": [
+            2177,
+            2184
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/cluster.py",
+          "symbol": "NodeCommands.read.for@1",
+          "lines": [
+            5386,
+            5413
+          ],
+          "level": "block"
+        },
+        "new_base": null,
+        "match_base": {
+          "file": "redis/cluster.py",
+          "lines": [
+            5386,
+            5413
+          ],
+          "symbol": "NodeCommands.read.for@1"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2177,
+              2184
+            ],
+            "match": [
+              5386,
+              5413
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7663031816482544,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 5,
+          "at_least": false,
+          "files": 3,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_pipeline.try@1",
+              "lines": [
+                2189,
+                2196
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_pipeline.for@2",
+              "lines": [
+                2190,
+                2196
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_transaction.for@3",
+              "lines": [
+                2108,
+                2116
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/client.py",
+              "symbol": "Pipeline._execute_transaction.for@3",
+              "lines": [
+                2104,
+                2112
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/cluster.py",
+              "symbol": "NodeCommands.read.if@2",
+              "lines": [
+                5405,
+                5413
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-fe8c80fd75e0ef71",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_pipeline.except@5",
+          "lines": [
+            2185,
+            2190
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/connection.py",
+          "symbol": "ConnectionPool.get_connection.except@7",
+          "lines": [
+            4184,
+            4188
+          ],
+          "level": "block"
+        },
+        "new_base": null,
+        "match_base": {
+          "file": "redis/connection.py",
+          "lines": [
+            4184,
+            4188
+          ],
+          "symbol": "ConnectionPool.get_connection.except@7"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2185,
+              2190
+            ],
+            "match": [
+              4184,
+              4188
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.772803544998169,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 8,
+          "at_least": false,
+          "files": 6,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_pipeline.except@5",
+              "lines": [
+                2197,
+                2202
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@17",
+              "lines": [
+                4662,
+                4665
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@10",
+              "lines": [
+                3531,
+                3533
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@6",
+              "lines": [
+                3204,
+                3206
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.reset.except@6",
+              "lines": [
+                1920,
+                1925
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "_ClusterNodePoolAdapter.get_connection.except@2",
+              "lines": [
+                4463,
+                4470
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/sentinel.py",
+              "symbol": "SentinelManagedConnection.read_response.except@4",
+              "lines": [
+                97,
+                108
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "SentinelManagedConnection.read_response.except@4",
+              "lines": [
+                97,
+                108
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-4a9c37b7a7d90e77",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_pipeline.except@5",
+          "lines": [
+            2185,
+            2190
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/connection.py",
+          "symbol": "BlockingConnectionPool.get_connection.except@17",
+          "lines": [
+            4662,
+            4665
+          ],
+          "level": "block"
+        },
+        "new_base": null,
+        "match_base": {
+          "file": "redis/connection.py",
+          "lines": [
+            4662,
+            4665
+          ],
+          "symbol": "BlockingConnectionPool.get_connection.except@17"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2185,
+              2190
+            ],
+            "match": [
+              4662,
+              4665
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.771385908126831,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 8,
+          "at_least": false,
+          "files": 6,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_pipeline.except@5",
+              "lines": [
+                2197,
+                2202
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@7",
+              "lines": [
+                4184,
+                4188
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@10",
+              "lines": [
+                3531,
+                3533
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@6",
+              "lines": [
+                3204,
+                3206
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.reset.except@6",
+              "lines": [
+                1920,
+                1925
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "_ClusterNodePoolAdapter.get_connection.except@2",
+              "lines": [
+                4463,
+                4470
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/sentinel.py",
+              "symbol": "SentinelManagedConnection.read_response.except@4",
+              "lines": [
+                97,
+                108
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "SentinelManagedConnection.read_response.except@4",
+              "lines": [
+                97,
+                108
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-b734f1ede638b19a",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_pipeline.except@5",
+          "lines": [
+            2185,
+            2190
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/connection.py",
+          "symbol": "BlockingConnectionPool.get_connection.except@10",
+          "lines": [
+            3531,
+            3533
+          ],
+          "level": "block"
+        },
+        "new_base": null,
+        "match_base": {
+          "file": "redis/asyncio/connection.py",
+          "lines": [
+            3531,
+            3533
+          ],
+          "symbol": "BlockingConnectionPool.get_connection.except@10"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2185,
+              2190
+            ],
+            "match": [
+              3531,
+              3533
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7250573635101318,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 8,
+          "at_least": false,
+          "files": 6,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_pipeline.except@5",
+              "lines": [
+                2197,
+                2202
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@7",
+              "lines": [
+                4184,
+                4188
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@17",
+              "lines": [
+                4662,
+                4665
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@6",
+              "lines": [
+                3204,
+                3206
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.reset.except@6",
+              "lines": [
+                1920,
+                1925
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "_ClusterNodePoolAdapter.get_connection.except@2",
+              "lines": [
+                4463,
+                4470
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/sentinel.py",
+              "symbol": "SentinelManagedConnection.read_response.except@4",
+              "lines": [
+                97,
+                108
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "SentinelManagedConnection.read_response.except@4",
+              "lines": [
+                97,
+                108
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-de35cf4df769af95",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_pipeline.except@5",
+          "lines": [
+            2185,
+            2190
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/connection.py",
+          "symbol": "ConnectionPool.get_connection.except@6",
+          "lines": [
+            3204,
+            3206
+          ],
+          "level": "block"
+        },
+        "new_base": null,
+        "match_base": {
+          "file": "redis/asyncio/connection.py",
+          "lines": [
+            3204,
+            3206
+          ],
+          "symbol": "ConnectionPool.get_connection.except@6"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2185,
+              2190
+            ],
+            "match": [
+              3204,
+              3206
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7250573635101318,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 8,
+          "at_least": false,
+          "files": 6,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_pipeline.except@5",
+              "lines": [
+                2197,
+                2202
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@7",
+              "lines": [
+                4184,
+                4188
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@17",
+              "lines": [
+                4662,
+                4665
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@10",
+              "lines": [
+                3531,
+                3533
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.reset.except@6",
+              "lines": [
+                1920,
+                1925
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "_ClusterNodePoolAdapter.get_connection.except@2",
+              "lines": [
+                4463,
+                4470
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/sentinel.py",
+              "symbol": "SentinelManagedConnection.read_response.except@4",
+              "lines": [
+                97,
+                108
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "SentinelManagedConnection.read_response.except@4",
+              "lines": [
+                97,
+                108
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-790aaed164efd09a",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_pipeline.except@5",
+          "lines": [
+            2185,
+            2190
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/client.py",
+          "symbol": "Pipeline.reset.except@6",
+          "lines": [
+            1920,
+            1925
+          ],
+          "level": "block"
+        },
+        "new_base": null,
+        "match_base": {
+          "file": "redis/asyncio/client.py",
+          "lines": [
+            1920,
+            1925
+          ],
+          "symbol": "Pipeline.reset.except@6"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2185,
+              2190
+            ],
+            "match": [
+              1920,
+              1925
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7152953147888184,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 8,
+          "at_least": false,
+          "files": 6,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_pipeline.except@5",
+              "lines": [
+                2197,
+                2202
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@7",
+              "lines": [
+                4184,
+                4188
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@17",
+              "lines": [
+                4662,
+                4665
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@10",
+              "lines": [
+                3531,
+                3533
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@6",
+              "lines": [
+                3204,
+                3206
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "_ClusterNodePoolAdapter.get_connection.except@2",
+              "lines": [
+                4463,
+                4470
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/sentinel.py",
+              "symbol": "SentinelManagedConnection.read_response.except@4",
+              "lines": [
+                97,
+                108
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "SentinelManagedConnection.read_response.except@4",
+              "lines": [
+                97,
+                108
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-40bee03a66c14905",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_pipeline.except@5",
+          "lines": [
+            2185,
+            2190
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/cluster.py",
+          "symbol": "_ClusterNodePoolAdapter.get_connection.except@2",
+          "lines": [
+            4463,
+            4470
+          ],
+          "level": "block"
+        },
+        "new_base": null,
+        "match_base": {
+          "file": "redis/asyncio/cluster.py",
+          "lines": [
+            4463,
+            4470
+          ],
+          "symbol": "_ClusterNodePoolAdapter.get_connection.except@2"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2185,
+              2190
+            ],
+            "match": [
+              4463,
+              4470
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7104557156562805,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 8,
+          "at_least": false,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_pipeline.except@5",
+              "lines": [
+                2197,
+                2202
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@7",
+              "lines": [
+                4184,
+                4188
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@17",
+              "lines": [
+                4662,
+                4665
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@10",
+              "lines": [
+                3531,
+                3533
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@6",
+              "lines": [
+                3204,
+                3206
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.reset.except@6",
+              "lines": [
+                1920,
+                1925
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/sentinel.py",
+              "symbol": "SentinelManagedConnection.read_response.except@4",
+              "lines": [
+                97,
+                108
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "SentinelManagedConnection.read_response.except@4",
+              "lines": [
+                97,
+                108
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-53e6e0c0f6e58e98",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_pipeline.except@5",
+          "lines": [
+            2185,
+            2190
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/sentinel.py",
+          "symbol": "SentinelManagedConnection.read_response.except@4",
+          "lines": [
+            97,
+            108
+          ],
+          "level": "block"
+        },
+        "new_base": null,
+        "match_base": {
+          "file": "redis/sentinel.py",
+          "lines": [
+            97,
+            108
+          ],
+          "symbol": "SentinelManagedConnection.read_response.except@4"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2185,
+              2190
+            ],
+            "match": [
+              97,
+              108
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7045960426330566,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 8,
+          "at_least": false,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_pipeline.except@5",
+              "lines": [
+                2197,
+                2202
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@7",
+              "lines": [
+                4184,
+                4188
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@17",
+              "lines": [
+                4662,
+                4665
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@10",
+              "lines": [
+                3531,
+                3533
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@6",
+              "lines": [
+                3204,
+                3206
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.reset.except@6",
+              "lines": [
+                1920,
+                1925
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "_ClusterNodePoolAdapter.get_connection.except@2",
+              "lines": [
+                4463,
+                4470
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/sentinel.py",
+              "symbol": "SentinelManagedConnection.read_response.except@4",
+              "lines": [
+                97,
+                108
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      },
+      {
+        "finding_id": "f-6324bf6a38c1dc4d",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/client.py",
+          "symbol": "Pipeline._execute_pipeline.except@5",
+          "lines": [
+            2185,
+            2190
+          ],
+          "level": "block"
+        },
+        "match_unit": {
+          "file": "redis/asyncio/sentinel.py",
+          "symbol": "SentinelManagedConnection.read_response.except@4",
+          "lines": [
+            97,
+            108
+          ],
+          "level": "block"
+        },
+        "new_base": null,
+        "match_base": {
+          "file": "redis/asyncio/sentinel.py",
+          "lines": [
+            97,
+            108
+          ],
+          "symbol": "SentinelManagedConnection.read_response.except@4"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              2185,
+              2190
+            ],
+            "match": [
+              97,
+              108
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7005362510681152,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 8,
+          "at_least": false,
+          "files": 5,
+          "modules": 2,
+          "run": null,
+          "members": [
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline._execute_pipeline.except@5",
+              "lines": [
+                2197,
+                2202
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": true
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@7",
+              "lines": [
+                4184,
+                4188
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@17",
+              "lines": [
+                4662,
+                4665
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "BlockingConnectionPool.get_connection.except@10",
+              "lines": [
+                3531,
+                3533
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/connection.py",
+              "symbol": "ConnectionPool.get_connection.except@6",
+              "lines": [
+                3204,
+                3206
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/client.py",
+              "symbol": "Pipeline.reset.except@6",
+              "lines": [
+                1920,
+                1925
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/asyncio/cluster.py",
+              "symbol": "_ClusterNodePoolAdapter.get_connection.except@2",
+              "lines": [
+                4463,
+                4470
+              ],
+              "level": "block",
+              "module": "asyncio",
+              "in_diff": false
+            },
+            {
+              "file": "redis/sentinel.py",
+              "symbol": "SentinelManagedConnection.read_response.except@4",
+              "lines": [
+                97,
+                108
+              ],
+              "level": "block",
+              "module": "",
+              "in_diff": false
+            }
+          ],
+          "more": 0
+        },
+        "existing": null
+      }
+    ],
+    "failure": null,
+    "latency_s": {
+      "load_index": 0.0072,
+      "map_units": 0.5846,
+      "prepare": 0.0011,
+      "embed": 0.5558,
+      "search": 0.0251,
+      "suppress": 0.0005,
+      "merge_emit": 0.011,
+      "total": 1.1854
+    },
+    "counts": {
+      "units_touched": 18,
+      "excluded": 12,
+      "units_checked": 8,
+      "pairs_searched": 61,
+      "pairs_kept": 61,
+      "findings": 38
+    }
+  },
+  "answers": {
+    "findings": [
+      {
+        "finding_id": "f-f1aa14563f327306",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/client.py:2156-2200 and redis/asyncio/client.py:2164-2211 are the same job, sync vs async: every read and disconnect on the async side is awaited, so one body cannot serve both. No drift found with git log -L: 408806c8 changed both, 4cdf0829 only renamed a local on the sync side, and this branch changes both. HIMPORT selection/drain already lives in the _himport_exec modules."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-3f2119d45e5879a5",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/asyncio/cluster.py:2448-2490 acquires/releases its own connection, stores results on each PipelineCommand and catches every Exception per command, so it keeps draining after a callback error and does not need this fix; Pipeline._execute_pipeline returns a list and raises. Different error contract."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-7532549f55ebbe21",
+        "llm": {
+          "decision": "keep",
+          "evidence": "_execute_transaction (redis/client.py:2081-2154, redis/asyncio/client.py:2083-2162) wraps in MULTI/EXEC, reads QUEUED replies as '_' and runs callbacks only after EXEC is read, so a callback error leaves nothing unread. Different protocol flow; only the pack/send/read skeleton is common."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-59b6e676748580ee",
+        "llm": {
+          "decision": "keep",
+          "evidence": "_execute_transaction (redis/client.py:2081-2154, redis/asyncio/client.py:2083-2162) wraps in MULTI/EXEC, reads QUEUED replies as '_' and runs callbacks only after EXEC is read, so a callback error leaves nothing unread. Different protocol flow; only the pack/send/read skeleton is common."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-ba9a037809ef66ea",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Pipeline.execute (redis/client.py:2273-2337, redis/asyncio/client.py:2292-2355) is the caller: connection checkout, retry, metrics and reset. It calls _execute_pipeline; it does not repeat it."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-ceaa526c9833517a",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Pipeline.execute (redis/client.py:2273-2337, redis/asyncio/client.py:2292-2355) is the caller: connection checkout, retry, metrics and reset. It calls _execute_pipeline; it does not repeat it."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-a53840fc377e0479",
+        "llm": {
+          "decision": "keep",
+          "evidence": "prepare_pipeline (redis/_himport_exec.py:171-194, redis/asyncio/_himport_exec.py:175-200) sends PREPAREs as their own exchange; _execute_pipeline folds them into the batch. The shared steps are already the helpers pipeline_prepares, prepare_wire_commands and drain_pipeline_prepares, which both call."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-5ddc5a766f0569af",
+        "llm": {
+          "decision": "keep",
+          "evidence": "prepare_pipeline (redis/_himport_exec.py:171-194, redis/asyncio/_himport_exec.py:175-200) sends PREPAREs as their own exchange; _execute_pipeline folds them into the batch. The shared steps are already the helpers pipeline_prepares, prepare_wire_commands and drain_pipeline_prepares, which both call."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-2d9e8feaae7b19a3",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/asyncio/cluster.py:3660-3799 routes commands to nodes, gathers node tasks and follows redirects; it reads no replies itself. Different job from a single-connection send/read."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-77a16f0447630ea9",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/asyncio/cluster.py:2364-2409 runs one command with one reply and owns acquire/release; there is no rest of a batch to leave unread."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-cfe9ca7e9745d465",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/cluster.py:5386-5413 stores RedisErrors on each command and stamps connection errors on all of them; other callback errors escape to redis/cluster.py:5915-5918, which disconnects nodes not fully read. Same hazard, already handled, with a different error contract."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-44688da0e1dc713d",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/asyncio/cluster.py:4276-4291 reads QUEUED acknowledgements inside MULTI, with slot-redirect and connection-error branches, and runs no command callbacks. Different job from collecting pipeline results."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-43d8afd2bbf386fc",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Pipeline.reset (redis/asyncio/client.py:1920-1925) and TransactionStrategy.reset (redis/asyncio/cluster.py:4368-4373) disconnect only on CancelledError around an UNWATCH exchange. The common part is a two-statement disconnect-and-raise handler, boilerplate around a different operation."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-c52d74d7308f4b67",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Pool get_connection handlers (redis/connection.py:4184-4188 and 4662-4665, redis/asyncio/connection.py:3204-3206 and 3531-3533) release the connection to avoid a leak; the new handler disconnects and leaves release to reset(). Only the except/raise skeleton is common."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-d455916e2ed9fb84",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Pool get_connection handlers (redis/connection.py:4184-4188 and 4662-4665, redis/asyncio/connection.py:3204-3206 and 3531-3533) release the connection to avoid a leak; the new handler disconnects and leaves release to reset(). Only the except/raise skeleton is common."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-87469c645029c92d",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/asyncio/connection.py:1575-1582 covers a failure while reading one reply, is conditional on disconnect_on_error and logs. A callback runs after that read returns, so it cannot cover this case; the common part is a disconnect-and-raise handler."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-5feae708f135271a",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Pool get_connection handlers (redis/connection.py:4184-4188 and 4662-4665, redis/asyncio/connection.py:3204-3206 and 3531-3533) release the connection to avoid a leak; the new handler disconnects and leaves release to reset(). Only the except/raise skeleton is common."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-5b4770524aa637ec",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Pool get_connection handlers (redis/connection.py:4184-4188 and 4662-4665, redis/asyncio/connection.py:3204-3206 and 3531-3533) release the connection to avoid a leak; the new handler disconnects and leaves release to reset(). Only the except/raise skeleton is common."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-fdf451cfd6c9a46e",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Pipeline.reset (redis/asyncio/client.py:1920-1925) and TransactionStrategy.reset (redis/asyncio/cluster.py:4368-4373) disconnect only on CancelledError around an UNWATCH exchange. The common part is a two-statement disconnect-and-raise handler, boilerplate around a different operation."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-86034595542dcb08",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/asyncio/cluster.py:4463-4470 handles a failed connect(): it disconnects and releases the connection to the node. No replies are involved; the common part is a disconnect-and-raise handler."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-86822ec9878377b0",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/asyncio/cluster.py:2448-2490 acquires/releases its own connection, stores results on each PipelineCommand and catches every Exception per command, so it keeps draining after a callback error and does not need this fix; Pipeline._execute_pipeline returns a list and raises. Different error contract."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-647bddfeb6c1efe9",
+        "llm": {
+          "decision": "keep",
+          "evidence": "_execute_transaction (redis/client.py:2081-2154, redis/asyncio/client.py:2083-2162) wraps in MULTI/EXEC, reads QUEUED replies as '_' and runs callbacks only after EXEC is read, so a callback error leaves nothing unread. Different protocol flow; only the pack/send/read skeleton is common."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-ff1833a0389db69f",
+        "llm": {
+          "decision": "keep",
+          "evidence": "_execute_transaction (redis/client.py:2081-2154, redis/asyncio/client.py:2083-2162) wraps in MULTI/EXEC, reads QUEUED replies as '_' and runs callbacks only after EXEC is read, so a callback error leaves nothing unread. Different protocol flow; only the pack/send/read skeleton is common."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-66c949e638485f8b",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Pipeline.execute (redis/client.py:2273-2337, redis/asyncio/client.py:2292-2355) is the caller: connection checkout, retry, metrics and reset. It calls _execute_pipeline; it does not repeat it."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-c3b6edac43093451",
+        "llm": {
+          "decision": "keep",
+          "evidence": "prepare_pipeline (redis/_himport_exec.py:171-194, redis/asyncio/_himport_exec.py:175-200) sends PREPAREs as their own exchange; _execute_pipeline folds them into the batch. The shared steps are already the helpers pipeline_prepares, prepare_wire_commands and drain_pipeline_prepares, which both call."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-9dd7017ae6dd7389",
+        "llm": {
+          "decision": "keep",
+          "evidence": "prepare_pipeline (redis/_himport_exec.py:171-194, redis/asyncio/_himport_exec.py:175-200) sends PREPAREs as their own exchange; _execute_pipeline folds them into the batch. The shared steps are already the helpers pipeline_prepares, prepare_wire_commands and drain_pipeline_prepares, which both call."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-c56196804b494ae7",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Pipeline.execute (redis/client.py:2273-2337, redis/asyncio/client.py:2292-2355) is the caller: connection checkout, retry, metrics and reset. It calls _execute_pipeline; it does not repeat it."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-c9414e67b66102c1",
+        "llm": {
+          "decision": "keep",
+          "evidence": "drain_pipeline_prepares (redis/_himport_exec.py:238-254, redis/asyncio/_himport_exec.py:244-260) reads only PREPARE replies, marks fieldsets prepared and returns the first error. _execute_pipeline already calls it, then collects the queued commands' replies."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-bc0425f30220ae0e",
+        "llm": {
+          "decision": "keep",
+          "evidence": "drain_pipeline_prepares (redis/_himport_exec.py:238-254, redis/asyncio/_himport_exec.py:244-260) reads only PREPARE replies, marks fieldsets prepared and returns the first error. _execute_pipeline already calls it, then collects the queued commands' replies."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-020e555fa11dab3d",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/cluster.py:5386-5413 stores RedisErrors on each command and stamps connection errors on all of them; other callback errors escape to redis/cluster.py:5915-5918, which disconnects nodes not fully read. Same hazard, already handled, with a different error contract."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-fe8c80fd75e0ef71",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Pool get_connection handlers (redis/connection.py:4184-4188 and 4662-4665, redis/asyncio/connection.py:3204-3206 and 3531-3533) release the connection to avoid a leak; the new handler disconnects and leaves release to reset(). Only the except/raise skeleton is common."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-4a9c37b7a7d90e77",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Pool get_connection handlers (redis/connection.py:4184-4188 and 4662-4665, redis/asyncio/connection.py:3204-3206 and 3531-3533) release the connection to avoid a leak; the new handler disconnects and leaves release to reset(). Only the except/raise skeleton is common."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-b734f1ede638b19a",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Pool get_connection handlers (redis/connection.py:4184-4188 and 4662-4665, redis/asyncio/connection.py:3204-3206 and 3531-3533) release the connection to avoid a leak; the new handler disconnects and leaves release to reset(). Only the except/raise skeleton is common."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-de35cf4df769af95",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Pool get_connection handlers (redis/connection.py:4184-4188 and 4662-4665, redis/asyncio/connection.py:3204-3206 and 3531-3533) release the connection to avoid a leak; the new handler disconnects and leaves release to reset(). Only the except/raise skeleton is common."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-790aaed164efd09a",
+        "llm": {
+          "decision": "keep",
+          "evidence": "Pipeline.reset (redis/asyncio/client.py:1920-1925) and TransactionStrategy.reset (redis/asyncio/cluster.py:4368-4373) disconnect only on CancelledError around an UNWATCH exchange. The common part is a two-statement disconnect-and-raise handler, boilerplate around a different operation."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-40bee03a66c14905",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/asyncio/cluster.py:4463-4470 handles a failed connect(): it disconnects and releases the connection to the node. No replies are involved; the common part is a disconnect-and-raise handler."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-53e6e0c0f6e58e98",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/sentinel.py:97-108 and redis/asyncio/sentinel.py:97-108 match a demoted-master error and translate it to ConnectionError so the next connect re-queries Sentinel. Different condition and result."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      },
+      {
+        "finding_id": "f-6324bf6a38c1dc4d",
+        "llm": {
+          "decision": "keep",
+          "evidence": "redis/sentinel.py:97-108 and redis/asyncio/sentinel.py:97-108 match a demoted-master error and translate it to ConnectionError so the next connect re-queries Sentinel. Different condition and result."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      }
+    ]
+  }
+}

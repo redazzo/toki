@@ -4,7 +4,7 @@
     toki history                     (and -C, --home, --config)
     toki answer FINDING ...          (and -C, --home)
     toki status                      (and -C, --home, --config, --main)
-    toki setup [--yes] [--instructions FILE]   (and -C, --home, --config, --main)
+    toki setup [--yes] [--instructions FILE] [--no-skill]   (and -C, --home, --config, --main)
 
 `check` snapshots the work, uncommitted and untracked files included, as a dangling commit and
 checks it against the merge base with the main branch (`--main`, else the branch
@@ -45,11 +45,12 @@ returns each with any problem and its fix (`Status`). It makes no network or mod
 pipeline functions it asks look at files, the PATH and the environment only (ADR-0034,
 decision 2).
 
-`setup` plans the two files a repository needs (`SetupPlan`): its `.toki/config.toml`, with
-the source folders it finds, and the toki section of its `CLAUDE.md` or `AGENTS.md`, put in
-place of one already there. `cli.py` asks before each write and writes each file it is
-told yes to (`files.write_repository_file`); then `status` runs. It writes config and
-instructions only, never data, and never commits (ADR-0039, decision 8). A hosted service is
+`setup` plans the files a repository needs (`SetupPlan`): its `.toki/config.toml`, with
+the source folders it finds, the toki section of its `CLAUDE.md` or `AGENTS.md`, put in
+place of one already there, and, with `CLAUDE.md`, the skill, toki's whole file. `cli.py`
+asks before each write and writes each file it is told yes to
+(`files.write_repository_file`); then `status` runs. It writes config and instructions
+only, never data, and never commits (ADR-0042, decision 6). A hosted service is
 named before any code is sent to it (`sending_to`; ADR-0034, decision 4).
 """
 
@@ -500,11 +501,6 @@ ANSWERS = "answers.json"
 # The decisions an answer names: call the existing code, move one implementation somewhere
 # both can use, or keep both.
 DECISIONS = ("reuse", "extract", "keep")
-RECORD = (
-    "Record your decision on each finding with `toki answer <finding> --agent --decision"
-    f" {'|'.join(DECISIONS)} --evidence TEXT`, and only what the user said with"
-    " `toki answer <finding> right|wrong [--changed|--no-change] [--note TEXT]`."
-)
 
 
 def _answers(findings: Sequence[dict[str, Any]]) -> dict[str, object]:
@@ -1083,8 +1079,9 @@ class SetupAction(NamedTuple):
     declined: str
 
 
-# Each action on a file: `create` it, `add` the toki section, `replace` the one there;
-# `unchanged` and `kept` write nothing.
+# Each action on a file: `create` it, `add` the toki section, `replace` the one there,
+# `rewrite` a file toki owns whole (the skill) with the current one; `unchanged`, `current`
+# (a whole file already the current one) and `kept` write nothing.
 SETUP_ACTIONS = {
     "create": SetupAction(
         "create {name} with", "would be created", "created", "not created, as you said no"
@@ -1101,7 +1098,14 @@ SETUP_ACTIONS = {
         "toki section replaced with the current one",
         "left as it was, as you said no",
     ),
+    "rewrite": SetupAction(
+        "replace {name} with",
+        "would be replaced with the current one",
+        "replaced with the current one",
+        "left as it was, as you said no",
+    ),
     "unchanged": SetupAction(None, *("already holds the current toki section",) * 3),
+    "current": SetupAction(None, *("already the current one",) * 3),
     "kept": SetupAction(None, *("kept as it is; the checks below read it",) * 3),
 }
 
@@ -1110,7 +1114,7 @@ SETUP_ACTIONS = {
 class SetupFile:
     """One file `toki setup` looks after, named from the repository's top: what writing it
     does (a key of `SETUP_ACTIONS`), the whole text it would write, and the part a person
-    reads before saying yes (the config, or the toki section)."""
+    reads before saying yes (the config, the toki section, or the skill)."""
 
     name: str
     action: str
@@ -1155,14 +1159,20 @@ def default_instruction_file(root: Path) -> str:
 
 
 def setup_plan(
-    root: Path, main: str | None, saved: str | None, extends: str, instructions: str | None
+    root: Path,
+    main: str | None,
+    saved: str | None,
+    extends: str,
+    instructions: str | None,
+    skill: bool,
 ) -> SetupPlan:
     """What `toki setup` would write in the repository at its top `root`: a
     `.toki/config.toml` extending the shipped config `extends`, with the source folders found
-    at HEAD and `--main`'s branch `main` (kept as it is when there is one), and the toki
-    section of `instructions` (None: none). The main branch is `main`, else the one the
+    at HEAD and `--main`'s branch `main` (kept as it is when there is one), the toki section
+    of `instructions` (None: none), and with `skill` the skill, when `instructions` is
+    `CLAUDE.md` (ADR-0042, decision 6). The main branch is `main`, else the one the
     repository's config `saved`, else the one detected. Writes nothing. Raises `OSError` when
-    an instruction file cannot be read, `StepError` when git cannot be run."""
+    an instruction file or the skill cannot be read, `StepError` when git cannot be run."""
     branch = main if main is not None else saved
     ref = home.main_ref(root, branch)
     shipped = files.load_shipped_config(extends)
@@ -1176,6 +1186,8 @@ def setup_plan(
         planned = [SetupFile(config_name, "create", text, text)]
     if instructions is not None:
         planned.append(_instructions_file(root, instructions))
+    if skill and instructions == files.INSTRUCTION_FILES[0]:
+        planned.append(_skill_file(root))
     return SetupPlan(
         root,
         None if ref is None else _branch_name(ref),
@@ -1208,6 +1220,15 @@ def _instructions_file(root: Path, name: str) -> SetupFile:
     else:
         action = "replace" if replaced else "add"
     return SetupFile(name, action, new, instruction_section())
+
+
+def _skill_file(root: Path) -> SetupFile:
+    """The skill, a file toki owns whole: any text there but the shipped one is replaced, even
+    one that is not UTF-8."""
+    new = files.skill_text()
+    same = files.repository_file_is(root, files.SKILL_FILE, new)
+    action = "create" if same is None else "current" if same else "rewrite"
+    return SetupFile(str(files.SKILL_FILE), action, new, new)
 
 
 def instruction_section() -> str:

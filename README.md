@@ -82,16 +82,18 @@ uv run toki sweep                          # report copies and near-copies acros
 The everyday commands:
 
 - `toki setup` finds the main branch and the source folders, then offers to write
-  `.toki/config.toml` and the section of `CLAUDE.md` or `AGENTS.md` that makes the
-  repository's coding sessions run `toki check`; it writes each only after a yes (or
-  `--yes`), and never commits.
+  `.toki/config.toml`, the short section of `CLAUDE.md` or `AGENTS.md` that makes the
+  repository's coding sessions run `toki check`, and, with `CLAUDE.md`, a skill that does the
+  same (`--no-skill` leaves it out); it writes each only after a yes (or `--yes`), and never
+  commits.
 - `toki status` reports the repository, main branch, config, home, index builds and
   model weights, each problem with its fix. It calls no model.
 - `toki check` checks uncommitted work (or `--commits A..B`) against the main branch. It
   builds the base commit's index first when there is none, prints the findings (each with
   `proof` or its cosine and embedding model, and both sides' places) and saves the
   run in the repository's own folder under toki's home (`--home`, else `TOKI_HOME`, else
-  `$XDG_DATA_HOME/toki`, else `~/.local/share/toki`). It is report-only: if it errors or runs
+  `$XDG_DATA_HOME/toki`, else `~/.local/share/toki`). When it shows a finding it ends with the
+  decision rules, how the coding agent decides and records each one. It is report-only: if it errors or runs
   out of time it still exits 0, and prints what it was doing, the reason and the fix.
 - `toki answer` records the coding agent's or your answer to a finding in its saved run;
   `toki history` counts those answers over the runs.
@@ -102,7 +104,8 @@ The everyday commands:
   declare deliberate copies for it to leave out in `.toki/sweep.toml`.
 
 The low-level commands: `toki index` builds or reuses a commit's index (`--rebuild` replaces
-a damaged one), and `toki instructions` prints the section `toki setup` adds. Every command
+a damaged one), and `toki instructions` prints the section `toki setup` adds (with `--decide`,
+the decision rules `toki check` prints after its findings). Every command
 prints text by default and one JSON document with `--json`.
 
 `check` and `sweep` call no model but the embedder, which runs locally under the shipped

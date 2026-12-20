@@ -1,0 +1,170 @@
+toki check: building an index of the main branch, which can take a few minutes
+toki check: 15 findings
+  compared with 4cfa30f83792 under config v6-redis-rules
+
+f-7620c55bb3d1d437  cosine 0.776 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/commands/search/commands.py:484-527 SearchCommands._parse_aggregate_resp3 (base 484-519)
+  match: redis/commands/search/commands.py:1391-1411 SearchCommands._get_aggregate_result (base 1376-1396)
+  company: 5 other units near the new one, in 1 file and 1 module
+
+f-5aa80afc2b2087be  cosine 0.738 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/commands/search/commands.py:484-527 SearchCommands._parse_aggregate_resp3 (base 484-519)
+  match: redis/commands/search/commands.py:681-728 SearchCommands._extract_resp3_profile_parts (base 666-713)
+  company: 5 other units near the new one, in 1 file and 1 module
+
+f-97c4d5236b05e40c  cosine 0.732 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/commands/search/commands.py:484-527 SearchCommands._parse_aggregate_resp3 (base 484-519)
+  match: redis/commands/search/commands.py:1848-1878 AsyncSearchCommands.aggregate (base 1833-1863)
+  company: 5 other units near the new one, in 1 file and 1 module
+
+f-b1949bad726fa27c  cosine 0.724 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/commands/search/commands.py:484-527 SearchCommands._parse_aggregate_resp3 (base 484-519)
+  match: redis/commands/search/commands.py:1359-1389 SearchCommands.aggregate (base 1344-1374)
+  company: 5 other units near the new one, in 1 file and 1 module
+
+f-bb2fbb06ee6294bd  cosine 0.704 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/commands/search/commands.py:484-527 SearchCommands._parse_aggregate_resp3 (base 484-519)
+  match: redis/commands/search/commands.py:730-756 SearchCommands._parse_profile_resp3 (base 715-741)
+  company: 5 other units near the new one, in 1 file and 1 module
+
+f-58fb2e47e2e3ef7f  cosine 0.703 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/commands/search/commands.py:484-527 SearchCommands._parse_aggregate_resp3 (base 484-519)
+  match: redis/commands/search/commands.py:531-558 SearchCommands._parse_hybrid_search_resp3 (base 523-550)
+  company: 5 other units near the new one, in 1 file and 1 module
+
+f-ce68d3c1b78a6407  cosine 0.855 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/commands/search/commands.py:641-677 SearchCommands._parse_spellcheck_resp3 (base 633-662)
+  match: redis/commands/search/commands.py:312-347 SearchCommands._parse_spellcheck
+  company: 4 other units near the new one, in 2 files and 1 module
+
+f-be22d9c605199c13  cosine 0.740 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/commands/search/commands.py:641-677 SearchCommands._parse_spellcheck_resp3 (base 633-662)
+  match: redis/commands/search/commands.py:616-637 SearchCommands._parse_hybrid_search_resp3_native (base 608-629)
+  company: 4 other units near the new one, in 2 files and 1 module
+
+f-e3e681b258761e7b  cosine 0.715 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/commands/search/commands.py:641-677 SearchCommands._parse_spellcheck_resp3 (base 633-662)
+  match: redis/commands/search/commands.py:730-756 SearchCommands._parse_profile_resp3 (base 715-741)
+  company: 4 other units near the new one, in 2 files and 1 module
+
+f-4da9a3686a15aa34  cosine 0.705 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/commands/search/commands.py:641-677 SearchCommands._parse_spellcheck_resp3 (base 633-662)
+  match: redis/commands/search/commands.py:212-231 SearchCommands._pipeline_parse_search_resp3_to_legacy
+  company: 4 other units near the new one, in 2 files and 1 module
+
+f-0e6d0082bfec671d  cosine 0.702 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/commands/search/commands.py:641-677 SearchCommands._parse_spellcheck_resp3 (base 633-662)
+  match: redis/commands/search/result.py:91-154 Result.from_resp3 (base 91-149)
+  company: 4 other units near the new one, in 1 file and 1 module
+
+f-4d38e59bf5f4f411  cosine 0.771 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/commands/search/result.py:91-154 Result.from_resp3 (base 91-149)
+  match: redis/commands/search/result.py:15-89 Result.__init__
+  company: 3 other units near the new one, in 1 file and 1 module
+
+f-da3ce2c7233d1557  cosine 0.729 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/commands/search/result.py:91-154 Result.from_resp3 (base 91-149)
+  match: redis/commands/search/commands.py:681-728 SearchCommands._extract_resp3_profile_parts (base 666-713)
+  company: 3 other units near the new one, in 2 files and 1 module
+
+f-030c80ac7c24a0e5  cosine 0.701 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/commands/search/result.py:91-154 Result.from_resp3 (base 91-149)
+  match: redis/commands/search/commands.py:212-231 SearchCommands._pipeline_parse_search_resp3_to_legacy
+  company: 3 other units near the new one, in 2 files and 1 module
+
+f-4aee9b48212c029e  cosine 0.703 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/commands/search/result.py:123-152 Result.from_resp3.for@2 (base 119-147)
+  match: redis/commands/search/commands.py:572-591 SearchCommands._parse_hybrid_search_resp3_unified.for@2 (base 564-583)
+  company: 1 other unit near the new one, in 1 file and 1 module
+
+Run saved in ~/Projects/trials-rules/homes/SK-E3/E3-94337e85/runs/20261220T024705.924308-46814997-saih1ag1 (answers.json, findings.json, run.json, snapshot.patch)
+
+**Decide each finding `toki check` prints.** Its second line, `compared with`, names the
+commit your work was compared with and the config. Each finding starts with its id (`f-` and
+16 hex digits) and how toki found the pair: `proof`, or `cosine <score> (<model>)`, how alike that
+embedding model finds the two pieces (at most 1). `new:` and `match:` name each side's file,
+lines and function, and a `lines:` line, when there is one, the part that matched. toki
+judges nothing: a cosine says that two pieces look alike, not that one copies the other, and
+most cosine findings are not copies. A `proof:` line is a fact: equal hashes of the
+normalised code prove that the run it names was copied, verbatim or with names or literals
+changed, not that sharing is right, so the rules below still decide. A `company:` line counts
+other code that matches what the pair shares: the functions that share a proven run (the
+match among them), or other code near the new one; a large company says the pair is one of a
+family, but the rules below still judge the pair alone. Every line number printed is from
+the tree when the run started. `(base 43-60)` after a `new:` or `match:` line, with the
+file's old path if it was renamed, says where that piece is in the commit on the `compared
+with` line; with nothing after it, its lines there are the same. `(all lines new)` means that
+commit does not have the piece there: it is new, or was moved or wholly re-written.
+
+Look at the repository and choose `reuse` (call the existing code), `extract` (move one
+implementation somewhere both can use) or `keep` (keep both). Keep both is the default.
+
+Before you choose, answer two questions about the pair, with evidence. Do the two pieces do
+the same job, not just look alike? Has one side ever been changed without the other, or
+written without something the other already had? Run `git log -L <start>,<end>:<file> <base>`
+on each side, where `<base>` is the commit on the `compared with` line: use the side's `base`
+lines (and path) where it shows them, else its printed lines, and skip a side marked
+`(all lines new)`. A name after the `base` lines, as in `(base 1-7 alpha)`, is the function
+there in that commit: the piece was renamed, or replaced that code; say which. Then look at
+what this branch changes on each side. A change made to one side that the other needed too, then or later, is
+the failure that (1) below asks you to name, already seen: it meets (1), and common code that
+has drifted this way is not boilerplate. A history that starts at a commit adding the whole
+range (a moved file, or a shallow clone: `git rev-parse --is-shallow-repository` prints
+`true`) shows nothing either way: say that the question is not verified, not that the code
+never drifted.
+
+- Recommend reuse or extract only when both hold, with evidence (file and line), for the
+  two pieces or, as below, for a part of each: (1) the two pieces implement the same rule or
+  behaviour, so that changing one and forgetting the other would make the program wrong or
+  inconsistent; name that failure; and (2) both sides can import the shared code, and you
+  say what would change. Saving lines, tidiness, or having many small copies is not enough.
+- Keep both otherwise, with evidence (file and line): what differs (other than a change one
+  side got and the other needed), what is already shared, that the common part is
+  boilerplate that has never drifted (a guard, an error check, a request wrapper, a handler
+  skeleton), or what stops sharing. "They are separate parts" is not enough.
+- Decide each finding on its pair. When the two pieces do different jobs but a part of each
+  (a step, a loop, a run of statements) does the same one, you may recommend extracting that
+  part, when (1) and (2) hold for the part: name the failure that changing it on one side and
+  not the other would cause, and say where both sides would import it from and what would
+  change. Record it as `extract`, with the part's lines on both sides in your evidence. A
+  common part that is boilerplate, as above, stays. Other copies are for **Families** below.
+- A comment in the code is a claim to check, not evidence.
+- Say what you could not verify.
+
+**Families.** Several findings, or a large `company:`, can point at one family of copies:
+one function written once per framework, per client (sync and async), or per adapter. toki
+does not list families; when the findings show you one, look for its other members in the
+repository. After you have decided each finding, you may propose one abstraction for the
+family, but only when both hold, with evidence (file and line), as for a pair: (1) changing
+one member and forgetting another would make the program wrong or inconsistent; name that
+failure; and (2) every member can import the shared code. List the members, and say from
+`git log -L` on each whether one was changed without the others, then or later. In a large
+family you may read only some members: say which you did not read. Members that do one job
+in different ways (another router, an adapter with its own algorithm) are siblings, not
+copies: leave them out. Keeping the copies is the default. Put the proposal in your report
+and ask; make no change for a family in this session unless the user says so.
+
+Record your decision for each finding as soon as you make it:
+
+```bash
+toki answer <finding> --agent --decision reuse|extract|keep --evidence "<file:line, and why>"
+```
+
+**Report, ask, and record the user's answer.** List every finding in your report with your
+decision and its evidence, or "none", and ask the user whether each is right: it names code
+that really is a copy or a re-write, whether or not it is worth changing. Change nothing
+because of a finding without the user's yes. Record only what the user said, in their words:
+
+```bash
+toki answer <finding> right|wrong [--changed|--no-change] [--decision reuse|extract|keep] [--note "<their words>"]
+```
+
+`right` or `wrong` is their answer to whether it is a real copy; `--changed` or
+`--no-change` their yes or no to a change it led to; `--decision` and `--note` only if they
+gave them; add `--planted` only if they say the copy was a test. Leave out what they have not
+answered. `toki answer` writes into the latest run that showed the finding, so run it even
+after a fix made the finding go away; it accepts the start of an id when no other finding's
+id starts so. `toki history` counts the answers. Runs quote this repository's code and are
+saved outside it: never copy a run, or text from one, into a repository.
+
+[exited with code 0]

@@ -76,9 +76,10 @@ Then pick one of three decisions:
 | `reuse` | Both units implement the same rule—changing one without the other would break correctness—and the new code can call the existing function directly. |
 | `extract` | Same as `reuse`, but the shared logic should move to a common module imported by both sides. Works for shared sub-blocks inside otherwise distinct functions too. |
 
-Don't consolidate just to shave off lines or make code "tidier." The instructions `toki setup`
-adds to `CLAUDE.md` / `AGENTS.md` enforce these rules: the agent must cite file-and-line
-evidence for every decision and wait for your approval before editing.
+Don't consolidate just to shave off lines or make code "tidier." `toki check` prints these
+rules after its findings (`toki instructions --decide` prints them alone), and the section
+`toki setup` adds to `CLAUDE.md` / `AGENTS.md` tells the agent to follow them: it must cite
+file-and-line evidence for every decision and wait for your approval before editing.
 
 **Clone families.** Multiple findings or a large `company` often point to a pattern
 re-implemented once per framework, client, or adapter. toki doesn't enumerate families

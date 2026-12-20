@@ -1,0 +1,197 @@
+toki check: building an index of the main branch, which can take a few minutes
+toki check: 20 findings
+  compared with 7888c06f1439 under config v6-redis-rules
+
+f-ac4226af29d0a3e5  proof, cosine 0.962 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/asyncio/client.py:957-993 PubSub.on_connect (base 957-973)
+  match: redis/client.py:965-1008 PubSub.on_connect (base 965-988)
+  lines: new 972-977 = match 981-986
+  lines: new 984-989 = match 981-986
+  proof: the largest matched run is a verbatim copy
+
+f-ae070aaee50801c3  cosine 0.802 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/asyncio/client.py:957-993 PubSub.on_connect (base 957-973)
+  match: redis/asyncio/client.py:1106-1125 PubSub.psubscribe (base 1086-1105)
+  company: 6 other units near the new one, in 2 files and 2 modules
+
+f-e5e2d9ab3344db95  cosine 0.777 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/asyncio/client.py:957-993 PubSub.on_connect (base 957-973)
+  match: redis/asyncio/client.py:1142-1161 PubSub.subscribe (base 1122-1141)
+  company: 6 other units near the new one, in 2 files and 2 modules
+
+f-5bc748a95fbbe288  cosine 0.775 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/asyncio/client.py:957-993 PubSub.on_connect (base 957-973)
+  match: redis/client.py:1214-1238 PubSub.psubscribe (base 1194-1218)
+  company: 6 other units near the new one, in 2 files and 2 modules
+
+f-a127e58dc7048965  cosine 0.738 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/asyncio/client.py:957-993 PubSub.on_connect (base 957-973)
+  match: redis/client.py:1253-1277 PubSub.subscribe (base 1233-1257)
+  company: 6 other units near the new one, in 2 files and 2 modules
+
+f-c06ec11f0c9e01b7  cosine 0.730 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/asyncio/client.py:957-993 PubSub.on_connect (base 957-973)
+  match: redis/asyncio/client.py:1127-1140 PubSub.punsubscribe (base 1107-1120)
+  company: 6 other units near the new one, in 2 files and 2 modules
+
+f-2e5ad7fd8e5a87e5  cosine 0.726 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/asyncio/client.py:957-993 PubSub.on_connect (base 957-973)
+  match: redis/asyncio/client.py:1012-1030 PubSub.connect (base 992-1010)
+  company: 6 other units near the new one, in 2 files and 2 modules
+
+f-84f2d9756bbfc43b  cosine 1.000 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/client.py:982-986 PubSub.on_connect.for@2 (all lines new)
+  match: redis/asyncio/client.py:973-977 PubSub.on_connect.for@2 (base 966-967)
+  company: 5 other units near the new one, in 2 files and 2 modules
+
+f-1cf3869a77e5da6d  cosine 0.730 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/asyncio/client.py:970-981 PubSub.on_connect.if@1 (base 964-968)
+  match: redis/asyncio/client.py:982-993 PubSub.on_connect.if@6 (base 969-973 PubSub.on_connect.if@3)
+  company: 5 other units near the new one, in 2 files and 2 modules
+
+f-893f9de80cdda243  cosine 0.793 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/asyncio/client.py:982-993 PubSub.on_connect.if@6 (base 969-973 PubSub.on_connect.if@3)
+  match: redis/client.py:1480-1482 PubSub.run_in_thread.for@3 (base 1460-1462)
+  company: 5 other units near the new one, in 2 files and 2 modules
+
+f-1d647d9484ea1691  cosine 0.793 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/asyncio/client.py:982-993 PubSub.on_connect.if@6 (base 969-973 PubSub.on_connect.if@3)
+  match: redis/asyncio/client.py:1298-1300 PubSub.run.for@3 (base 1278-1280)
+  company: 5 other units near the new one, in 2 files and 2 modules
+
+f-7c516bc6790cba58  cosine 0.744 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/client.py:965-1008 PubSub.on_connect (base 965-988)
+  match: redis/client.py:1214-1238 PubSub.psubscribe (base 1194-1218)
+  company: 5 other units near the new one, in 2 files and 2 modules
+
+f-c8d95e087721831b  cosine 0.741 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/client.py:965-1008 PubSub.on_connect (base 965-988)
+  match: redis/asyncio/client.py:1106-1125 PubSub.psubscribe (base 1086-1105)
+  company: 5 other units near the new one, in 2 files and 2 modules
+
+f-a9cbcb5ccddb64cb  cosine 0.727 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/client.py:965-1008 PubSub.on_connect (base 965-988)
+  match: redis/asyncio/client.py:1142-1161 PubSub.subscribe (base 1122-1141)
+  company: 5 other units near the new one, in 2 files and 2 modules
+
+f-9df06dfb27d5e1a1  cosine 0.726 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/client.py:965-1008 PubSub.on_connect (base 965-988)
+  match: redis/client.py:1253-1277 PubSub.subscribe (base 1233-1257)
+  company: 5 other units near the new one, in 2 files and 2 modules
+
+f-1b3105caca44078e  cosine 0.700 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/client.py:965-1008 PubSub.on_connect (base 965-988)
+  match: redis/client.py:947-960 PubSub.reset
+  company: 5 other units near the new one, in 2 files and 2 modules
+
+f-5af31ad880f69349  cosine 0.817 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/client.py:979-988 PubSub.on_connect.if@1 (base 973-977)
+  match: redis/client.py:999-1008 PubSub.on_connect.if@11 (base 983-988 PubSub.on_connect.if@3)
+  company: 6 other units near the new one, in 2 files and 2 modules
+
+f-ed7a780f5081bb4a  cosine 0.787 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/client.py:989-998 PubSub.on_connect.if@6 (base 978-982 PubSub.on_connect.if@2)
+  match: redis/client.py:1480-1482 PubSub.run_in_thread.for@3 (base 1460-1462)
+  company: 4 other units near the new one, in 2 files and 2 modules
+
+f-7ceae13b8812115b  cosine 0.787 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/client.py:989-998 PubSub.on_connect.if@6 (base 978-982 PubSub.on_connect.if@2)
+  match: redis/asyncio/client.py:1298-1300 PubSub.run.for@3 (base 1278-1280)
+  company: 4 other units near the new one, in 2 files and 2 modules
+
+f-6c1267a01ab8fc29  cosine 0.759 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/client.py:999-1008 PubSub.on_connect.if@11 (base 983-988 PubSub.on_connect.if@3)
+  match: redis/cluster.py:2683-2696 ClusterPubSub.ssubscribe.for@2
+  company: 5 other units near the new one, in 2 files and 2 modules
+
+Run saved in ~/Projects/trials-rules/homes/SK-E4/E4-713549a4/runs/20261220T024930.275969-1995886e-ozl318sf (answers.json, findings.json, run.json, snapshot.patch)
+
+**Decide each finding `toki check` prints.** Its second line, `compared with`, names the
+commit your work was compared with and the config. Each finding starts with its id (`f-` and
+16 hex digits) and how toki found the pair: `proof`, or `cosine <score> (<model>)`, how alike that
+embedding model finds the two pieces (at most 1). `new:` and `match:` name each side's file,
+lines and function, and a `lines:` line, when there is one, the part that matched. toki
+judges nothing: a cosine says that two pieces look alike, not that one copies the other, and
+most cosine findings are not copies. A `proof:` line is a fact: equal hashes of the
+normalised code prove that the run it names was copied, verbatim or with names or literals
+changed, not that sharing is right, so the rules below still decide. A `company:` line counts
+other code that matches what the pair shares: the functions that share a proven run (the
+match among them), or other code near the new one; a large company says the pair is one of a
+family, but the rules below still judge the pair alone. Every line number printed is from
+the tree when the run started. `(base 43-60)` after a `new:` or `match:` line, with the
+file's old path if it was renamed, says where that piece is in the commit on the `compared
+with` line; with nothing after it, its lines there are the same. `(all lines new)` means that
+commit does not have the piece there: it is new, or was moved or wholly re-written.
+
+Look at the repository and choose `reuse` (call the existing code), `extract` (move one
+implementation somewhere both can use) or `keep` (keep both). Keep both is the default.
+
+Before you choose, answer two questions about the pair, with evidence. Do the two pieces do
+the same job, not just look alike? Has one side ever been changed without the other, or
+written without something the other already had? Run `git log -L <start>,<end>:<file> <base>`
+on each side, where `<base>` is the commit on the `compared with` line: use the side's `base`
+lines (and path) where it shows them, else its printed lines, and skip a side marked
+`(all lines new)`. A name after the `base` lines, as in `(base 1-7 alpha)`, is the function
+there in that commit: the piece was renamed, or replaced that code; say which. Then look at
+what this branch changes on each side. A change made to one side that the other needed too, then or later, is
+the failure that (1) below asks you to name, already seen: it meets (1), and common code that
+has drifted this way is not boilerplate. A history that starts at a commit adding the whole
+range (a moved file, or a shallow clone: `git rev-parse --is-shallow-repository` prints
+`true`) shows nothing either way: say that the question is not verified, not that the code
+never drifted.
+
+- Recommend reuse or extract only when both hold, with evidence (file and line), for the
+  two pieces or, as below, for a part of each: (1) the two pieces implement the same rule or
+  behaviour, so that changing one and forgetting the other would make the program wrong or
+  inconsistent; name that failure; and (2) both sides can import the shared code, and you
+  say what would change. Saving lines, tidiness, or having many small copies is not enough.
+- Keep both otherwise, with evidence (file and line): what differs (other than a change one
+  side got and the other needed), what is already shared, that the common part is
+  boilerplate that has never drifted (a guard, an error check, a request wrapper, a handler
+  skeleton), or what stops sharing. "They are separate parts" is not enough.
+- Decide each finding on its pair. When the two pieces do different jobs but a part of each
+  (a step, a loop, a run of statements) does the same one, you may recommend extracting that
+  part, when (1) and (2) hold for the part: name the failure that changing it on one side and
+  not the other would cause, and say where both sides would import it from and what would
+  change. Record it as `extract`, with the part's lines on both sides in your evidence. A
+  common part that is boilerplate, as above, stays. Other copies are for **Families** below.
+- A comment in the code is a claim to check, not evidence.
+- Say what you could not verify.
+
+**Families.** Several findings, or a large `company:`, can point at one family of copies:
+one function written once per framework, per client (sync and async), or per adapter. toki
+does not list families; when the findings show you one, look for its other members in the
+repository. After you have decided each finding, you may propose one abstraction for the
+family, but only when both hold, with evidence (file and line), as for a pair: (1) changing
+one member and forgetting another would make the program wrong or inconsistent; name that
+failure; and (2) every member can import the shared code. List the members, and say from
+`git log -L` on each whether one was changed without the others, then or later. In a large
+family you may read only some members: say which you did not read. Members that do one job
+in different ways (another router, an adapter with its own algorithm) are siblings, not
+copies: leave them out. Keeping the copies is the default. Put the proposal in your report
+and ask; make no change for a family in this session unless the user says so.
+
+Record your decision for each finding as soon as you make it:
+
+```bash
+toki answer <finding> --agent --decision reuse|extract|keep --evidence "<file:line, and why>"
+```
+
+**Report, ask, and record the user's answer.** List every finding in your report with your
+decision and its evidence, or "none", and ask the user whether each is right: it names code
+that really is a copy or a re-write, whether or not it is worth changing. Change nothing
+because of a finding without the user's yes. Record only what the user said, in their words:
+
+```bash
+toki answer <finding> right|wrong [--changed|--no-change] [--decision reuse|extract|keep] [--note "<their words>"]
+```
+
+`right` or `wrong` is their answer to whether it is a real copy; `--changed` or
+`--no-change` their yes or no to a change it led to; `--decision` and `--note` only if they
+gave them; add `--planted` only if they say the copy was a test. Leave out what they have not
+answered. `toki answer` writes into the latest run that showed the finding, so run it even
+after a fix made the finding go away; it accepts the start of an id when no other finding's
+id starts so. `toki history` counts the answers. Runs quote this repository's code and are
+saved outside it: never copy a run, or text from one, into a repository.
+
+[exited with code 0]
