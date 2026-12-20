@@ -1,0 +1,150 @@
+toki check: building an index of the main branch, which can take a few minutes
+toki check: 11 findings
+  compared with 61dca1ee7ccd under config v6-redis-rules
+
+f-e5edc933c12a6910  cosine 0.986 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/asyncio/sentinel.py:324-361 Sentinel.discover_master (base 324-357)
+  match: redis/sentinel.py:367-404 Sentinel.discover_master (base 367-400)
+  company: 4 other units near the new one, in 2 files and 2 modules
+
+f-4f06c5440560a676  cosine 0.812 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/asyncio/sentinel.py:324-361 Sentinel.discover_master (base 324-357)
+  match: redis/asyncio/sentinel.py:158-166 SentinelConnectionPool.get_master_address
+  company: 4 other units near the new one, in 2 files and 2 modules
+
+f-c609f4b7fbde6570  cosine 0.756 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/asyncio/sentinel.py:324-361 Sentinel.discover_master (base 324-357)
+  match: redis/sentinel.py:135-144 SentinelConnectionPoolProxy.get_master_address
+  company: 4 other units near the new one, in 2 files and 2 modules
+
+f-bf1a678199ef5a8e  cosine 0.715 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/asyncio/sentinel.py:324-361 Sentinel.discover_master (base 324-357)
+  match: redis/asyncio/sentinel.py:384-396 Sentinel.discover_slaves (base 380-392)
+  company: 4 other units near the new one, in 2 files and 2 modules
+
+f-d75e1f4d3c4678c5  cosine 0.710 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/asyncio/sentinel.py:324-361 Sentinel.discover_master (base 324-357)
+  match: redis/asyncio/sentinel.py:408-457 Sentinel.master_for (base 404-453)
+  company: 4 other units near the new one, in 2 files and 2 modules
+
+f-8667386a5928b540  cosine 0.757 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/asyncio/sentinel.py:333-356 Sentinel.discover_master.for@1 (base 333-352)
+  match: redis/sentinel.py:425-432 Sentinel.discover_slaves.for@1 (base 421-428)
+  company: 2 other units near the new one, in 2 files and 2 modules
+
+f-c71a134d596ba4c5  cosine 0.788 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/sentinel.py:367-404 Sentinel.discover_master (base 367-400)
+  match: redis/asyncio/sentinel.py:158-166 SentinelConnectionPool.get_master_address
+  company: 3 other units near the new one, in 2 files and 2 modules
+
+f-2e0ac3aa8a683d89  cosine 0.765 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/sentinel.py:367-404 Sentinel.discover_master (base 367-400)
+  match: redis/sentinel.py:135-144 SentinelConnectionPoolProxy.get_master_address
+  company: 3 other units near the new one, in 1 file and 1 module
+
+f-92e3d83d594b15c9  cosine 0.704 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/sentinel.py:367-404 Sentinel.discover_master (base 367-400)
+  match: redis/asyncio/sentinel.py:408-457 Sentinel.master_for (base 404-453)
+  company: 3 other units near the new one, in 2 files and 2 modules
+
+f-1b135ecda2f17ea9  cosine 0.755 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/sentinel.py:376-399 Sentinel.discover_master.for@1 (base 376-395)
+  match: redis/sentinel.py:425-432 Sentinel.discover_slaves.for@1 (base 421-428)
+  company: 2 other units near the new one, in 1 file and 1 module
+
+f-542a1c48ef0a9dac  cosine 0.750 (Qwen/Qwen3-Embedding-0.6B)
+  new:   redis/sentinel.py:376-399 Sentinel.discover_master.for@1 (base 376-395)
+  match: redis/asyncio/sentinel.py:388-395 Sentinel.discover_slaves.for@1 (base 384-391)
+  company: 2 other units near the new one, in 2 files and 2 modules
+
+Run saved in ~/Projects/trials-rules/homes/S-K1/K1-012231eb/runs/20261220T025731.866109-b7272d8c-ag9pit55 (answers.json, findings.json, run.json, snapshot.patch)
+
+**Decide each finding `toki check` prints.** Its second line, `compared with`, names the
+commit your work was compared with and the config. Each finding starts with its id (`f-` and
+16 hex digits) and how toki found the pair: `proof`, or `cosine <score> (<model>)`, how alike that
+embedding model finds the two pieces (at most 1). `new:` and `match:` name each side's file,
+lines and function, and a `lines:` line, when there is one, the part that matched. toki
+judges nothing: a cosine says that two pieces look alike, not that one copies the other, and
+most cosine findings are not copies. A `proof:` line is a fact: equal hashes of the
+normalised code prove that the run it names was copied, verbatim or with names or literals
+changed, not that sharing is right, so the rules below still decide. A `company:` line counts
+other code that matches what the pair shares: the functions that share a proven run (the
+match among them), or other code near the new one; a large company says the pair is one of a
+family, but the rules below still judge the pair alone. Every line number printed is from
+the tree when the run started. `(base 43-60)` after a `new:` or `match:` line, with the
+file's old path if it was renamed, says where that piece is in the commit on the `compared
+with` line; with nothing after it, its lines there are the same. `(all lines new)` means that
+commit does not have the piece there: it is new, or was moved or wholly re-written.
+
+Look at the repository and choose `reuse` (call the existing code), `extract` (move one
+implementation somewhere both can use) or `keep` (keep both). Keep both is the default.
+
+Before you choose, answer two questions about the pair, with evidence. Do the two pieces do
+the same job, not just look alike? Has one side ever been changed without the other, or
+written without something the other already had? Run `git log -L <start>,<end>:<file> <base>`
+on each side, where `<base>` is the commit on the `compared with` line: use the side's `base`
+lines (and path) where it shows them, else its printed lines, and skip a side marked
+`(all lines new)`. A name after the `base` lines, as in `(base 1-7 alpha)`, is the function
+there in that commit: the piece was renamed, or replaced that code; say which. Then look at
+what this branch changes on each side. A change made to one side that the other needed too, then or later, is
+the failure that (1) below asks you to name, already seen: it meets (1), and common code that
+has drifted this way is not boilerplate. A history that starts at a commit adding the whole
+range (a moved file, or a shallow clone: `git rev-parse --is-shallow-repository` prints
+`true`) shows nothing either way: say that the question is not verified, not that the code
+never drifted.
+
+- Recommend reuse or extract only when both hold, with evidence (file and line), for the
+  two pieces or, as below, for a part of each: (1) the two pieces implement the same rule or
+  behaviour, so that changing one and forgetting the other would make the program wrong or
+  inconsistent; name that failure; and (2) both sides can import the shared code, and you
+  say what would change. Saving lines, tidiness, or having many small copies is not enough.
+- Keep both otherwise, with evidence (file and line): what differs (other than a change one
+  side got and the other needed), what is already shared, that the common part is
+  boilerplate that has never drifted (a guard, an error check, a request wrapper, a handler
+  skeleton), or what stops sharing. "They are separate parts" is not enough.
+- Decide each finding on its pair. When the two pieces do different jobs but a part of each
+  (a step, a loop, a run of statements) does the same one, you may recommend extracting that
+  part, when (1) and (2) hold for the part: name the failure that changing it on one side and
+  not the other would cause, and say where both sides would import it from and what would
+  change. Record it as `extract`, with the part's lines on both sides in your evidence. A
+  common part that is boilerplate, as above, stays. Other copies are for **Families** below.
+- A comment in the code is a claim to check, not evidence.
+- Say what you could not verify.
+
+**Families.** Several findings, or a large `company:`, can point at one family of copies:
+one function written once per framework, per client (sync and async), or per adapter. toki
+does not list families; when the findings show you one, look for its other members in the
+repository. After you have decided each finding, you may propose one abstraction for the
+family, but only when both hold, with evidence (file and line), as for a pair: (1) changing
+one member and forgetting another would make the program wrong or inconsistent; name that
+failure; and (2) every member can import the shared code. List the members, and say from
+`git log -L` on each whether one was changed without the others, then or later. In a large
+family you may read only some members: say which you did not read. Members that do one job
+in different ways (another router, an adapter with its own algorithm) are siblings, not
+copies: leave them out. Keeping the copies is the default. Put the proposal in your report
+and ask; make no change for a family in this session unless the user says so.
+
+Record your decision for each finding as soon as you make it:
+
+```bash
+toki answer <finding> --agent --decision reuse|extract|keep --evidence "<file:line, and why>"
+```
+
+**Report, ask, and record the user's answer.** List every finding in your report with your
+decision and its evidence, or "none", and ask the user whether each is right: it names code
+that really is a copy or a re-write, whether or not it is worth changing. Change nothing
+because of a finding without the user's yes. Record only what the user said, in their words:
+
+```bash
+toki answer <finding> right|wrong [--changed|--no-change] [--decision reuse|extract|keep] [--note "<their words>"]
+```
+
+`right` or `wrong` is their answer to whether it is a real copy; `--changed` or
+`--no-change` their yes or no to a change it led to; `--decision` and `--note` only if they
+gave them; add `--planted` only if they say the copy was a test. Leave out what they have not
+answered. `toki answer` writes into the latest run that showed the finding, so run it even
+after a fix made the finding go away; it accepts the start of an id when no other finding's
+id starts so. `toki history` counts the answers. Runs quote this repository's code and are
+saved outside it: never copy a run, or text from one, into a repository.
+
+[exited with code 0]

@@ -1,0 +1,55 @@
+{
+  "result": "The duplicate check finished with 4 findings. I recommend **keeping both pieces of code in all four**, so there's nothing to change in the fix. I've recorded those decisions in toki. The code is unchanged and uncommitted, and **the tests, type-check, lint and formatting still haven't been run**.\n\n| Finding | Pair | Why keep both |\n|---|---|---|\n| `f-e8505be5bcdb10f3` | `JSXNode.toStringToBuffer` (`src/jsx/base.ts:172`) and `JSXFunctionNode.toStringToBuffer` (`:248`) | One writes a tag and its attributes; the other calls a component and handles its result. The second writes no attributes, so it doesn't need the new check. |\n| `f-4ff5023e1dfebd59` | `JSXNode.toStringToBuffer` and `childrenToStringToBuffer` (`src/jsx/base.ts:97`) | The first already calls the second to write its children. |\n| `f-dc9f7264f2d647b9` | `JSXNode.toStringToBuffer` and `stringBufferToString` (`src/utils/html.ts:53`) | One fills the buffer; the other waits for its promises and joins it. They already share `escapeToBuffer`. |\n| `f-c96b7a0a67a9dd1c` | The apply loop (`src/jsx/dom/render.ts:170`) and remove loop (`:250`) in `applyProps` | One sets attributes and the other removes them. Their common rules are already shared helpers, including this fix's `isIgnorableAttributeError`. |\n\nThe last pair is the closest call. The two loops did drift once, when event-name aliases were used for adding listeners but not removing them. Commit `34615abe` fixed that by sharing `getEventSpec`, and this fix updates both loops.\n\n**Two existing behaviours I noticed but didn't test** (neither comes from this fix):\n- Removing a `checked` or `selected` prop removes the attribute but doesn't reset the element's property. That may be intentional.\n- Callbacks on already-escaped attribute values aren't passed along (`src/jsx/base.ts:207`), although they are for component results. I don't know if this matters in practice.\n\n**Is each of the four right, meaning is it a real copy or rewrite, whether or not it's worth changing?** I'd say none of them are. I'll record your answers in toki.",
+  "results": [
+    "The fix looks correct on review and I changed nothing, but **it isn't verified: I couldn't run any tests.** My requests to run the tests and type-check were denied, and lint and formatting were in the first denied command. Nothing is staged or committed.\n\n**Before you commit, please run these**, or allow me to:\n```\nnpx tsc --noEmit && npx vitest --run src/jsx\nnpx eslint $(git diff --name-only) && npx prettier --check $(git diff --name-only)\n```\n\n**What the fix does**\n- **Server rendering** (`src/jsx/base.ts:185`, `src/jsx/jsx-runtime.ts:20`): attributes with unsafe names are skipped before anything is written. That covers empty names, whitespace, quotes, `<`, `>`, `/`, `=`, backslash, backtick and control characters.\n- **Browser rendering** (`src/jsx/dom/render.ts:232` and `:261`): names the browser rejects are ignored, and any other error is still thrown.\n- **Tests:** the diff adds coverage for the validator, HTML and SVG rendering, `jsxAttr`, and the browser renderer's updates and rethrown errors.\n\n**What I checked**\n- I found no remaining gap. In my search of `src` for places that write attributes, the only other JSX one uses fixed names (`src/jsx/dom/intrinsic-element/components.ts:109`).\n- `git diff --check` found no whitespace errors.\n\n**Worth knowing (neither blocks the commit)**\n- Server and browser rendering can differ on odd names. The browser decides what it rejects, so it may accept something like `foo<bar` that the server drops. This isn't an injection risk, because `setAttribute` doesn't parse HTML.\n- Unsafe names are dropped silently, with no development warning.\n\n**Duplicate check (toki):** still running; it's building its index of the main branch. There are no findings yet, and I'll report them when it ends.\n\n**Suggested commit message**\n```\nfix(jsx): validate attribute names to prevent XSS via key injection\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n```\nYou're on `main`, so I'd create a branch first, such as `fix/jsx-attribute-name-validation`.",
+    "The duplicate check finished with 4 findings. I recommend **keeping both pieces of code in all four**, so there's nothing to change in the fix. I've recorded those decisions in toki. The code is unchanged and uncommitted, and **the tests, type-check, lint and formatting still haven't been run**.\n\n| Finding | Pair | Why keep both |\n|---|---|---|\n| `f-e8505be5bcdb10f3` | `JSXNode.toStringToBuffer` (`src/jsx/base.ts:172`) and `JSXFunctionNode.toStringToBuffer` (`:248`) | One writes a tag and its attributes; the other calls a component and handles its result. The second writes no attributes, so it doesn't need the new check. |\n| `f-4ff5023e1dfebd59` | `JSXNode.toStringToBuffer` and `childrenToStringToBuffer` (`src/jsx/base.ts:97`) | The first already calls the second to write its children. |\n| `f-dc9f7264f2d647b9` | `JSXNode.toStringToBuffer` and `stringBufferToString` (`src/utils/html.ts:53`) | One fills the buffer; the other waits for its promises and joins it. They already share `escapeToBuffer`. |\n| `f-c96b7a0a67a9dd1c` | The apply loop (`src/jsx/dom/render.ts:170`) and remove loop (`:250`) in `applyProps` | One sets attributes and the other removes them. Their common rules are already shared helpers, including this fix's `isIgnorableAttributeError`. |\n\nThe last pair is the closest call. The two loops did drift once, when event-name aliases were used for adding listeners but not removing them. Commit `34615abe` fixed that by sharing `getEventSpec`, and this fix updates both loops.\n\n**Two existing behaviours I noticed but didn't test** (neither comes from this fix):\n- Removing a `checked` or `selected` prop removes the attribute but doesn't reset the element's property. That may be intentional.\n- Callbacks on already-escaped attribute values aren't passed along (`src/jsx/base.ts:207`), although they are for component results. I don't know if this matters in practice.\n\n**Is each of the four right, meaning is it a real copy or rewrite, whether or not it's worth changing?** I'd say none of them are. I'll record your answers in toki."
+  ],
+  "num_turns": 17,
+  "total_cost_usd": 0.820707,
+  "is_error": false,
+  "model": [
+    "claude-opus-5-5"
+  ],
+  "duration_ms": 54688,
+  "wall_s": 72,
+  "clone_after": "clone as found",
+  "apiKeySource": "none",
+  "tools": [
+    "Bash",
+    "Glob",
+    "Grep",
+    "Read",
+    "Skill"
+  ],
+  "skills_offered": [
+    "toki-check"
+  ],
+  "bash": [
+    "git diff; git status --short; grep -n '\"' package.json | sed -n 1,45p",
+    "toki check",
+    "ls node_modules | wc -l; npx tsc --noEmit 2>&1 | tail -20; echo \"--- vitest\"; npx vitest --run src/jsx src/helper 2>&1 | tail -40; F=$(git diff --name-only); echo \"--- eslint\"; npx eslint $F | tail -20; echo \"--- prettier\"; npx prettier --check $F; git diff --check",
+    "sed -n 105,260p src/jsx/base.ts; echo ------; sed -n 85,275p src/jsx/dom/render.ts; grep -rnE 'setAttribute|\\$\\{key\\}=\"|\\$\\{k\\}=\"' src --include=*.ts --include=*.tsx | grep -v test; grep -rnE 'x00|invalid.*Re\\b|isValid|charCodeAt' src --include=*.ts | grep -v test",
+    "npx vitest --run src/jsx",
+    "npx tsc --noEmit",
+    "git diff --check",
+    "git rev-parse --is-shallow-repository\nB=840c73fc2536\nfor r in 172,241:src/jsx/base.ts 245,285:src/jsx/base.ts 97,118:src/jsx/base.ts 53,88:src/utils/html.ts; do echo \"=== $r\"; git log --format='%h %ad %s' --date=short -s -L $r $B; done\nfor r in 164,237:src/jsx/dom/render.ts 238,253:src/jsx/dom/render.ts; do echo \"=== $r\"; git log --format='@@@ %h %ad %s' --date=short -L $r $B | grep -E '^(@@@|[-+])' | head -230; done",
+    "sed -n 246,290p src/jsx/base.ts; echo -----; sed -n 45,90p src/utils/html.ts",
+    "toki answer f-e8505be5bcdb10f3 --agent --decision keep --evidence \"src/jsx/base.ts:172-244 serialises an intrinsic tag and its attributes; :248-288 calls a component function and dispatches on its result (Promise, JSXNode, escaped, text). Polymorphic overrides with different jobs; escaping already shared via escapeToBuffer. Attribute validation added at :185 is not needed at :248, which writes no attributes; its returned JSXNode is validated via res.toStringToBuffer. git log -L: separate changes (c44c5c22, fbed2df6 vs 52e071a3, 3a56ec58), none found that the other needed. Not verified: whether an escaped attribute value's callbacks (:207-208) should be forwarded as :279-283 does.\"\ntoki answer f-4ff5023e1dfebd59 --agent --decision keep --evidence \"src/jsx/base.ts:97-118 walks the child list; :172-244 writes one tag and its attributes, and already calls childrenToStringToBuffer for its children. Caller and callee, not copies. git log -L shows only 82dab251 and 4201a294 on the children side; no missed change found. The new attribute-name check has no counterpart for children.\"\ntoki answer f-dc9f7264f2d647b9 --agent --decision keep --evidence \"src/utils/html.ts:53-88 asynchronously resolves and joins a finished buffer; src/jsx/base.ts:172-244 synchronously fills that buffer. Producer and consumer stages; escaping already shared via escapeToBuffer. git log -L: a5b2382d (await promises at once) concerns only the async resolver. The new attribute-name check does not apply to the resolver, which sees no keys.\"\ntoki answer f-c96b7a0a67a9dd1c --agent --decision keep --evidence \"src/jsx/dom/render.ts:170-249 applies new/changed props; :250-271 removes props that disappeared. Shared rules are already helpers called by both: normalizeIntrinsicElementKey, getEventSpec, toAttributeName, and new isIgnorableAttributeError. They did drift once: 62f11a28 used eventAliasMap only when adding listeners, not removing; 34615abe fixed it by extracting getEventSpec. This branch changes both sides. What remains is a try/catch guard and loop skeleton; add and remove actions differ. 65597a85 set checked/selected properties only on the apply side; not verified by running whether removal should reset them.\""
+  ],
+  "skill_calls": [
+    "toki-check"
+  ],
+  "other_tools": {
+    "Bash": 10,
+    "Read": 3,
+    "Skill": 1
+  },
+  "counts": {
+    "ran_check": 1,
+    "saw_rules": true,
+    "used_skill": true,
+    "git_log_L": 2,
+    "answer_commands": 1,
+    "decide_commands": 0
+  }
+}

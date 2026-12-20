@@ -22,7 +22,7 @@ from fakes import FakeEmbedder, FakeParser
 from fixtures import GitFixture
 from test_pipeline import SUM_PRICES
 
-from toki import cli, pipeline
+from toki import cli, commands, pipeline
 from toki.adapters import files, home
 from toki.adapters.files import load_config, read_config
 from toki.adapters.sqlite_store import SqliteStore
@@ -482,28 +482,75 @@ def test_v5_keeps_a_build_package_and_migration_code_and_drops_their_output() ->
         assert not path_excluded(path, v4) and not path_excluded(path, v5), path
 
 
-def test_instructions_prints_the_shipped_text(capsys: pytest.CaptureFixture[str]) -> None:
-    """A6: when to run `toki check`, how to decide a finding, how to record the answers."""
+def test_instructions_prints_the_shipped_section(capsys: pytest.CaptureFixture[str]) -> None:
+    """ADR-0042 d2: when to run `toki check`, that it only reports, to follow the rules it
+    prints, what to do when it prints none, to list every finding, and nothing changes
+    without the user's yes; short, and none of the decision rules."""
     assert cli.main(["instructions"]) == 0
     out, err = capsys.readouterr()
     assert out == (CONFIGS.parent / "instructions.md").read_text(encoding="utf-8")
     assert err == ""
     # A blank line first, so `>> CLAUDE.md` starts a heading even after a last line with no newline.
-    assert out.startswith("\n## ") and out.endswith("\n")
-    for needed in ("toki check\n", "--main", "Decide each finding", "toki answer", "--agent"):
-        assert needed in out
+    assert out.startswith("\n## Duplicate check (toki)\n") and out.endswith("\n")
+    assert len(out.strip("\n").splitlines()) <= 25
+    prose = " ".join(out.split())
+    for needed in (
+        "start `toki check`",
+        "--main <branch>",
+        "It reports only",
+        "Never commit, or treat the branch as blocked or cleared, because of it.",
+        "`failed` or `not checked`",
+        "follow those rules",
+        "`toki instructions --decide`",
+        "older than this section",
+        "List every finding in your report",
+        "change nothing because of a finding without the user's yes",
+    ):
+        assert needed in prose, needed
+    for rule in ("Keep both is the default", "git log -L", "--agent", "Families"):
+        assert rule not in out
+    for barred in ("the judge", "judge's", "verdict", "scope", "Anthropic"):
+        assert barred not in out
+
+
+def test_instructions_decide_prints_the_shipped_rules(capsys: pytest.CaptureFixture[str]) -> None:
+    """ADR-0042 d3 and d4: the decision rules alone; they keep what ADR-0035 d6 kept, the
+    history question, both `toki answer` forms and the report."""
+    assert cli.main(["instructions", "--decide"]) == 0
+    out, err = capsys.readouterr()
+    assert out == (CONFIGS.parent / "deciding.md").read_text(encoding="utf-8")
+    assert err == "" and out.endswith("\n") and "## Duplicate check" not in out
+    prose = " ".join(out.split())
+    for needed in (
+        "Decide each finding",
+        "Keep both is the default.",
+        "Recommend reuse or extract only when both hold, with evidence",
+        "Decide each finding on its pair.",
+        "you may recommend extracting that part, when (1) and (2) hold for the part",
+        "you may propose one abstraction for the family, but only when both hold",
+        "Change nothing because of a finding without the user's yes.",
+        "git log -L <start>,<end>:<file> <base>",
+        "Say what you could not verify.",
+        "toki answer <finding> --agent --decision reuse|extract|keep",
+        "toki answer <finding> right|wrong",
+        "List every finding in your report",
+    ):
+        assert needed in prose, needed
     # ADR-0035 d2: findings are facts; ADR-0034 d2: no command sends code to a model.
     for fact in ("compared with", "proof", "cosine <score> (<model>)", "company:"):
         assert fact in out
     for barred in ("the judge", "judge's", "verdict", "scope", "Anthropic"):
         assert barred not in out
+    # The decisions the rules name are the ones `toki answer --decision` accepts.
+    assert "|".join(commands.DECISIONS) in out
 
 
-def test_the_instruction_text_names_no_checkout_and_no_harness(
-    capsys: pytest.CaptureFixture[str],
+@pytest.mark.parametrize("extra", [[], ["--decide"]])
+def test_the_instruction_texts_name_no_checkout_and_no_harness(
+    extra: list[str], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """A6: the installed command only, so the text fits any repository on any machine."""
-    cli.main(["instructions"])
+    """A6: the installed command only, so the texts fit any repository on any machine."""
+    cli.main(["instructions", *extra])
     out = capsys.readouterr().out
     for barred in ("~/", "/home/", "Projects", ".venv", "scripts/", "review.py", "uv run"):
         assert barred not in out

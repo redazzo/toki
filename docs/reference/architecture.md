@@ -71,9 +71,12 @@ when the repository has no `.toki/config.toml` of its own). Older ones still loa
 judge keys are ignored with a warning (ADR-0035, decision 11). `adapters/files.py`
 reads them, and the repository's file
 ([configuration reference](./configuration.md#versions)). `src/toki/instructions.md` is
-package data too: the instruction `toki instructions` prints for a repository's `CLAUDE.md`
+package data too: the section `toki instructions` prints for a repository's `CLAUDE.md`
 or `AGENTS.md`, read by the same module
-([guide](../guides/checking-a-diff.md#add-the-check-to-a-repository)).
+([guide](../guides/checking-a-diff.md#add-the-check-to-a-repository)); so is
+`src/toki/deciding.md`, the decision rules `toki check` prints after its findings, and
+`src/toki/skill.md`, the skill `toki setup` may write
+([ADR-0042](../decisions/0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md)).
 
 Outside the package:
 

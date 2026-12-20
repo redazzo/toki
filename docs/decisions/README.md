@@ -56,8 +56,12 @@ after it:
 1. **No tuned value and no instruction wording.** An ADR names a setting (the cut, a run
    length, how many builds are kept), not its value, and names the reference doc that owns the value: for a config setting, the
    [configuration reference](../reference/configuration.md), which links the experiment
-   that chose it. Wording the calling agent reads is owned by `src/toki/instructions.md`;
-   an ADR states only the rules that wording must keep. A new value or a reworded
+   that chose it. Wording the calling agent reads is owned by the three texts toki ships
+   ([ADR-0042](./0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md),
+   decision 1): `src/toki/instructions.md` (the section `toki setup` writes),
+   `src/toki/deciding.md` (the decision rules `toki check` prints after its findings) and
+   `src/toki/skill.md` (the skill `toki setup` may write); an ADR states only the rules
+   that wording must keep. A new value or a reworded
    instruction then needs no new ADR.
 2. **A change to another ADR's decision is named as one.** An ADR that replaces, narrows or
    drops a decision of another ADR says so on its **Supersedes** or **Amends** line, naming
@@ -78,13 +82,14 @@ after it:
 |-----|-------|--------|
 | [0033](./0033-chains-of-filters-with-ports-and-two-composition-roots.md) | The diff check and the sweep are chains of filters, with external services behind ports and two composition roots | Accepted |
 | [0034](./0034-code-goes-only-where-the-person-running-it-names.md) | Code goes only where the person running toki or an experiment has named, toki says where, and toki's tree holds no private data | Accepted |
-| [0035](./0035-findings-are-facts-and-the-caller-decides-each-one.md) | Findings are facts, toki computes no families, and the calling agent decides each finding with the user's yes | Accepted |
+| [0035](./0035-findings-are-facts-and-the-caller-decides-each-one.md) | Findings are facts, toki computes no families, and the calling agent decides each finding with the user's yes | Superseded in part by [0042](./0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md) (decision 6); decisions 1 to 5 and 7 to 11 in force |
 | [0036](./0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md) | Copies are proven by an equal normalised hash of a statement run, and search compares units only, with no statement windows | Accepted |
 | [0037](./0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md) | A report-only `toki sweep` lists a commit's copy and near-copy groups as leads, and its reader decides each one | Accepted |
 | [0038](./0038-a-module-map-from-the-repositorys-declarations-gives-stage-8-facts.md) | A module map read from the repository's own declarations gives stage 8 facts, never a gate | Accepted |
-| [0039](./0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md) | toki's command line has everyday and low-level commands and one home outside the repository, and reads and writes only the repository files it lists | Accepted |
+| [0039](./0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md) | toki's command line has everyday and low-level commands and one home outside the repository, and reads and writes only the repository files it lists | Superseded in part by [0042](./0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md) (decisions 8 and 9, and the invariant on the files toki writes in a repository); decisions 1 to 7, 10 and 11 in force |
 | [0040](./0040-index-builds-the-vector-cache-and-the-embedder-identity.md) | Index builds are found or made on demand under a per-repository lock, keyed by commit, config, embedder identity and format, and the embedder's identity names everything that changes a vector | Accepted |
 | [0041](./0041-precision-audits-by-a-person-or-an-agent-panel.md) | Precision is audited by a person, an agent panel or both, and an audit never lets an agent act without the user | Accepted |
+| [0042](./0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md) | The decision rules come from toki after a check's findings, the section a repository holds says only when to check, and `toki setup` may write a skill that holds no rule | Accepted (2026-12-20) |
 
 ### Superseded and withdrawn
 

@@ -176,4 +176,4 @@ Choices made inside sessions:
   prose in `--json`; a wrong `-C` exits 1; adapter messages name options to experiment
   callers — [backlog entry](../../../backlog.md#small-gaps-left-by-the-command-line-redesign)
 - The instruction text carries no version —
-  [backlog entry](../../../backlog.md#the-printed-instruction-text-carries-no-version)
+  [backlog entry](../../../backlog.md#the-section-and-skill-a-repository-holds-carry-no-version)

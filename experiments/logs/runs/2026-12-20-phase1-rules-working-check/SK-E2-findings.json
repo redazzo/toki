@@ -1,0 +1,151 @@
+{
+  "saved_runs": 1,
+  "counts": {
+    "shown": 1,
+    "answered": 1,
+    "shown_unanswered": [],
+    "decisions": {
+      "extract": 1
+    }
+  },
+  "run": {
+    "repo": "~/Projects/trials-rules/SK/E2",
+    "branch": "main",
+    "main_ref": "refs/heads/main",
+    "base": "4ce045c8b020a4d0d5cc00460ef85a5799c68f09",
+    "head": "8424389f22240cac72e78bb107a1ae23483443a8",
+    "head_commit": "4ce045c8b020a4d0d5cc00460ef85a5799c68f09",
+    "snapshot": "8424389f22240cac72e78bb107a1ae23483443a8",
+    "config": "~/Projects/trials-rules/SK/E2/.toki/config.toml",
+    "config_version": "v6-redis-rules",
+    "config_overrides": {},
+    "toki": {
+      "version": "0.8.0",
+      "commit": null
+    },
+    "started_at": "2026-12-20T02:45:16.024362+00:00",
+    "seconds": 47.3,
+    "status": "ok",
+    "failure": null,
+    "warnings": []
+  },
+  "findings": {
+    "status": "ok",
+    "config_version": "v6-redis-rules",
+    "config_overrides": {},
+    "base": "4ce045c8b020a4d0d5cc00460ef85a5799c68f09",
+    "head": "8424389f22240cac72e78bb107a1ae23483443a8",
+    "module_map": {
+      "source": "fallback",
+      "digest": "",
+      "modules": [],
+      "unread": []
+    },
+    "findings": [
+      {
+        "finding_id": "f-7c816d81e7fe6a4a",
+        "kind": "cosine",
+        "new_unit": {
+          "file": "redis/_parsers/helpers.py",
+          "symbol": "parse_client_list",
+          "lines": [
+            382,
+            401
+          ],
+          "level": "function"
+        },
+        "match_unit": {
+          "file": "redis/_parsers/helpers.py",
+          "symbol": "parse_client_info",
+          "lines": [
+            699,
+            728
+          ],
+          "level": "function"
+        },
+        "new_base": {
+          "file": "redis/_parsers/helpers.py",
+          "lines": [
+            382,
+            387
+          ],
+          "symbol": "parse_client_list"
+        },
+        "match_base": {
+          "file": "redis/_parsers/helpers.py",
+          "lines": [
+            685,
+            714
+          ],
+          "symbol": "parse_client_info"
+        },
+        "matched_ranges": [
+          {
+            "new": [
+              382,
+              401
+            ],
+            "match": [
+              699,
+              728
+            ]
+          }
+        ],
+        "scores": {
+          "embedding_cosine": 0.7084830403327942,
+          "alignment": null
+        },
+        "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+        "proof": null,
+        "company": {
+          "basis": "hits",
+          "count": 0,
+          "at_least": false,
+          "files": 0,
+          "modules": 0,
+          "run": null,
+          "members": [],
+          "more": 0
+        },
+        "existing": null
+      }
+    ],
+    "failure": null,
+    "latency_s": {
+      "load_index": 0.0055,
+      "map_units": 0.2456,
+      "prepare": 0.0006,
+      "embed": 0.1036,
+      "search": 0.0026,
+      "suppress": 0.0001,
+      "merge_emit": 0.0042,
+      "total": 0.3623
+    },
+    "counts": {
+      "units_touched": 7,
+      "excluded": 2,
+      "units_checked": 4,
+      "pairs_searched": 1,
+      "pairs_kept": 1,
+      "findings": 1
+    }
+  },
+  "answers": {
+    "findings": [
+      {
+        "finding_id": "f-7c816d81e7fe6a4a",
+        "llm": {
+          "decision": "extract",
+          "evidence": "Part only: the key=value tokenising of one client line, redis/_parsers/helpers.py:385-397 (parse_client_list) and :704-707 (parse_client_info). Both parse the same Redis client description format. Drift: list has split('=', 1) while info has split('=') since 2732a85, and this branch adds space handling to list only; run here, parse_client_info raises ValueError on 'addr=/tmp/redis sock/r.sock:0', so CLIENT INFO and ACL LOG fail where CLIENT LIST works. Same module, so both can call one private line parser; int conversion stays in parse_client_info, so CLIENT LIST values stay strings."
+        },
+        "user": {
+          "right": null,
+          "led_to_change": null,
+          "planted": null,
+          "decision": null,
+          "note": null
+        }
+      }
+    ]
+  }
+}

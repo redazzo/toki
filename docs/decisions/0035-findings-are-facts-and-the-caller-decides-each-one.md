@@ -6,7 +6,9 @@ status: current
 
 # ADR-0035: Findings are facts, toki computes no families, and the calling agent decides each finding with the user's yes
 
-- **Status:** Accepted (2026-12-20), on the user's approval of the rationalisation plan
+- **Status:** Superseded in part by [ADR-0042](./0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md) (decision 6; 2026-12-20);
+  decisions 1 to 5 and 7 to 11 in force. Accepted (2026-12-20), on the user's approval of
+  the rationalisation plan
   that day and of its decision D2 (tuned values and instruction wording move out of ADRs).
   Written under autopilot; the user reads the text in the effort's report, and the merge
   answer is the acceptance.

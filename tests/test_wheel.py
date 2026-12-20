@@ -1,5 +1,5 @@
 """The built wheel, installed with no checkout on the path (A1): `toki check` is in it, and
-so are the config it runs under by default and the instruction text (A6).
+so are the config it runs under by default, the instruction texts (A6) and the skill.
 
 The wheel is installed with `--no-deps` into a fresh environment, which borrows this
 environment's other packages through a `.pth` file. Nothing is resolved or downloaded, so
@@ -59,9 +59,21 @@ def test_check_is_a_command_of_the_installed_tool(installed: Path, tmp_path: Pat
     assert "--commits" in out and "--main" in out and "--wait" in out and "-C PATH" in out
 
 
-def test_the_installed_tool_prints_its_instruction_text(installed: Path, tmp_path: Path) -> None:
-    out = _run([str(installed / "toki"), "instructions"], tmp_path)
-    assert out == (CHECKOUT / "src" / "toki" / "instructions.md").read_text(encoding="utf-8")
+@pytest.mark.parametrize(
+    ("extra", "text"), [([], "instructions.md"), (["--decide"], "deciding.md")]
+)
+def test_the_installed_tool_prints_its_instruction_texts(
+    installed: Path, tmp_path: Path, extra: list[str], text: str
+) -> None:
+    out = _run([str(installed / "toki"), "instructions", *extra], tmp_path)
+    assert out == (CHECKOUT / "src" / "toki" / text).read_text(encoding="utf-8")
+
+
+def test_the_installed_package_holds_the_skill(installed: Path, tmp_path: Path) -> None:
+    """ADR-0042 d6: the skill `toki setup` writes ships in the wheel."""
+    code = "from toki.adapters import files; print(files.skill_text(), end='')"
+    out = _run([str(installed / "python"), "-c", code], tmp_path)
+    assert out == (CHECKOUT / "src" / "toki" / "skill.md").read_text(encoding="utf-8")
 
 
 def test_the_installed_history_finds_its_default_config(installed: Path, tmp_path: Path) -> None:

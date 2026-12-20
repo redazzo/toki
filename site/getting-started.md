@@ -40,17 +40,22 @@ cd path/to/repo
 toki setup
 ```
 
-`toki setup` detects your main branch and source directories, then previews two files and
-asks for confirmation before writing them:
+`toki setup` detects your main branch and source directories, then previews up to three
+files and asks for confirmation before writing each one:
 
 - **`.toki/config.toml`**: Your repo's config, extending the default `v6` preset (which works
   for both TypeScript and Python) and listing your source roots. See
   [Configuration](configuration.md).
-- **A "Duplicate check (toki)" section in `CLAUDE.md` or `AGENTS.md`**: Instructs your coding
-  agent to run `toki check` before proposing a commit, defines how to evaluate each finding,
-  forbids changes without your approval, and specifies how to log decisions.
+- **A "Duplicate check (toki)" section in `CLAUDE.md` or `AGENTS.md`**: About 20 lines that
+  tell your coding agent to run `toki check` before proposing a commit, follow the decision
+  rules it prints, list every finding in its report, and change nothing without your
+  approval. The rules themselves ship with toki and arrive with each check's findings, so
+  they stay current without editing your repo.
+- **A Claude Code skill, `.claude/skills/toki-check/SKILL.md`** (with `CLAUDE.md` only):
+  Runs the check and follows the rules it prints. It holds no rules of its own. Skip it with
+  `--no-skill`.
 
-`toki setup` never commits automatically—review and commit both files yourself. It finishes
+`toki setup` never commits automatically—review and commit the files yourself. It finishes
 by running `toki status`, which prints either `ready` or a list of issues with fixes.
 
 ## 3. Sweep an existing codebase first
@@ -93,9 +98,11 @@ malformed CLI command or an unusable home directory returns exit code `2`.
 ## 5. Let coding agents run checks
 
 Once `CLAUDE.md` or `AGENTS.md` is updated, your coding agent will run `toki check` in the
-background whenever code is ready to commit. For each finding, the agent inspects both units
+background whenever code is ready to commit. When there are findings, the check's output ends
+with the decision rules, and the agent follows them: for each finding, it inspects both units
 and their git history, decides `reuse`, `extract`, or `keep` with supporting evidence, and
-logs its decision via `toki answer`.
+logs its decision via `toki answer`. To read the rules yourself, run
+`toki instructions --decide`.
 
 In its final report, the agent lists every finding and asks you whether each one is a genuine
 clone. Record your own verdict with:
@@ -115,11 +122,12 @@ uv tool uninstall toki                                            # uninstall
 ```
 
 After upgrading, re-run `toki setup` in each repo: it preserves your `.toki/config.toml` and
-updates the agent instructions to the latest version.
+updates the agent instructions and skill to the latest version. The decision rules need no
+re-run: they come from the installed toki with each check.
 
 Uninstalling leaves indexes and saved runs in `~/.local/share/toki` and model weights in
 `~/.cache/huggingface`. Delete those directories manually to reclaim disk space, and remove
-`.toki/config.toml` and the toki section from your repos.
+`.toki/config.toml`, the toki section and `.claude/skills/toki-check/` from your repos.
 
 For full details, see
 [Install toki as a tool](https://github.com/redazzo/toki/blob/main/docs/guides/installing-toki.md).

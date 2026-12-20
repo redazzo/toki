@@ -1,0 +1,4 @@
+# Rules working check (2026-12-20): the caller rerun's config-redis-py.toml, version renamed.
+extends = "v6"
+version = "v6-redis-rules"
+source_roots = ["redis"]

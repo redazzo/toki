@@ -1,8 +1,8 @@
 """The command line's own files: the versioned TOML config it reads (a file, one the package
-ships, or the repository's own `.toki/config.toml`), the instruction text the package ships,
-the JSON it writes, and the two files `toki setup` writes in a repository: its
-`.toki/config.toml` and the toki section of its `CLAUDE.md` or `AGENTS.md` (ADR-0039,
-decision 8).
+ships, or the repository's own `.toki/config.toml`), the three texts the package ships for a
+coding session (the section, the decision rules and the skill; ADR-0042, decision 1), the
+JSON it writes, and the files `toki setup` writes in a repository: its `.toki/config.toml`,
+the toki section of its `CLAUDE.md` or `AGENTS.md`, and the skill (ADR-0042, decision 6).
 
 Kept in `adapters/` because file I/O stays out of the rest of the package (CLAUDE.md,
 Boundaries). No port: only `cli.py`, `commands.py` and `adapters/home.py` (and `experiments/`,
@@ -28,8 +28,14 @@ _checks = TableChecks(ConfigError)
 # The versioned configs the package ships (`src/toki/configs/v<N>.toml`), in the wheel too.
 _SHIPPED = resources.files("toki") / "configs"
 _SUFFIX = ".toml"
-# The instruction a repository puts in its `CLAUDE.md` or `AGENTS.md`, in the wheel too.
+# The section a repository puts in its `CLAUDE.md` or `AGENTS.md`, in the wheel too.
 _INSTRUCTIONS = resources.files("toki") / "instructions.md"
+# The decision rules `toki check` prints after its findings (ADR-0042, decision 3).
+_DECISION_RULES = resources.files("toki") / "deciding.md"
+# The skill `toki setup` may write, and where it goes in a repository (ADR-0042, decisions
+# 5 and 6): toki's whole file, holding no decision rule.
+_SKILL = resources.files("toki") / "skill.md"
+SKILL_FILE = Path(".claude") / "skills" / "toki-check" / "SKILL.md"
 # A repository's own config, at its root, used when no `--config` is given (ADR-0039, d6).
 REPOSITORY_CONFIG = Path(".toki") / "config.toml"
 # The table of a repository's config that says what toki needs to know of the repository
@@ -213,8 +219,19 @@ def _toml(text: str, source: str) -> dict[str, Any]:
 
 
 def instructions_text() -> str:
-    """The instruction text the package ships, as `toki instructions` prints it."""
+    """The section the package ships, as `toki instructions` prints it."""
     return _INSTRUCTIONS.read_text(encoding="utf-8")
+
+
+def decision_rules_text() -> str:
+    """The decision rules the package ships: how to decide and record each finding, as
+    `toki check` prints them after its findings and `toki instructions --decide` alone."""
+    return _DECISION_RULES.read_text(encoding="utf-8")
+
+
+def skill_text() -> str:
+    """The skill the package ships, as `toki setup` writes it to `SKILL_FILE`."""
+    return _SKILL.read_text(encoding="utf-8")
 
 
 def has_instructions(text: str) -> bool:
