@@ -1,4 +1,4 @@
-"""Stage 8, `merge_emit`: whole-unit ranges (ADR-0027), the changed-line filter (F1),
+"""Stage 8, `merge_emit`: whole-unit ranges (ADR-0035), the changed-line filter (F1),
 merging to the widest region (F9), the facts a finding gives, and outcome events (F12)."""
 
 import json
@@ -118,7 +118,7 @@ def _run(pairs: list[Pair], config: Config = CONFIG) -> tuple[list[object], Fake
     return list(merge_emit(pairs, store, config, F14)), store
 
 
-# Whole-unit ranges (ADR-0027, decision 3) -----------------------------------------------------
+# Whole-unit ranges (ADR-0035, decision 3) -----------------------------------------------------
 
 MODIFIED = replace(NEW, change=Change.MODIFIED, changed_lines=(LineRange(25, 27),))
 
@@ -294,7 +294,7 @@ def test_distinct_targets_are_not_merged() -> None:
 
 
 def test_whole_unit_pairs_merge_to_the_function() -> None:
-    """ADR-0027: with alignment off, a function and its block on one target merge, and the
+    """ADR-0035: with alignment off, a function and its block on one target merge, and the
     function's whole range is the wider."""
     fn, block = _pair(NEW, OLD, source=None), _pair(LOOP, OLD, source=None)
     (finding,) = merge_emit([block, fn], FakeStore(), CONFIG, F14)
@@ -479,7 +479,7 @@ def test_reference_doc_schema_matches_to_dict() -> None:
     assert example["kind"] in {"cosine", "proof"}
 
 
-# Proven pairs (ADR-0017) ---------------------------------------------------------------------
+# Proven pairs (ADR-0036) ---------------------------------------------------------------------
 
 PROOF = Proof(ProofForm.VERBATIM, 2, mr((12, 15), (102, 105)))
 PROVEN = replace(

@@ -1,6 +1,6 @@
 """One structured model call through the `claude` CLI in print mode, on the user's Claude
 subscription (D14), for `experiments/llm.py`: the one module that runs the `claude` CLI
-(ADR-0007, decision 1; ADR-0027, decision 20). It sat in the package's adapters until the
+(ADR-0034, decision 6). It sat in the package's adapters until the
 judge went (ADR-0027); the package now runs no `claude` CLI and sends code to no model.
 
 The call is blind: it runs in a fresh empty directory with no built-in tools, no settings

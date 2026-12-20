@@ -1,5 +1,5 @@
 """`toki status` (A12): real git and SQLite; the embedder's readiness faked, so no model is
-loaded and nothing is called. There is no judge to report (ADR-0027, A8)."""
+loaded and nothing is called. There is no judge to report (ADR-0035, A8)."""
 
 import json
 import sqlite3
@@ -64,7 +64,7 @@ def test_a_ready_repository_reports_each_thing_and_no_judge_or_anthropic(
         assert f"\n  {label}" in out
     words = " ".join(out.split())  # long lines wrap
     assert "not made yet" in words and "none built yet" in words
-    assert "judge" not in words and "Anthropic" not in words  # A8, ADR-0027
+    assert "judge" not in words and "Anthropic" not in words  # A8; ADR-0034, decision 2
 
     code, document = repo.document(capsys)
     assert code == 0 and document["status"] == "ok"
@@ -213,7 +213,7 @@ def test_a_repositorys_own_config_is_named_with_what_it_sets(
 def test_a_judge_key_in_the_repositorys_config_is_a_problem_in_status_and_setup(
     repo: Repo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """ADR-0027, decision 7: the warning reaches `status --json` and `setup`, not only stderr."""
+    """ADR-0035, decision 11: the warning reaches `status --json` and `setup`, not only stderr."""
     repo.fx.write(".toki/config.toml", 'extends = "v6"\njudge_backend = "api"\n')
     where = ["-C", str(repo.fx.root), "--home", str(repo.home)]
     cli.main(["status", "--json", *where])

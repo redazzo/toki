@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # Upgrade toki on a repository in use
@@ -21,7 +21,7 @@ What carries across an upgrade, and what does not:
   ([the SQLite store](../reference/diff-check-pipeline.md#the-sqlite-store)).
 - **An index rebuilds by itself when it must.** An upgrade that changes what an index holds
   makes the first `check` or `sweep` build again, which takes a few minutes; nothing to do
-  ([ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md), decision 4).
+  ([ADR-0040](../decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decision 7).
 - **Saved runs are not migrated.** `toki history` counts the runs it can read and names the
   rest in one `skipped:` line.
 
@@ -143,9 +143,9 @@ On 2026-12-06 the commands were redesigned for everyday use
 [ADR-0022](../decisions/0022-index-builds-on-demand-under-a-lock.md)). Coming from a toki
 before it:
 
-- **`toki review` is now `toki check`**, and `toki review --tally` is `toki history`. The
-  old command prints that and exits 2, so a coding session whose instructions still name it
-  is not checked: run `toki setup` in each repository (step 3).
+- **`toki review` is now `toki check`**, and `toki review --tally` is `toki history`.
+  `toki review` is an unknown command and exits 2, so a coding session whose instructions
+  still name it is not checked: run `toki setup` in each repository (step 3).
 - **No command takes a data directory or the repository as an argument.** `--data`,
   `index`'s and `sweep`'s repository argument and `index --if-missing` are gone. Every
   command works on the repository it runs in, or the one `-C PATH` names, and keeps its data
@@ -193,9 +193,11 @@ yotadiff, with nothing running:
 The store was made by another version of toki, older or newer. Delete it with the command
 the message gives (step 2), or go back to the toki that made it (Undo it).
 
-### "toki: `toki review` is now `toki check`, …"
+### "toki: error: argument COMMAND: invalid choice: 'review' …"
 
-A command or a repository's instructions still name `toki review`. Run `toki check` (or
+A command or a repository's instructions still name `toki review`, which is now
+`toki check`. (A toki of version 0.7.1 or before printed "toki: `toki review` is now `toki
+check`, …" instead.) Run `toki check` (or
 `toki history` for `--tally`), and `toki setup` in the repository to replace its section.
 
 ### "toki <command>: bad config: …"

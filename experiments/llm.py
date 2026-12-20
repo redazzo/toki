@@ -1,11 +1,12 @@
 """One structured model call for the experiment scripts that generate data, through a chosen
-backend (D15, ADR-0014): `cli`, the `claude` CLI in print mode on the user's subscription
-(D14), or `api`, the Anthropic Messages API with the key `find_api_key` finds (D13).
+backend (D15; ADR-0034, decision 6): `cli`, the `claude` CLI in print mode on the user's
+subscription (D14), or `api`, the Anthropic Messages API with the key `find_api_key` finds (D13).
 
 Both take a system prompt, a user prompt and a JSON schema, and return the answer that
 matches the schema with the model that gave it. Source code sent here leaves the machine
-(N5): ADR-0014 allows it for a public target or a repository cleared under ADR-0007; data
-from a non-public repository stays outside toki's working tree.
+(N5): ADR-0034 lets it go from any target the person running the script names, who
+answers for it (decision 7); data from a non-public repository stays outside toki's
+working tree (decision 8).
 
 The `cli` call is blind (no tools, files, settings or MCP servers) and on the subscription:
 `experiments/claude_cli.py` does it, and owns the details. The `api` call has no

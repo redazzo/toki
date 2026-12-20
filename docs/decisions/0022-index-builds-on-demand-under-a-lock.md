@@ -1,12 +1,12 @@
 ---
 kind: decision
 date: 2026-12-06
-status: current
+status: superseded
 ---
 
 # ADR-0022: Index builds are made on demand under a per-repository lock, keyed by commit, config, embedder and format
 
-- **Status:** Accepted (2026-12-06), on the user's approval of the CLI redesign's spec and
+- **Status:** Superseded by [ADR-0040](./0040-index-builds-the-vector-cache-and-the-embedder-identity.md) (2026-12-20). Accepted (2026-12-06), on the user's approval of the CLI redesign's spec and
   plan. Written under autopilot before any code moved, with the open choices taken as
   recommended; the user sees the text in the effort's report. Amended 2026-12-08.
 - **Date:** 2026-12-06

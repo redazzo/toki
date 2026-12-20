@@ -1,9 +1,9 @@
-"""The module map: which module a file is in, and which modules may depend on which (ADR-0012).
+"""The module map: which module a file is in, and which modules may depend on which (ADR-0038).
 
 A pure value. `adapters/module_map.py` builds it from the repository's declarations;
 `ModuleMap.fallback` builds today's F14 rule (`module_of`). `pipeline.py` adds each module's
 public surface with `resolve_public`. Stage 8 reads the map for where each unit sits, the
-modules `company` counts and whether both sides may import `existing` (ADR-0027, decision 18).
+modules `company` counts and whether both sides may import `existing` (ADR-0038, decision 5).
 The design is in `docs/records/2026/2026-11-27-module-map/design.md`, section 2.
 """
 
@@ -31,7 +31,7 @@ class MapSource(StrEnum):
 
 class Dependency(StrEnum):
     """Whether one module may depend on another. Only an override module that lists
-    `depends_on` makes anything `forbidden` (ADR-0012, decision 4)."""
+    `depends_on` makes anything `forbidden` (ADR-0038, decision 4)."""
 
     ALLOWED = "allowed"
     FORBIDDEN = "forbidden"

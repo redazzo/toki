@@ -58,7 +58,7 @@ UNIT = Unit(
 BLOCK = Unit("src/a.ts", "f.if@1", Level.BLOCK, LineRange(2, 2), "if (x) {}", parent=UNIT.id)
 RUN_A = StatementRun(LineRange(2, 5), 31, "fp-a", "raw-a")
 RUN_B = StatementRun(LineRange(3, 6), 30, "fp-b", "raw-b")
-# A hash-only unit (ADR-0017): two runs, one shared with HASHED.
+# A hash-only unit (ADR-0036): two runs, one shared with HASHED.
 SHORT = replace(UNIT, symbol="g", runs=(RUN_A, RUN_B), hash_only=True)
 HASHED = replace(UNIT, file="src/b.ts", runs=(replace(RUN_A, lines=LineRange(7, 10)),))
 
@@ -270,7 +270,7 @@ def test_a_suppression_without_vectors_round_trips(store: Store) -> None:
 
 
 def test_a_proven_pairs_suppression_is_keyed_by_its_locations(store: Store) -> None:
-    """ADR-0017, decision 10: location ids, no vectors; the key is theirs, so another pair of
+    """ADR-0036, decision 10: location ids, no vectors; the key is theirs, so another pair of
     the same fingerprints does not find the entry."""
     entry = Suppression("fp", "fp", None, None, "intentional", "v0", "l-a", "l-b")
     store.add_suppression(entry)
@@ -385,7 +385,7 @@ def test_outcome_events_written_before_adr_0027_are_read_without_their_old_field
 def test_a_store_of_another_schema_is_refused_and_left_as_it_was(
     tmp_path: Path, version: int
 ) -> None:
-    """ADR-0022, decision 11: no upgrade; the message names the path, what deleting it
+    """ADR-0040, decision 12: no upgrade; the message names the path, what deleting it
     loses, and the command that deletes it."""
     path = tmp_path / "my data" / "store.sqlite"
     with SqliteStore(path) as s:

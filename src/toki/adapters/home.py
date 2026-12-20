@@ -1,12 +1,12 @@
 """Each repository's home under toki's own, and the I/O on it: the git calls on the repository
-checked, the snapshot commit, the lock, and the run folders (ADR-0021, decision 3).
+checked, the snapshot commit, the lock, and the run folders (ADR-0033, decision 3).
 
 The home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.local/share/toki`
 (`home_for`), and a repository's own directory under it is named by `repo_key`. Runs and builds
 quote private code, so a home inside the repository checked, or inside toki's own checkout, is
 refused. The lock (`locked`) is held
 shared by commands that use a build, side by side, and exclusive to make one; pruning asks
-`try_locked` first (ADR-0022, decisions 7 and 8). Nothing here opens a network connection or
+`try_locked` first (ADR-0040, decisions 10 and 11). Nothing here opens a network connection or
 calls a model (N5). No port: only `toki.commands`, `toki.cli`, `toki.pipeline` (the lock) and
 `experiments/` call it, and nothing swaps it, as with `files.py`.
 """
@@ -67,7 +67,7 @@ class StepError(Exception):
 
 
 class HomeError(StepError):
-    """The home named is refused: a bad command line, exit 2 for every command (ADR-0021,
+    """The home named is refused: a bad command line, exit 2 for every command (ADR-0039,
     decision 2)."""
 
     def __init__(self, message: str) -> None:
@@ -100,7 +100,7 @@ def main_ref(root: Path, main: str | None) -> str | None:
     clone that never checked it out) or when it shares a later commit with HEAD (a local
     branch left behind). With `main` (`--main`): that branch, else `main` as git reads it (a
     tag or commit, say). Without: the branch `origin/HEAD` points at, else `main`, else
-    `master` (ADR-0021, decision 4). None when git knows none of them."""
+    `master` (ADR-0039, decision 3). None when git knows none of them."""
     names = [main] if main is not None else [_origin_head(root), "main", "master"]
     pairs = [
         (f"refs/heads/{name}", f"refs/remotes/origin/{name}")
@@ -173,7 +173,7 @@ def branch(root: Path) -> str:
 
 def commit_of(root: Path, rev: str) -> str:
     """The commit `rev` names, in full; `StepError` when it names none."""
-    # The same rule as `GitRepo.resolve`, which `commands.py` may not build (ADR-0021, 3).
+    # The same rule as `GitRepo.resolve`, which `commands.py` may not build (ADR-0033, 5).
     argv = ("rev-parse", "--verify", "--end-of-options", f"{rev}^{{commit}}")
     return _git(root, *argv, failed=no_commit(rev))
 
@@ -258,9 +258,9 @@ def default_home() -> Path:
 def home_for(flag: Path | None, root: Path) -> Path:
     """The home for the repository at `root`: `flag` (`--home`), else `default_home()`, made
     absolute. Refused (`HomeError`) when it is inside `root` or inside the checkout toki runs
-    from: runs quote the code checked, which must not land in a working tree (ADR-0014). A
-    home inside some other working tree is allowed: some people keep their home directory as
-    one (ADR-0021, decision 2)."""
+    from: runs quote the code checked, which must not land in a working tree (ADR-0034,
+    decision 8). A home inside some other working tree is allowed: some people keep their home
+    directory as one (ADR-0039, decision 2)."""
     chosen = (flag or default_home()).expanduser().resolve()
     refused = [(root.resolve(), "the repository checked")]
     if (checkout := _toki_checkout()) is not None:
@@ -300,7 +300,7 @@ def toki_build() -> dict[str, str | None]:
 def repo_home_for(repo: Path, flag: Path | None, *, create: bool = True) -> tuple[Path, Path]:
     """The top of the repository `repo` is in, and its own directory under the home `flag`
     names (`home_for`), which holds the `data/` that `index`, `check` and `sweep` share and the
-    `runs/` (ADR-0021, decision 2). The directory is created (`repo_home`) unless `create` is
+    `runs/` (ADR-0039, decision 2). The directory is created (`repo_home`) unless `create` is
     false. Raises `StepError` when the repository or the home cannot be found, `HomeError` when
     the home is refused."""
     root = repo_root(repo)
@@ -370,7 +370,7 @@ def run_dirs(runs: Path) -> list[Path]:
 
 def key_lock(own: Path, commit: str, key: BuildKey) -> Path:
     """The file an exclusive lock on, held while making the build of `commit` under `key`, keeps
-    two first builds of one key from both building (ADR-0022, decision 7). Creates its
+    two first builds of one key from both building (ADR-0040, decision 10). Creates its
     directory, `<own>/locks`, not the file."""
     name = json.dumps([commit, key.config_version, key.embedder, key.index_format])
     locks = own / "locks"
@@ -395,7 +395,7 @@ def locked(
     shared: bool = False,
 ) -> Iterator[None]:
     """The lock at `path`, exclusive, or with `shared` held side by side with other shared
-    holders (ADR-0022, decision 7). Creates the file, not its directory.
+    holders (ADR-0040, decision 10). Creates the file, not its directory.
 
     Fails open at `lock` (N6) when one holder has kept the lock from this one for over
     `wait_s` seconds. Each holder writes its pid and start time into the file, and a waiter
@@ -414,7 +414,7 @@ def try_locked(path: Path) -> Iterator[bool]:
     """Whether the lock at `path` is free: True with it held exclusive meanwhile, False at once
     when any other holder has it, shared or exclusive. Never waits, never fails for a held
     lock. Pruning asks it after its own shared hold has ended, so that it cannot remove a build
-    another command uses (ADR-0022, decision 8). Creates the file, not its directory."""
+    another command uses (ADR-0040, decision 11). Creates the file, not its directory."""
     with path.open("a+") as f:
         try:
             fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)

@@ -1,5 +1,5 @@
-"""`pipeline.sweep`, the `emit_groups` stage and `toki sweep` on fakes (ADR-0027, decisions
-8 to 13; spec A7).
+"""`pipeline.sweep`, the `emit_groups` stage and `toki sweep` on fakes (ADR-0037, decisions
+1 to 7; spec A7).
 
 The world: a copy group (`a`, `b`, and `f`, `g` when asked: equal fingerprints, 25 nodes each)
 and a near-copy group (`c`, `d`, cosine 0.95) at commit `c1`, with `e` alone.
@@ -99,7 +99,7 @@ class World:
 
 
 def test_hash_only_units_in_the_store_leave_the_sweep_unchanged() -> None:
-    """Spec A12 (ADR-0017): the sweep reads the units the index holds, so a hash-only unit,
+    """Spec A12 (ADR-0036): the sweep reads the units the index holds, so a hash-only unit,
     even one whose fingerprint equals a copy group's, is not in its output."""
     run = StatementRun(LineRange(2, 5), 30, "run", "raw")
     copies = [replace(unit(s, "copy", 5), runs=(run,), hash_only=True) for s in ("h", "i")]

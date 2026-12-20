@@ -117,7 +117,7 @@ def embed(
 
 def embed_raw(units: Sequence[Unit], embedder: Embedder, config: Config) -> Vector:
     """One raw vector per unit with a vector, before any transform, shape `(n, d)`: hash-only
-    units (ADR-0017) are skipped (`with_vectors`), the others keep their order.
+    units (ADR-0036) are skipped (`with_vectors`), the others keep their order.
 
     With `Representation.BOTH` a unit's row is its original and normalised vectors side by
     side (`2d` wide); the transform treats each half on its own, so a score is the mean of

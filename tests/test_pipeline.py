@@ -1,7 +1,7 @@
 """End-to-end tests of `pipeline.build_index` and `pipeline.check` (A1, A2, A6).
 
 A real git repository (`GitFixture`, read through `GitRepo`) with fakes for the parser,
-embedder, index and store. The check calls no judge (ADR-0027).
+embedder, index and store. The check calls no judge (ADR-0035).
 """
 
 import dataclasses
@@ -169,7 +169,7 @@ def test_build_index_indexes_the_filtered_units_at_both_levels_and_persists(worl
 
 
 def test_hash_only_units_are_stored_with_their_runs_but_not_embedded(world: World) -> None:
-    """ADR-0017: a hash-only unit goes in the store, runs and all, but has no vector."""
+    """ADR-0036: a hash-only unit goes in the store, runs and all, but has no vector."""
     world.parser = TypeScriptParser()
     _, units = pipeline.parse_at(world.repo, world.parser, HASHED, world.repo.resolve(world.base))
     hash_only = {u.id: u for u in prepare(units, HASHED) if u.hash_only}
@@ -194,7 +194,7 @@ def test_hash_only_units_are_stored_with_their_runs_but_not_embedded(world: Worl
 
 
 def test_a_check_pairs_hash_only_units_by_their_runs(world: World) -> None:
-    """ADR-0017: the diff's hash-only `orderTotal` gets no vector but reaches search, which
+    """ADR-0036: the diff's hash-only `orderTotal` gets no vector but reaches search, which
     pairs it by hash with the stored hash-only `sumPrices`: a proven finding."""
     world.parser = TypeScriptParser()
     world.build(HASHED)
@@ -207,7 +207,7 @@ def test_a_check_pairs_hash_only_units_by_their_runs(world: World) -> None:
 
 
 def test_a_renamed_copy_has_its_region_and_the_tokens_that_differ(tmp_path: Path) -> None:
-    """ADR-0017: the proof names the run's lines on each side and the identifier and literal
+    """ADR-0036: the proof names the run's lines on each side and the identifier and literal
     texts that differ (new, match), each pair once, read from the stored units."""
     renamed = SUM_PRICES.replace("sumPrices", "orderTotal").replace("total", "sum")
     w = World(tmp_path / "repo", {"src/orders/sum.ts": renamed.replace("0.2", "0.3")})
@@ -411,7 +411,7 @@ def test_check_uses_the_latest_build_of_its_base_and_config_version(world: World
 def test_reusable_build_is_the_latest_build_of_the_commit_a_check_would_take(
     world: World,
 ) -> None:
-    """ADR-0022, decision 5: what a plain `index` returns instead of building; another
+    """ADR-0040, decision 8: what a plain `index` returns instead of building; another
     config version, embedder or index format is another key."""
     assert pipeline.reusable_build(world.repo, world.store, key(), "HEAD~1") is None
     world.build()
@@ -473,7 +473,7 @@ def test_old_builds_keeps_the_latest_build_of_five_commits_per_build_key() -> No
 
 
 def test_old_builds_removes_every_build_of_another_index_format() -> None:
-    """ADR-0022, decision 8: a format bump leaves the old builds unread, so they go."""
+    """ADR-0040, decision 11: a format bump leaves the old builds unread, so they go."""
     newest_first = [
         _record("n1", "c1"), _record("o2", "c1", fmt=INDEX_FORMAT - 1),
         _record("o1", "c0", fmt=INDEX_FORMAT - 1), _record("f1", "c0", fmt=INDEX_FORMAT + 1),
@@ -618,7 +618,7 @@ def test_findings_and_events_match_pinned_literals(world: World) -> None:
     assert doc["findings"] == [
         {
             "finding_id": "f-484ae4d36b46f4fb",
-            # ADR-0027: how it was found, and the model behind its cosine
+            # ADR-0035: how it was found, and the model behind its cosine
             "kind": "cosine",
             "new_unit": {
                 "file": "src/orders/sum.ts",
@@ -635,11 +635,11 @@ def test_findings_and_events_match_pinned_literals(world: World) -> None:
             # Where each side is in the base: the new function is not, the match is indexed
             "new_base": None,
             "match_base": {"file": "src/cart/total.ts", "lines": [1, 10], "symbol": "sumPrices"},
-            # ADR-0027: both units' whole ranges
+            # ADR-0035: both units' whole ranges
             "matched_ranges": [{"new": [1, 10], "match": [1, 10]}],
             "scores": {"embedding_cosine": pytest.approx(0.99949, abs=1e-5), "alignment": None},
             "embedding_model": "fake-bag-of-tokens",
-            # Added by hash proof (ADR-0017), null with it off; nothing else changed (A10).
+            # Added by hash proof (ADR-0036), null with it off; nothing else changed (A10).
             "proof": None,
             # Added by the company (abstractions design, stage 1): no other hit at the cut.
             "company": {
@@ -668,17 +668,17 @@ def test_findings_and_events_match_pinned_literals(world: World) -> None:
     (event,) = world.store.events
     assert dataclasses.asdict(event) == {
         "finding_id": "f-484ae4d36b46f4fb",
-        # ADR-0027: every finding goes to the caller, with no delivery rule
+        # ADR-0035: every finding goes to the caller, with no delivery rule
         "outcome": "delivered",
         "config_version": "t1",
         "detail": None,
-        # Added by the module map (ADR-0012), the only difference A1 allows.
+        # Added by the module map (ADR-0038), the only difference A1 allows.
         "new_module": "dir:orders",
         "match_module": "dir:cart",
     }
 
 
-# --- the module map (ADR-0012: A2, A3, A7) ------------------------------------------------------
+# --- the module map (ADR-0038: A2, A3, A7) ------------------------------------------------------
 
 REPOSITORY = dataclasses.replace(CONFIG, module_map=ModuleMapMode.REPOSITORY)
 SHOP = 'version = 1\n[[module]]\nname = "shop"\npaths = ["src/cart/**", "src/orders/**"]\n'
@@ -846,7 +846,7 @@ def test_check_runs_every_stage_and_finds_the_copy(world: World) -> None:
     assert result.counts["findings"] == len(result.findings)
     logged = [e for e in world.store.events if isinstance(e, OutcomeEvent)]
     assert {e.finding_id for e in logged} >= {f.finding_id for f in result.findings}
-    assert not hasattr(pipeline, "judge_problem")  # A1: no judge to call (ADR-0027)
+    assert not hasattr(pipeline, "judge_problem")  # A1: no judge to call (ADR-0035)
 
 
 def test_check_writes_the_findings_document_of_the_schema(world: World) -> None:
@@ -981,7 +981,7 @@ def test_an_index_of_another_config_version_fails_open(world: World) -> None:
 
 
 def test_an_index_of_another_embedder_fails_open(world: World) -> None:
-    """ADR-0022, decision 4: a build made with another embedder identity (another device,
+    """ADR-0040, decision 7: a build made with another embedder identity (another device,
     say) is not read."""
     world.build()
     world.embedder = FakeEmbedder(dim=32)  # same model name, another identity

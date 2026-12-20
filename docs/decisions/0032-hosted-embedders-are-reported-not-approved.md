@@ -1,12 +1,13 @@
 ---
 kind: decision
 date: 2026-12-19
-status: current
+status: superseded
 ---
 
 # ADR-0032: A hosted embedder sends code to the service its config names, which toki reports on every run, under a token limit toki knows or the config sets
 
-- **Status:** Accepted (2026-12-19), on the user's decision that day after the follow-up
+- **Status:** Superseded by [ADR-0034](./0034-code-goes-only-where-the-person-running-it-names.md) (decisions 1, 2 and 5) and
+  [ADR-0040](./0040-index-builds-the-vector-cache-and-the-embedder-identity.md) (decisions 3 and 4; 2026-12-20). Accepted (2026-12-19), on the user's decision that day after the follow-up
   review of PR #97: "just remove it completely; the fact that it's using a remote model is
   just reported". Written before any code moved.
 - **Date:** 2026-12-19

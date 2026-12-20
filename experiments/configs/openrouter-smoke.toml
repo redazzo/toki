@@ -1,6 +1,6 @@
 # openrouter-smoke: src/toki/configs/v6.toml embedding through OpenRouter, for the smoke run of
 # the OpenAI-compatible hosted embedder (experiments/logs/2026-12-19-baseline-openrouter-smoke.md;
-# ADR-0030). Codestral Embed is on the configuration reference's preferred list. The key is
+# ADR-0034). Codestral Embed is on the configuration reference's preferred list. The key is
 # read from the variable named here, never written in a config. It decides no setting: no cut
 # has been measured for this model, so v6's 0.70 is carried over unchecked.
 

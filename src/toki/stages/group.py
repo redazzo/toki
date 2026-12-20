@@ -1,5 +1,5 @@
-"""The sweep's grouping filter: copy groups and near-copy groups of one build (ADR-0015;
-ADR-0027, decision 8).
+"""The sweep's grouping filter: copy groups and near-copy groups of one build (ADR-0037,
+decisions 1 and 2).
 
 A unit is in scope when it is a function or block at the statement floors, lies under a
 `source_roots` entry at any depth (`under_root`), and matches no `exclude_globs`. Per level:
@@ -18,7 +18,7 @@ A unit is in scope when it is a function or block at the statement floors, lies 
 Each group is listed as pairs of its centre (the member with the highest summed cosine to
 the others, ties by id) and each other member outside the centre's function, so no pair
 joins two units of one function. `new` is the unexported unit (a block takes its function's
-`exported`), else the later id, so every run lists the same pairs (ADR-0027, decision 8).
+`exported`), else the later id, so every run lists the same pairs (ADR-0037, decision 2).
 The queue is copies by size, then near-copies by best cosine (`CandidateGroup.rank`).
 
 Ported from `experiments/sweep.py` and the removed `experiments/sweep_judge.py` (step 1).

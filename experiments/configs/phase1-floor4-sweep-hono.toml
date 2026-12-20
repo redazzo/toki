@@ -89,7 +89,7 @@ enabled_verdicts = []
 # Phase 1 sets N2 (backlog "Check latency").
 time_budget_s = 1800.0
 
-# Sweep (ADR-0015): the defaults, from step 1's entries (docs/reference/configuration.md)
+# Sweep (ADR-0037): the defaults, from step 1's entries (docs/reference/configuration.md)
 sweep_copy_nodes = 20
 sweep_top_k = 10
 sweep_near_cut = 0.85

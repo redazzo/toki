@@ -19,7 +19,7 @@ the target's: `src/toki/configs/v3.toml` for hono, `experiments/configs/v3-toki.
 toki, with `version` `<base>-e4-<arm>` so each arm has its own data folder.
 
 `private` rebuilds a private repository's index at `--commit` under one arm (v3's base), and
-writes, under the repository's private home (ADR-0014, decision 4; it refuses a path inside
+writes, under the repository's private home (ADR-0034, decision 8; it refuses a path inside
 this repository or the target), counts only: the pairs the sweep's rule would judge (one in
 the other's top 10, in scope, in other functions) at every cut of the grid, and the AUC of
 the 30 Nov sweep's hand labels ("worth acting on") over the labelled unit pairs, per layer.
@@ -307,7 +307,7 @@ def score(captures: Sequence[Mapping[str, Any]], names: Sequence[str] = ()) -> D
 def private_side(score_doc: Mapping[str, Any], privates: Sequence[Mapping[str, Any]]) -> Doc:
     """The private side reading at each arm's keeps-all cut of `score_doc`: the pairs the
     sweep's rule would judge there, and the labelled counts and AUCs. It is written under the
-    private home only (ADR-0014, decision 4), never into the score."""
+    private home only (ADR-0034, decision 8), never into the score."""
     by_arm = {check_arm(p, f"private output {k}"): p for k, p in enumerate(privates, 1)}
     if len(privates) != len(ARMS) or by_arm.keys() != set(ARMS):
         raise ValueError(f"need one private output per arm ({', '.join(ARMS)})")
@@ -507,7 +507,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "capture":
             emit(capture(args.dataset, args.arm), args.out)
         elif args.command == "private":
-            root = private_root(prog, args.repo, sends=False)
+            root = private_root(prog, args.repo)
             home = private_home(root)
             data = private_out(prog, root, args.data or home / f"instruction-{args.arm}-data")
             out = private_out(prog, root, args.out or home / f"instruction-{args.arm}.json")
@@ -526,7 +526,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             doc = score(read, [str(f) for f in args.captures])
             side: tuple[Doc, Path] | None = None
             if args.private:  # every check before anything is written
-                root = private_root(prog, args.repo, sends=False)
+                root = private_root(prog, args.repo)
                 default = private_home(root) / "instruction-side.json"
                 out = private_out(prog, root, args.private_out or default)
                 privates = [json.loads(f.read_text(encoding="utf-8")) for f in args.private]

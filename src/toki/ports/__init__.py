@@ -1,6 +1,6 @@
 """Protocols for every external service: Parser, Embedder, VectorIndex, Repo, Store.
 
-Implemented in `toki.adapters` (ADR-0001). Imports only `toki.model`, and no I/O
+Implemented in `toki.adapters` (ADR-0033). Imports only `toki.model`, and no I/O
 module (the `boundaries` check).
 """
 

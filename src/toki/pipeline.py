@@ -1,33 +1,33 @@
 """The composition root: wires adapters to ports, chains the stages, enforces the time
-budget (N2) and fails open (N6). See ADR-0001.
+budget (N2) and fails open (N6). See ADR-0033.
 
 - `build_index` reads every file at one commit, keeps the units that pass the F4 filter,
   embeds them, fits the vector transform once per build key (N4) and fills the vector
   index and the store; with hash proof on, hash-only units go in the store alone, with their
-  statement runs (ADR-0017).
+  statement runs (ADR-0036).
   It then prunes old builds, unless told not to. A build is keyed by commit and `BuildKey`
-  (config version, embedder identity, index format; ADR-0022). `reusable_build` finds the
+  (config version, embedder identity, index format; ADR-0040). `reusable_build` finds the
   published build a command uses instead of building, and `embedder_identity` gives the
   key's embedder without loading a model.
 - `check` runs stages 1-8 on the diff from `base` to `head` against the index of `base`,
-  with no judge (stage 7 is removed; ADR-0027) and no model call but the embedder's. Any
+  with no judge (stage 7 is removed; ADR-0035) and no model call but the embedder's. Any
   exception, or a time budget that runs out, gives no findings and a logged
   `FailureEvent`, so the review stage proceeds (N6). It builds stage 8's module map first
-  (ADR-0012), with each module's public surface; a derived file or surface it cannot read
+  (ADR-0038), with each module's public surface; a derived file or surface it cannot read
   logs a `ModuleMapEvent`, and a map that cannot be built gives the F14 fallback and one.
 - `sweep` scans one commit's build for copy and near-copy groups, leaves out the deliberate
   copies `.toki/sweep.toml` declares and the pairs on the suppression list, and reports every
-  group left, with no judge and no model call (ADR-0027, decisions 8 to 13). It does not
+  group left, with no judge and no model call (ADR-0037, decisions 1 to 7). It does not
   fail open: a setup error raises.
 - `run_index`, `run_check` and `run_sweep` build the real adapters with the `make_*`
   factories, then call those three. Each finds the build it needs in its data directory, or
   makes it, under the directory's lock (`using_build`): shared while the build is used,
   exclusive per build key while one is made, and pruning only when nobody else holds it
-  (ADR-0022, decisions 5 to 8). A check's time budget starts once its base build is found
+  (ADR-0040, decisions 8 to 11). A check's time budget starts once its base build is found
   or made. Tests swap a factory for a fake with `monkeypatch`.
 
 Each of these functions takes an optional `progress` callback (`Progress`), which `cli.py`
-passes through `commands.py` (ADR-0021, decision 6). The pipeline calls it as a long step
+passes through `commands.py` (ADR-0033, decision 6). The pipeline calls it as a long step
 moves: `build` when a new build starts, `model` before the embedding model loads, `parse` per
 file, `embed` per batch of pieces embedded. Stages never see it: the
 pipeline reports from its own loops and from wrappers around the ports it hands them. The
@@ -91,10 +91,10 @@ from toki.stages.suppress import suppress
 
 _PIPELINE = "pipeline"
 _LOAD_INDEX = "load_index"
-# How many commits' builds a data directory keeps per build key (ADR-0022, decision 8).
+# How many commits' builds a data directory keeps per build key (ADR-0040, decision 11).
 KEEP_COMMITS = 5
 
-# How a long step reports that it moved (ADR-0021, decision 6): the step's name (`build`,
+# How a long step reports that it moved (ADR-0033, decision 6): the step's name (`build`,
 # `model`, `parse`, `embed`), how much of it is done, and its total when known.
 Progress = Callable[[str, int, int | None], None]
 
@@ -123,7 +123,7 @@ class NothingToIndexError(StageError):
     """No unit at the commit passes the F4 filter, so there is nothing to index, and no check
     against it has anything to compare with. `run_check` and `run_sweep` report it as an
     outcome; from `run_index` it propagates, and `toki index` reports it and exits 0
-    (ADR-0022, decision 5)."""
+    (ADR-0040, decision 8)."""
 
     def __init__(self, commit: str) -> None:
         super().__init__(_PIPELINE, f"{commit[:12]} has {NO_CODE_TO_INDEX}")
@@ -147,7 +147,7 @@ class IndexResult:
     latency_s: Mapping[str, float]
     builds_pruned: int = 0  # records removed; leftover files are not counted
     prune_error: str | None = None  # why pruning failed; the build itself stands
-    reused: bool = False  # True when the build was found published (ADR-0022, decision 5)
+    reused: bool = False  # True when the build was found published (ADR-0040, decision 8)
     hash_only: int = 0  # units stored for their statement runs alone, with no vector
 
     @classmethod
@@ -214,7 +214,7 @@ class CheckResult:
 
     def to_dict(self, overrides: Mapping[str, object] | None = None) -> dict[str, object]:
         """The findings document `toki check` writes (pipeline reference doc), with the config's
-        `overrides` as `config_overrides` after `config_version` when given (ADR-0021, d8)."""
+        `overrides` as `config_overrides` after `config_version` when given (ADR-0039, d6)."""
         failure = None
         if self.failure is not None:
             failure = {
@@ -259,12 +259,12 @@ def build_index(
     a later build under the same key reuses it, since refitting would move every vector and
     threshold (N4). The store gets the kept units and an `IndexInfo` naming the commit and
     key, which `check` picks it by. With
-    hash proof on, the kept units include hash-only ones (ADR-0017): they and their statement
+    hash proof on, the kept units include hash-only ones (ADR-0036): they and their statement
     runs go in the store, but they are not embedded, not in `index` and not counted in the
     `IndexInfo`. Texts
     an earlier build embedded, under the same `Embedder.identity`, reuse its vectors from the
     store. The units and the `IndexInfo` are published last, in one step, so a build that
-    stops part-way leaves the earlier builds as they were (ADR-0022). With `prune`, old builds
+    stops part-way leaves the earlier builds as they were (ADR-0040). With `prune`, old builds
     are pruned after that (`prune_builds`); a failure there does not fail the build, and is
     the result's `prune_error`. The `run_*` functions pass `prune=False` and prune only when
     no other run holds the lock (`using_build`).
@@ -352,7 +352,7 @@ def prune_builds(store: Store, index: VectorIndex) -> tuple[int, str | None]:
 def old_builds(builds: Sequence[IndexInfo]) -> list[str]:
     """The ids to prune among `builds` (newest first): every build of an index format other
     than `INDEX_FORMAT`, and all but the latest build of each of the `KEEP_COMMITS` most
-    recently built commits, per build key (ADR-0022, decision 8)."""
+    recently built commits, per build key (ADR-0040, decision 11)."""
     commits: dict[BuildKey, set[str]] = {}
     old = []
     for info in builds:
@@ -375,7 +375,7 @@ def find_build(builds: Sequence[IndexInfo], commit: str, key: BuildKey) -> Index
 
 def reusable_build(repo: Repo, store: Store, key: BuildKey, rev: str) -> IndexInfo | None:
     """The published build a command uses instead of building: the latest build of `rev`'s
-    commit under `key`, as a check picks it (ADR-0022, decision 5)."""
+    commit under `key`, as a check picks it (ADR-0040, decision 8)."""
     return find_build(store.get_builds(), repo.resolve(rev), key)
 
 
@@ -411,14 +411,14 @@ def check(
     progress: Progress | None = None,
 ) -> CheckResult:
     """Stages 1-8 on the diff from `base` to `head`, against the index built at `base`; stage 7,
-    the judge, is removed (ADR-0027), so no model is called but the embedder.
+    the judge, is removed (ADR-0035), so no model is called but the embedder.
 
     `started_at` (a `time.monotonic()` reading) starts the budget clock earlier, e.g. before
     the adapters were built; it defaults to now. A stage starts only while budget remains.
     Stage 6 runs only when `Config.alignment_enabled`. Seconds per stage and pair counts go
     in the result. With `Config.module_map` `repository`, the module map is read at `head`
     (the `module_map` step); any error there logs a `module_map_fallback` event and the check
-    goes on with the F14 fallback (ADR-0012, N6).
+    goes on with the F14 fallback (ADR-0038, N6).
 
     Never raises: any exception (a `TokiError` or a bug) or a budget overrun is logged
     as a `FailureEvent` through `store`, and the result has no findings (N6). `progress` hears
@@ -439,10 +439,10 @@ def check(
             run.counts["units_touched"] = len(diff.units)
             run.counts["excluded"] = len(diff.excluded)
         with run.stage("prepare"):
-            units = prepare(diff.units, config)  # hash-only ones too, for search (ADR-0017)
+            units = prepare(diff.units, config)  # hash-only ones too, for search (ADR-0036)
             run.counts["units_checked"] = len(units)
         with run.stage("embed"):
-            embedded = with_vectors(units)  # hash-only units get no vector (ADR-0017)
+            embedded = with_vectors(units)  # hash-only units get no vector (ADR-0036)
             vectors = embed(embedded, embedder, config, transform)
         with run.stage("search"):
             pairs = search(units, vectors, diff.excluded, index, store, config)
@@ -468,7 +468,7 @@ def _read_module_map(
     """The module map at `head` with each module's public surface, and a `module_map_partial`
     event for each derived file or surface it could not read; or the fallback and a logged
     `module_map_fallback` event when the map cannot be built: a broken map never blocks a
-    check (ADR-0012, N6)."""
+    check (ADR-0038, N6)."""
 
     def fallback(source: str, e: Exception) -> ModuleMap:
         detail = f"{type(e).__name__}: {e}"
@@ -750,7 +750,7 @@ def sweep(
     key: BuildKey,
 ) -> SweepResult:
     """The copy and near-copy groups of the build of `rev` under `key` (`build_key`), ranked
-    (ADR-0027, decisions 8 to 13).
+    (ADR-0037, decisions 1 to 7).
 
     Loads that build and reads `.toki/sweep.toml` at the commit, then chains `group`,
     `deliberate`, and per group in queue order `suppress` (drops pairs on the suppression
@@ -835,8 +835,8 @@ def _embedder_adapter(
     """A factory for `config.embedding_model`'s embedder, taking the model name and
     `show_bars`, its `identity_of`, its readiness check, and the suffix the instruction gives
     an identity, each but the factory taking the model name: a hosted embedding API for a
-    `config.hosted_embedder` (ADR-0032; no suffix), else a local Hugging Face model, whose
-    four all take `config.embedding_instruction` (ADR-0022's amendment of 2026-12-08).
+    `config.hosted_embedder` (ADR-0034, decision 3; no suffix), else a local Hugging Face
+    model, whose four all take `config.embedding_instruction` (ADR-0040, decision 1).
     The one place an embedder is chosen; imports its adapter. A hosted API downloads nothing,
     so it ignores `show_bars`, and its check gives None after checking for its key; a local
     model's check says whether its weights are downloaded (`weights_cached`). Each check
@@ -884,8 +884,8 @@ def make_embedder(config: Config, show_bars: bool | None = None) -> Embedder:
 
 def embedder_identity(config: Config) -> str:
     """The `Embedder.identity` `make_embedder(config)` would have, without loading a model or
-    calling an API, so `sweep` and a reused `index` find their build by its key (ADR-0022,
-    decision 4). For a local model it imports torch, to see the device."""
+    calling an API, so `sweep` and a reused `index` find their build by its key (ADR-0040,
+    decision 7). For a local model it imports torch, to see the device."""
     _, identity_of, *_ = _embedder_adapter(config)
     return identity_of(config.embedding_model)
 
@@ -914,7 +914,7 @@ def make_store(data_dir: Path) -> Store:
 def stored_builds(data_dir: Path) -> Sequence[IndexInfo]:
     """The builds published in `data_dir`'s store, newest first, read without writing; none
     when it has no store yet. Raises `AdapterError` for a store that cannot be opened or is
-    of another schema, with what to do (ADR-0022, decision 11)."""
+    of another schema, with what to do (ADR-0040, decision 12)."""
     from toki.adapters.sqlite_store import SqliteStore
 
     path = data_dir / "store.sqlite"
@@ -939,7 +939,7 @@ def embedder_readiness(config: Config) -> tuple[bool | None, str | None]:
 
 def embedder_limit(config: Config) -> tuple[int, str] | None:
     """A hosted model's token limit, and where it came from: the config, toki's table of known
-    models' contexts, or Voyage's tokenizer (ADR-0032, decision 3); None for a local model.
+    models' contexts, or Voyage's tokenizer (ADR-0040, decision 2); None for a local model.
     Raises `AdapterError` as `make_embedder(config)` would for its service."""
     if not config.hosted_embedder:
         return None
@@ -951,7 +951,7 @@ def embedder_limit(config: Config) -> tuple[int, str] | None:
 
 class HostedService(NamedTuple):
     """Where a hosted model's service is called: its address, its host and its key variable
-    (empty: none), as `toki status` and a run name them (ADR-0032, decision 2)."""
+    (empty: none), as `toki status` and a run name them (ADR-0034, decision 4)."""
 
     url: str
     host: str
@@ -997,7 +997,7 @@ def using_build(
 ) -> Iterator[BaseBuild]:
     """Hold `data_dir`'s lock shared while the caller uses the build of `commit` under `key`,
     making it first with `make` (a `build_index` with `prune=False`) when none is published,
-    or always with `rebuild` (ADR-0022, decisions 5 to 8).
+    or always with `rebuild` (ADR-0040, decisions 8 to 11).
 
     Making takes the key's own lock exclusive and looks again, so two first builds of one key
     build once: the second uses the first's. After the shared hold ends, a command that made a
@@ -1044,7 +1044,7 @@ def _locked(
 
 def _pruned_alone(data_dir: Path, store: Store, made: IndexResult) -> IndexResult:
     """`made`, with old builds pruned when no other run holds `data_dir`'s lock; as it was when
-    one does (ADR-0022, decision 8)."""
+    one does (ADR-0040, decision 11)."""
     latency = dict(made.latency_s)
     pruned, error = 0, None
     with _timed(latency, "prune"):
@@ -1112,7 +1112,7 @@ def run_index(
 ) -> IndexResult:
     """The build of `rev` under `config`'s key in `data_dir` (`index/`, `store.sqlite`): the
     published one, as reused, or a new one with `build_index` when there is none, or always
-    with `rebuild` (`using_build`; ADR-0022, decision 5).
+    with `rebuild` (`using_build`; ADR-0040, decision 8).
 
     The lookup takes its key's embedder from `embedder_identity`, before the embedder is made,
     so a reuse loads no model. Errors propagate, `NothingToIndexError` and `LockError` among
@@ -1163,7 +1163,7 @@ def run_check(
     logged when the store opened; one while finding or making the base build fails open at
     `index`, or at `lock` when the lock wait ran out (N6). The time budget (N2) starts once
     the base build is found or made: the build and any wait for the lock are outside it,
-    bounded by `wait_s` (ADR-0022, decision 6). A base with no unit to index gives a result
+    bounded by `wait_s` (ADR-0040, decision 9). A base with no unit to index gives a result
     with `nothing_to_index` and no failure. The result's `built` is the build made, if any.
     """
     run = _Run(config, time.monotonic())
@@ -1232,8 +1232,8 @@ def run_sweep(
 ) -> SweepResult:
     """`sweep` over the real adapters and the index in `data_dir`, making the commit's build
     first when none is published (`using_build`). Raises on a setup error, an adapter that
-    cannot be built, a failed build and a lock wait that ran out included (ADR-0015, decision
-    3; ADR-0022, decision 6). A commit with no unit to index gives an empty result: no group,
+    cannot be built, a failed build and a lock wait that ran out included (ADR-0037, decision
+    6; ADR-0040, decision 9). A commit with no unit to index gives an empty result: no group,
     and no unit built at either level."""
     with closing(make_store(data_dir)) as store:
         repo = make_repo(repo_root)
@@ -1255,6 +1255,6 @@ def run_sweep(
         except NothingToIndexError:
             none = tuple((level, 0) for level in UNIT_LEVELS)
             return SweepResult(commit, config.version, config.embedding_model, none, (), built=none)
-        # Pruned once the shared hold ended, so read after the `with` (ADR-0022, decision 8).
+        # Pruned once the shared hold ended, so read after the `with` (ADR-0040, decision 11).
         made = built.made
         return result if made is None else replace(result, prune_error=made.prune_error)

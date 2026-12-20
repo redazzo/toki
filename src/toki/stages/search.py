@@ -1,4 +1,4 @@
-"""Stage 4: find candidate matches for the diff's units (spec stage 4, F3; ADR-0017).
+"""Stage 4: find candidate matches for the diff's units (spec stage 4, F3; ADR-0036).
 
 Each new or modified unit is searched against the index at its own level (a function
 against functions, a sub-block against sub-blocks) and against the diff's other units at that
@@ -10,7 +10,7 @@ Vectors come from stage 3 transformed and L2-normalised, so every score here is 
 
 With hash proof on (`Config.hash_min_nodes` above 0), each diff run is also looked up by its
 fingerprint through the `Store`: equal runs prove their two functions a copy, whatever their
-cosine (a proven pair, ADR-0017).
+cosine (a proven pair, ADR-0036).
 """
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -258,7 +258,7 @@ def _hash_pairs(
     store: Store,
     config: Config,
 ) -> list[Pair]:
-    """The proven pairs of the diff's units (ADR-0017, decisions 5 to 7), in diff unit order.
+    """The proven pairs of the diff's units (ADR-0036, decisions 6 to 8), in diff unit order.
 
     A run at or above `config.hash_min_nodes` named nodes belongs to its unit's function (a
     sub-block's run to the function it sits in), or to the unit itself when that function is
@@ -474,7 +474,7 @@ def _nearness(new: Unit, config: Config) -> Callable[[Unit], tuple[bool, bool, i
     """The sort key of a bucket member of `new`'s, nearest first: an indexed function before
     another diff function, so the existing original is named rather than a second new copy;
     then the same module (F14 fallback), then the most directories shared with `new`, then
-    by path and id (ADR-0017, decision 6)."""
+    by path and id (ADR-0036, decision 8)."""
     roots = config.source_roots
     module, a = module_of(new.file, roots), new.file.split("/")[:-1]
 
@@ -491,7 +491,7 @@ def _nearness(new: Unit, config: Config) -> Callable[[Unit], tuple[bool, bool, i
 
 def _cosine(a: Unit, b: Unit, rows: Mapping[str, Vector], index: VectorIndex) -> float | None:
     """The cosine of two units' stage 3 vectors, or `None` when either has none (a hash-only
-    unit; ADR-0017, decision 9)."""
+    unit; ADR-0036, decision 7)."""
     va, vb = _vector_of(a, rows, index), _vector_of(b, rows, index)
     if va is None or vb is None:
         return None

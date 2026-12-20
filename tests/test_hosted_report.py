@@ -1,4 +1,4 @@
-"""A hosted embedding service is reported, not approved (ADR-0032, decision 2): `toki status`
+"""A hosted embedding service is reported, not approved (ADR-0034, decision 4): `toki status`
 names its host, address and key variable, and `check`, `index` and `sweep` name them before
 they send code. Real git in a temporary repository; the embedder is faked, so nothing is
 sent."""

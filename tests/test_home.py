@@ -1,4 +1,4 @@
-"""The home and its lock (ADR-0021 decision 2; ADR-0022 decisions 7 and 8)."""
+"""The home and its lock (ADR-0039 decision 2; ADR-0040 decisions 10 and 11)."""
 
 import subprocess
 import sys

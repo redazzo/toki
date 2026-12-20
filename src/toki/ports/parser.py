@@ -25,6 +25,6 @@ class Parser(Protocol):
 
     def exports(self, path: str, source: str) -> FileExports:
         """The file's own exported names and its `export ... from` re-exports, for the
-        module map's public surface (ADR-0012). Imported names it exports again
+        module map's public surface (ADR-0038). Imported names it exports again
         (`import { a } from "./x"; export { a }`) count as its own."""
         ...

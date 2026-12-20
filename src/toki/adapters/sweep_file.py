@@ -1,7 +1,7 @@
-"""The sweep's deliberate copies, read from the target repository (ADR-0015, decision 5).
+"""The sweep's deliberate copies, read from the target repository (ADR-0037, decision 5).
 
 `.toki/sweep.toml` at the commit being swept, read through the `Repo` port as the module
-map's override is (ADR-0012). Each `[[deliberate]]` entry names code kept in two or more
+map's override is (ADR-0038). Each `[[deliberate]]` entry names code kept in two or more
 places on purpose, each place a path glob, and why. The check never reads this file.
 No port: `pipeline.py` calls it directly and hands the `deliberate` stage the entries.
 """
@@ -20,7 +20,7 @@ _ENTRY_KEYS = frozenset({"paths", "reason"})
 
 
 class SweepFileError(AdapterError):
-    """The sweep file cannot be read or is invalid: the sweep stops (ADR-0015, decision 3)."""
+    """The sweep file cannot be read or is invalid: the sweep stops (ADR-0037, decision 6)."""
 
     def __init__(self, message: str) -> None:
         super().__init__(_NAME, f"{SWEEP_FILE_PATH}: {message}")

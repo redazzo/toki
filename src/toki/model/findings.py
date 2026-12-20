@@ -1,4 +1,4 @@
-"""Candidate pairs and findings (stages 4-8, F8, F9). A finding states facts only (ADR-0027)."""
+"""Candidate pairs and findings (stages 4-8, F8, F9). A finding states facts only (ADR-0035)."""
 
 from dataclasses import dataclass, replace
 from enum import StrEnum
@@ -20,14 +20,14 @@ class RangeSource(StrEnum):
     """Who supplied the matched ranges (N3)."""
 
     ALIGNMENT = "alignment"
-    PROOF = "proof"  # a proven pair's equal runs (ADR-0017)
-    UNITS = "units"  # both units' whole ranges: a cosine pair with alignment off (ADR-0027)
+    PROOF = "proof"  # a proven pair's equal runs (ADR-0036)
+    UNITS = "units"  # both units' whole ranges: a cosine pair with alignment off (ADR-0035)
 
 
 class FindingKind(StrEnum):
-    """How a finding's pair was found (ADR-0027, decision 2)."""
+    """How a finding's pair was found (ADR-0035, decision 2)."""
 
-    PROOF = "proof"  # equal statement-run hashes (ADR-0017)
+    PROOF = "proof"  # equal statement-run hashes (ADR-0036)
     COSINE = "cosine"  # an embedding cosine at or above the cut
 
 
@@ -59,7 +59,7 @@ class MatchedRange:
 
 
 class ProofForm(StrEnum):
-    """How a proven pair's equal runs compare (ADR-0017, decision 4): token for token, or
+    """How a proven pair's equal runs compare (ADR-0036, decision 5): token for token, or
     only after identifiers and literals are abstracted."""
 
     VERBATIM = "verbatim"
@@ -68,9 +68,9 @@ class ProofForm(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class Proof:
-    """Why a hash pair exists: equal statement-run hashes (ADR-0017, the spec's "Proven copy").
+    """Why a hash pair exists: equal statement-run hashes (ADR-0036, the spec's "Proven copy").
 
-    The proof names one region, the region a proven finding points at (ADR-0017, decision 9):
+    The proof names one region, the region a proven finding points at (ADR-0036, decision 7):
     the pair's largest run with every equal run between the two units at the same
     line offset. `region` spans them on each side, first start line to last end line; `form`
     is `verbatim` only when every one of them is; `differs` holds the identifier and literal
@@ -220,7 +220,7 @@ class Existing:
 @dataclass(frozen=True, slots=True)
 class Scores:
     """A pair's scores. `embedding_cosine` is `None` for a proven pair with a hash-only unit,
-    which has no vector (ADR-0017, decision 9; D7)."""
+    which has no vector (ADR-0036, decision 7; D7)."""
 
     embedding_cosine: float | None
     alignment: float | None = None  # None when alignment is off or has not run
@@ -245,7 +245,7 @@ class Pair:
     `search` sets the units, the cosine, the company and the `Existing` candidates, and for a
     proven pair its `proof` and the equal runs' lines as its ranges (`ranges_source`
     `proof`); `align` sets the alignment score and ranges; `merge_emit` gives a pair with
-    neither its units' whole ranges (`ranges_source` `units`; ADR-0027, decision 3).
+    neither its units' whole ranges (`ranges_source` `units`; ADR-0035, decision 3).
     """
 
     new: Unit
@@ -253,7 +253,7 @@ class Pair:
     scores: Scores
     matched_ranges: tuple[MatchedRange, ...] = ()
     ranges_source: RangeSource | None = None
-    proof: Proof | None = None  # set by `search` for a proven pair (ADR-0017)
+    proof: Proof | None = None  # set by `search` for a proven pair (ADR-0036)
     company: Company | None = None  # set by `search`; None for a sweep pair
     # Set by `search`: at most `EXISTING_KEPT` candidates, nearest the new unit first; None
     # for a block pair, a pair with a hash-only side (no vector), or a sweep pair
@@ -262,7 +262,7 @@ class Pair:
     @property
     def ranges_fixed(self) -> bool:
         """Whether the pair's ranges are a proof's (`ranges_source` `proof`), which alignment
-        does not replace (ADR-0017, decision 9)."""
+        does not replace (ADR-0036, decision 7)."""
         return self.ranges_source is RangeSource.PROOF
 
     @property
@@ -289,7 +289,7 @@ class Pair:
         and the pair's id in events. The `pair_fingerprint` of the two units' fingerprints,
         so an entry survives moves and renames; for a proven pair whose two fingerprints are
         equal (two whole copies), of their location ids (`locations`) instead, since a key on
-        those fingerprints would cover every whole copy in the bucket alike (ADR-0017,
+        those fingerprints would cover every whole copy in the bucket alike (ADR-0036,
         decision 10). A proven pair of two unequal functions, which share only equal runs,
         keeps the fingerprint key. Raises like `fingerprints`."""
         fingerprints = self.fingerprints(stage)
@@ -301,7 +301,7 @@ class Pair:
 @dataclass(frozen=True, slots=True)
 class Finding:
     """One finding, as written to the findings JSON (F8, N3): facts only, no opinion
-    (ADR-0027, decision 2). The run names its base commit and config version once."""
+    (ADR-0035, decision 2). The run names its base commit and config version once."""
 
     finding_id: str
     new_unit: UnitRef
@@ -314,7 +314,7 @@ class Finding:
     # Each unit's place in the base commit (`Unit.base_place`); None when all its lines are new
     new_base: BasePlace | None
     match_base: BasePlace | None
-    proof: Proof | None = None  # a proven pair's proof (ADR-0017); None for a cosine pair
+    proof: Proof | None = None  # a proven pair's proof (ADR-0036); None for a cosine pair
     company: Company | None = None  # the pair's company, report-only (`Company`)
     # The pair's first `Existing` candidate that both sides may import, report-only, with
     # `importable` set; None when there is none or none was searched for

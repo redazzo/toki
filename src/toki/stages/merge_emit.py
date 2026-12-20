@@ -1,16 +1,16 @@
-"""Stage 8: merge and emit (spec stage 8, F1, F9, F12, F14, N3; ADR-0027).
+"""Stage 8: merge and emit (spec stage 8, F1, F9, F12, F14, N3; ADR-0035).
 
-Pairs become findings, facts only (ADR-0027, decision 2), in three steps:
+Pairs become findings, facts only (ADR-0035, decision 2), in three steps:
 
 1. **Ranges.** A pair with no ranges of its own (alignment off, not proven) gets both units'
-   whole ranges (`with_ranges`; ADR-0027, decision 3). A pair stage 6 aligned to no region is
+   whole ranges (`with_ranges`; ADR-0035, decision 3). A pair stage 6 aligned to no region is
    dropped (`ranges_missing`, N3). A pair on a `modified` unit is dropped when none of its
    ranges touches a changed line (F1): that duplication was there before the diff and is
    left to the periodic sweep. Stage 1 emits a `modified` unit only when it holds a changed
    line, so a pair with whole-unit ranges always passes; only a proven or aligned pair can
    fail. `added` units always pass.
 2. **Merging (F9).** Pairs that share a *target* are merged into one finding for the *widest*
-   matched region (see `target_of` and `width`); a proven pair (ADR-0017) is preferred over
+   matched region (see `target_of` and `width`); a proven pair (ADR-0036) is preferred over
    any other.
 3. **Facts.** Every line number in the finding is the checked tree's: an indexed unit's,
    which are the base commit's, are moved through the diff's files (`_in_head`). The finding
@@ -20,7 +20,7 @@ Pairs become findings, facts only (ADR-0027, decision 2), in three steps:
    `pipeline.py` passes the module map: the F14 fallback (each file's top-level source
    directory) or one read from the repository.
 
-Every finding goes to the caller, which decides it (ADR-0027, decision 4), so each is logged
+Every finding goes to the caller, which decides it (ADR-0035, decision 4), so each is logged
 as one `delivered` outcome event (F12), with both units' modules. A dropped pair is logged as
 a `dropped_by_guardrail` event naming the check.
 """
@@ -118,7 +118,7 @@ def merge_emit(
 
 def with_ranges(pair: Pair) -> Pair:
     """The pair with both units' whole ranges (`ranges_source` `units`) when it has no
-    ranges of its own: neither aligned nor proven (ADR-0027, decision 3)."""
+    ranges of its own: neither aligned nor proven (ADR-0035, decision 3)."""
     if pair.ranges_source is not None:
         return pair
     return replace(
@@ -173,7 +173,7 @@ def width(pair: Pair) -> int:
     """How many lines of the new unit the pair's matched ranges cover (overlaps counted once).
 
     The widest pair of a merge group gives the finding: its units, ranges, scores, proof and
-    company, except that a proven pair (ADR-0017) comes before any unproven
+    company, except that a proven pair (ADR-0036) comes before any unproven
     one. Ties go to a function over a sub-block, then to the longer new unit, then to the
     higher embedding cosine (a pair with none last), then to the smaller new and match ids,
     so the choice is deterministic.

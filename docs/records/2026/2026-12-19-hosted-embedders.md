@@ -133,5 +133,5 @@ pipeline reference ("Hosted services, reported").
 
 - A cut for a hosted model — [backlog entry](../../backlog.md#a-cut-for-a-hosted-embedding-model)
 - Host drift on OpenRouter — [backlog entry](../../backlog.md#host-drift-on-openrouter)
-- A supersede of ADR-0014 — [backlog entry](../../backlog.md#adr-0014s-invariant-still-sends-the-voyage-embedder-to-adr-0005)
+- A supersede of ADR-0014 — [backlog entry](../../decisions/0034-code-goes-only-where-the-person-running-it-names.md)
 - The install guide and the site pin `@v0.7.0`, so the tag must follow the merge.

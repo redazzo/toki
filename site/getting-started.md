@@ -28,10 +28,10 @@ uv tool install git+https://github.com/redazzo/toki
 ```
 
 When finished, you'll see `Installed 1 executable: toki`. To pin a specific release, append
-the tag: `git+https://github.com/redazzo/toki@v0.7.1`.
+the tag: `git+https://github.com/redazzo/toki@v0.8.0`.
 
 If uv warns that its tool directory isn't on your `PATH`, run `uv tool update-shell` and open
-a new terminal. Verify the install with `toki --version` (e.g., `toki 0.7.1`).
+a new terminal. Verify the install with `toki --version` (e.g., `toki 0.8.0`).
 
 ## 2. Configure your repo
 
