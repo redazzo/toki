@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-20
+updated: 2026-12-21
 owns: [definition-of-done]
 ---
 
@@ -216,7 +216,8 @@ These affect daily use, so they come first once sections 1 to 3 are ticked.
   whether someone new can use it waits on toki's first use on real work in the trial
   repository. On 2026-12-20 the least-surprise effort, not yet merged, held every
   message, option, exit code and `toki setup` question to one set of rules and walked
-  through toki as a newcomer; its message list waits on the user's review
+  through toki as a newcomer; the user reviewed its message list on 2026-12-21, and it
+  waits on the user's sign-off
   ([record](./records/2026/2026-12-20-toki-least-surprise/README.md)).
 
 ## Not needed for done

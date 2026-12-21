@@ -148,7 +148,11 @@ configuration:
   decision 1 allows rewording, and the walk-through followed the texts to the letter.
   Assumed.
 - **A home inside the repository stays refused (D9).** It limits what a person may do, so
-  it was raised with the user; it was not answered, and nothing changed.
+  it was raised with the user; it was not answered during the sessions, and nothing
+  changed. At the pull request's review (2026-12-21) the user chose to allow a home inside
+  the repository checked, said as a warning by `status` and every run, and to keep refusing
+  one inside toki's own checkout (ADR-0034, decision 8). That change and its amendment to
+  ADR-0039, decision 2, were made on this branch after the review.
 - **Left as they are, each said in the help or the docs, with a backlog entry (D10):** saved
   runs are never pruned; `--planted` cannot be undone; argparse's shortened options,
   `--version` only before the command, `sweep --out -`; relative paths read from where toki
@@ -202,10 +206,11 @@ configuration:
 
 ## What is left
 
-- The user's review of the message list ([messages.md](./messages.md)) and the walk-through
-  ([walkthrough.md](./walkthrough.md)): A9 of the CLI redesign and A13 here. Until then the
-  definition of done's "someone new to toki can use it" stays unticked.
-- D9, a home inside the repository: kept refused until the user says otherwise.
+- The user's sign-off on the message list ([messages.md](./messages.md)) and the
+  walk-through ([walkthrough.md](./walkthrough.md)): A9 of the CLI redesign and A13 here.
+  The review itself happened on 2026-12-21 ([After the sessions](#after-the-sessions)).
+  Until the sign-off the definition of done's "someone new to toki can use it" stays
+  unticked.
 - A finding's own lines still say "other units near the new one" and `(base …)`: what a
   finding says was out of scope.
 - Saved runs are never pruned — [backlog entry](../../../backlog.md#saved-runs-are-never-pruned)
