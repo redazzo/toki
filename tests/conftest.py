@@ -40,6 +40,14 @@ def fake_embedder(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
+def toki_checkout(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """A folder toki takes for its own checkout, where a home is refused (ADR-0034, d8)."""
+    checkout = (tmp_path / "toki").resolve()
+    monkeypatch.setattr(home, "_toki_checkout", lambda: checkout)
+    return checkout
+
+
+@pytest.fixture
 def fast_poll(monkeypatch: pytest.MonkeyPatch) -> None:
     """Have a lock waiter look again every 0.02 s, not every second."""
     monkeypatch.setattr(home, "_POLL_S", 0.02)

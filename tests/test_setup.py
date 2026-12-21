@@ -246,8 +246,10 @@ def test_a_blank_answer_or_the_end_of_input_writes_nothing(
     assert "next:" not in out
 
 
-def test_a_refused_home_writes_nothing(repo: Repo, capsys: pytest.CaptureFixture[str]) -> None:
-    inside = repo.fx.root / ".home"
+def test_a_refused_home_writes_nothing(
+    repo: Repo, capsys: pytest.CaptureFixture[str], toki_checkout: Path
+) -> None:
+    inside = toki_checkout / ".home"
     code = cli.main(["setup", "-C", str(repo.fx.root), "--home", str(inside), "--yes"])
     assert code == 2
     assert "bad home" in capsys.readouterr().err

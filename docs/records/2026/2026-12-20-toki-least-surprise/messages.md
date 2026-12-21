@@ -80,8 +80,8 @@ stopped`). `check`: 0 after any valid command line; 2 a bad command line or home
 | no such commit | "no commit named '<rev>' in this repository: give a branch, tag or commit that exists (`git log --oneline` lists them)" *(T)* | |
 | no merge base | "HEAD and <branch> share no commit, so there is no commit to compare your work with: name the branch it started from with --main, or check two commits with `toki check --commits A..B`" (`status` says it too) | |
 | any other git failure | "git could not <what toki was doing> (git <subcommand>: <git's words>); check that `git status` works in this repository, then run it again" *(T)* | |
-| home inside the repository | "bad home: the home <dir> is inside the repository checked, <tree>: runs and indexes quote the code checked, so they stay outside it; name a home elsewhere with --home or TOKI_HOME" *(T)* | |
-| home inside toki's checkout | the same, "…is inside toki's checkout, <tree>: …" | |
+| home inside toki's checkout | "bad home: the home <dir> is inside toki's checkout, <tree>: runs and indexes quote the code checked, so they stay outside it; name a home elsewhere with --home or TOKI_HOME" *(T)* | |
+| home inside the repository | none since D9's answer after the review: allowed, and git ignores it ([ADR-0043](../../../decisions/0043-a-home-may-be-inside-the-repository-checked-and-git-ignores-it.md)) | |
 | lock held too long | "another toki run has held this repository's lock (<path>) for over <n> s: run again once it ends", and ", or wait longer with --wait SECONDS" only for a command that takes `--wait` *(T)* | |
 | hosted embedding model in use | "toki <cmd>: sending code to <host> (<url>, the key in <ENV>\|no key), to embed it" | |
 | making an index | "toki <cmd>: making an index of <the main branch\|commit>, which can take a few minutes" *(T)* | |

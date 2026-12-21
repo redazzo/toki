@@ -708,16 +708,19 @@ def test_no_command_takes_a_data_directory_or_a_repository_argument(argv: list[s
 
 
 @pytest.mark.parametrize("command", ["check", "history", "index", "sweep"])
-def test_a_home_inside_the_repository_is_a_bad_command_line(
-    setup: dict[str, str], command: str, capsys: pytest.CaptureFixture[str]
+def test_a_home_inside_tokis_checkout_is_a_bad_command_line(
+    setup: dict[str, str],
+    command: str,
+    capsys: pytest.CaptureFixture[str],
+    toki_checkout: Path,
 ) -> None:
-    """ADR-0039, decision 2: exit 2 for every command, `check` too, and nothing written."""
-    inside = str(Path(setup["repo"]) / ".toki")
+    """ADR-0043, decision 1: exit 2 for every command, `check` too, and nothing written."""
+    inside = str(toki_checkout / ".home")
     argv = [command, "-C", setup["repo"], "--home", inside, "--config", setup["config"]]
     assert cli.main(argv) == 2
     out, err = capsys.readouterr()
     assert out == "" and err.startswith(f"toki {command}: bad home: the home ")
-    assert "inside the repository checked" in err and "--home or TOKI_HOME" in err
+    assert "inside toki's checkout" in err and "--home or TOKI_HOME" in err
     assert not Path(inside).exists()
 
 

@@ -15,7 +15,7 @@ the base's index when it has none (ADR-0040). It prints every finding
 (ADR-0035), or "not checked" when the base has no unit to index, and saves the run.
 Report-only: it changes no ref, index or working file of the repository, and raises nothing
 but `HomeError` (a refused home is a bad command line), so `cli.py` exits 0 after a valid
-command line (N6; ADR-0039, decisions 2 and 5).
+command line (N6; ADR-0043, decision 1; ADR-0039, decision 5).
 
 This module holds the order of steps and the history's arithmetic, and returns what each
 command found as an object (`CheckOutcome`, `History`, `AnswerOutcome`, `Status`) that
@@ -26,7 +26,7 @@ adapter and opens no network connection itself (ADR-0033, decision 5; ADR-0034, 
 
 Runs quote private code, so they stay outside every repository, in
 `<home>/<repo>-<hash>/`, where the home is `--home`, else `TOKI_HOME`, else
-`$XDG_DATA_HOME/toki`, else `~/.local/share/toki` (ADR-0039, decision 2).
+`$XDG_DATA_HOME/toki`, else `~/.local/share/toki` (ADR-0043, decision 1).
 
 `history` checks nothing: it counts the repository's saved runs under the config `cli.py`
 built (branches, findings shown, and the user's answers to them), names the other configs
@@ -1005,7 +1005,7 @@ def status(request: StatusRequest, loaded: LoadedConfig | ConfigError) -> Status
     items += [main_item, _config_item(root, loaded)]
     own: Path | None = None
     try:
-        own = home.home_for(request.home, root) / home.repo_key(root)
+        own = home.home_for(request.home) / home.repo_key(root)
     except HomeError as e:
         items.append(StatusItem("home", "refused", str(e)))
     else:

@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Check a diff for duplicated code
@@ -132,8 +132,8 @@ indexes and saved runs: `--home DIR`, else `TOKI_HOME`, else `$XDG_DATA_HOME/tok
 `~/.local/share/toki`. Each repository has one folder there, which `toki status` names on
 its `home:` line: the indexes and store in `data/`, and one folder per check under `runs/`,
 whose files the check lists as it ends (with findings, the rules follow that line). Runs
-quote the code they checked, so keep the home out of every repository; toki refuses one
-inside the repository it checks.
+quote the code they checked. A home inside the repository it checks is allowed: toki writes
+a `.gitignore` into its folder there, so git never adds it.
 
 How it grows: toki keeps the latest index of each of the last five commits it indexed (per
 config and embedding model) and removes older ones itself. Saved runs are never removed:

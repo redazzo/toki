@@ -197,8 +197,8 @@ path given to `--config`, `--out` or `--home` is read from where you run toki, n
 | `--wait SECONDS` | How many seconds to wait while another toki makes or prunes the index. Default: `2400` (40 minutes). |
 | `--json` | Output a single JSON document instead of text. |
 
-Because saved runs quote source code, toki refuses to use a `--home` directory inside the
-repo being checked.
+Saved runs quote source code. A `--home` directory inside the repo being checked is
+allowed: toki writes a `.gitignore` into its folder there, so git never adds it.
 
 ## Exit codes
 

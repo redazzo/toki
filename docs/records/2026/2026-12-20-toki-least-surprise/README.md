@@ -150,9 +150,12 @@ configuration:
 - **A home inside the repository stays refused (D9).** It limits what a person may do, so
   it was raised with the user; it was not answered during the sessions, and nothing
   changed. At the pull request's review (2026-12-21) the user chose to allow a home inside
-  the repository checked, said as a warning by `status` and every run, and to keep refusing
-  one inside toki's own checkout (ADR-0034, decision 8). That change and its amendment to
-  ADR-0039, decision 2, were made on this branch after the review.
+  the repository checked and to keep refusing one inside toki's own checkout (ADR-0034,
+  decision 8). That change was made on this branch after the review, with
+  [ADR-0043](../../../decisions/0043-a-home-may-be-inside-the-repository-checked-and-git-ignores-it.md)
+  superseding ADR-0039, decision 2: each repository's folder under the home holds a
+  `.gitignore` of `*`, so git never adds it. A warning while git did not ignore it was built
+  first and dropped for that, at the user's choice.
 - **Left as they are, each said in the help or the docs, with a backlog entry (D10):** saved
   runs are never pruned; `--planted` cannot be undone; argparse's shortened options,
   `--version` only before the command, `sweep --out -`; relative paths read from where toki

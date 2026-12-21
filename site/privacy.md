@@ -10,8 +10,8 @@ toki never sends source code off your machine.
 - **Findings and sweep groups:** toki makes no external LLM calls to evaluate matches. It
   emits facts locally, and your coding agent decides.
 - **Indexes and saved runs:** Stored under toki's home (`~/.local/share/toki` by default),
-  outside all repositories. Because runs quote source code, toki refuses to use a home
-  directory inside a repo.
+  outside all repositories. Runs quote source code, so if you put the home inside the repo
+  being checked, toki writes a `.gitignore` into its folder there, and git never adds it.
 - **`toki status`, `toki history`, `toki answer`, and `toki setup`:** Zero network or model
   calls.
 

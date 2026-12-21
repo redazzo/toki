@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-20
+updated: 2026-12-22
 owns: [architecture, module-layout, layer-rules, io-boundary-check, composition-roots, code-egress, persisted-state]
 ---
 
@@ -184,7 +184,7 @@ is in the configuration reference's [Versions](./configuration.md#versions).
 | Model weights | `~/.cache/huggingface` | the Hugging Face embedder | Outside the project |
 | Locks | `<data>/lock` (shared while a build is used, exclusive to prune), `<data>/locks/` (one per commit and build key, exclusive while it is built) | `index`, `check`, `sweep` | The key locks are deleted when a run prunes alone ([ADR-0040](../decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decisions 10 and 11) |
 | Experiment data | `.cache/experiments/<dataset>/<version>-<digest>/` | the runners | Git-ignored; one per arm |
-| Runs, data and lock | `<home>/<repo>-<hash>/`; the home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.local/share/toki` ([ADR-0039](../decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md), decision 2) | `toki check` (`adapters/home.py`) | Permanent; private code, outside every repository: a home inside the repository checked or inside toki's checkout is refused |
+| Runs, data and lock | `<home>/<repo>-<hash>/`; the home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.local/share/toki` ([ADR-0039](../decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md), decision 2) | `toki check` (`adapters/home.py`) | Permanent; private code: a home inside toki's checkout is refused, and each repository's folder holds a `.gitignore` of `*`, so a home inside the repository checked never reaches a commit ([ADR-0043](../decisions/0043-a-home-may-be-inside-the-repository-checked-and-git-ignores-it.md)) |
 | Check snapshot | unreferenced objects in the checked repository | `toki check` without `--commits` (`adapters/home.py`) | Until git prunes them |
 
 A data directory belongs to one repository and holds builds of several base commits and build

@@ -140,8 +140,9 @@ def _no_merge_base(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
 
 
 def _home_inside(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    root = _git(tmp_path).root
-    return _reason(lambda: home.home_for(root / "data", root))
+    checkout = (tmp_path / "toki").resolve()  # a case function, so not the fixture
+    monkeypatch.setattr(home, "_toki_checkout", lambda: checkout)
+    return _reason(lambda: home.home_for(checkout / "data"))
 
 
 def _lock_held(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
@@ -636,7 +637,7 @@ FAILURES: dict[str, tuple[Callable[[Path, pytest.MonkeyPatch], str], str, tuple[
         "check two commits with `toki check --commits A..B`",
         ("check",),
     ),
-    "home inside the repository": (_home_inside, "--home or TOKI_HOME", _ON_A_REPOSITORY),
+    "home inside toki's checkout": (_home_inside, "--home or TOKI_HOME", _ON_A_REPOSITORY),
     "lock held too long": (_lock_held, "wait longer with --wait SECONDS", ("index",)),
     "answer, lock held too long": (_answer_lock_held, "run again once it ends", ("answer",)),
     "store of another schema": (_store_of_another_schema, "store.sqlite-shm`", _INDEXED),

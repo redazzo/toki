@@ -260,7 +260,7 @@ def _run(
     (ADR-0039, d4, d5)."""
     try:
         return handler(args, config)
-    except HomeError as e:  # a bad command line, for `check` too (ADR-0039, decision 2)
+    except HomeError as e:  # a bad command line, for `check` too (ADR-0043, decision 1)
         return _failed(args, 2, "bad_home", f"toki {args.command}: bad home: {e}")
     except NoRepositoryError as e:  # a bad command line too (ADR-0039, d5, amended)
         return _failed(args, 2, "bad_command_line", f"toki {args.command}: {e}")
@@ -395,7 +395,7 @@ def _setup(args: argparse.Namespace, _: None) -> int:
         )
         return _failed(args, 2, "bad_command_line", message)
     root = home.repo_root(args.repo)
-    home.home_for(args.home, root)  # a refused home writes nothing (ADR-0039, decisions 2, 5)
+    home.home_for(args.home)  # a refused home writes nothing (ADR-0043, d1; ADR-0039, d5)
     asking = not (args.yes or args.json) and _is_terminal(sys.stdin) and _is_terminal(sys.stderr)
     try:
         # Picking the file is not the yes to write it (ADR-0042, decision 6, as amended).

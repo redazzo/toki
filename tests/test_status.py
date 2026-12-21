@@ -174,7 +174,7 @@ def test_status_text_never_splits_a_path_so_a_command_can_be_copied() -> None:
 
 
 def test_a_bad_config_or_a_refused_home_is_reported_with_the_rest_and_exits_2(
-    repo: Repo, capsys: pytest.CaptureFixture[str]
+    repo: Repo, capsys: pytest.CaptureFixture[str], toki_checkout: Path
 ) -> None:
     repo.config.write_text('version = "t1"\ntop_k = 0\n')
     code, document = repo.document(capsys)
@@ -185,7 +185,7 @@ def test_a_bad_config_or_a_refused_home_is_reported_with_the_rest_and_exits_2(
     assert "home" in document["items"] and "embedding_model" not in document["items"]
 
     repo.config.write_text(CONFIG)
-    code, document = repo.document(capsys, "--home", str(repo.fx.root / "h"))
+    code, document = repo.document(capsys, "--home", str(toki_checkout / "h"))
     assert code == 2 and document["items"]["home"]["problem"].endswith("--home or TOKI_HOME")
     assert "index" not in document["items"]
 

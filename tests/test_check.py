@@ -116,6 +116,17 @@ def test_snapshot_leaves_ignored_files_out(setup: Setup) -> None:
     assert "ignored.ts" not in setup.git("ls-tree", "-r", "--name-only", commit).split()
 
 
+def test_a_home_inside_the_repository_never_enters_the_work_checked(setup: Setup) -> None:
+    """ADR-0043: allowed, and its indexes and runs stay out of every snapshot."""
+    setup.home = setup.fx.root / ".toki-home"
+    setup.fx.write("src/orders/sum.ts", COPY)
+    assert setup.run() == 0
+    assert setup.run() == 0  # the second snapshot meets the first run's files
+    run = setup.saved("run.json")
+    listed = setup.git("ls-tree", "-r", "--name-only", run["snapshot"]).split()
+    assert "src/orders/sum.ts" in listed and not any(".toki-home" in f for f in listed)
+
+
 def test_the_base_is_the_merge_base(setup: Setup) -> None:
     setup.git("switch", "-q", "-c", "work")
     setup.fx.write("src/orders/sum.ts", COPY)

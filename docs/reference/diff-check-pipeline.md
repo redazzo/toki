@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-21
+updated: 2026-12-22
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -962,7 +962,7 @@ command or an option the command does not use among them, `toki review` too: the
 command that said what replaced it is removed,
 [ADR-0039](../decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md),
 decision 1), a bad config file, a refused home (`toki
-<command>: bad home: …`, for `check` too, as ADR-0039, decision 2, counts it a bad command
+<command>: bad home: …`, for `check` too, as ADR-0043, decision 1, counts it a bad command
 line), or no repository: a `-C` that names no directory, or a place in no git working tree
 (`home.NoRepositoryError`, `toki <command>: there is no folder …` or `… is not in a git
 repository: …`, each ending with `-C PATH`; `bad_command_line` with `--json`; ADR-0039,
@@ -994,9 +994,9 @@ builds the base's index in the repository's `data/` under the lock, as above.
 and writes of the home directory and its run folders, with no port (ADR-0033, decision 3).
 The home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki` (an absolute one), else
 `~/.local/share/toki` (`home.default_home`, read when a run needs it, never at import);
-`home.home_for` refuses one inside the repository checked or inside the checkout toki runs
+`home.home_for` refuses one inside the checkout toki runs
 from (an editable install's tree; an installed copy has none) with `home.HomeError`, which
-every command, `check` included, reports as a bad command line (exit 2), and allows one inside any other working tree (ADR-0039, decision 2). Under it each repository
+every command, `check` included, reports as a bad command line (exit 2), and allows one inside any other working tree, the repository checked included ([ADR-0043](../decisions/0043-a-home-may-be-inside-the-repository-checked-and-git-ignores-it.md)). `home.repo_home` writes a `.gitignore` of `*` (`home.SELF_IGNORE`) into each repository's folder under the home, if none is there, so git ignores the folder whole and the snapshot never holds it. Under it each repository
 has its own directory, `home.repo_key` (the repository's name and a hash of its common git
 directory, the same from every worktree), holding `data/` and `runs/`; `home.repo_home_for`
 gives `index`, `check`, `sweep` and `history` the repository's root and that directory.

@@ -210,7 +210,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   deliberate copies, `.toki/sweep.toml`, read the same way; ADR-0037),
   `toml_tables.py` (the TOML checks those two share), and `home.py` (the home and its
   lock, and the I/O of the everyday commands: git calls, the main branch, the snapshot
-  commit, the run folders; ADR-0039, decision 2);
+  commit, the run folders; ADR-0043, decision 1);
   `configs/` the shipped config files
   (package data, read by `adapters/files.py`; `--config v6` names one);
   `instructions.md` the section a repository adds so that its coding sessions run

@@ -3,8 +3,9 @@ checked, the snapshot commit, the lock, and the run folders (ADR-0033, decision 
 
 The home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.local/share/toki`
 (`home_for`), and a repository's own directory under it is named by `repo_key`. Runs and builds
-quote private code, so a home inside the repository checked, or inside toki's own checkout, is
-refused. The lock (`locked`) is held
+quote private code, so a home inside toki's own checkout is refused, and each repository's
+directory holds a `.gitignore` that ignores it whole, so a home inside a repository is never
+added to it (`repo_home`; ADR-0043). The lock (`locked`) is held
 shared by commands that use a build, side by side, and exclusive to make one; pruning asks
 `try_locked` first (ADR-0040, decisions 10 and 11). Nothing here opens a network connection or
 calls a model (N5). No port: only `toki.commands`, `toki.cli`, `toki.pipeline` (the lock) and
@@ -288,6 +289,10 @@ def _step_error(reason: str) -> StepError:
 # --- The home directory and its run folders ----------------------------------------------------
 
 
+# The `.gitignore` in each repository's directory under the home (ADR-0043).
+SELF_IGNORE = "# Written by toki: its indexes and runs quote code, so git ignores them all.\n*\n"
+
+
 def default_home() -> Path:
     """Where homes go without `--home`: `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else
     `~/.local/share/toki`. An empty variable counts as unset, and so does a relative
@@ -301,23 +306,19 @@ def default_home() -> Path:
     return Path.home() / ".local" / "share" / "toki"
 
 
-def home_for(flag: Path | None, root: Path) -> Path:
-    """The home for the repository at `root`: `flag` (`--home`), else `default_home()`, made
-    absolute. Refused (`HomeError`) when it is inside `root` or inside the checkout toki runs
-    from: runs quote the code checked, which must not land in a working tree (ADR-0034,
-    decision 8). A home inside some other working tree is allowed: some people keep their home
-    directory as one (ADR-0039, decision 2)."""
+def home_for(flag: Path | None) -> Path:
+    """The home: `flag` (`--home`), else `default_home()`, made absolute. Refused (`HomeError`)
+    when it is inside the checkout toki runs from: runs quote the code checked, which must not
+    land in toki's working tree (ADR-0034, decision 8). A home inside the repository checked,
+    or any other working tree, is allowed: `repo_home` makes git ignore it (ADR-0043)."""
     chosen = (flag or default_home()).expanduser().resolve()
-    refused = [(root.resolve(), "the repository checked")]
-    if (checkout := _toki_checkout()) is not None:
-        refused.append((checkout, "toki's checkout"))
-    for tree, what in refused:
-        if chosen.is_relative_to(tree):
-            raise HomeError(
-                f"the home {chosen} is inside {what}, {tree}: runs and indexes quote the code"
-                " checked, so they stay outside it; name a home elsewhere with --home or"
-                " TOKI_HOME",
-            )
+    checkout = _toki_checkout()
+    if checkout is not None and chosen.is_relative_to(checkout):
+        raise HomeError(
+            f"the home {chosen} is inside toki's checkout, {checkout}: runs and indexes quote"
+            " the code checked, so they stay outside it; name a home elsewhere with --home or"
+            " TOKI_HOME",
+        )
     return chosen
 
 
@@ -346,19 +347,25 @@ def toki_build() -> dict[str, str | None]:
 def repo_home_for(repo: Path, flag: Path | None, *, create: bool = True) -> tuple[Path, Path]:
     """The top of the repository `repo` is in, and its own directory under the home `flag`
     names (`home_for`), which holds the `data/` that `index`, `check` and `sweep` share and the
-    `runs/` (ADR-0039, decision 2). The directory is created (`repo_home`) unless `create` is
+    `runs/` (ADR-0043, decision 1). The directory is created (`repo_home`) unless `create` is
     false. Raises `StepError` when the repository or the home cannot be found, `HomeError` when
     the home is refused."""
     root = repo_root(repo)
-    chosen = home_for(flag, root)
+    chosen = home_for(flag)
     return root, repo_home(chosen, root) if create else chosen / repo_key(root)
 
 
 def repo_home(home: Path, root: Path) -> Path:
-    """The repository's own directory under `home`, both created if missing, for the user only."""
+    """The repository's own directory under `home`, both created if missing, for the user only,
+    with a `.gitignore` that ignores the directory whole: a home inside a repository is then
+    never added to it, by toki's snapshot or by `git add` (ADR-0043). It goes in the
+    repository's directory, not the home's top, which may be the repository's own top."""
     own = home / repo_key(root)
     home.mkdir(mode=0o700, parents=True, exist_ok=True)
     own.mkdir(mode=0o700, exist_ok=True)
+    ignore = own / ".gitignore"
+    if not ignore.exists():
+        ignore.write_text(SELF_IGNORE)
     return own
 
 

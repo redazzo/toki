@@ -7,8 +7,10 @@ status: current
 # ADR-0039: toki's command line has everyday and low-level commands and one home outside the repository, and reads and writes only the repository files it lists
 
 - **Status:** Superseded in part by [ADR-0042](./0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md) (decisions 8 and 9, and the
-  invariant on the files toki writes in a repository; 2026-12-20); decisions 1 to 7, 10 and
-  11 in force. Accepted (2026-12-20), on the user's approval of the rationalisation plan
+  invariant on the files toki writes in a repository; 2026-12-20) and by
+  [ADR-0043](./0043-a-home-may-be-inside-the-repository-checked-and-git-ignores-it.md)
+  (decision 2, and the invariant on where the home may be; 2026-12-22); decisions 1, 3 to
+  7, 10 and 11 in force. Accepted (2026-12-20), on the user's approval of the rationalisation plan
   that day and of its decisions D3 (the hidden `review` command is removed) and D4 (no
   compatibility before 1.0). Written under autopilot; the user reads the text in the
   effort's report, and the merge answer is the acceptance. Amended 2026-12-20 (decision 5:
