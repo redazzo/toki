@@ -114,7 +114,7 @@ class BudgetExceededError(TokiError):
 # file the parser reads, and a function in it that the config's filter keeps (it drops small
 # functions and tests, generated and vendored files).
 NO_CODE_TO_INDEX = (
-    "no function large enough to index in a file toki parses (tests and generated or vendored"
+    "no function large enough to index in a file toki reads (tests and generated or vendored"
     " files are left out)"
 )
 
@@ -296,7 +296,10 @@ def build_index(
             # Read back: a build running beside this one may have stored its own first.
             transform = store.get_transform(key)
             if transform is None:
-                raise StageError(_PIPELINE, f"no vector transform is stored for {_described(key)}")
+                raise StageError(
+                    _PIPELINE,
+                    f"the new index lacks data it needs to compare code, for {_described(key)}",
+                )
         vectors = apply_transform(raw, transform, parts=config.representation.parts)
     build = uuid.uuid4().hex
     with index.writing():
@@ -567,8 +570,8 @@ def _load_index(
     if transform is None:
         raise StageError(
             _LOAD_INDEX,
-            f"the index of {base[:12]} is incomplete: it lacks what it needs to compare code"
-            f" (its vector transform) for {_described(key)}",
+            f"the index of {base[:12]} is incomplete: it lacks data it needs to compare code,"
+            f" for {_described(key)}",
             REBUILD,
         )
     load_build(index, store, info)

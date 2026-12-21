@@ -175,7 +175,7 @@ class SqliteStore:
             fix = (
                 "check that it can be read, or name another home with --home"
                 if read_only
-                else "check that its directory can be written, or name another home with --home"
+                else "check that its folder can be written, or name another home with --home"
             )
             raise AdapterError(_NAME, f"cannot open {path}: {os_words(e)}; {fix}") from e
 
@@ -214,7 +214,7 @@ class SqliteStore:
                 )
         except sqlite3.Error as e:
             raise AdapterError(
-                _NAME, f"cannot record the new index (build {info.build}): {_said(self.path, e)}"
+                _NAME, f"cannot record the new index (index {info.build}): {_said(self.path, e)}"
             ) from e
 
     def get_builds(self) -> Sequence[IndexInfo]:
@@ -428,7 +428,7 @@ class SqliteStore:
         if not self._read("SELECT 1 FROM builds WHERE build = ?", [build]):
             raise AdapterError(
                 _NAME,
-                f"the index it was reading (build {build}) was deleted meanwhile by another toki"
+                f"the index it was reading (index {build}) was deleted meanwhile by another toki"
                 " run, which made a newer one; run it again",
             )
 
@@ -496,8 +496,8 @@ def _refusal(path: Path | str, version: int) -> str:
     """Why a store of schema `version` is not opened, what deleting it loses, and how
     (ADR-0040, decision 12)."""
     return (
-        f"{path} is a toki store of schema {version}, and this toki reads only schema "
-        f"{SCHEMA_VERSION}. Deleting it loses what it saved, the code it embedded and the"
+        f"{path} is a toki store of format version {version}, and this toki reads only format"
+        f" version {SCHEMA_VERSION}. Deleting it loses what it saved, the code it embedded and the"
         " records of its indexes and runs; later runs make the index again. To delete it: `rm -f "
         + " ".join(shlex.quote(f"{path}{end}") for end in ("", "-wal", "-shm"))
         + "`"

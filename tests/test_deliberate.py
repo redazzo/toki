@@ -63,7 +63,7 @@ def test_the_file_declares_entries_in_order() -> None:
         ('[[deliberate]]\npaths = ["a/**", "b/**"]', "entry 1 needs a reason"),
         ('[[deliberate]]\npaths = ["a/**", "b/**"]\nreason = " "', "needs a reason"),
         ('[[deliberate]]\npaths = ["a/**", "b/**"]\nreason = "r"\nx = 1', "unknown keys"),
-        ('[[deliberate]]\npaths = "a/**"\nreason = "r"', "list of strings"),
+        ('[[deliberate]]\npaths = "a/**"\nreason = "r"', "list of text"),
         ('[[deliberate]]\npaths = ["a/**"]\nreason = "r"', "two or more different"),
         ('[[deliberate]]\npaths = ["a/**", "a/**"]\nreason = "r"', "two or more different"),
         ('[[deliberate]]\npaths = ["a/**", "/b/**"]\nreason = "r"', "bad path glob"),

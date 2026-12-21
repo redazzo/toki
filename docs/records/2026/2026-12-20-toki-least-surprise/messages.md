@@ -6,20 +6,13 @@ status: current
 
 # toki's messages after the least-surprise effort (for the user's review)
 
-Kept as written at the end of S11, from the effort's working folder, for the user's review
-(A9 of the [CLI redesign](../2026-12-06-cli-redesign/README.md); A13 of this effort); the
-[record](./README.md) says what came after. `tests/test_messages.py` holds the messages as
-they now read. The walk-through that read them on a real repository is
-[walkthrough.md](./walkthrough.md). Brought up to date after S12 for the review: the
-`answer` and `history` rows for the answer words `copy` and `not-copy` (commit `eb4f589`),
-`setup`'s header and next step for a repository whose setup has a problem, and the cut of
-transformers' text to its first sentence when a model cannot load (the PR's review); the [record](./README.md#after-the-sessions)
-says why.
-
-Every message toki can show a person, by command, read from the code on 2026-12-20 at the
-end of S11 (`fix/toki-least-surprise`, uncommitted, on `main` at `8e9bd25`). It is
-`messages.md`, Part 2, as it now stands: the list for the user's review (A9 of the CLI
-redesign; A13 of this effort). The walk-through that read these on a real repository is
+Every message toki can show a person, by command: read from the code at the end of S11
+(`fix/toki-least-surprise`, on `main` at `8e9bd25`) for the user's review (A9 of the
+[CLI redesign](../2026-12-06-cli-redesign/README.md); A13 of this effort), and brought up to
+date since, as the [record](./README.md#after-the-sessions) says: the answer words `copy` and
+`not-copy` (commit `eb4f589`), the fixes from the pull request's review, and those from the
+user's review of this list (2026-12-21). `tests/test_messages.py` holds the messages as they
+now read. The walk-through that read them on a real repository, before those changes, is
 [walkthrough.md](./walkthrough.md).
 
 `<…>` is a value filled in at run time. A **Mark** is left only where something still reads
@@ -47,7 +40,7 @@ index of the commit your work is compared with · waiting for another toki run �
 index of the commit your work is compared with · reading the repository's modules · finding
 the functions and blocks your work changed · leaving out changed code too small to compare ·
 embedding the changed code · searching for similar code · leaving out pairs on the
-suppression list · comparing the similar code statement by statement · writing the findings.
+pairs set aside as answered · comparing the similar code statement by statement · writing the findings.
 A failure at no named step reads `toki check: failed, so your work was not checked`.
 
 Every other command prints `toki <command>: <reason>` on stderr, or `toki <command>: bad
@@ -71,7 +64,7 @@ stopped`). `check`: 0 after any valid command line; 2 a bad command line or home
 | When | Text | Mark |
 |---|---|---|
 | `toki` alone | the start guide: what toki is; check, sweep, status, setup, history, answer; low-level index ("make the index of one commit (check and sweep make it when needed)"), instructions; "The first check makes an index of the commit your work is compared with (every function and block in it), which takes a few minutes; later checks reuse it. check and sweep send code only to the embedding model, and the shipped configs' embedding model runs on this machine, so nothing leaves it." *(T)* | |
-| `toki --help` | each command in a line (`setup`: "write the repository's toki config and the toki section, each after a yes"); "global options (before the command or after it, where the command uses them)" | |
+| `toki --help` | each command in a line (`setup`: "write the repository's toki config and the toki section, asking before each"); "global options (before the command or after it, where the command uses them)" | |
 | exit codes in `--help` | "Exit codes: 0 done; 1 failed; 2 bad command line, config or home (the folder for indexes and saved runs, --home), or no repository; 130 stopped by Ctrl-C." (each command its own, `status`, `setup`, `check` and `instructions` worded for what they do) *(T)* | |
 | `-C` help | "run in the repository at PATH (default: the one the current directory is in); a relative path given to another option is still read from the current directory" *(T)* | |
 | `--home` help | "where indexes and saved runs go (default: $TOKI_HOME, else $XDG_DATA_HOME/toki, else ~/.local/share/toki)" | |
@@ -81,18 +74,18 @@ stopped`). `check`: 0 after any valid command line; 2 a bad command line or home
 | an option the command does not take, before or after it | the command's usage, then "toki <command>: error: unrecognized arguments: <given>"; exit 2 *(T)* | |
 | `toki -C x` (no command) | toki's usage, "toki: error: unrecognized arguments: -C" *(T)* | |
 | other bad command line | argparse: the command's usage, then "toki <command>: error: <argparse's words>" (e.g. `argument --wait: not a number of seconds, zero or more: 'abc'`) | |
-| no directory | "there is no directory <path>: name a repository with -C PATH" *(T)* | |
-| not a repository | "<path> is not in a git working tree: run toki inside a repository, or name one with -C PATH" *(T)* | |
+| no folder | "there is no folder <path>: name a repository with -C PATH" *(T)* | |
+| not a repository | "<path> is not in a git repository: run toki inside a repository, or name one with -C PATH" *(T)* | |
 | git missing | "cannot run git (<why>): install git" | |
 | no such commit | "no commit named '<rev>' in this repository: give a branch, tag or commit that exists (`git log --oneline` lists them)" *(T)* | |
-| no merge base | "HEAD and <branch> share no commit, so there is no commit to compare your work with: name the branch it started from with --main, or check two commits with --commits A..B" | |
+| no merge base | "HEAD and <branch> share no commit, so there is no commit to compare your work with: name the branch it started from with --main, or check two commits with `toki check --commits A..B`" (`status` says it too) | |
 | any other git failure | "git could not <what toki was doing> (git <subcommand>: <git's words>); check that `git status` works in this repository, then run it again" *(T)* | |
 | home inside the repository | "bad home: the home <dir> is inside the repository checked, <tree>: runs and indexes quote the code checked, so they stay outside it; name a home elsewhere with --home or TOKI_HOME" *(T)* | |
 | home inside toki's checkout | the same, "…is inside toki's checkout, <tree>: …" | |
 | lock held too long | "another toki run has held this repository's lock (<path>) for over <n> s: run again once it ends", and ", or wait longer with --wait SECONDS" only for a command that takes `--wait` *(T)* | |
 | hosted embedding model in use | "toki <cmd>: sending code to <host> (<url>, the key in <ENV>\|no key), to embed it" | |
 | making an index | "toki <cmd>: making an index of <the main branch\|commit>, which can take a few minutes" *(T)* | |
-| progress (terminal) | "loading the embedding model (the first run downloads it)" · "parsing files <n> of <total>" · "embedding code: <n> functions and blocks done" · "waiting for another run on this index" *(T)* | |
+| progress (terminal) | "loading the embedding model (the first run downloads it)" · "reading files <n> of <total>" · "embedding code: <n> functions and blocks done" · "waiting for another run on this index" *(T)* | |
 | old indexes not deleted | "toki <cmd>: indexed, but old indexes were not deleted (<reason>); they only take disk space, and the next new index tries again" | |
 | config sets the judge's keys (a file) | "<path> sets <keys>, which toki no longer uses; delete the line(s)" *(T)* | |
 | config sets the judge's keys (shipped) | "shipped config <v> sets <keys>, which toki no longer uses: it ignores them, and nothing needs doing" *(T)* | |
@@ -116,7 +109,7 @@ another with --config" at the end.
 | unknown keys, no near match | "unknown config keys: <k>; the keys accepted are <~35 names>" | long |
 | wrong type | "<key>: expected a whole number\|a number\|text\|true or false\|a list of text\|one of <choices>, got <the text \"x\"\|a list\|a table\|…>" *(T)* | |
 | no version | "version is missing: set extends to the shipped config it builds on, or give it a version of its own" | |
-| empty version | "version must not be empty; give it a name, such as 'v6-local'" | |
+| empty version | "version must not be empty; give it a name, such as \"v6-local\"" | |
 | counts and ranges | "<key> is <v>; it must be 1 or more" · "…; it must lie between <low> and <high>" · "…; it must be 0 or more" · "time_budget_s is <v>; it must be more than 0 seconds" *(T)* | |
 | hosted + alignment | "alignment_enabled needs a local embedding model, and <m> is a hosted one; set alignment_enabled = false" | |
 | instruction + alignment | "embedding_instruction cannot be set with alignment_enabled = true: alignment reads the code without the instruction; leave embedding_instruction empty, or set alignment_enabled = false" | |
@@ -127,8 +120,8 @@ another with --config" at the end.
 | hosted limits negative | "<key> is <v>; it must be 0 or more, or left out for the default" | |
 | hosted limits, local model | "<key> is for a hosted embedding model; a local model <m> has its own limits, so leave it out" | |
 | shipped version, own values | "version: '<v>' is a shipped config's version, and this file's values differ from it; set extends = \"<v>\" and only the keys that differ, or give the file a version of its own" | |
-| `extends` + shipped version | "version: '<v>' is a shipped config's version; give this file a version of its own, such as '<base>-local', or leave version out and set only source_roots, time_budget_s" | |
-| `extends`, index keys, no version | "<keys>: a key that can change a stored index or transform needs a version of its own in this file (such as version = '<base>-local'); without one, set only source_roots, time_budget_s" | words (transform) |
+| `extends` + shipped version | "version: '<v>' is a shipped config's version; give this file a version of its own, such as \"<base>-local\", or leave version out and set only source_roots, time_budget_s (and the [repository] table)" | |
+| `extends`, index keys, no version | "<keys>: a key that changes how an index is made needs a version of its own in this file (such as version = \"<base>-local\"); without one, set only source_roots, time_budget_s (and the [repository] table)" | |
 
 ## check
 
@@ -139,15 +132,15 @@ another with --config" at the end.
 | `--commits` not A..B | "toki check: error: argument --commits: not two commits as A..B: '<x>'" | |
 | `--commits` with `--main` | "toki check: --commits A..B compares B with A, not with the main branch; leave out --main, or --commits" *(T)* | |
 | no main branch | "no main branch found: origin/HEAD names none, and there is no main or master branch, locally or on origin; name this repository's main branch with --main, or save it as `main` under [repository] in .toki/config.toml" *(T)* | |
-| `--main x` not found | "no main branch 'x', locally or on origin; name … with --main, or save it …" | |
+| `--main x` not found | "no main branch 'x', locally or on origin; name a branch that exists with --main, or save it as `main` under [repository] in .toki/config.toml" *(T)* | |
 | out of time | "the check used up its <n> s of time; to give it longer, raise time_budget_s in <the file the config came from>" (or: write a config file that extends the shipped one and name it with --config; or run `toki setup`, then raise it); the "failed while" line names the step that used the time *(T)* | |
 | no index of the commit | "there is no index of <c> for config '<v>' and embedding model <id> (indexed: …); make one with `toki index --rev <c>`, with the same -C, --home and --config as this run" *(T)* | |
-| index incomplete | "the index of <c> is incomplete: it lacks what it needs to compare code (its vector transform) for config '<v>' and embedding model <id>", then the rebuild line | |
-| nothing to compare with | "toki check: not checked: the commit your work is compared with, <c>, has no function large enough to index in a file toki parses (tests and generated or vendored files are left out), so there is nothing to compare your work with" | |
+| index incomplete | "the index of <c> is incomplete: it lacks data it needs to compare code, for config '<v>' and embedding model <id>", then the rebuild line | |
+| nothing to compare with | "toki check: not checked: the commit your work is compared with, <c>, has no function large enough to index in a file toki reads (tests and generated or vendored files are left out), so there is nothing to compare your work with" | |
 | outcome | "toki check: <n> finding(s)" / "toki check: none", then "  compared with <c>, where your branch left <main>, under config <v>" (with `--commits`: "  compared with <c> under config <v>") *(T)* | |
-| warning: globs drop everything | "exclude_globs drops every file <in the work checked\|under a source_roots directory (<roots>)> that toki parses, by <glob> (<n> files), …, so a check has nothing to compare your work with; if they are your code, extend a config whose exclude_globs keep them, or give the repository's .toki/config.toml a version of its own" | long |
-| warning: source folders empty | "no file is under a source_roots directory (<roots>), so a file's module, unless a module map names it, is its whole top-level directory; name this repository's source directories in source_roots, in its .toki/config.toml (with extends naming the config it builds on, such as extends = \"v6\")" | words (module map) |
-| warning: nothing toki reads | "no file in the work checked is one toki parses and exclude_globs keeps, so a check has nothing to compare your work with; toki reads only TypeScript and Python files, so run it in a repository that holds some" | |
+| warning: globs drop everything | "exclude_globs drops every file <in the work checked\|under a source_roots folder (<roots>)> that toki reads, by <glob> (<n> files), …, so a check has nothing to compare your work with. If they are your code, set exclude_globs in the repository's .toki/config.toml so that it keeps them; a file that sets exclude_globs needs a version of its own too" | |
+| warning: source folders empty | "no file is under a source_roots folder (<roots>), so a file's module (the files toki treats as one part of the code) is its whole top-level folder, unless .toki/modules.toml names its module; name this repository's source folders in source_roots, in its .toki/config.toml (with extends naming the config it builds on, such as extends = \"v6\")" | |
+| warning: nothing toki reads | "no file in the work checked is one toki reads and exclude_globs keeps, so a check has nothing to compare your work with; toki reads only TypeScript and Python files, so run it in a repository that holds some" | |
 | saved | "Run saved in <dir> (<files>)" | |
 | findings | each finding, then the rules (ADR-0035, ADR-0042; the rules now say a finding may start with `proof`, a cosine, or both) | |
 
@@ -187,13 +180,13 @@ another with --config" at the end.
 |---|---|---|
 | store cannot be used | "toki's store <path> cannot be used (<SQLite's words>): <step by kind: another program holds it: run again once that ends · free some space on that disk · check that you can write it, or name another home with --home · it is damaged: move it away, or name another home with --home · …>" *(T)* | |
 | not a toki store | "<path> is not a toki store: move it away, or name another home with --home" | |
-| another schema | "<path> is a toki store of schema <v>, and this toki reads only schema 7. Deleting it loses what it saved, the code it embedded and the records of its indexes and runs; later runs make the index again. To delete it: `rm -f <path> <path>-wal <path>-shm`" *(T)* | words (schema) |
-| recording fails | "cannot record the new index (build <id>): <the store's words and step>" | words (build id) |
-| index deleted meanwhile | "the index it was reading (build <id>) was deleted meanwhile by another toki run, which made a newer one; run it again" | words (build id) |
+| another format version | "<path> is a toki store of format version <v>, and this toki reads only format version 7. Deleting it loses what it saved, the code it embedded and the records of its indexes and runs; later runs make the index again. To delete it: `rm -f <path> <path>-wal <path>-shm`" *(T)* | |
+| recording fails | "cannot record the new index (index <id>): <the store's words and step>" | |
+| index deleted meanwhile | "the index it was reading (index <id>) was deleted meanwhile by another toki run, which made a newer one; run it again" | |
 | save fails | "cannot save the index to <dir>: cannot use <path>: no space left on device; free some space on that disk, then run it again" | |
 | a file missing | "the index in <dir> is missing its file <name>" + rebuild | |
 | load fails | "cannot load the index from <dir>: <reason>" + rebuild | |
-| damaged | "the index in <dir> is damaged: its <function\|block> files hold <n> vectors and <m> names" + rebuild · "the index is damaged: toki's store does not hold some of the functions and blocks it names, such as <id>" · "the index is damaged: it holds no vector for <id>" · "the index was made by an older toki, which did not record each function's size" + rebuild *(T)* | |
+| damaged | "the index in <dir> is damaged: its <function\|block> files hold <n> vectors and <m> names" + rebuild · "the index is damaged: toki's store does not hold some of the functions and blocks it names, such as <id>" + rebuild · "the index is damaged: it holds no vector for <id>" + rebuild · "the index was made by an older toki, which did not record each function's size" + rebuild *(T)* | |
 | lock fails | "cannot lock the indexes in <dir>: <reason>" | |
 | old indexes not listed or deleted | "cannot list the indexes in <dir>: <words>" · "cannot delete, in <dir>: <names>" (inside the "old indexes were not deleted" warning) | |
 | a pair answered under another model | "a pair set aside as answered was saved with an embedding model whose vectors have <n> numbers, and this config's have <m>: run under the embedding model it was saved with, or give this config a version of its own" | |
@@ -211,7 +204,7 @@ another with --config" at the end.
 | index | "none made yet; the first check makes one, which takes a few minutes" / "<n> index(es) in <dir>; the commit your work is compared with has one" / "…; none yet of <c> under this config, so the next check makes it, which takes a few minutes" / "the store in <dir> cannot be used" + reason | |
 | embedding model | "<m>, downloaded" / "<m>, not downloaded yet; making the first index downloads it" / "<m>, an API: nothing to download[; at most <n> tokens a text, from <source>]" | |
 | embedding service | "<host> (<url>, the key in <ENV>\|no key)" | |
-| source folders | "<roots>: <n> of the <k> files at HEAD are under them, <p> of them in a language toki reads" / "none named, so a file's module is its whole top-level directory; <p> of the <k> files at HEAD in a language toki reads" (+ the source warnings under check) | words (module) |
+| source folders | "<roots>: <n> of the <k> files at HEAD are under them, <p> of them in a language toki reads" / "none named, so a file's module (the files toki treats as one part of the code) is its whole top-level folder; <p> of the <k> files at HEAD are in a language toki reads" *(T)* (+ the source warnings under check) | |
 
 ## setup
 
@@ -225,7 +218,7 @@ another with --config" at the end.
 | which file? | "toki setup can put a short section in CLAUDE.md or AGENTS.md that makes coding sessions run toki check; it shows the section and asks before it writes." then "Which file gets it? [1 CLAUDE.md, 2 AGENTS.md, N neither]" (only when the repository has both or neither and neither or both hold a section) | |
 | an answer it does not take | "toki setup: answer 1 for CLAUDE.md, 2 for AGENTS.md, or n for neither (a blank answer is n)" / "toki setup: answer y or n (a blank answer is n)", then asked again *(T)* | |
 | each file | "toki setup would create <f> with:" / "would add this section at the end of <f>:" / "would replace the toki section of <f>, and any edits made to it, with:" / "would replace <f>, and any edits made to it, with:", then "Create <f>? [y/N]" / "Add the toki section to <f>? [y/N]" / "Replace the toki section of <f>? [y/N]" / "Replace <f>? [y/N]" | |
-| header | "toki setup: wrote <a, b and c>" / "toki setup: wrote nothing, as no one could be asked; run `toki setup --yes` to write what is shown below, or run `toki setup` on a terminal to be asked" / "toki setup: wrote nothing, as you said no" / "toki setup: nothing to write; this repository is set up" / "toki setup: nothing to write, but the setup has a problem, below" (its config or home is refused; exit 2) *(T)* | |
+| header | "toki setup: wrote <a, b and c>" / "toki setup: wrote nothing, as no one could be asked; run `toki setup --yes` to write what is shown below, or run `toki setup` on a terminal to be asked" / "toki setup: wrote nothing, as you said no" / "toki setup: nothing to write; this repository is set up" / "toki setup: nothing to write, but the checks below found a problem" (its config or home is refused; exit 2) *(T)* | |
 | lines | "  main branch:    <name>\|not found; …" · "  source folders: <roots>\|none of src, lib, app, apps, packages, source" | |
 | per file | would be created / created / not created, as you said no · would get the toki section / toki section added / left as it was, as you said no · would have its toki section replaced with the current one / toki section replaced with the current one · would be replaced with the current one / replaced with the current one · already holds the current toki section · already the current one · kept as it is; the checks below read it | |
 | not offered | "CLAUDE.md or AGENTS.md: no toki section written, as you named neither file; `toki setup --instructions CLAUDE.md` or `toki setup --instructions AGENTS.md` adds one" · "<skill>: not offered, as the toki section goes in AGENTS.md, and the skill is for the coding sessions that read CLAUDE.md" · "…: not offered, as no file holds the toki section" · (`--no-skill`) | |
@@ -244,11 +237,11 @@ another with --config" at the end.
 | evidence alone | "toki answer: --evidence records the agent's answer: add --agent; `toki answer --help` shows both forms" | |
 | no copy/not-copy | "toki answer: say whether the finding is a real copy (copy or not-copy), as the user answered it; `toki answer --help` shows both forms" | |
 | no such run | "toki answer: this repository has no saved run '<x>' in <dir>; leave out --run to answer in the latest run that showed the finding" *(T)* | |
-| no such finding | "toki answer: no saved run of this repository\|that run showed a finding '<x>'; give the id `toki check` printed (`toki history` lists the findings not yet answered)" *(T)* | |
+| no such finding | "toki answer: no saved run of this repository showed a finding '<x>'" / "toki answer: that run showed no finding '<x>'", then "; give the id `toki check` printed (`toki history` lists the findings not yet answered)" *(T)* | |
 | ambiguous | "toki answer: '<x>' starts the ids of <n> findings (<ids>); give more of the id" *(T)* | |
 | bad answers file | "toki answer: cannot read <run>/answers.json (<why: \"<id>'s right is \\\"yes\\\", not true, false or null\" · \"entry <n> of its findings has no finding_id or no user answer\" · …>), so `toki history` does not count its answers either and a finding that run showed cannot be answered; fix the file by hand, in the shape `toki check` wrote it, or answer in another run with --run" | |
 | write fails | "toki answer: cannot use <run>/answers.json: permission denied; check that you can read and write it, then run it again" (the file asked for, no longer its temporary neighbour) *(T)* | |
-| done | "toki answer: recorded the user's\|the agent's answer to <id>[, changing what an earlier answer said]", then "  a real copy: yes\|no\|not answered[ (was …)]", "  led to a change: …", "  planted as a test: …", "  decision: …", "  note: …" / "  evidence: …", then "Saved in <run>/answers.json[; `toki history` counts it under config <v>\|leaves it out of its counts, as a copy planted as a test\|cannot count it, as that run's config is not known]" *(T)* | |
+| done | "toki answer: recorded the user's\|the agent's answer to <id>[, changing what an earlier answer said]", then "  a real copy: yes\|no\|not answered[ (was …)]", "  led to an approved change: …", "  planted as a test: …", "  decision: …", "  note: …" / "  evidence: …", then "Saved in <run>/answers.json[; `toki history` counts it under config <v>\|leaves it out of its counts, as a copy planted as a test\|cannot count it, as that run's config is not known]" *(T)* | |
 
 ## history
 
@@ -263,21 +256,21 @@ another with --config" at the end.
 | other configs | "  other configs, not counted: <g> (<n> runs); …; to count one, name it with --config, or a file that extends it and sets the same" *(T)* | |
 | **new:** config not read | "  not counted: <n> run(s) whose config could not be read, which no config counts" *(T)* | |
 | skipped | "  skipped: <n> run(s) that cannot be read (left by an older toki, or damaged), first <run>: <why, e.g. run.json is missing, cannot be read or is not a JSON object>; nothing counts them, so fix each by hand or delete its folder" *(T)* | |
-| changed not a copy | "  warning: <id> is marked as leading to a change but not as a real copy, so it is not counted as one; if it is a real copy, record it with `toki answer <id> copy --changed`" | |
+| changed not a copy | "  warning: <id> is marked as leading to an approved change but not as a real copy, so it is not counted as leading to a change; if it is a real copy, record it with `toki answer <id> copy --changed`" | |
 | answers unreadable | "  warning: cannot read <run>/answers.json (<why>), so its answers are not counted; fix it by hand, in the shape `toki check` wrote it" *(T)* | |
 
 ## sweep
 
 | When | Text | Mark |
 |---|---|---|
-| description | "Report the copies and near copies across one commit's code, in groups, each pair with its cosine (how alike the embedding model finds them, at most 1); nothing judges them. Makes the commit's index first when it has none. Report-only, and sends code only to the embedding model." *(T)* | sweeps the commit only; uncommitted work is not said (F62) |
+| description | "Report the copies and near copies across one commit's code, in groups, each pair with its cosine (how alike the embedding model finds them, at most 1). It reads the commit only: work not committed is left out. Makes the commit's index first when it has none. Report-only, and sends code only to the embedding model." *(T)* | the outcome still does not say uncommitted work was left out (F62) |
 | nothing in scope | "toki sweep: none of the <n> function(s)\|block(s) indexed is under the source folders the config names (<roots>), so none was swept; name this repository's source folders in source_roots, in its .toki/config.toml" | |
 | `--out` not writable | "toki sweep: cannot write <out> (<why>); give --out a path you can write" *(T)* | |
-| nothing to sweep | "toki sweep: nothing to sweep: <c> has no function large enough to index in a file toki parses (tests and generated or vendored files are left out)" | |
+| nothing to sweep | "toki sweep: nothing to sweep: <c> has no function large enough to index in a file toki reads (tests and generated or vendored files are left out)" | |
 | outcome | "toki sweep: no group of copies to look at in <c>" / "toki sweep: <n> group(s) of copies to look at in <c>", "  under config <v>, cosines from <model>" | |
 | each group | "<id>  <n> functions\|blocks (copies\|near copies), best cosine <x>", then "  <file>:<a>-<b> <symbol>" *(T)* | |
 | written | "Report written to <out>" | |
-| `.toki/sweep.toml` | ".toki/sweep.toml: " then "cannot be read: <git's reason>" · "not valid TOML (<why>)" · "unknown keys in the file: <k>" · "deliberate must be an array of tables ([[deliberate]])" · "deliberate entry <n> must be a table" · "unknown keys in deliberate entry <n>: <k>" · "deliberate entry <n>: paths must be a list of strings" · "… paths needs two or more different globs" · "… bad path glob '<g>' (repo-relative, no '..')" · "deliberate entry <n> needs a reason"; each check ends "; each [[deliberate]] entry holds paths, two or more globs from the top of the repository, and reason, why the code is kept in each place; fix the file, commit it and sweep again" *(T)* | |
+| `.toki/sweep.toml` | ".toki/sweep.toml: " then "cannot be read: <git's reason>" · "not valid TOML (<why>)" · "unknown keys in the file: <k>" · "deliberate must be an array of tables ([[deliberate]])" · "deliberate entry <n> must be a table" · "unknown keys in deliberate entry <n>: <k>" · "deliberate entry <n>: paths must be a list of text" · "… paths needs two or more different globs" · "… bad path glob '<g>' (a path from the top of the repository, no '..')" · "deliberate entry <n> needs a reason"; each check ends "; each [[deliberate]] entry holds paths, two or more globs from the top of the repository, and reason, why the code is kept in each place; fix the file, commit it and sweep again" *(T)* | |
 
 ## index
 
@@ -286,7 +279,7 @@ another with --config" at the end.
 | description | "Make the index of one commit: every function and block in it, for check and sweep to compare code with. An index of the commit made under the same config and embedding model is reused unless --rebuild is given. A commit with no code to index is reported, not a failure." *(T)* | |
 | `--rebuild` help | "make it anew even when the commit has an index, to replace a damaged one" | |
 | examples | "toki index" index HEAD, or reuse its index · "--rev main" index the tip of main, which a check uses on a branch cut from it · "--rev main --rebuild" replace a damaged index *(T)* | |
-| nothing to index | "toki index: nothing to index: <c> has no function large enough to index in a file toki parses (tests and generated or vendored files are left out)" | |
+| nothing to index | "toki index: nothing to index: <c> has no function large enough to index in a file toki reads (tests and generated or vendored files are left out)" | |
 | already indexed | "toki index: <c> is already indexed (<n> functions and <m> blocks); --rebuild makes it again" | |
 | made | "toki index: indexed <c>: <n> functions and <m> blocks from <k> files in <s> s" | |
 

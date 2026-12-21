@@ -114,7 +114,7 @@ def test_removed_builds_take_their_records_and_units_and_nothing_else(store: Sto
     store.use_build("b2")
     assert store.get_units([UNIT.id]) == {UNIT.id: UNIT}  # the last one left
     store.use_build("b1")
-    with pytest.raises(AdapterError, match=r"build b1\) was deleted"):
+    with pytest.raises(AdapterError, match=r"index b1\) was deleted"):
         store.get_units([])
     assert store.get_suppression(entry.pair_fingerprint) is not None
     assert set(store.get_vectors("e", ["h"])) == {"h"} and store.get_transform(KEY) is not None
@@ -396,8 +396,8 @@ def test_a_store_of_another_schema_is_refused_and_left_as_it_was(
     with pytest.raises(AdapterError) as refused:
         SqliteStore(path)
     message = str(refused.value)
-    assert f"{path} is a toki store of schema {version}" in message
-    assert f"reads only schema {SCHEMA_VERSION}" in message
+    assert f"{path} is a toki store of format version {version}" in message
+    assert f"reads only format version {SCHEMA_VERSION}" in message
     assert "the code it embedded and the records of its indexes and runs" in message
     assert f"rm -f '{path}' '{path}-wal' '{path}-shm'" in message
     with sqlite3.connect(path) as conn:

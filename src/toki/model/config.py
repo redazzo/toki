@@ -159,7 +159,7 @@ class Config:
 
     def __post_init__(self) -> None:
         if not self.version.strip():
-            raise ConfigError("version must not be empty; give it a name, such as 'v6-local'")
+            raise ConfigError('version must not be empty; give it a name, such as "v6-local"')
         at_least_one = ("min_statements", "min_block_statements", "top_k", "whiten_dims")
         for name in (*at_least_one, "hash_max_pairs", "sweep_copy_nodes", "sweep_top_k"):
             if getattr(self, name) < 1:
@@ -333,20 +333,20 @@ def _extend(
     Without one, `data` may set only `OVERRIDABLE_KEYS`."""
     before = config_to_mapping(base)
     config = config_from_mapping(before | dict(data))
-    allowed = ", ".join(OVERRIDABLE_KEYS)
+    allowed = f"{', '.join(OVERRIDABLE_KEYS)} (and the [repository] table)"
     if "version" in data:
         if data["version"] in shipped:
             raise ConfigError(
                 f"version: {data['version']!r} is a shipped config's version; give this file a"
-                f" version of its own, such as '{base.version}-local', or leave version out and"
+                f' version of its own, such as "{base.version}-local", or leave version out and'
                 f" set only {allowed}"
             )
         return config, {}
     if other := [k for k in data if k not in OVERRIDABLE_KEYS]:
         raise ConfigError(
-            f"{', '.join(other)}: a key that can change a stored index or transform needs a"
-            f" version of its own in this file (such as version = '{base.version}-local');"
-            f" without one, set only {allowed}"
+            f"{', '.join(other)}: a key that changes how an index is made needs a version of"
+            f' its own in this file (such as version = "{base.version}-local"); without one,'
+            f" set only {allowed}"
         )
     after = config_to_mapping(config)
     return config, {k: after[k] for k in OVERRIDABLE_KEYS if k in data and after[k] != before[k]}

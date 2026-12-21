@@ -53,7 +53,7 @@ class FakeStore:
         if self._build is not None and self._build not in self.builds:
             raise AdapterError(
                 "fake_store",
-                f"the index it was reading (build {self._build}) was deleted meanwhile",
+                f"the index it was reading (index {self._build}) was deleted meanwhile",
             )
         # As `SqliteStore`: the runs are read by fingerprint, not with the units.
         found = {i: self.units[i] for i in ids if i in self.units}

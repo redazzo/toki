@@ -317,8 +317,8 @@ def test_a_bad_config_or_main_branch_fails_open(
     out = capsys.readouterr().out
     assert out.splitlines() == [
         "toki check: failed while reading the repository, so your work was not checked",
-        "  no main branch 'nope', locally or on origin; name this repository's main branch with"
-        " --main, or save it as `main` under [repository] in .toki/config.toml",
+        "  no main branch 'nope', locally or on origin; name a branch that exists with --main,"
+        " or save it as `main` under [repository] in .toki/config.toml",
         "  The check only reports, so carry on with your work.",
     ]
     assert setup.runs() == []
@@ -344,7 +344,7 @@ def test_a_base_with_nothing_to_index_is_not_checked(
     out = capsys.readouterr().out
     assert out.startswith(
         f"toki check: not checked: the commit your work is compared with, {base[:12]}, has no"
-        " function large enough to index in a file toki parses"
+        " function large enough to index in a file toki reads"
     )
     assert "nothing to compare your work with" in out
     assert "failed" not in out and "(answers.json, findings.json, run.json, snapshot.patch)" in out
@@ -364,9 +364,7 @@ def test_a_repository_with_no_source_root_says_so_in_one_line(
     assert setup.run(repo=lib.root) == 0
     said = [line for line in capsys.readouterr().out.splitlines() if "source_roots" in line]
     assert len(said) == 1
-    assert said[0].startswith(
-        "toki check: warning: no file is under a source_roots directory (src)"
-    )
+    assert said[0].startswith("toki check: warning: no file is under a source_roots folder (src)")
     run = json.loads((next(setup.home.glob("lib-*/runs/*")) / "run.json").read_text())
     assert run["status"] == "ok" and run["warnings"] == [said[0].split("warning: ", 1)[1]]
 
@@ -382,17 +380,17 @@ def test_a_source_root_at_any_depth_or_a_config_naming_none_gets_no_warning(
     # A4: files under the roots, but none that toki parses and exclude_globs keeps: only the
     # modules are wrong when one elsewhere is, as the index holds it; else nothing is indexed.
     (said,) = commands._source_warnings(config, ["src/a.md", "lib/a.py", "lib/b.ts"])
-    assert said.startswith("no file under a source_roots directory (src) is one toki parses")
+    assert said.startswith("no file under a source_roots folder (src) is one toki reads")
     assert "module" in said and "nothing to compare" not in said
     for named, paths in ((config, ["src/a.md"]), (no_roots, ["a.md"])):
         said = commands._source_warnings(named, paths)
         assert len(said) == 1
-        assert said[0].startswith("no file in the work checked is one toki parses")
+        assert said[0].startswith("no file in the work checked is one toki reads")
     # A file toki parses that a glob drops: the warning names the glob, and whether code
     # outside the roots is left to compare with.
     (said,) = commands._source_warnings(config, ["src/a.md", "src/a.test.ts"])
     assert said.startswith(
-        "exclude_globs drops every file in the work checked that toki parses, by"
+        "exclude_globs drops every file in the work checked that toki reads, by"
         " **/*.test.* (1 file), so a check has nothing to compare your work with"
     )
     (said,) = commands._source_warnings(config, ["src/a.test.ts", "src/b.spec.ts", "lib/b.ts"])
@@ -404,7 +402,7 @@ def test_a_source_root_at_any_depth_or_a_config_naming_none_gets_no_warning(
     # Nothing under the roots, and a glob drops every file toki parses outside them.
     (said,) = commands._source_warnings(config, ["lib/a.test.ts"])
     assert said.startswith(
-        "exclude_globs drops every file in the work checked that toki parses, by **/*.test.*"
+        "exclude_globs drops every file in the work checked that toki reads, by **/*.test.*"
     )
     setup.run()
     assert "warning" not in capsys.readouterr().out
@@ -842,7 +840,7 @@ def test_history_outside_a_repository_is_a_bad_command_line(
     (tmp_path / "plain").mkdir()
     assert cli.main(["history", "-C", str(tmp_path / "plain"), "--home", str(tmp_path)]) == 2
     assert capsys.readouterr().err == (
-        f"toki history: {tmp_path / 'plain'} is not in a git working tree: run toki inside a"
+        f"toki history: {tmp_path / 'plain'} is not in a git repository: run toki inside a"
         " repository, or name one with -C PATH\n"
     )
 

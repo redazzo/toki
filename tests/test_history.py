@@ -136,8 +136,8 @@ def test_a_change_counts_only_for_a_finding_marked_a_copy(tmp_path: Path) -> Non
 
     def marked(i: str) -> str:
         return (
-            f"warning: {i} is marked as leading to a change but not as a real copy, so it is"
-            f" not counted as one; if it is a real copy, record it with"
+            f"warning: {i} is marked as leading to an approved change but not as a real copy, so"
+            f" it is not counted as leading to a change; if it is a real copy, record it with"
             f" `toki answer {i} copy --changed`"
         )
 

@@ -597,7 +597,7 @@ def test_a_set_up_repository_whose_config_is_bad_is_not_said_to_be_set_up(
     repo.fx.write(".toki/config.toml", 'extends = "no-such-config"\n')
     assert repo.setup("--yes", "--no-skill") == 2
     out = capsys.readouterr().out
-    assert out.startswith("toki setup: nothing to write, but the setup has a problem, below\n")
+    assert out.startswith("toki setup: nothing to write, but the checks below found a problem\n")
     assert "this repository is set up" not in out
     assert "  next: fix the problem the checks below name" in out
 

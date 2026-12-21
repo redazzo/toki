@@ -136,7 +136,7 @@ def test_a_store_of_another_schema_is_reported_with_how_to_delete_it(
     assert code == 0 and document["status"] == "problems"
     index = document["items"]["index"]
     assert index["found"] == f"the store in {data} cannot be used"
-    assert "schema 1" in index["problem"] and index["problem"].endswith("store.sqlite-shm`")
+    assert "format version 1" in index["problem"] and index["problem"].endswith("store.sqlite-shm`")
 
 
 def test_no_main_branch_is_a_problem_that_names_main(
@@ -223,7 +223,7 @@ def test_a_repositorys_own_config_is_named_with_what_it_sets(
     )
     roots = items["source_roots"]
     assert roots["found"] == "lib: 0 of the 1 file at HEAD are under them"
-    assert "name this repository's source directories in source_roots" in roots["problem"]
+    assert "name this repository's source folders in source_roots" in roots["problem"]
 
     _, document = repo.document(capsys)  # --config names another
     assert document["items"]["config"]["found"] == (
@@ -276,9 +276,9 @@ def test_it_counts_the_files_toki_parses_and_says_when_none_is_under_the_roots(
     )
     # toki parses the test file, but a glob drops it: the problem names the glob.
     assert roots["problem"].startswith(
-        "exclude_globs drops every file at HEAD that toki parses, by **/*.test.* (1 file), so"
-        " a check has nothing to compare your work with; if they are your code, extend a"
-        " config whose exclude_globs keep them"
+        "exclude_globs drops every file at HEAD that toki reads, by **/*.test.* (1 file), so"
+        " a check has nothing to compare your work with. If they are your code, set"
+        " exclude_globs in the repository's .toki/config.toml so that it keeps them"
     )
 
 
@@ -286,7 +286,7 @@ def test_outside_a_repository_it_exits_2(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert cli.main(["status", "-C", str(tmp_path)]) == 2
-    assert "is not in a git working tree" in capsys.readouterr().err
+    assert "is not in a git repository" in capsys.readouterr().err
 
 
 def test_a_repository_with_no_commit_says_to_commit_first(
@@ -334,3 +334,15 @@ def test_weights_cached_is_false_for_a_model_not_downloaded(
     monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path))
     monkeypatch.setattr("huggingface_hub.constants.HF_HUB_CACHE", str(tmp_path))
     assert hf_embedder.weights_cached("microsoft/unixcoder-base") is False
+
+
+def test_a_config_naming_no_source_folder_says_what_a_module_is_in_a_sentence(
+    repo: Repo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.fx.write(".toki/config.toml", 'extends = "v2"\nsource_roots = []\n')
+    cli.main(["status", "--json", "-C", str(repo.fx.root), "--home", str(repo.home)])
+    found = json.loads(capsys.readouterr().out)["items"]["source_roots"]["found"]
+    assert found == (
+        "none named, so a file's module (the files toki treats as one part of the code) is its"
+        " whole top-level folder; 1 of the 1 file at HEAD is in a language toki reads"
+    )

@@ -844,8 +844,8 @@ warning: …`), so that a session reading stdout sees them beside the findings; 
 
 **Progress** (decisions 5 and 6). `index`, `check` and `sweep` hand the pipeline a
 `cli._Progress` as its `progress` callback. When stderr is a terminal and `--json` is not
-given, it redraws one line on stderr, `toki check: parsing files 120 of 450` (loading the
-embedding model, parsing files, `embedding code: 40 functions and blocks done`),
+given, it redraws one line on stderr, `toki check: reading files 120 of 450` (loading the
+embedding model, reading files, `embedding code: 40 functions and blocks done`),
 at most ten times a second within a step, and clears it when the command ends. Otherwise it
 prints nothing for the steps. Either way, a new build prints one plain line on stderr,
 `toki check: making an index of the main branch, which can take a few minutes` (of the
@@ -964,8 +964,8 @@ command that said what replaced it is removed,
 decision 1), a bad config file, a refused home (`toki
 <command>: bad home: …`, for `check` too, as ADR-0039, decision 2, counts it a bad command
 line), or no repository: a `-C` that names no directory, or a place in no git working tree
-(`home.NoRepositoryError`, `toki <command>: there is no directory …` or `… is not in a git
-working tree: …`, each ending with `-C PATH`; `bad_command_line` with `--json`; ADR-0039,
+(`home.NoRepositoryError`, `toki <command>: there is no folder …` or `… is not in a git
+repository: …`, each ending with `-C PATH`; `bad_command_line` with `--json`; ADR-0039,
 decision 5, amended). `check` exits 0 for anything else after a valid command line,
 a check that failed open, a bad config and no repository included (ADR-0039, decision 5). Ctrl-C stops any
 command, `check` included, with exit 130 (ADR-0039, decision 5, amended). `status` reports a
@@ -1050,7 +1050,7 @@ it, else `toki setup` and the repository's `.toki/config.toml`.
 `toki history` checks nothing and saves nothing (ADR-0039, decision 1). `cli.py` takes the
 global `-C PATH`, `--home` and `--config`, builds the one `Config` (a bad config is exit 2, as
 for the other commands) and prints the `History` `commands.history(repo, config, home)` returns; a
-repository it cannot find is said on stderr (`… is not in a git working tree: …`) with exit 2, as a refused home is; that is only when git says so (`not a git repository`, or `must be run in a work tree` inside `.git` or a bare repository; git is run in the C locale so its words are untranslated), and git refusing a repository another way (one another user owns, say) is exit 1 with git's words. It counts the
+repository it cannot find is said on stderr (`… is not in a git repository: …`) with exit 2, as a refused home is; that is only when git says so (`not a git repository`, or `must be run in a work tree` inside `.git` or a bare repository; git is run in the C locale so its words are untranslated), and git refusing a repository another way (one another user owns, say) is exit 1 with git's words. It counts the
 runs saved under the config's group: its version and the id of its overrides
 (`model.overrides_id` over `run.json`'s `config_version` and `config_overrides`: each key
 with its JSON value, sorted by key, which a person can write in a config file;

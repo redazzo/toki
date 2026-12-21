@@ -67,6 +67,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 from toki.adapters import files, home
 from toki.adapters.files import REPOSITORY_CONFIG, LoadedConfig, repository_config_unused
 from toki.adapters.home import HomeError, StepError
+from toki.adapters.module_map import OVERRIDE_PATH
 from toki.model import (
     MORE_TIME,
     REBUILD,
@@ -378,9 +379,10 @@ def _no_main(main: str | None) -> str:
         else "no main branch found: origin/HEAD names none, and there is no main or master"
         " branch, locally or on origin"
     )
+    named = "a branch that exists" if main is not None else "this repository's main branch"
     return (
-        f"{looked}; name this repository's main branch with --main, or save it as `main`"
-        f" under [repository] in {REPOSITORY_CONFIG}"
+        f"{looked}; name {named} with --main, or save it as `main` under [repository] in"
+        f" {REPOSITORY_CONFIG}"
     )
 
 
@@ -486,7 +488,7 @@ def _all_excluded(globs: Counter[str], roots: Sequence[str], where: str) -> str:
     `source_roots` directories `roots`, given only when toki parses a file outside them
     (which may be where the code is), or else every file `where` that it parses: the `globs`
     that drop them, and what a check then meets."""
-    place = f"under a source_roots directory ({', '.join(roots)})" if roots else where
+    place = f"under a source_roots folder ({', '.join(roots)})" if roots else where
     named = ", ".join(f"{g} ({count(k, 'file')})" for g, k in globs.most_common())
     then = (
         "so a check compares your work only with code outside them"
@@ -494,9 +496,9 @@ def _all_excluded(globs: Counter[str], roots: Sequence[str], where: str) -> str:
         else "so a check has nothing to compare your work with"
     )
     said = (
-        f"exclude_globs drops every file {place} that toki parses, by {named}, {then}; if"
-        " they are your code, extend a config whose exclude_globs keep them, or give the"
-        f" repository's {REPOSITORY_CONFIG} a version of its own"
+        f"exclude_globs drops every file {place} that toki reads, by {named}, {then}. If"
+        f" they are your code, set exclude_globs in the repository's {REPOSITORY_CONFIG} so"
+        " that it keeps them; a file that sets exclude_globs needs a version of its own too"
     )
     if roots:
         said += f"; if your code is outside them, {_MODULE_FALLBACK}, so {_NAME_ROOTS}"
@@ -509,18 +511,21 @@ def _none_under(roots: Sequence[str], any_under: bool) -> str:
     a file it parses that `exclude_globs` drops is `_all_excluded`'s case, said first)."""
     joined = ", ".join(roots)
     what = (
-        f"no file under a source_roots directory ({joined}) is one toki parses"
+        f"no file under a source_roots folder ({joined}) is one toki reads"
         if any_under
-        else f"no file is under a source_roots directory ({joined})"
+        else f"no file is under a source_roots folder ({joined})"
     )
     return f"{what}, so {_MODULE_FALLBACK}; {_NAME_ROOTS}"
 
 
 # What a file's module is when no source root holds it, and the fix: `_none_under` and
 # `_all_excluded` say both.
-_MODULE_FALLBACK = "a file's module, unless a module map names it, is its whole top-level directory"
+_MODULE_IS = (
+    "a file's module (the files toki treats as one part of the code) is its whole top-level folder"
+)
+_MODULE_FALLBACK = f"{_MODULE_IS}, unless {OVERRIDE_PATH} names its module"
 _NAME_ROOTS = (
-    f"name this repository's source directories in source_roots, in its {REPOSITORY_CONFIG}"
+    f"name this repository's source folders in source_roots, in its {REPOSITORY_CONFIG}"
     ' (with extends naming the config it builds on, such as extends = "v6")'
 )
 
@@ -529,7 +534,7 @@ def _none_parseable(where: str) -> str:
     """What to say when no file of the snapshot (`where`) is one toki parses and
     `exclude_globs` keeps: none is TypeScript or Python, as `_all_excluded` is said first."""
     return (
-        f"no file {where} is one toki parses and exclude_globs keeps, so a check has nothing"
+        f"no file {where} is one toki reads and exclude_globs keeps, so a check has nothing"
         " to compare your work with; toki reads only TypeScript and Python files, so run it"
         " in a repository that holds some"
     )
@@ -701,8 +706,9 @@ def tally(runs: Path, group: tuple[str, str | None]) -> History:
     right = {i for i, a in real.items() if a.get("right")}
     led = {i for i, a in real.items() if a.get("led_to_change")}
     warnings = [
-        f"{i} is marked as leading to a change but not as a real copy, so it is not counted as"
-        f" one; if it is a real copy, record it with `toki answer {i} copy --changed`"
+        f"{i} is marked as leading to an approved change but not as a real copy, so it is not"
+        " counted as leading to a change; if it is a real copy, record it with"
+        f" `toki answer {i} copy --changed`"
         for i in sorted(led - right)
     ] + warnings
     return History(
@@ -899,10 +905,15 @@ def _answer(request: AnswerRequest, own: Path) -> AnswerOutcome:
             " hand, in the shape `toki check` wrote it, or answer in another run with --run",
         )
     if not found:
-        where = "no saved run of this repository" if request.run is None else "that run"
+        finding = repr(request.finding)
+        said = (
+            f"no saved run of this repository showed a finding {finding}"
+            if request.run is None
+            else f"that run showed no finding {finding}"
+        )
         raise StepError(
             "answer",
-            f"{where} showed a finding {request.finding!r}; give the id `toki check` printed"
+            f"{said}; give the id `toki check` printed"
             " (`toki history` lists the findings not yet answered)",
         )
     if len(found) > 1:
@@ -1149,8 +1160,9 @@ def _source_roots_item(root: Path, config: Config, head: str) -> StatusItem:
         found += " is under them" if len(under) == 1 else " are under them"
         found += f", {parseable} of them in a language toki reads" if under else ""
     else:
-        found = "none named, so a file's module is its whole top-level directory"
+        found = f"none named, so {_MODULE_IS}"
         found += f"; {parseable} of the {count(len(files), 'file')} at HEAD"
+        found += " is" if parseable == 1 else " are"
         found += " in a language toki reads"
     problem = _source_problem(config, files, under, parseable, "at HEAD")
     return StatusItem("source_roots", found, problem)

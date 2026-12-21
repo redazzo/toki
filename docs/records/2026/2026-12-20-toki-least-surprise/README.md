@@ -171,6 +171,23 @@ configuration:
   to fix that, not to commit; `setup` checks `--main` once, not twice; and the command line reads its commands from its own map,
   leaving one private argparse name (`_flags_of`). The upgrading guide now says that
   `history --json`'s `config` strings changed.
+- **The user's review of the message list** (2026-12-21) found three wrong statements and
+  wording that would puzzle a newcomer, all fixed in [messages.md](./messages.md):
+  - `answer --run` said "that run showed a finding" when it showed none; `status` lacked a
+    verb with no `source_roots`; and the no-merge-base step said `--commits` to `status`,
+    which does not take it (now `toki check --commits A..B`).
+  - Clearer steps: `history`'s warning says what is not counted (leading to a change);
+    the `exclude_globs` warning says to set `exclude_globs` in the repository's config; the
+    `extends` errors name the `[repository]` table; a `--main` that names no branch asks for
+    one that exists; `sweep --help` says it reads the commit only, not uncommitted work, and
+    no longer says "nothing judges them".
+  - The glossary's words: "index", not "build"; "format version", not "schema"; no
+    "transform"; "a list of text" and "a path from the top of the repository" in
+    `.toki/sweep.toml`'s errors; "a pair set aside as answered", not the suppression list;
+    a module glossed where it is named; "git repository", not "working tree".
+  - One word for each thing: "folder", "reads", "led to an approved change", double
+    quotes in TOML, and `setup`'s "asking before each" and "the checks below found a
+    problem".
 
 ## Changes from the plan
 

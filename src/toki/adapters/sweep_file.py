@@ -9,8 +9,8 @@ No port: `pipeline.py` calls it directly and hands the `deliberate` stage the en
 import tomllib
 from typing import Any
 
-from toki.adapters.toml_tables import TableChecks
-from toki.model import AdapterError, DeliberateCopy, is_repo_glob
+from toki.adapters.toml_tables import TEXT_LIST, TableChecks
+from toki.model import AdapterError, DeliberateCopy
 from toki.ports import Repo
 
 _NAME = "sweep_file"
@@ -36,6 +36,7 @@ class SweepFileError(AdapterError):
 _checks = TableChecks(SweepFileError)
 _fail = _checks.fail
 _no_unknown_keys = _checks.no_unknown_keys
+_repo_globs = _checks.repo_globs
 
 
 def read_deliberate_copies(repo: Repo, rev: str) -> tuple[DeliberateCopy, ...]:
@@ -76,12 +77,10 @@ def _entry(n: int, table: object) -> DeliberateCopy:
     _no_unknown_keys(table, _ENTRY_KEYS, where)
     paths = table.get("paths")
     if not isinstance(paths, list) or not all(isinstance(p, str) for p in paths):
-        _fail(f"{where}: paths must be a list of strings")
+        _fail(f"{where}: paths {TEXT_LIST}")
     if len(set(paths)) < 2:
         _fail(f"{where}: paths needs two or more different globs")
-    for glob in paths:
-        if not is_repo_glob(glob):
-            _fail(f"{where}: bad path glob {glob!r} (repo-relative, no '..')")
+    _repo_globs(paths, where)
     reason = table.get("reason")
     if not isinstance(reason, str) or not reason.strip():
         _fail(f"{where} needs a reason")

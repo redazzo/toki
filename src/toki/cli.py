@@ -118,7 +118,7 @@ Run it inside the repository (or name one with -C PATH):
   toki sweep         report copies and near copies across the whole repository
   toki status        show what check and sweep would use, and what to fix first
   toki setup         write the repository's toki config and the section that makes its
-                     coding sessions run toki check, each after a yes
+                     coding sessions run toki check, asking before each
   toki history       count past checks and the answers to their findings
   toki answer        record an answer to a finding, for toki history to count
 
@@ -594,7 +594,7 @@ def _is_terminal(stream: TextIO | None) -> bool:
 # the total.
 _STEPS = {
     "model": "loading the embedding model (the first run downloads it)",
-    "parse": "parsing files {n}",
+    "parse": "reading files {n}",
     "embed": "embedding code: {n} functions and blocks done",
 }
 
@@ -753,7 +753,7 @@ _DOING = {
     "prepare": "leaving out changed code too small to compare",
     "embed": "embedding the changed code",
     "search": "searching for similar code",
-    "suppress": "leaving out pairs on the suppression list",
+    "suppress": "leaving out pairs set aside as answered",
     "align": "comparing the similar code statement by statement",
     "merge_emit": "writing the findings",
 }
@@ -928,7 +928,7 @@ def _setup_text(o: commands.SetupOutcome) -> str:
     elif any(f.writes for f in p.files):
         head = "toki setup: wrote nothing, as you said no"
     elif o.checks.bad_setup:
-        head = "toki setup: nothing to write, but the setup has a problem, below"
+        head = "toki setup: nothing to write, but the checks below found a problem"
     else:
         head = "toki setup: nothing to write; this repository is set up"
     lines = [head, f"  main branch:    {p.main or 'not found; ' + str(p.main_problem)}"]
@@ -989,7 +989,7 @@ def _history_text(h: commands.History) -> str:
 # How `toki answer` names a field of an answer that is not its own name.
 _LABELS = {
     "right": "a real copy",
-    "led_to_change": "led to a change",
+    "led_to_change": "led to an approved change",
     "planted": "planted as a test",
 }
 
@@ -1232,7 +1232,7 @@ def _parser() -> _Parser:
 
     setup = command(
         "setup",
-        "write the repository's toki config and the toki section, each after a yes",
+        "write the repository's toki config and the toki section, asking before each",
         f"Set up this repository for toki: find its main branch and source folders, write"
         f" {REPOSITORY_CONFIG} (extending the shipped config --config names, default"
         f" {DEFAULT_CONFIG}) unless it has one, and put the section that makes its coding"
@@ -1297,7 +1297,8 @@ def _parser() -> _Parser:
         " not given keeps what an earlier answer gave it, and one given again replaces it, as"
         " the output says. `toki history` counts only the user's answers, under the config of"
         " the run that holds them.",
-        "  toki answer f-3c2a copy --changed      the user: a real copy, which led to a change\n"
+        "  toki answer f-3c2a copy --changed      the user: a real copy, and it led to a change\n"
+        "                                         they approved\n"
         "  toki answer f-3c2a not-copy --note 'a guard'\n"
         "                                         the user: not a copy, in their words\n"
         "  toki answer f-3c2a --agent --decision keep --evidence 'src/a.ts:12 differs'\n"
@@ -1369,8 +1370,9 @@ def _parser() -> _Parser:
         "sweep",
         "report copies and near copies across one commit's code",
         "Report the copies and near copies across one commit's code, in groups, each pair with"
-        " its cosine (how alike the embedding model finds them, at most 1); nothing judges"
-        " them. Makes the commit's index first when it has none. Report-only, and sends code"
+        " its cosine (how alike the embedding model finds them, at most 1). It reads the"
+        " commit only: work not committed is left out. Makes the commit's index first when it"
+        " has none. Report-only, and sends code"
         " only to the embedding model.",
         "  toki sweep                       sweep HEAD, a text summary to stdout\n"
         "  toki sweep --json                sweep HEAD, the report to stdout\n"

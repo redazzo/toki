@@ -56,8 +56,8 @@ toki status
 It changes nothing. Its first line says `ready`, or how many problems to fix first; each
 problem ends with its fix. After an upgrade, look for these:
 
-- **A refused store.** The `index` item quotes the refusal: `… is a toki store of schema …,
-  and this toki reads only schema …`, what deleting it loses, and the `rm -f` command that
+- **A refused store.** The `index` item quotes the refusal: `… is a toki store of format
+  version …, and this toki reads only format version …`, what deleting it loses, and the `rm -f` command that
   deletes it with its `-wal` and `-shm` files. To keep a way back, move the three files
   aside instead (`mv`), and delete them once the new toki is settled.
 - **A bad config.** A repository's `.toki/config.toml`, or a config named with `--config`,
@@ -234,7 +234,7 @@ yotadiff, with nothing running:
 
 ## Troubleshooting
 
-### "… is a toki store of schema …, and this toki reads only schema …"
+### "… is a toki store of format version …, and this toki reads only format version …"
 
 The store was made by another version of toki, older or newer. Delete it with the command
 the message gives (step 2), or go back to the toki that made it (Undo it).

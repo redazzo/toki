@@ -91,7 +91,7 @@ def repo_root(repo: Path) -> Path:
     or git says it is in no repository; `StepError`, with git's words, when git cannot be run
     or fails otherwise (it refuses a repository another user owns, say)."""
     if not repo.is_dir():
-        raise NoRepositoryError(f"there is no directory {repo}: name a repository with -C PATH")
+        raise NoRepositoryError(f"there is no folder {repo}: name a repository with -C PATH")
 
     def no_repository(code: int, said: str) -> StepError | None:
         # git's words, read in its own untranslated locale: outside any repository, or in
@@ -99,7 +99,7 @@ def repo_root(repo: Path) -> Path:
         if "not a git repository" not in said and "must be run in a work tree" not in said:
             return None
         return NoRepositoryError(
-            f"{repo.resolve()} is not in a git working tree: run toki inside a repository, or"
+            f"{repo.resolve()} is not in a git repository: run toki inside a repository, or"
             " name one with -C PATH"
         )
 
@@ -207,7 +207,7 @@ def merge_base(root: Path, ref: str) -> str:
     failed = (
         f"HEAD and {ref.removeprefix('refs/heads/')} share no commit, so there is no commit to"
         " compare your work with: name the branch it started from with --main, or check two"
-        " commits with --commits A..B"
+        " commits with `toki check --commits A..B`"
     )
     return _git(root, "merge-base", "HEAD", ref, failed=failed)
 

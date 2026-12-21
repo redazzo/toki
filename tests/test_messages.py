@@ -631,7 +631,11 @@ FAILURES: dict[str, tuple[Callable[[Path, pytest.MonkeyPatch], str], str, tuple[
     "no such commit": (_no_such_commit, "(`git log --oneline` lists them)", _INDEXED),
     "git not installed, naming a commit": (_no_git_for_a_commit, "install git", _ON_A_REPOSITORY),
     "git not installed, reading a revision": (_no_git_for_a_rev, "install git", _INDEXED),
-    "no merge base": (_no_merge_base, "check two commits with --commits A..B", ("check",)),
+    "no merge base": (
+        _no_merge_base,
+        "check two commits with `toki check --commits A..B`",
+        ("check",),
+    ),
     "home inside the repository": (_home_inside, "--home or TOKI_HOME", _ON_A_REPOSITORY),
     "lock held too long": (_lock_held, "wait longer with --wait SECONDS", ("index",)),
     "answer, lock held too long": (_answer_lock_held, "run again once it ends", ("answer",)),
@@ -1229,7 +1233,7 @@ def test_the_progress_line_says_what_it_counts(monkeypatch: pytest.MonkeyPatch) 
     progress("parse", 1, 2)
     progress("embed", 40, None)
     lines = [line.removeprefix("\033[K") for line in said.getvalue().split("\r")]
-    assert "toki check: parsing files 1 of 2" in lines
+    assert "toki check: reading files 1 of 2" in lines
     assert "toki check: embedding code: 40 functions and blocks done" in lines
 
 

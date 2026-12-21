@@ -107,7 +107,7 @@ session isn't blocked. Running `toki status` catches most setup issues upfront.
 | Error message | Fix |
 |---|---|
 | `toki: command not found` | Run `uv tool update-shell` and open a new terminal. |
-| `… is not in a git working tree` | `cd` into a Git repo, or pass `-C PATH`. (`toki check` exits `0` here; the other commands exit `2`.) |
+| `… is not in a git repository` | `cd` into a Git repo, or pass `-C PATH`. (`toki check` exits `0` here; the other commands exit `2`.) |
 | `no main branch found` | Pass `--main BRANCH`, or set `main` under `[repository]` in `.toki/config.toml`. |
 | `the check used up its … s of time` | Check a smaller diff, or increase `time_budget_s`. |
 | `The index it uses may be missing or damaged` | Run the `toki index … --rebuild` command printed in the output. |

@@ -49,7 +49,7 @@ def test_records_the_users_answer_in_the_latest_run_that_showed_it(
     assert out.splitlines() == [
         "toki answer: recorded the user's answer to f-aaaa",
         "  a real copy: yes",
-        "  led to a change: yes",
+        "  led to an approved change: yes",
         "  planted as a test: not answered",
         "  decision: not answered",
         "  note: same rule",
@@ -88,7 +88,7 @@ def test_a_second_answer_says_what_it_changed(
     assert capsys.readouterr().out.splitlines()[:6] == [
         "toki answer: recorded the user's answer to f-aaaa, changing what an earlier answer said",
         "  a real copy: no (was yes)",
-        "  led to a change: yes",
+        "  led to an approved change: yes",
         "  planted as a test: not answered",
         "  decision: not answered",
         "  note: same rule",
@@ -157,8 +157,10 @@ def test_a_start_shared_by_two_findings_or_by_none_is_refused(
     )
     assert runs.answer("f-cc", "right", "--json") == 1
     out, err = capsys.readouterr()
-    assert "showed a finding 'f-cc'" in err
+    assert "no saved run of this repository showed a finding 'f-cc'" in err
     assert json.loads(out) == {"status": "failed", "error": err.strip()}
+    assert runs.answer("f-cc", "right", "--run", "1") == 1
+    assert "that run showed no finding 'f-cc'" in capsys.readouterr().err
     assert runs.entry("1", "f-aaaa")["user"]["right"] is None
 
 

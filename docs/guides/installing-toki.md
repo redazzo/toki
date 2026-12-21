@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Install toki as a tool
@@ -164,7 +164,7 @@ toki keeps the latest for each of the last five commits it indexed
 uv's tool directory is not on the `PATH` of this shell. Do step 2. A coding session started
 before the install keeps its old `PATH`; start it again.
 
-### "… is not in a git working tree: run toki inside a repository, or name one with -C PATH"
+### "… is not in a git repository: run toki inside a repository, or name one with -C PATH"
 
 toki runs on a git repository: `cd` into one, or name it with `-C PATH`.
 

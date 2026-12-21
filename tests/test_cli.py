@@ -809,7 +809,7 @@ def test_a_failure_with_json_is_one_document_too(
     assert cli.main(["history", "-C", str(tmp_path), "--home", str(tmp_path / "h"), "--json"]) == 2
     out, err = capsys.readouterr()
     assert json.loads(out) == {"status": "bad_command_line", "error": err.strip()}
-    assert err.startswith(f"toki history: {tmp_path} is not in a git working tree: ")
+    assert err.startswith(f"toki history: {tmp_path} is not in a git repository: ")
 
 
 def test_the_outcome_is_coloured_on_a_terminal_unless_no_color(
@@ -852,7 +852,7 @@ def test_progress_shows_on_a_terminal_and_a_first_build_says_so_anywhere(
     line = build_line("check", setup["base"][:12])
     if terminal and not as_json:
         assert said.count(line) == 1 and said.endswith("\r\033[K")
-        steps = ["loading the embedding model", "parsing files 1 of 2", "embedding code"]
+        steps = ["loading the embedding model", "reading files 1 of 2", "embedding code"]
         assert all(f"\r\033[Ktoki check: {step}" in said for step in steps)
         assert said.index(steps[0]) < said.index(line) < said.index(steps[1])
     else:

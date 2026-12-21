@@ -311,30 +311,32 @@ A warning: every file toki reads under the
 `exclude_globs`, and the warning names each glob with how many files it drops. When toki
 reads no file outside the roots either, it names the globs that drop any file in the work
 checked, since a check then has nothing to compare with. When the
-files it names are your code, not tests or generated files, extend a config whose
-`exclude_globs` keep them (a Python repository on `v4` loses every file under a folder named
-`build` or `migrations`; `v5` and `v6` keep them), or give the repository's `.toki/config.toml` a
-version of its own ([configuration guide](./changing-the-configuration.md)). When toki reads
+files it names are your code, not tests or generated files, set `exclude_globs` in the
+repository's `.toki/config.toml` so that it keeps them; a file that sets `exclude_globs` needs
+a version of its own too ([configuration guide](./changing-the-configuration.md)). (A Python
+repository on `v4` loses every file under a folder named `build` or `migrations`; extending
+`v5` or `v6` keeps them.) When toki reads
 files outside the roots, the warning adds the fix for the case where the code is there and
 the roots hold only tests or vendored code: name the source folders in `source_roots`, as
-for "no file is under a source_roots directory (…)" below. `toki status` says the same at
+for "no file is under a source_roots folder (…)" below. `toki status` says the same at
 HEAD.
 
 ### "HEAD and … share no commit, so there is no commit to compare your work with: …"
 
 The branch did not start from the main branch toki found. Name the one it started from with
-`--main`, or check two commits with `--commits A..B`.
+`--main`, or check two commits with `toki check --commits A..B`.
 
-### "no file is under a source_roots directory (…)"
+### "no file is under a source_roots folder (…)"
 
 A warning; the check still ran. No file in the work checked lies under a directory the
 config names in [`source_roots`](../reference/configuration.md#fields) (`src` in the
-shipped configs), at any depth, or none there is one toki parses ("no file under a
-source_roots directory (…) is one toki parses"; a file there that toki parses but
+shipped configs), at any depth, or none there is one toki reads ("no file under a
+source_roots folder (…) is one toki reads"; a file there that toki reads but
 `exclude_globs` drops gets the warning above), though one elsewhere is. The index still
-holds every file toki parses, wherever it is: only the modules are off. Where the repository has no
+holds every file toki reads, wherever it is: only the modules are off. Where the repository has no
 [module map](../reference/diff-check-pipeline.md#the-module-map-override-file), a file's
-module is then its whole top-level directory, which is how a `company:` line counts
+module (the files toki treats as one part of the code) is then its whole top-level folder,
+which is how a `company:` line counts
 modules. Name the source folders in the repository's `.toki/config.toml`, as
 the warning says; `toki setup` writes one with the folders it finds.
 

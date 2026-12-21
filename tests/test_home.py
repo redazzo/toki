@@ -203,7 +203,7 @@ def _git_says(monkeypatch: pytest.MonkeyPatch, code: int, stderr: bytes) -> None
 
 
 def test_repo_root_says_no_repository_only_when_git_says_so(tmp_path: Path) -> None:
-    with pytest.raises(home.NoRepositoryError, match="is not in a git working tree"):
+    with pytest.raises(home.NoRepositoryError, match="is not in a git repository"):
         home.repo_root(tmp_path)
 
 
@@ -217,7 +217,7 @@ def test_repo_root_says_no_repository_in_any_locale_and_with_no_working_tree(
     with pytest.raises(home.NoRepositoryError):
         home.repo_root(tmp_path)
     subprocess.run(["git", "init", "-q", str(tmp_path / "r")], check=True)
-    with pytest.raises(home.NoRepositoryError, match="is not in a git working tree"):
+    with pytest.raises(home.NoRepositoryError, match="is not in a git repository"):
         home.repo_root(tmp_path / "r" / ".git")
 
 

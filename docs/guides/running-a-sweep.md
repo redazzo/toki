@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Run a sweep for copies and near copies
@@ -120,7 +120,7 @@ The index holds functions or blocks, but none lies under a `source_roots` entry,
 that level was swept. Name the repository's source folders in `source_roots`, in its
 `.toki/config.toml` (step 1).
 
-### "toki sweep: nothing to sweep: … has no function large enough to index in a file toki parses …"
+### "toki sweep: nothing to sweep: … has no function large enough to index in a file toki reads …"
 
 The commit holds no function the index keeps in a TypeScript or Python file (tests and
 generated or vendored files are left out), so there is nothing to compare. Sweep another commit with `--rev`.

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-20
+updated: 2026-12-21
 owns: [open-work-register]
 ---
 
@@ -2019,7 +2019,8 @@ commit's code") and the outcome line ("… in <commit>") name the commit, so not
 is wrong, but someone who has just seen `toki check` find a copy in that work may expect the
 sweep to (seen in the least-surprise effort's walk-through,
 [record](./records/2026/2026-12-20-toki-least-surprise/README.md)). The guides and the site
-now say a sweep reads only its commit. A line when the working tree differs from the commit
+now say a sweep reads only its commit, and so does `toki sweep --help` (since 2026-12-21). A
+line when the working tree differs from the commit
 swept ("uncommitted work is not swept; commit it, or run `toki check`") needs a git status
 call in the sweep's path and a test.
 
