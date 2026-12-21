@@ -12,7 +12,7 @@ Every message toki can show a person, by command: read from the code at the end 
 date since, as the [record](./README.md#after-the-sessions) says: the answer words `copy` and
 `not-copy` (commit `eb4f589`), the fixes from the pull request's review, and those from the
 user's review of this list (2026-12-21). `tests/test_messages.py` holds the messages as they
-now read. The walk-through that read them on a real repository, before those changes, is
+now read. The user signed the list off, as it reads here, on 2026-12-22. The walk-through that read them on a real repository, before those changes, is
 [walkthrough.md](./walkthrough.md).
 
 `<…>` is a value filled in at run time. A **Mark** is left only where something still reads

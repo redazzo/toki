@@ -209,11 +209,11 @@ configuration:
 
 ## What is left
 
-- The user's sign-off on the message list ([messages.md](./messages.md)) and the
-  walk-through ([walkthrough.md](./walkthrough.md)): A9 of the CLI redesign and A13 here.
-  The review itself happened on 2026-12-21 ([After the sessions](#after-the-sessions)).
-  Until the sign-off the definition of done's "someone new to toki can use it" stays
-  unticked.
+- Nothing for A13: the user reviewed the message list ([messages.md](./messages.md)) on
+  2026-12-21 ([After the sessions](#after-the-sessions)) and signed it off, as fixed, on
+  2026-12-22, which closes A9 of the CLI redesign and A13 here. The definition of done's
+  "someone new to toki can use it" still waits on toki's first use on real work in the
+  trial repository.
 - A finding's own lines still say "other units near the new one" and `(base …)`: what a
   finding says was out of scope.
 - Saved runs are never pruned — [backlog entry](../../../backlog.md#saved-runs-are-never-pruned)
