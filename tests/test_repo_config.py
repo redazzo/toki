@@ -209,6 +209,14 @@ def test_a_bad_config_file_names_the_file_the_key_and_what_is_accepted(
     assert str(e.value).startswith(str(path)) and said in str(e.value)
 
 
+def test_a_config_file_that_is_not_utf8_names_the_byte(tmp_path: Path) -> None:
+    path = tmp_path / "config.toml"
+    path.write_bytes(b'extends = "v2"\n\xff\n')
+    with pytest.raises(ConfigError) as e:
+        files.read_config_file(path)
+    assert str(e.value) == f"cannot read {path}: not UTF-8 text at byte 16"
+
+
 def test_a_bad_repository_config_exits_2_and_fails_a_check_open(
     repo: GitFixture, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

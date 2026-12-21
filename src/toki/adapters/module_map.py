@@ -9,7 +9,6 @@ No port: `pipeline.py` calls it directly and hands stage 8 the value (ADR-0033, 
 
 import json
 import posixpath
-import tomllib
 from collections.abc import KeysView
 from dataclasses import replace
 from typing import Any, NoReturn
@@ -71,15 +70,7 @@ def read_module_map(
     override: tuple[Module, ...] | None = None
     derive = True
     if OVERRIDE_PATH in reader.files:
-        try:
-            text = reader.text(OVERRIDE_PATH)
-        except AdapterError as e:  # its reason, without the name of the part that raised it
-            raise OverrideError(f"cannot be read: {e.reason}") from e
-        try:
-            data = tomllib.loads(text)
-        except tomllib.TOMLDecodeError as e:
-            raise OverrideError(f"not valid TOML ({e})") from e
-        override, derive = parse_override(data)
+        override, derive = parse_override(_checks.load(lambda: reader.text(OVERRIDE_PATH)))
         override = tuple(_resolve_override(m, reader.files) for m in override)
     derived = _derive(reader) if derive else ()
     modules = _merge(derived, override)

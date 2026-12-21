@@ -209,13 +209,18 @@ def _judge_keys(data: Mapping[str, object]) -> tuple[str, ...]:
     return tuple(sorted(k for k in data if k in JUDGE_KEYS))
 
 
+def _not_utf8(e: UnicodeDecodeError) -> str:
+    """How a file that is not UTF-8 text is said: the byte, counted from 1, where it stops."""
+    return f"not UTF-8 text at byte {e.start + 1}"
+
+
 def _file_text(path: Path) -> str:
     try:
         return path.read_text(encoding="utf-8")
     except OSError as e:
         raise ConfigError(f"cannot read {path}: {os_words(e)}") from e
     except UnicodeDecodeError as e:
-        raise ConfigError(f"cannot read {path}: not UTF-8 text") from e
+        raise ConfigError(f"cannot read {path}: {_not_utf8(e)}") from e
 
 
 def _shipped_text(name: str) -> str:
@@ -338,7 +343,7 @@ def repository_text(root: Path, name: Path | str) -> str | None:
     try:
         return path.read_bytes().decode("utf-8")  # line ends as they are
     except UnicodeDecodeError as e:
-        raise OSError(errno.EILSEQ, f"not UTF-8 text at byte {e.start + 1}", str(path)) from e
+        raise OSError(errno.EILSEQ, _not_utf8(e), str(path)) from e
 
 
 def repository_file_is(root: Path, name: Path | str, text: str) -> bool | None:

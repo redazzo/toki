@@ -6,7 +6,6 @@ places on purpose, each place a path glob, and why. The check never reads this f
 No port: `pipeline.py` calls it directly and hands the `deliberate` stage the entries.
 """
 
-import tomllib
 from typing import Any
 
 from toki.adapters.toml_tables import TEXT_LIST, TableChecks
@@ -33,7 +32,7 @@ class SweepFileError(AdapterError):
         super().__init__(_NAME, f"{SWEEP_FILE_PATH}: {message}{end}")
 
 
-_checks = TableChecks(SweepFileError)
+_checks = TableChecks(SweepFileError, lambda message: SweepFileError(message, invalid=False))
 _fail = _checks.fail
 _no_unknown_keys = _checks.no_unknown_keys
 _repo_globs = _checks.repo_globs
@@ -48,15 +47,7 @@ def read_deliberate_copies(repo: Repo, rev: str) -> tuple[DeliberateCopy, ...]:
     """
     if SWEEP_FILE_PATH not in repo.files_at(rev):
         return ()
-    try:
-        text = repo.read_file(rev, SWEEP_FILE_PATH)
-    except AdapterError as e:  # its reason, without the name of the part that raised it
-        raise SweepFileError(f"cannot be read: {e.reason}", invalid=False) from e
-    try:
-        data = tomllib.loads(text)
-    except tomllib.TOMLDecodeError as e:
-        raise SweepFileError(f"not valid TOML ({e})") from e
-    return parse_sweep_file(data)
+    return parse_sweep_file(_checks.load(lambda: repo.read_file(rev, SWEEP_FILE_PATH)))
 
 
 def parse_sweep_file(data: dict[str, Any]) -> tuple[DeliberateCopy, ...]:

@@ -208,7 +208,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   line index, node counts), `files.py` (the CLI's config and output files, a repository's `.toki/config.toml` included, the section, the decision rules and the skill, and the files `toki setup` writes into a repository), `module_map.py` (stage 8's module map, read from the target
   repository through the `Repo` port; ADR-0038), `sweep_file.py` (the sweep's
   deliberate copies, `.toki/sweep.toml`, read the same way; ADR-0037),
-  `toml_tables.py` (the TOML checks those two share), and `home.py` (the home and its
+  `toml_tables.py` (the TOML reading and checks those two share), and `home.py` (the home and its
   lock, and the I/O of the everyday commands: git calls, the main branch, the snapshot
   commit, the run folders; ADR-0043, decision 1);
   `configs/` the shipped config files
