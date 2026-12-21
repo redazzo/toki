@@ -175,15 +175,15 @@ def _parse(argv: Sequence[str]) -> argparse.Namespace:
     parser = _parser()
     args, extra = parser.parse_known_args(argv)
     if extra:  # given after the command: its own parser says so, with its own usage
-        named = _subparsers(parser).choices.get(args.command or "", parser)
+        named = parser.commands.get(args.command or "", parser)
         named.error(f"unrecognized arguments: {' '.join(extra)}")
-    sub = None if args.command is None else _subparsers(parser).choices[args.command]
+    sub = None if args.command is None else parser.commands[args.command]
     for dest, (flag, kwargs) in _global_options().items():
         if not hasattr(args, dest):
             setattr(args, dest, kwargs["default"])
         elif sub is None and flag != "--json":
             parser.error(f"unrecognized arguments: {flag}")
-        elif sub is not None and flag not in sub._option_string_actions:
+        elif sub is not None and flag not in _flags_of(sub):
             sub.error(f"unrecognized arguments: {flag}")
     return args
 
@@ -289,12 +289,13 @@ def _rebuild_of(args: argparse.Namespace) -> str | None:
 @functools.cache
 def _options_of(command: str) -> frozenset[str]:
     """Every option `command` takes, as its parser reads them."""
-    return frozenset(_subparsers(_parser()).choices[command]._option_string_actions)
+    return _flags_of(_parser().commands[command])
 
 
-def _subparsers(parser: argparse.ArgumentParser) -> "argparse._SubParsersAction[Any]":
-    """`parser`'s commands, each with its own parser."""
-    return next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
+def _flags_of(parser: argparse.ArgumentParser) -> frozenset[str]:
+    """Every option `parser` takes, from its groups too. argparse offers no public way to
+    list them, so this is the one place toki reads a private name of it."""
+    return frozenset(parser._option_string_actions)
 
 
 def _failed(args: argparse.Namespace, code: int, status: str, message: str) -> int:
@@ -399,12 +400,13 @@ def _setup(args: argparse.Namespace, _: None) -> int:
     try:
         # Picking the file is not the yes to write it (ADR-0042, decision 6, as amended).
         # A --main git knows no branch of is refused before any question.
-        commands.check_main(root, args.main)
+        kept = commands.check_main(root, args.main)
         name = args.instructions or commands.instruction_file(root)
         if name is None:
             name = _which_instruction_file() if asking else INSTRUCTION_FILES[0]
         plan = commands.setup_plan(
             root,
+            kept,
             args.main,
             repository_main(root),
             extends,
@@ -925,6 +927,8 @@ def _setup_text(o: commands.SetupOutcome) -> str:
         head = f"toki setup: wrote nothing, as no one could be asked; {o.next}"
     elif any(f.writes for f in p.files):
         head = "toki setup: wrote nothing, as you said no"
+    elif o.checks.bad_setup:
+        head = "toki setup: nothing to write, but the setup has a problem, below"
     else:
         head = "toki setup: nothing to write; this repository is set up"
     lines = [head, f"  main branch:    {p.main or 'not found; ' + str(p.main_problem)}"]
@@ -941,7 +945,7 @@ def _setup_text(o: commands.SetupOutcome) -> str:
         if o.unasked and f.writes:
             lines += ["", textwrap.indent(f.shown, "      ").rstrip("\n"), ""]
     lines += [f"  {name}: {why}" for name, why in p.left_out]
-    if o.written:
+    if o.next is not None and o.status != "not_written":  # that head says its own step
         lines.append(f"  next: {o.next}")
     return "\n".join(lines) + "\n\n" + _status_text(o.checks)
 
@@ -1133,13 +1137,17 @@ class _UsageError(Exception):
 
 class _Parser(argparse.ArgumentParser):
     """An `ArgumentParser` that raises its errors to `main`, so `--json` covers them too.
-    Its subcommands' parsers are of this class as well."""
+    Its subcommands' parsers are of this class as well; `commands` holds them by name."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.commands: dict[str, _Parser] = {}
 
     def error(self, message: str) -> NoReturn:
         raise _UsageError(self, message)
 
 
-def _parser() -> argparse.ArgumentParser:
+def _parser() -> _Parser:
     options = _global_options()
     parser = _Parser(
         prog="toki",
@@ -1164,12 +1172,12 @@ def _parser() -> argparse.ArgumentParser:
         *,
         exclude: Collection[str] = (),
         exits: str = EXIT_CODES,
-    ) -> argparse.ArgumentParser:
+    ) -> _Parser:
         """A subcommand taking every global option but those in `exclude`, with examples and
         the exit codes `exits` last. No parser sets their defaults, so one given before the
         command stands, and `_parse` can tell one given before a command that does not use
         it."""
-        p = subcommands.add_parser(
+        p = parser.commands[name] = subcommands.add_parser(
             name,
             help=help,
             description=_wrapped(description),

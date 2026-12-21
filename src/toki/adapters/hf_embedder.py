@@ -40,7 +40,7 @@ from typing import Any, Literal
 import numpy as np
 import numpy.typing as npt
 
-from toki.model import AdapterError, Vector, words_of
+from toki.model import AdapterError, Vector, first_sentence, words_of
 
 _NAME = "hf_embedder"
 # What to do when torch or transformers is missing. Both are core dependencies, so the
@@ -282,7 +282,9 @@ class HuggingFaceEmbedder:
             )
         except (OSError, ValueError) as e:
             raise AdapterError(
-                _NAME, f"cannot load the embedding model {model}: {words_of(e)}; {DOWNLOAD_HINT}"
+                _NAME,
+                f"cannot load the embedding model {model}: {first_sentence(words_of(e))};"
+                f" {DOWNLOAD_HINT}",
             ) from e
         except RuntimeError as e:  # CUDA out of memory as the weights move to the GPU
             raise AdapterError(_NAME, model_failed(e, self.device)) from e

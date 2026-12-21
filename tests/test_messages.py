@@ -37,7 +37,7 @@ from toki.adapters.git_repo import GitRepo
 from toki.adapters.openai_embedder import VOYAGE, OpenAICompatibleEmbedder, Service
 from toki.adapters.sqlite_store import SqliteStore
 from toki.adapters.sweep_file import read_deliberate_copies
-from toki.model import WAIT, Config, Level, TokiError, reason_of
+from toki.model import WAIT, Config, Level, TokiError, first_sentence, reason_of, words_of
 from toki.stages.embed import VectorCache, fit_transform, split
 from toki.stages.group import group
 from toki.stages.suppress import suppress
@@ -977,6 +977,21 @@ def test_the_lock_step_names_wait_only_to_a_command_that_takes_it() -> None:
     assert commands.said(error, cli._steps("answer", None)).endswith("run again once it ends")
 
 
+def test_a_model_that_cannot_load_is_said_in_its_first_sentence() -> None:
+    """transformers puts its advice to its own callers on the line that says what failed."""
+    said = (
+        "Can't load the configuration of 'Qwen/Qwen3-Embedding-0.6B'. If you were trying to"
+        " load it from 'https://huggingface.co/models', make sure you don't have a local"
+        " directory with the same name. Otherwise, make sure it is the correct path."
+    )
+    words = words_of(OSError(said))
+    assert first_sentence(words) == "can't load the configuration of 'Qwen/Qwen3-Embedding-0.6B'"
+    assert first_sentence("version 1.2 of the model. then more") == (
+        "version 1.2 of the model. then more"
+    )
+    assert words_of(ValueError("one. Two")) == "one. Two"  # other libraries keep their words
+
+
 def test_a_file_toki_cannot_use_is_said_in_words() -> None:
     said = reason_of(OSError(errno.ENOSPC, "No space left on device", "/h/index"))
     assert said == (
@@ -1272,7 +1287,7 @@ def test_the_shipped_texts_name_only_what_the_tool_takes_and_prints() -> None:
     `answer`'s; and the lines they name are lines `toki check` prints."""
     texts = (files.instructions_text(), files.decision_rules_text(), files.skill_text())
     told = cli._options_of("check") | cli._options_of("answer")
-    names = "|".join(cli._subparsers(cli._parser()).choices)
+    names = "|".join(cli._parser().commands)
     quoted = re.compile(rf"(?m)(?:`|^)toki ({names})\b([^`\n]*)")
     for text in texts:
         for command, rest in quoted.findall(text):
@@ -1282,7 +1297,7 @@ def test_the_shipped_texts_name_only_what_the_tool_takes_and_prints() -> None:
         for option in _OPTION.findall(rest):
             assert option in told, option
     rules = files.decision_rules_text()
-    answer = cli._subparsers(cli._parser()).choices["answer"]
+    answer = cli._parser().commands["answer"]
     (verdict,) = [a for a in answer._actions if a.dest == "answer"]
     # The words the rules teach; the words before 0.10.0 are taken, never taught.
     assert verdict.metavar in rules and "|".join(commands.DECISIONS) in rules

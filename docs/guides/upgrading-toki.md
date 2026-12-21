@@ -120,6 +120,10 @@ before it:
 - **Exit codes and refusals:** no repository exits 2 in every command but `check`; Ctrl-C
   exits 130; an option a command does not take is refused before or after it. A script that
   reads exit codes must allow for them.
+- **`toki history --json` names a config by what it sets:** `config` and each
+  `other_configs[].config` read like `v6 with source_roots = ["src"]`, where they read
+  `v6 with overrides <12 hex digits>`. Runs are grouped as before. A script that compares
+  the string must take the new form.
 
 ## Across the decision rules from the tool
 

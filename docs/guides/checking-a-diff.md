@@ -242,7 +242,8 @@ names the shipped config the new `.toki/config.toml` extends (`v6` by default), 
 they were not applied to one it kept. It ends with a line for each file not written and why,
 then the checks of `toki status`. It never commits: after it writes, commit
 `.toki/config.toml`, the section and the skill, so every clone has them (the summary's
-`next:` line names the files). Nothing goes in `.gitignore`: toki writes nothing else in the
+`next:` line names the files). When those checks refuse the config or the home, it exits 2
+and `next:` says to fix that first. Nothing goes in `.gitignore`: toki writes nothing else in the
 repository.
 
 When the repository's config names a hosted embedding service, `toki status` shows the

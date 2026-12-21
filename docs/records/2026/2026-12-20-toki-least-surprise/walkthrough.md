@@ -271,6 +271,14 @@ toki answer: recorded the agent's answer to f-974753c3e99c4154
 
 ## 5. `toki answer`
 
+> **Since this walk-through** (commit `eb4f589`, after S12), the user's answer is `copy` or
+> `not-copy`, and the question in step 6 above is "is each a real copy or re-write?":
+> "right or wrong" was read as "is the agent right?". `right` and `wrong` are still taken.
+> The output below is as it was run then; today the field reads `a real copy: yes`, the
+> failures say "a real copy (copy or not-copy)" and "the findings not yet answered", and
+> `history` prints `answered by a person: 1, real copies: 1`. [messages.md](./messages.md)
+> has the text as it now stands.
+
 ```
 $ toki answer f-f1679478 right --no-change --note "yes, I copied invoice_lines for the receipt; leave it for now" --home $W/home
 toki answer: recorded the user's answer to f-f1679478d62d9722

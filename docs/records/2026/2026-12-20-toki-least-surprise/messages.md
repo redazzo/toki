@@ -10,7 +10,11 @@ Kept as written at the end of S11, from the effort's working folder, for the use
 (A9 of the [CLI redesign](../2026-12-06-cli-redesign/README.md); A13 of this effort); the
 [record](./README.md) says what came after. `tests/test_messages.py` holds the messages as
 they now read. The walk-through that read them on a real repository is
-[walkthrough.md](./walkthrough.md).
+[walkthrough.md](./walkthrough.md). Brought up to date after S12 for the review: the
+`answer` and `history` rows for the answer words `copy` and `not-copy` (commit `eb4f589`),
+`setup`'s header and next step for a repository whose setup has a problem, and the cut of
+transformers' text to its first sentence when a model cannot load (the PR's review); the [record](./README.md#after-the-sessions)
+says why.
 
 Every message toki can show a person, by command, read from the code on 2026-12-20 at the
 end of S11 (`fix/toki-least-surprise`, uncommitted, on `main` at `8e9bd25`). It is
@@ -154,7 +158,7 @@ another with --config" at the end.
 | unknown local model | "unknown model '<m>'; known: microsoft/unixcoder-base, Qwen/Qwen3-Embedding-0.6B, Alibaba-NLP/gte-modernbert-base; set embedding_model to one of them" *(T)* | |
 | model takes no instruction | "<m> takes no instruction; leave embedding_instruction empty, or use a model with an instruction format: Qwen/Qwen3-Embedding-0.6B" | |
 | a package missing | "<package> is not installed; toki's install is incomplete; reinstall it: `uv tool install --reinstall git+https://github.com/redazzo/toki` (in a checkout: `uv sync`)" | |
-| model cannot load | "cannot load the embedding model <m>: <why>; the first run downloads it from Hugging Face, so check the network connection and the free disk space, then run it again" *(T)* | |
+| model cannot load | "cannot load the embedding model <m>: <why, the first sentence of what transformers said>; the first run downloads it from Hugging Face, so check the network connection and the free disk space, then run it again" *(T)* | |
 | out of memory | "the embedding model ran out of memory on the <GPU\|CPU>; another toki run or program may be using it: run one check, index or sweep at a time, then run it again" *(T)* | |
 | model fails otherwise | "the embedding model failed on the <GPU\|CPU>: <why>; please report it" | |
 | text too long (a bug) | "code of <n> tokens is over the <max> the embedding model takes in one text, though toki splits longer code before it embeds it; please report it" | |
@@ -221,45 +225,45 @@ another with --config" at the end.
 | which file? | "toki setup can put a short section in CLAUDE.md or AGENTS.md that makes coding sessions run toki check; it shows the section and asks before it writes." then "Which file gets it? [1 CLAUDE.md, 2 AGENTS.md, N neither]" (only when the repository has both or neither and neither or both hold a section) | |
 | an answer it does not take | "toki setup: answer 1 for CLAUDE.md, 2 for AGENTS.md, or n for neither (a blank answer is n)" / "toki setup: answer y or n (a blank answer is n)", then asked again *(T)* | |
 | each file | "toki setup would create <f> with:" / "would add this section at the end of <f>:" / "would replace the toki section of <f>, and any edits made to it, with:" / "would replace <f>, and any edits made to it, with:", then "Create <f>? [y/N]" / "Add the toki section to <f>? [y/N]" / "Replace the toki section of <f>? [y/N]" / "Replace <f>? [y/N]" | |
-| header | "toki setup: wrote <a, b and c>" / "toki setup: wrote nothing, as no one could be asked; run `toki setup --yes` to write what is shown below, or run `toki setup` on a terminal to be asked" / "toki setup: wrote nothing, as you said no" / "toki setup: nothing to write; this repository is set up" | |
+| header | "toki setup: wrote <a, b and c>" / "toki setup: wrote nothing, as no one could be asked; run `toki setup --yes` to write what is shown below, or run `toki setup` on a terminal to be asked" / "toki setup: wrote nothing, as you said no" / "toki setup: nothing to write; this repository is set up" / "toki setup: nothing to write, but the setup has a problem, below" (its config or home is refused; exit 2) *(T)* | |
 | lines | "  main branch:    <name>\|not found; …" · "  source folders: <roots>\|none of src, lib, app, apps, packages, source" | |
 | per file | would be created / created / not created, as you said no · would get the toki section / toki section added / left as it was, as you said no · would have its toki section replaced with the current one / toki section replaced with the current one · would be replaced with the current one / replaced with the current one · already holds the current toki section · already the current one · kept as it is; the checks below read it | |
 | not offered | "CLAUDE.md or AGENTS.md: no toki section written, as you named neither file; `toki setup --instructions CLAUDE.md` or `toki setup --instructions AGENTS.md` adds one" · "<skill>: not offered, as the toki section goes in AGENTS.md, and the skill is for the coding sessions that read CLAUDE.md" · "…: not offered, as no file holds the toki section" · (`--no-skill`) | |
 | not applied | "--main <x>: not saved, as .toki/config.toml is kept as it is; to change the main branch, set main under [repository] in it" · "--config <v>: not used, as .toki/config.toml is kept as it is; to extend another shipped config, change extends in it" | |
-| next | "  next: commit <files>, so every clone of the repository has them; then `toki check` checks the work on your branch" / with `--json`: "--json asks no one, so nothing was written: add --yes to write the files listed, or run `toki setup` on a terminal to be asked" | |
+| next | "  next: commit <files>, so every clone of the repository has them; then `toki check` checks the work on your branch" / when the checks refuse the config or home, written or not: "  next: fix the problem the checks below name, then run `toki status` to see it is gone" *(T)* / with `--json`: "--json asks no one, so nothing was written: add --yes to write the files listed, or run `toki setup` on a terminal to be asked" | |
 | end | the whole `toki status` text | |
 
 ## answer
 
 | When | Text | Mark |
 |---|---|---|
-| description | "Record an answer to a finding `toki check` showed, in the saved run that last showed it (or the run --run names), for `toki history` to count. … The user's answer needs right or wrong; any other field not given keeps what an earlier answer gave it, and one given again replaces it, as the output says. `toki history` counts only the user's answers, under the config of the run that holds them." *(T)* | |
+| description | "Record an answer to a finding `toki check` showed, in the saved run that last showed it (or the run --run names), for `toki history` to count. … The user's answer needs copy or not-copy (right or wrong, the words before 0.10.0, are still taken); any other field not given keeps what an earlier answer gave it, and one given again replaces it, as the output says. `toki history` counts only the user's answers, under the config of the run that holds them." *(T)* | |
 | no id | "toki answer: error: argument FINDING: give a finding's id, as `toki check` printed it" | |
-| mixed forms | "toki answer: --agent records the agent's answer, which takes no right or wrong; `toki answer --help` shows both forms" *(T)* | |
+| mixed forms | "toki answer: --agent records the agent's answer, which takes no copy or not-copy; `toki answer --help` shows both forms" *(T)* | |
 | agent half done | "toki answer: the agent's answer needs both --decision and --evidence; `toki answer --help` shows both forms" | |
 | evidence alone | "toki answer: --evidence records the agent's answer: add --agent; `toki answer --help` shows both forms" | |
-| no right/wrong | "toki answer: say whether the finding is right or wrong, as the user answered it; `toki answer --help` shows both forms" | |
+| no copy/not-copy | "toki answer: say whether the finding is a real copy (copy or not-copy), as the user answered it; `toki answer --help` shows both forms" | |
 | no such run | "toki answer: this repository has no saved run '<x>' in <dir>; leave out --run to answer in the latest run that showed the finding" *(T)* | |
-| no such finding | "toki answer: no saved run of this repository\|that run showed a finding '<x>'; give the id `toki check` printed (`toki history` lists the findings not yet read)" *(T)* | |
+| no such finding | "toki answer: no saved run of this repository\|that run showed a finding '<x>'; give the id `toki check` printed (`toki history` lists the findings not yet answered)" *(T)* | |
 | ambiguous | "toki answer: '<x>' starts the ids of <n> findings (<ids>); give more of the id" *(T)* | |
 | bad answers file | "toki answer: cannot read <run>/answers.json (<why: \"<id>'s right is \\\"yes\\\", not true, false or null\" · \"entry <n> of its findings has no finding_id or no user answer\" · …>), so `toki history` does not count its answers either and a finding that run showed cannot be answered; fix the file by hand, in the shape `toki check` wrote it, or answer in another run with --run" | |
 | write fails | "toki answer: cannot use <run>/answers.json: permission denied; check that you can read and write it, then run it again" (the file asked for, no longer its temporary neighbour) *(T)* | |
-| done | "toki answer: recorded the user's\|the agent's answer to <id>[, changing what an earlier answer said]", then "  right: yes\|no\|not answered[ (was …)]", "  led to a change: …", "  planted as a test: …", "  decision: …", "  note: …" / "  evidence: …", then "Saved in <run>/answers.json[; `toki history` counts it under config <v>\|leaves it out of its counts, as a copy planted as a test\|cannot count it, as that run's config is not known]" *(T)* | |
+| done | "toki answer: recorded the user's\|the agent's answer to <id>[, changing what an earlier answer said]", then "  a real copy: yes\|no\|not answered[ (was …)]", "  led to a change: …", "  planted as a test: …", "  decision: …", "  note: …" / "  evidence: …", then "Saved in <run>/answers.json[; `toki history` counts it under config <v>\|leaves it out of its counts, as a copy planted as a test\|cannot count it, as that run's config is not known]" *(T)* | |
 
 ## history
 
 | When | Text | Mark |
 |---|---|---|
-| description | "Count the runs `toki check` saved for this repository under the config: runs (and how many failed), branches, findings shown, and how many a person read, found right, and acted on. A finding the user marked as planted as a test (`toki answer FINDING right --planted`), and a branch that showed only such findings, are left out. Checks nothing. Runs saved under other configs are named, not counted." *(T)* | |
+| description | "Count the runs `toki check` saved for this repository under the config: runs (and how many failed), branches, findings shown, and how many a person answered, found a real copy, and acted on. A finding the user marked as planted as a test (`toki answer FINDING copy --planted`), and a branch that showed only such findings, are left out. Checks nothing. Runs saved under other configs are named, not counted." *(T)* | |
 | header | "toki history: config <v>\|<v> with <key> = <value>, …, saved runs in <dir>" *(T)* | |
 | runs | "  runs: <t> (<n> failed, <n> unfinished, <n> with no function to check)" | |
 | branches | "  branches: <n> (with a run that checked a function; <n> more showed only findings planted as tests, left out)" | |
-| findings | "  findings shown: <n> (<n> more planted as tests, left out)" · "  read by a person: <n>, right: <n>" · "  led to an approved change: <n>" | |
-| unread | "  not yet read: <id>, last shown in <run>", then "  record the user's answer to one with: toki answer FINDING right\|wrong" | |
+| findings | "  findings shown: <n> (<n> more planted as tests, left out)" · "  answered by a person: <n>, real copies: <n>" · "  led to an approved change: <n>" | |
+| unanswered | "  not yet answered: <id>, last shown in <run>", then "  record the user's answer to one with: toki answer FINDING copy\|not-copy" | |
 | other configs | "  other configs, not counted: <g> (<n> runs); …; to count one, name it with --config, or a file that extends it and sets the same" *(T)* | |
 | **new:** config not read | "  not counted: <n> run(s) whose config could not be read, which no config counts" *(T)* | |
 | skipped | "  skipped: <n> run(s) that cannot be read (left by an older toki, or damaged), first <run>: <why, e.g. run.json is missing, cannot be read or is not a JSON object>; nothing counts them, so fix each by hand or delete its folder" *(T)* | |
-| changed not right | "  warning: <id> is marked as leading to a change but not as right, so it is not counted as one; if it is right, record it with `toki answer <id> right --changed`" | |
+| changed not a copy | "  warning: <id> is marked as leading to a change but not as a real copy, so it is not counted as one; if it is a real copy, record it with `toki answer <id> copy --changed`" | |
 | answers unreadable | "  warning: cannot read <run>/answers.json (<why>), so its answers are not counted; fix it by hand, in the shape `toki check` wrote it" *(T)* | |
 
 ## sweep

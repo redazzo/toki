@@ -1,6 +1,7 @@
 """Typed errors. Stages raise them; `pipeline.py` catches them and fails open (N6)."""
 
 import errno
+import re
 
 # The kinds of fix only a caller can name (`TokiError.fix`): the step names an option not
 # every command takes (`--wait`), a command line built from the caller's own (`toki index
@@ -90,6 +91,17 @@ def words_of(error: BaseException) -> str:
     lines = (line.strip().rstrip(".") for line in said.splitlines())
     first = next((line for line in lines if line), "no reason given")
     return first[:1].lower() + first[1:] if first[1:2].islower() else first
+
+
+# A full stop that ends a sentence: one another sentence follows, from a capital.
+_SENTENCE_END = re.compile(r"\.\s+(?=[A-Z])")
+
+
+def first_sentence(words: str) -> str:
+    """The first sentence of `words` (as `words_of` gives them), with no full stop at its
+    end: for a library that puts its advice to its own callers on the line that says what
+    failed, as transformers does when it cannot load a model, where toki gives its own step."""
+    return _SENTENCE_END.split(words, maxsplit=1)[0].rstrip(".")
 
 
 def os_reason(error: OSError, then: str | None = None) -> str:

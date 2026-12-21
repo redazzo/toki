@@ -588,3 +588,20 @@ def test_json_on_a_terminal_says_why_it_asked_no_one(
         f"commit .toki/config.toml, CLAUDE.md and {SKILL}, so every clone of the repository has"
         " them; then `toki check` checks the work on your branch"
     )
+
+
+def test_a_set_up_repository_whose_config_is_bad_is_not_said_to_be_set_up(
+    repo: Repo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.fx.write("CLAUDE.md", f"# Project\n\n{files.instructions_text()}")
+    repo.fx.write(".toki/config.toml", 'extends = "no-such-config"\n')
+    assert repo.setup("--yes", "--no-skill") == 2
+    out = capsys.readouterr().out
+    assert out.startswith("toki setup: nothing to write, but the setup has a problem, below\n")
+    assert "this repository is set up" not in out
+    assert "  next: fix the problem the checks below name" in out
+
+    # Writing a file does not make a refused config fine: the step is still to fix it.
+    repo.fx.write("CLAUDE.md", "# Project\n")
+    code, document = repo.document(capsys, "--yes", "--no-skill")
+    assert code == 2 and document["next"].startswith("fix the problem the checks below name")

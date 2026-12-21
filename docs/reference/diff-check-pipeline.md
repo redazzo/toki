@@ -928,7 +928,9 @@ that cannot be reached names its host, says why in words and points at the conne
 `embedding_url`; an HTTP refusal names the key variable for 401 and 403 and a step for each
 other status; an answer that is not embeddings, or the wrong number of them, says what
 `embedding_url` and `embedding_model` should name. A library's own text goes in as its
-first line, with no `[Errno N]` (`model.words_of`). A commit with one function or block to
+first line, with no `[Errno N]` (`model.words_of`); a model or tokenizer that cannot load
+gives only that line's first sentence (`model.first_sentence`), as transformers puts its
+advice to its own callers after it. A commit with one function or block to
 index says it needs two (stage 3's transform is fitted on two or more vectors). A config
 that cannot be built names the key and what to set: a value of the wrong kind in a config
 file's words (`expected a whole number, got the text "10"`, `model.config._takes` and

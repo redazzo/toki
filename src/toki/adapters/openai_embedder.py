@@ -41,7 +41,15 @@ from typing import IO, Any
 import numpy as np
 
 from toki.adapters.hf_embedder import DOWNLOAD_HINT, INSTALL_HINT, too_long
-from toki.model import VOYAGE_MODEL, AdapterError, Config, Vector, count, words_of
+from toki.model import (
+    VOYAGE_MODEL,
+    AdapterError,
+    Config,
+    Vector,
+    count,
+    first_sentence,
+    words_of,
+)
 
 _NAME = "openai_embedder"
 # The suggested token limits (ADR-0040, decision 2): the contexts of the models of the
@@ -380,7 +388,7 @@ class OpenAICompatibleEmbedder:
                 raise AdapterError(
                     _NAME,
                     f"cannot load {name}, which toki needs to measure code for {self._name}:"
-                    f" {words_of(e)}; {DOWNLOAD_HINT}",
+                    f" {first_sentence(words_of(e))}; {DOWNLOAD_HINT}",
                 ) from e
         return len(self._tokenizer.encode(text, add_special_tokens=False, verbose=False))
 

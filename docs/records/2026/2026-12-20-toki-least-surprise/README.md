@@ -7,8 +7,8 @@ status: current
 # toki made to fit the principle of least surprise
 
 **Date:** 2026-12-20 · **Status:** open: twelve sessions (S1 to S12) and the planning
-session, run under autopilot on `fix/toki-least-surprise`, uncommitted, to land as one
-commit; not yet merged.
+session, run under autopilot on `fix/toki-least-surprise`, then two commits after them
+([After the sessions](#after-the-sessions)); open as pull request #102, not yet merged.
 **Design:** the amendments of 2026-12-20 to
 [ADR-0039](../../../decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md)
 (decision 5: exit codes, `--json` failures) and
@@ -140,7 +140,8 @@ configuration:
   Assumed.
 - **The user's answer still needs `right` or `wrong` (D6),** since `toki history` counts a
   change only for a finding marked right; the help and the rules were corrected instead.
-  Assumed.
+  Assumed. The words became `copy` and `not-copy` after the sessions
+  ([After the sessions](#after-the-sessions)); the rest of D6 stands.
 - **The file question only picks the file; each write has its own yes (D7),** one more
   question when it asks at all. Assumed.
 - **No second working check of the shipped texts (D8):** no rule changed, ADR-0042's
@@ -154,6 +155,22 @@ configuration:
   runs, not from `-C`; `check`'s and `history`'s warnings on stdout; `status` and `setup`
   exit 2 beside a `status` of `problems` or `ok`. Each is a convention or a feature, not a
   wrong statement. Assumed.
+
+## After the sessions
+
+- **The user's answer became `copy` or `not-copy`** (commit `eb4f589`), with `right` and
+  `wrong` still taken and stored as before. Asked after a list of the agent's decisions, "is
+  each right?" was read as "is the agent right?", so batches of "agree" were recorded as real
+  copies. The rules and the skill now ask whether each is a real copy or re-write, and
+  `history` says "answered by a person" and "real copies", with its `--json` keys unchanged.
+  [messages.md](./messages.md) was brought up to date for it.
+- **The pull request's review** (2026-12-21) led to four fixes: a model or tokenizer that
+  cannot load is said in the first sentence of what transformers said (it put its advice to
+  its own callers, about a local folder and `config.json`, on the same line); `setup` beside
+  a refused config or home no longer says "this repository is set up", and its next step is
+  to fix that, not to commit; `setup` checks `--main` once, not twice; and the command line reads its commands from its own map,
+  leaving one private argparse name (`_flags_of`). The upgrading guide now says that
+  `history --json`'s `config` strings changed.
 
 ## Changes from the plan
 

@@ -1313,6 +1313,7 @@ def check_main(root: Path, main: str | None) -> bool:
 
 def setup_plan(
     root: Path,
+    kept: bool,
     main: str | None,
     saved: str | None,
     extends: str,
@@ -1320,18 +1321,16 @@ def setup_plan(
     skill: bool,
     config_given: bool = False,
 ) -> SetupPlan:
-    """What `toki setup` would write in the repository at its top `root`: a
-    `.toki/config.toml` extending the shipped config `extends` (named by `--config` when
-    `config_given`), with the source folders found
-    at HEAD and `--main`'s branch `main` (kept as it is when there is one), the toki section
+    """What `toki setup` would write in the repository at its top `root`: unless `kept` (as
+    `check_main` says, which refuses a `--main` typo first), a `.toki/config.toml` extending
+    the shipped config `extends` (named by `--config` when `config_given`), with the source
+    folders found at HEAD and `--main`'s branch `main`; the toki section
     of `instructions` (None: none), and with `skill` the skill, when `instructions` is
     `CLAUDE.md` (ADR-0042, decision 6). The main branch is `main`, else the one the
     repository's config `saved`, else the one detected; a kept config takes neither `main` nor
     `extends`, and the plan says so of each given (`not_applied`). Writes
-    nothing. Raises `NoBranchError` when a new config would save a `main` git knows no
-    branch of, `OSError` when an instruction file or the skill cannot be read, `StepError`
+    nothing. Raises `OSError` when an instruction file or the skill cannot be read, `StepError`
     when git cannot be run."""
-    kept = check_main(root, main)
     branch = main if main is not None and not kept else saved
     ref = home.main_ref(root, branch)
     shipped = files.load_shipped_config(extends)
@@ -1426,8 +1425,9 @@ class SetupOutcome:
 
     @property
     def next(self) -> str | None:
-        """The step after `toki setup`: write what it did not, as it asked no one; or commit
-        what it wrote, then check work. None when it wrote nothing for another reason."""
+        """The step after `toki setup`: write what it did not, as it asked no one; fix the
+        config or home the checks refuse, before anything else is worth doing; or commit what
+        it wrote, then check work. None when it wrote nothing for another reason."""
         if self.status == "not_written":
             if self.unasked == "json":
                 return (
@@ -1438,6 +1438,8 @@ class SetupOutcome:
                 "run `toki setup --yes` to write what is shown below, or run `toki setup` on a"
                 " terminal to be asked"
             )
+        if self.checks.bad_setup:
+            return "fix the problem the checks below name, then run `toki status` to see it is gone"
         if not self.written:
             return None
         them = "it" if len(self.written) == 1 else "them"
