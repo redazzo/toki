@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Install toki as a tool
@@ -99,7 +99,8 @@ changing `extends` in its `.toki/config.toml`
 
 `toki setup` never commits. Commit what it wrote (`.toki/config.toml`, the toki section and
 the skill), so that every clone of the repository has them; its last lines name the files.
-Nothing goes in `.gitignore`: toki keeps its indexes and runs outside the repository.
+Nothing goes in `.gitignore`: toki keeps its indexes and runs under its home, outside the
+repository by default, and a home inside it ignores itself.
 
 ### 4. Run the first check
 

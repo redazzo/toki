@@ -24,9 +24,9 @@ command found as an object (`CheckOutcome`, `History`, `AnswerOutcome`, `Status`
 `cli.py` gives it; its I/O (git, the run folders) is `adapters/home.py`. It builds no
 adapter and opens no network connection itself (ADR-0033, decision 5; ADR-0034, decision 2).
 
-Runs quote private code, so they stay outside every repository, in
-`<home>/<repo>-<hash>/`, where the home is `--home`, else `TOKI_HOME`, else
-`$XDG_DATA_HOME/toki`, else `~/.local/share/toki` (ADR-0043, decision 1).
+Runs quote private code, so they stay under the home, in `<home>/<repo>-<hash>/`, a folder
+that tells git to ignore it, where the home is `--home`, else `TOKI_HOME`, else
+`$XDG_DATA_HOME/toki`, else `~/.local/share/toki` (ADR-0043, decisions 1 and 2).
 
 `history` checks nothing: it counts the repository's saved runs under the config `cli.py`
 built (branches, findings shown, and the user's answers to them), names the other configs

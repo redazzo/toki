@@ -59,7 +59,8 @@ with nothing to warn of.
    home's top, since a home may be the repository's own top, which a `*` there would ignore
    whole.
 3. **Nothing is said of it.** A home inside the repository is a choice its owner made, and
-   with git ignoring it nothing is at risk, so no command warns of it.
+   git ignoring it keeps it out of commits and snapshots, so no command warns of it. What
+   git's rules do not reach is a trade-off below.
 
 ## Consequences
 
@@ -70,7 +71,11 @@ with nothing to warn of.
 - **Negative / accepted trade-offs:** the folder is ignored by git's rules alone, so `git
   add -f` still adds it, as it would any ignored file. An edited `.gitignore` is kept as it
   is, so a person who edits it answers for what git then adds; a deleted one comes back at
-  the next command. A home at the repository's top puts each
+  the next command. `git clean -x` (or `-X`) deletes it with the other ignored files: the
+  indexes, the saved runs and the answers recorded in them. A tool that copies the tree
+  without reading `.gitignore` (a Docker build context, `rsync`, a zip of the folder) takes
+  the saved runs with it, and they quote the code checked and uncommitted work. A home at
+  the repository's top puts each
   repository's folder beside the code, where a listing shows it. The file is written into
   the repository's tree when the home is inside it; ADR-0042's list of the files toki writes
   in a repository is about the repository's own files, and the home is a place the person

@@ -198,7 +198,8 @@ path given to `--config`, `--out` or `--home` is read from where you run toki, n
 | `--json` | Output a single JSON document instead of text. |
 
 Saved runs quote source code. A `--home` directory inside the repo being checked is
-allowed: toki writes a `.gitignore` into its folder there, so git never adds it.
+allowed: toki writes a `.gitignore` into its folder there, so git ignores it (`git add -f`
+still adds it, and `git clean -x` deletes it).
 
 ## Exit codes
 

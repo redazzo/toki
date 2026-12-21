@@ -127,13 +127,15 @@ the main branch plays no part.
 
 ### What a run saves
 
-Everything goes under the home, the folder outside the repository where toki keeps
+Everything goes under the home, the folder (outside the repository by default) where toki keeps
 indexes and saved runs: `--home DIR`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else
 `~/.local/share/toki`. Each repository has one folder there, which `toki status` names on
 its `home:` line: the indexes and store in `data/`, and one folder per check under `runs/`,
 whose files the check lists as it ends (with findings, the rules follow that line). Runs
 quote the code they checked. A home inside the repository it checks is allowed: toki writes
-a `.gitignore` into its folder there, so git never adds it.
+a `.gitignore` into its folder there, so git ignores it: `git add -f` still adds it, `git
+clean -x` deletes it, and a tool that copies the tree without reading `.gitignore` takes the
+runs with it.
 
 How it grows: toki keeps the latest index of each of the last five commits it indexed (per
 config and embedding model) and removes older ones itself. Saved runs are never removed:
