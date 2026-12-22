@@ -32,9 +32,16 @@ from toki.model import CHECK_DISK, REBUILD, AdapterError, Hit, Level, Vector, os
 
 _NAME = "faiss"
 _LOCK = ".lock"
+
+
+def _file_names(level: str) -> tuple[str, str]:
+    """The names of a level's two files: its FAISS index and its row ids."""
+    return f"{level}.faiss", f"{level}.ids.json"
+
+
 # Every file `save` writes, and the `window` files it wrote before ADR-0016. Before ADR-0009
 # they lay in the directory itself.
-_FILES = frozenset(f"{name}.{end}" for name in (*Level, "window") for end in ("faiss", "ids.json"))
+_FILES = frozenset(name for level in (*Level, "window") for name in _file_names(level))
 
 
 class FaissVectorIndex:
@@ -119,8 +126,7 @@ class FaissVectorIndex:
         try:
             directory.mkdir(parents=True, exist_ok=True)
             for level in Level:
-                ids_file = directory / f"{level.value}.ids.json"
-                index_file = directory / f"{level.value}.faiss"
+                index_file, ids_file = (directory / name for name in _file_names(level))
                 if level in self._index:
                     faiss.write_index(self._index[level], str(index_file))
                 else:
@@ -148,9 +154,8 @@ class FaissVectorIndex:
         ids: dict[Level, list[str]] = {}
         try:
             for level in Level:
-                ids_file = directory / f"{level.value}.ids.json"
+                index_file, ids_file = (directory / name for name in _file_names(level))
                 ids[level] = json.loads(ids_file.read_text(encoding="utf-8"))
-                index_file = directory / f"{level.value}.faiss"
                 if index_file.exists():
                     index[level] = faiss.read_index(str(index_file))
         except FileNotFoundError as e:  # a file of the build gone: rebuilding it makes it again

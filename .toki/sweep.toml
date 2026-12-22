@@ -1,0 +1,15 @@
+# Code kept in two files on purpose, left out of `toki sweep`. An entry hides every pair
+# between its files, later ones too; `toki check` does not read this file and still reports
+# new ones.
+
+[[deliberate]]
+paths = ["src/toki/adapters/py_parser.py", "src/toki/adapters/ts_parser.py"]
+reason = "the same hooks for two grammars; what they share is in tree_sitter_common.py"
+
+[[deliberate]]
+paths = ["src/toki/adapters/hf_embedder.py", "src/toki/adapters/openai_embedder.py"]
+reason = "two implementations of the Embedder port that batch differently: padded tensors in one, a service's request limits in the other"
+
+[[deliberate]]
+paths = ["src/toki/pipeline.py", "src/toki/stages/embed.py"]
+reason = "two wrappers of an Embedder: one reports progress, the other caches vectors"
