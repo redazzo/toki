@@ -572,8 +572,8 @@ handed the judge in the sampled cases (a retrieval run: the list is the same for
 read each pair's cached verdict from both arms' stores, and for a case only arm (a) hit,
 read arm (b)'s outcome events to say where the case was lost: at the judge (no right pair
 actionable), a range check, or the F9 merge. It wrote `verdicts.json` (one row per pair)
-and `cases.json` (one entry per case). Its `captured_on`, which `instruction_check` and
-`v4_cut` use, moved to `align_grid`.
+and `cases.json` (one entry per case). Its `captured_on`, which `instruction_check` and,
+through it, `v4_cut` use, moved to `align_grid`.
 
 ## Phase-1 settings
 
@@ -818,6 +818,8 @@ then unchanged, rebuilt `fragments-real-v1` to its manifest's hashes. Since then
 (it used `str.splitlines`, which also splits on form feed, U+2028 and others), and its
 `--labels` checks its arguments first; it has not been rebuilt since, and none of those
 characters is in the set's patches.
+Both scripts now group what shares a function through `fragment_harvest.sharing_function`,
+which replaced a copy in each; the groups are the same.
 
 The output holds `target`, `rules`, `exclude`, `counts` (`functions`, `runs` and
 `not_whole_statements` (equal runs, and those with no whole-statement part), `found`, `whole_both`,

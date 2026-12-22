@@ -21,7 +21,7 @@ from typing import Any
 import pytest
 from conftest import CountedBuilds
 from fakes import FakeParser
-from fixtures import GitFixture, mr
+from fixtures import CliRepo, GitFixture, mr
 from test_pipeline import SUM_PRICES
 
 from toki import cli, commands, pipeline
@@ -46,23 +46,16 @@ COPY = SUM_PRICES.replace("sumPrices", "orderTotal")
 RULES = files.decision_rules_text().splitlines()[0]
 
 
-class Setup:
+class Setup(CliRepo):
     def __init__(self, tmp: Path) -> None:
-        self.fx = GitFixture(tmp / "repo")
-        self.fx.write("src/cart/total.ts", SUM_PRICES)
-        self.fx.write(".gitignore", "ignored.ts\n")
-        self.base = self.fx.commit("base")
-        self.home = tmp / "home"
-        self.config = tmp / "t1.toml"
-        self.config.write_text(CONFIG)
+        sources = {"src/cart/total.ts": SUM_PRICES, ".gitignore": "ignored.ts\n"}
+        super().__init__(tmp, sources, CONFIG)
 
     def run(self, *extra: str, repo: Path | None = None) -> int:
-        where = ["--home", str(self.home), "--config", str(self.config)]
-        return cli.main(["check", "-C", str(repo or self.fx.root), *where, *extra])
+        return self.toki("check", *extra, repo=repo)
 
     def history(self, *extra: str) -> int:
-        where = ["--home", str(self.home), "--config", str(self.config)]
-        return cli.main(["history", "-C", str(self.fx.root), *where, *extra])
+        return self.toki("history", *extra)
 
     def runs(self) -> list[Path]:
         return sorted(self.home.glob("*/runs/*"))
@@ -574,11 +567,10 @@ def test_two_runs_at_once_both_finish(setup: Setup, tmp_path: Path) -> None:
         "pipeline.embedder_identity = lambda c: FakeEmbedder().identity\n"
         "cli.main(['check', *sys.argv[1:]])\n"
     )
-    args = ["-C", str(setup.fx.root), "--home", str(setup.home), "--config", str(setup.config)]
     env = {**os.environ, "PYTHONPATH": f"{tests}{os.pathsep}{tests.parent}"}
     procs = [
         subprocess.Popen(
-            [sys.executable, "-c", code, *args],
+            [sys.executable, "-c", code, *setup.args()],
             env=env,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

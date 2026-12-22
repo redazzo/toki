@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 from fakes import FakeEmbedder, FakeParser
-from fixtures import GitFixture
+from fixtures import CliRepo, GitFixture
 from test_check import CONFIG
 from test_pipeline import SUM_PRICES
 
@@ -18,25 +18,15 @@ from toki.adapters import hf_embedder, home
 from toki.model import Config
 
 
-class Repo:
+class Repo(CliRepo):
     def __init__(self, tmp: Path) -> None:
-        self.fx = GitFixture(tmp / "repo")
-        self.fx.write("src/cart/total.ts", SUM_PRICES)
-        self.base = self.fx.commit("base")
-        self.home = tmp / "home"
-        self.config = tmp / "t1.toml"
-        self.config.write_text(CONFIG)
-
-    def args(self, *extra: str) -> list[str]:
-        where = ["-C", str(self.fx.root), "--home", str(self.home), "--config", str(self.config)]
-        return [*where, *extra]
+        super().__init__(tmp, {"src/cart/total.ts": SUM_PRICES}, CONFIG)
 
     def status(self, *extra: str) -> int:
-        return cli.main(["status", *self.args(*extra)])
+        return self.toki("status", *extra)
 
     def document(self, capsys: pytest.CaptureFixture[str], *extra: str) -> tuple[int, Any]:
-        code = self.status("--json", *extra)
-        return code, json.loads(capsys.readouterr().out)
+        return self.document_of(capsys, "status", *extra)
 
     def data(self) -> Path:
         return home.repo_home_for(self.fx.root, self.home, create=False)[1] / "data"

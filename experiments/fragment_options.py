@@ -18,7 +18,7 @@ from pathlib import Path
 from statistics import median
 
 from experiments.align_grid import CachingEmbedder
-from experiments.common import config_arg, emit, tokens_in
+from experiments.common import config_arg, emit
 from experiments.fragment_retrieval import (
     CASE_KEYS,
     DATASET,
@@ -43,6 +43,7 @@ from experiments.runner import (
     load_dataset,
     retrieval_config,
 )
+from experiments.statement_runs import run_at
 from experiments.target import REPO_ROOT
 from toki.adapters.faiss_index import FaissVectorIndex
 from toki.model import (
@@ -50,7 +51,6 @@ from toki.model import (
     Change,
     Config,
     Level,
-    LineRange,
     Pair,
     Scores,
     Unit,
@@ -83,20 +83,7 @@ def windows(unit: Unit, stride: int) -> Iterator[Unit]:
     if len(unit.statements) <= SIZE:
         return
     for i in range(0, len(unit.statements) - SIZE + 1, stride):
-        run = unit.statements[i : i + SIZE]
-        start, end = run[0].start, run[-1].end
-        line = unit.code.rfind("\n", 0, start) + 1
-        if not unit.code[line:start].strip():
-            start = line  # the indent, as the parser keeps a unit's
-        yield replace(
-            unit,
-            symbol=f"{unit.symbol}@{unit.lines.start}#{i}",
-            lines=LineRange(run[0].lines.start, max(s.lines.end for s in run)),
-            code=unit.code[start:end],
-            tokens=tokens_in(unit, start, end),
-            statements=tuple(replace(s, start=s.start - start, end=s.end - start) for s in run),
-            parent=unit.id,
-        )
+        yield run_at(unit, i, SIZE, f"{unit.symbol}@{unit.lines.start}#{i}")
 
 
 def windows_of(units: Iterable[Unit], stride: int, config: Config) -> tuple[Unit, ...]:

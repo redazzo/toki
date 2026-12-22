@@ -34,11 +34,11 @@ from experiments.common import (
     unified_patch,
     write_dataset,
 )
-from experiments.fragment_harvest import NODES, RUN, Side, run_fingerprints
+from experiments.fragment_harvest import NODES, RUN, Side, run_fingerprints, sharing_function
 from experiments.target import REPO_ROOT, TARGETS, Target, fetch
 from toki.adapters.files import write_json
 from toki.adapters.ts_parser import TypeScriptParser
-from toki.model import Config, Level, LineRange, Unit, components, overlaps_any, under_root
+from toki.model import Config, Level, LineRange, Unit, overlaps_any, under_root
 
 VERSION = 1
 NAME = "fragments-real"
@@ -303,13 +303,7 @@ def split(items_: Sequence[Item], rng: random.Random) -> dict[str, tuple[int, st
     (`edited` when the group has only edited items, else `inline` when one is, else
     `run`), `HELD_OUT` of the groups, drawn by `rng`, are `held_out`, the rest
     `development`. Labels play no part."""
-    by_function: dict[str, list[int]] = defaultdict(list)
-    for x, it in enumerate(items_):
-        by_function[it.a.function.id].append(x)
-        by_function[it.b.function.id].append(x)
-    pairs = [(x, x) for x in range(len(items_))]
-    pairs += [(xs[0], y) for xs in by_function.values() for y in xs[1:]]
-    comps = sorted((sorted(c) for c in components(pairs)), key=lambda c: c[0])
+    comps = sharing_function([(i.a, i.b) for i in items_])
     strata: dict[str, list[int]] = defaultdict(list)
     for g, comp in enumerate(comps):
         group = [items_[x] for x in comp]

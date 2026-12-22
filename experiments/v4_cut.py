@@ -37,12 +37,12 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from experiments.align_grid import FailedOpenError, captured_on
+from experiments.align_grid import FailedOpenError
 from experiments.common import config_arg, emit
 from experiments.instruction_check import (
     INSTRUCTION,
     RULE_DATASETS,
-    case_record,
+    capture_cases,
     cosine_route_hits,
     dataset_key,
     hit_cosine,
@@ -52,7 +52,7 @@ from experiments.instruction_check import (
 from experiments.runner import check_target, load_dataset, retrieval_config
 from experiments.target import REPO_ROOT, TARGETS
 from toki import pipeline
-from toki.model import Config, Pair, TokiError, config_to_mapping
+from toki.model import Config, TokiError, config_to_mapping
 
 ENTRY = "experiments/logs/2026-12-08-phase1-v4-cut.md"
 CANDIDATES = {
@@ -94,17 +94,13 @@ def capture(name: str) -> Doc:
     config = capture_config(config_arg(candidate_of(target)))
     check_target(ds, TARGETS.values())  # refuse an unpinned target before the model loads
     embedder = pipeline.make_embedder(config)
-    by_case: dict[str, list[Pair]] = {c.id: [] for c in ds.cases}
-    for case, pair in captured_on(ds, config, embedder):
-        by_case[case.id].append(pair)
     return {
         "entry": ENTRY,
         "instruction": config.embedding_instruction,
         "embedder": embedder.identity,
         # `captured_on` runs the runner's retrieval mode: its config is the one that ran
         "config": config_to_mapping(retrieval_config(config)),
-        "dataset": {"name": ds.name, "version": ds.version, "target": target, "commit": ds.commit},
-        "cases": [case_record(c, by_case[c.id]) for c in ds.cases],
+        **capture_cases(ds, target, config, embedder),
     }
 
 
