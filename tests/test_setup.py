@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from fixtures import GitFixture
+from fixtures import CliRepo
 
 from toki import cli, pipeline
 from toki.adapters import files, home
@@ -17,22 +17,21 @@ SECTION = files.INSTRUCTIONS_HEADING
 SKILL = str(files.SKILL_FILE)
 
 
-class Repo:
+class Repo(CliRepo):
     def __init__(self, tmp: Path) -> None:
-        self.fx = GitFixture(tmp / "repo")
-        self.fx.write("src/cart/total.ts", "export const total = 1;\n")
-        self.fx.write("packages/api/index.ts", "export const api = 1;\n")
-        self.fx.write("node_modules/x/lib/y.ts", "export const y = 1;\n")  # excluded
-        self.fx.write("tests/fixtures/lib/z.ts", "export const z = 1;\n")  # not at the top
-        self.head = self.fx.commit("base")
-        self.home = tmp / "home"
+        sources = {
+            "src/cart/total.ts": "export const total = 1;\n",
+            "packages/api/index.ts": "export const api = 1;\n",
+            "node_modules/x/lib/y.ts": "export const y = 1;\n",  # excluded
+            "tests/fixtures/lib/z.ts": "export const z = 1;\n",  # not at the top
+        }
+        super().__init__(tmp, sources)
 
     def setup(self, *extra: str) -> int:
-        return cli.main(["setup", "-C", str(self.fx.root), "--home", str(self.home), *extra])
+        return self.toki("setup", *extra)
 
     def document(self, capsys: pytest.CaptureFixture[str], *extra: str) -> tuple[int, Any]:
-        code = self.setup("--json", *extra)
-        return code, json.loads(capsys.readouterr().out)
+        return self.document_of(capsys, "setup", *extra)
 
     def text(self, name: str) -> str:
         return (self.fx.root / name).read_text()
@@ -105,7 +104,7 @@ def test_yes_writes_the_config_and_instructions_and_a_second_run_writes_nothing(
     # The closing checks read the file it wrote.
     assert document["checks"]["items"]["config"]["found"].startswith("v6, from the repository's")
     assert repo.changed() == [".toki/config.toml", "AGENTS.md"]
-    assert repo.fx._git("rev-parse", "HEAD") != repo.head  # the agents commit, none of setup's
+    assert repo.fx._git("rev-parse", "HEAD") != repo.base  # the agents commit, none of setup's
     assert repo.fx._git("log", "--format=%s", "-1") == "agents"
 
     code, document = repo.document(capsys, "--yes")
@@ -311,8 +310,8 @@ def test_an_existing_config_is_kept_and_a_bad_one_is_reported_by_the_checks(
 def test_status_names_setup_where_the_repository_has_no_config_of_its_own(
     repo: Repo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    cli.main(["status", "--json", "-C", str(repo.fx.root), "--home", str(repo.home)])
-    found = json.loads(capsys.readouterr().out)["items"]["config"]["found"]
+    _, status = repo.document_of(capsys, "status")
+    found = status["items"]["config"]["found"]
     assert found.endswith("has no .toki/config.toml of its own, which toki setup writes")
 
 
@@ -352,8 +351,8 @@ def test_main_given_to_setup_is_saved_and_later_commands_find_it(
     }
     # The closing checks look without --main, as a later command does.
     assert document["checks"]["items"]["main_branch"]["found"].startswith("work; ")
-    assert cli.main(["status", "-C", str(repo.fx.root), "--home", str(repo.home), "--json"]) == 0
-    status = json.loads(capsys.readouterr().out)
+    code, status = repo.document_of(capsys, "status")
+    assert code == 0
     assert status["items"]["main_branch"]["found"].startswith("work; ")
 
 

@@ -8,24 +8,21 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from fixtures import GitFixture
+from fixtures import CliRepo
 from test_history import save
 
-from toki import cli, commands
+from toki import commands
 from toki.adapters import home
 
 
-class Runs:
+class Runs(CliRepo):
     def __init__(self, tmp: Path) -> None:
-        self.fx = GitFixture(tmp / "repo")
-        self.fx.write("a.ts", "export const a = 1;\n")
-        self.fx.commit("first")
-        self.home = tmp / "home"
+        super().__init__(tmp, {"a.ts": "export const a = 1;\n"})
         _, own = home.repo_home_for(self.fx.root, self.home)
         self.dir = own / "runs"
 
     def answer(self, *args: str) -> int:
-        return cli.main(["answer", "-C", str(self.fx.root), "--home", str(self.home), *args])
+        return self.toki("answer", *args)
 
     def entry(self, run: str, finding: str) -> dict[str, Any]:
         document = json.loads((self.dir / run / "answers.json").read_text())

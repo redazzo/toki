@@ -250,17 +250,20 @@ def _draw(xs: list[int], rng: random.Random) -> list[int]:
     return xs if len(xs) <= PER_FILE_PAIR else rng.sample(xs, PER_FILE_PAIR)
 
 
+def sharing_function(sides: Sequence[tuple[Side, Side]]) -> list[list[int]]:
+    """The groups of `sides`, as sorted indexes in order of their first: two entries that
+    share a function, directly or through others, are in one group (D2)."""
+    by_function: dict[str, list[int]] = defaultdict(list)
+    for x, (a, b) in enumerate(sides):
+        by_function[a.function.id].append(x)
+        by_function[b.function.id].append(x)
+    return components([(xs[0], y) for xs in by_function.values() for y in xs])
+
+
 def groups(ms: Sequence[Match]) -> list[int]:
     """Each match's group: matches that share a function are one group (D2)."""
-    by_function: dict[str, list[int]] = defaultdict(list)
-    for x, m in enumerate(ms):
-        by_function[m.a.function.id].append(x)
-        by_function[m.b.function.id].append(x)
-    pairs = [(x, x) for x in range(len(ms))]
-    pairs += [(xs[0], y) for xs in by_function.values() for y in xs[1:]]
-    group = {}
-    for g, comp in enumerate(components(pairs)):
-        group.update(dict.fromkeys(comp, g))
+    comps = sharing_function([(m.a, m.b) for m in ms])
+    group = {x: g for g, comp in enumerate(comps) for x in comp}
     return [group[x] for x in range(len(ms))]
 
 

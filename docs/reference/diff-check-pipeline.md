@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -1961,7 +1961,7 @@ Checked against the code on 2026-11-21.
 | `src/toki/skill.md` | The skill `toki setup` writes to `.claude/skills/toki-check/SKILL.md` with `CLAUDE.md`, package data: run `toki check` and follow the rules it prints; no decision rule |
 | `src/toki/configs/` | The shipped configs, package data: `v0.toml` (the prototype, every field spelled out; equal to `Config`'s defaults, a test checks it), `v1.toml` (phase 1), `v2.toml` (v1 with hash proof) to `v6.toml` (v5 without the judge's keys; what the commands run without `--config`) |
 | `tests/fakes/` | An in-memory fake per port (on the test path as `fakes`); `toy_ts_units`, a line-based stand-in for the TypeScript parser (regex tokens, one statement node per line) |
-| `tests/fixtures/` | `GitFixture`, a throwaway git repository for tests (on the test path as `fixtures`) |
+| `tests/fixtures/` | `GitFixture`, a throwaway git repository for tests, and `CliRepo`, one with a home and config that the tests of the everyday commands run them in (on the test path as `fixtures`) |
 | `tests/test_experiments.py` | The experiment harness (`experiments/README.md`): seed selection and the runner's scoring on a `GitFixture` with fakes; the partial-clone generator with the real TypeScript parser; POJ-104 loading and MAP@R on a tiny archive |
 | `tests/test_reimplement.py` | The blind re-implementation generator with a scripted model: the re-implementer never sees the seed, the patch lands in a same-module neighbour, failures and the cache; `experiments/llm.py`: the API call's request and parsing, the backend switch; `tests/test_claude_cli.py`, `experiments/claude_cli.py`'s blind CLI call: its flags and environment |
 | `tests/test_check.py`, `tests/test_history.py`, `tests/test_answer.py`, `tests/test_status.py`, `tests/test_wheel.py` | `toki check`, `toki history`, `toki answer` and `toki review`, now an unknown command, through `cli.main` with real git, FAISS and SQLite and fake parser and embedder; the history's counts over runs written by hand; the built wheel, with its config, the section, the decision rules and the skill, installed with no checkout on the path (`--no-deps`, borrowing this environment's packages, so nothing is downloaded) |

@@ -59,7 +59,7 @@ from experiments.runner import Dataset, claim_data_dir, data_dir
 from experiments.sweep_prompt import Match, Outline
 from experiments.target import HONO, REPO_ROOT, fetch
 from toki import pipeline
-from toki.model import Config, Level, Unit, Vector, config_to_mapping, path_excluded
+from toki.model import Config, Level, Unit, Vector, components, config_to_mapping, path_excluded
 
 QUESTION = "experiments/logs/2026-11-29-sweep-step1.md"
 EXTRA_EXCLUDES = ("**/docs/**", "**/tmp/**", "**/examples/**", "**/scripts/**", "**/benchmarks/**")
@@ -152,23 +152,6 @@ class Units:
                     yield start + int(r), int(j), float(s[r, j])
 
 
-def components(pairs: Sequence[Pair]) -> list[list[int]]:
-    """The connected components of `pairs` (two or more units each), each sorted."""
-    parent: dict[int, int] = {}
-
-    def find(x: int) -> int:
-        while parent.setdefault(x, x) != x:
-            parent[x] = x = parent[parent[x]]
-        return x
-
-    for i, j, _ in pairs:
-        parent[find(i)] = find(j)
-    groups: dict[int, list[int]] = defaultdict(list)
-    for x in list(parent):
-        groups[find(x)].append(x)
-    return sorted(sorted(g) for g in groups.values())
-
-
 def copy_groups(levels: Mapping[Level, Units], floor: int = COPY_NODES) -> list[Doc]:
     """Equal-fingerprint groups at `floor` nodes or more, in two or more functions. A block
     group inside the members of one function group is folded into it (`folded`)."""
@@ -211,7 +194,7 @@ def near_copies(
         and not (ids[i] in group_of and group_of[ids[i]] == group_of.get(ids[j]))
     ]  # fmt: skip
     out = []
-    for comp in components(pairs):
+    for comp in components([(i, j) for i, j, _ in pairs]):
         inside = [(i, j, c) for i, j, c in pairs if i in comp]
         out.append({
             "level": level.value, "members": [ids[i] for i in comp],
@@ -258,7 +241,8 @@ def section1(level: Level, us: Units, top: Sequence[Mapping[int, float]]) -> Doc
         "pairs_at_0.85": sum(1 for _ in us.pairs_at(NEAR)),
         "fingerprint_groups": len(fps),
         "fingerprint_units": sum(len(g["members"]) for g in fps),
-        **{f"largest_at_{c}": max(map(len, components(list(us.pairs_at(c)))), default=0)
+        **{f"largest_at_{c}":
+           max(map(len, components([(i, j) for i, j, _ in us.pairs_at(c)])), default=0)
            for c in LINKED},
     }  # fmt: skip
 

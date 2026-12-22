@@ -3,16 +3,14 @@ names its host, address and key variable, and `check`, `index` and `sweep` name 
 they send code. Real git in a temporary repository; the embedder is faked, so nothing is
 sent."""
 
-import json
 from pathlib import Path
-from typing import Any
 
 import pytest
 from fakes import FakeEmbedder
-from fixtures import GitFixture
+from fixtures import CliRepo
 from test_pipeline import SUM_PRICES
 
-from toki import cli, commands, pipeline
+from toki import commands, pipeline
 from toki.model import Config
 
 URL = "https://embed.example.com/v1/embeddings"
@@ -35,28 +33,12 @@ class NamedEmbedder(FakeEmbedder):
         return "some-embedder"
 
 
-class Repo:
-    def __init__(self, tmp: Path) -> None:
-        self.fx = GitFixture(tmp / "repo")
-        self.fx.write("src/cart/total.ts", SUM_PRICES)
-        self.fx.write(".toki/config.toml", HOSTED)
-        self.fx.commit("base")
-        self.home = tmp / "home"
-
-    def run(self, command: str, *extra: str) -> int:
-        return cli.main([command, "-C", str(self.fx.root), "--home", str(self.home), *extra])
-
-    def document(self, capsys: pytest.CaptureFixture[str], *args: str) -> tuple[int, Any]:
-        code = self.run(*args, "--json")
-        return code, json.loads(capsys.readouterr().out)
-
-
 @pytest.fixture
-def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Repo:
+def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> CliRepo:
     monkeypatch.setattr(pipeline, "make_embedder", lambda config, **_: NamedEmbedder())
     monkeypatch.setattr(pipeline, "embedder_identity", lambda config: NamedEmbedder().identity)
     monkeypatch.setattr(pipeline, "embedder_readiness", lambda config: (None, None))
-    return Repo(tmp_path)
+    return CliRepo(tmp_path, {"src/cart/total.ts": SUM_PRICES, ".toki/config.toml": HOSTED})
 
 
 def test_a_run_names_the_host_the_address_and_the_key_variable_voyage_and_loopback_too() -> None:
@@ -73,33 +55,33 @@ def test_a_run_names_the_host_the_address_and_the_key_variable_voyage_and_loopba
 
 
 def test_status_names_the_service_and_finds_no_problem_in_it(
-    repo: Repo, capsys: pytest.CaptureFixture[str]
+    repo: CliRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    _, document = repo.document(capsys, "status")
+    _, document = repo.document_of(capsys, "status")
     assert document["items"]["embedding_service"] == {"found": NAMED, "problem": None}
 
 
 def test_check_names_the_service_before_it_sends_code(
-    repo: Repo, capsys: pytest.CaptureFixture[str]
+    repo: CliRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
     repo.fx.write("src/cart/copy.ts", SUM_PRICES.replace("sumPrices", "orderTotal"))
-    code, document = repo.document(capsys, "check")
+    code, document = repo.document_of(capsys, "check")
     assert code == 0 and document["status"] == "ok", document["failure"]
-    repo.run("check")
+    repo.toki("check")
     assert f"toki check: sending code to {NAMED}, to embed it" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("command", ["index", "sweep"])
 def test_index_and_sweep_name_the_service_before_they_send_code(
-    repo: Repo, command: str, capsys: pytest.CaptureFixture[str]
+    repo: CliRepo, command: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert repo.run(command, "--rev", "main") == 0
+    assert repo.toki(command, "--rev", "main") == 0
     assert f"toki {command}: sending code to {NAMED}, to embed it" in capsys.readouterr().err
 
 
 def test_setup_asks_about_no_service_and_keeps_nothing_in_the_home(
-    repo: Repo, capsys: pytest.CaptureFixture[str]
+    repo: CliRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    _, document = repo.document(capsys, "setup", "--yes")
+    _, document = repo.document_of(capsys, "setup", "--yes")
     assert "approved_service" not in document
     assert document["checks"]["items"]["embedding_service"]["problem"] is None

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-21
+updated: 2026-12-23
 owns: [open-work-register]
 ---
 
@@ -2986,3 +2986,17 @@ home page's cards (`attr_list`, `md_in_html`, `pymdownx.emoji`).
 `.claude/yotamake/project.conf` and CLAUDE.md's **Docs-only** line name `docs/` and root
 Markdown only, so a site-only branch runs the code review. Add `site/` (and decide whether
 `mkdocs.yml` counts) to both, together.
+
+## Tests that still spell out the repository and options `CliRepo` gives
+
+- **Added:** 2026-12-23
+- **Trigger to act:** the options every everyday command takes change (`-C`, `--home`,
+  `--config`), or the next edit to the `setup` fixture in `tests/test_cli.py`.
+
+`tests/fixtures/cli_repo.py` (`CliRepo`) holds the repository, home and config file that five
+test modules built by hand. `tests/test_cli.py:39` still builds its own as a dict, about 65
+uses of which would change. Nine calls in `tests/test_check.py` and `tests/test_status.py`
+spell out `-C` and `--home` because they leave out `--config`, which a `CliRepo` made with a
+config always passes: a per-call choice in `CliRepo.args` would cover them.
+`tests/test_messages.py`, `tests/test_repo_config.py` and `tests/test_sweep_pipeline.py` spell
+them out too, some on repositories that `CliRepo` would not suit.

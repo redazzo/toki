@@ -53,6 +53,7 @@ from experiments.instructed_embedder import InstructedEmbedder, identity_suffix
 from experiments.runner import (
     SIMILARITY_BANDS,
     Case,
+    Dataset,
     band_of,
     check_target,
     claim_data_dir,
@@ -150,6 +151,18 @@ def base_of(target: str) -> Path:
     return BASES[target]
 
 
+def capture_cases(ds: Dataset, target: str, config: Config, embedder: Embedder) -> Doc:
+    """What a capture holds after its header: `ds`, named with its `target`, and its run of
+    every case under `config` and `embedder`, as `case_record`s."""
+    by_case: dict[str, list[Pair]] = {c.id: [] for c in ds.cases}
+    for case, pair in captured_on(ds, config, embedder):
+        by_case[case.id].append(pair)
+    return {
+        "dataset": {"name": ds.name, "version": ds.version, "target": target, "commit": ds.commit},
+        "cases": [case_record(c, by_case[c.id]) for c in ds.cases],
+    }
+
+
 def capture(name: str, arm: str) -> Doc:
     """`arm`'s run of every case of dataset `name`, as `case_record`s."""
     ds = load_dataset(REPO_ROOT / "experiments" / "datasets" / name / "dataset.json")
@@ -157,14 +170,10 @@ def capture(name: str, arm: str) -> Doc:
     config = arm_config(config_arg(base_of(target)), arm)
     check_target(ds, TARGETS.values())  # refuse an unpinned target before the model loads
     embedder = arm_embedder(arm, config)
-    by_case: dict[str, list[Pair]] = {c.id: [] for c in ds.cases}
-    for case, pair in captured_on(ds, config, embedder):
-        by_case[case.id].append(pair)
     return {
         # `captured_on` runs the runner's retrieval mode: its config is the one that ran
         **arm_header(arm, retrieval_config(config), embedder),
-        "dataset": {"name": ds.name, "version": ds.version, "target": target, "commit": ds.commit},
-        "cases": [case_record(c, by_case[c.id]) for c in ds.cases],
+        **capture_cases(ds, target, config, embedder),
     }
 
 

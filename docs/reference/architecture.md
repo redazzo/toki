@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 owns: [architecture, module-layout, layer-rules, io-boundary-check, composition-roots, code-egress, persisted-state]
 ---
 
@@ -83,7 +83,7 @@ Outside the package:
 | Directory | What it holds |
 |---|---|
 | `experiments/` | The experiment runners, datasets and append-only logs; a composition root of its own |
-| `tests/` | One test module per stage, adapter and experiment script; `tests/fakes/` holds an in-memory fake per port, `tests/fixtures/` a throwaway git repository |
+| `tests/` | One test module per stage, adapter and experiment script; `tests/fakes/` holds an in-memory fake per port, `tests/fixtures/` a throwaway git repository, alone and with what running a command in it needs |
 | `scripts/check` | The one gate: lint, format, types, import contracts, tests, docs |
 
 ## Layer rules and the I/O boundary check
