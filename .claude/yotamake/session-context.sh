@@ -38,15 +38,18 @@ if [[ -n "$main_tree" && "$main_tree" != "$root" ]]; then
     plans+=("$main_tree"/.scratchpad/*/plan.md)
 fi
 
-# Active efforts: a folder with a plan.md, and its first session not marked `done`.
+# Active efforts: a folder with a plan.md, and its first session not marked `done` or
+# `skipped`. Text may follow the status, or stand inside it: — `done` (split), — `done: early`.
+# The plugin's status view reads the same headings; scripts/test-status.sh compares the two.
 efforts=()
 for plan in "${plans[@]}"; do
     [[ -f "$plan" ]] || continue
     folder=${plan#"$root"/}
     folder=${folder%/plan.md}
-    next=$(awk '/^## S[0-9]+/ && !/`done`[[:space:]]*$/ { print; exit }' "$plan")
+    next=$(awk '/^[[:space:]]*(```|~~~)/ { fenced = !fenced }
+        !fenced && /^## S[0-9]+/ && !/(—|–|-)[[:space:]]*`(done|skipped)([^a-z`][^`]*)?`/ { print; exit }' "$plan")
     next=${next#\#\# }
-    next=${next% — \`*\`}
+    next=${next% — \`*}
     efforts+=("  $folder: ${next:+next is }${next:-every session is done; close-out is next}")
 done
 if [[ ${#efforts[@]} -gt 0 ]]; then

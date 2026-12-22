@@ -141,6 +141,12 @@ behaviour.
 - **Commits:** Conventional Commits, `type(scope): summary`.
 - **Integration:** push and open a pull request against `main` on `origin`
   (`github.com/redazzo/toki`, public).
+- **Pull request review:** `none`. With a full model ID and an effort instead (for example
+  `claude-fable-5-2, high`), a session that opens a pull request runs
+  `.claude/yotamake/pr-review.sh` to review it with them, answers that review, and the user
+  merges. `pr-review-model` and `pr-review-effort` in `.claude/yotamake/project.conf` copy
+  this line; change both together. Each review costs money, and the script needs `gh` and
+  `claude`, both signed in.
 - **Docs-only:** a branch that changes only files under `docs/` and Markdown files at the
   repository root other than `CLAUDE.md`.
 - **Session size:** about 400 changed lines or 15 files in one diff, not counting lockfiles
@@ -252,7 +258,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   (ADR-0034, decisions 6 and 7). No data built from a non-public repository
   (code, indexes, outputs, labels) is ever written inside this working tree, and logs and
   docs never quote it (ADR-0034, decisions 8 and 9).
-  Only `experiments/claude_cli.py` runs the `claude` CLI; nothing in the package does
+  In `experiments/`, only `claude_cli.py` runs the `claude` CLI; nothing in the package does
   (ADR-0034, decisions 2 and 6). The package sends code off the machine only through an embedder
   that does so: only the hosted embedder adapter calls an embedding API, and only the
   service a config names, from any target whose config names it, which `toki status` and
