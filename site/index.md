@@ -31,7 +31,7 @@ to the repo and its git history—and nothing changes without your approval.
 ```console
 $ toki check
 toki check: 1 finding
-  compared with 3f9c1d2a7b4e under config v6
+  compared with 3f9c1d2a7b4e, where your branch left main, under config v6
 
 f-3c2a9e01b47d5f10  proof, cosine 0.912 (Qwen/Qwen3-Embedding-0.6B)
   new:   src/order.ts:30-52 roundTotal (base 30-41)
@@ -52,14 +52,15 @@ Both modes use the same comparison engine on different inputs.
 
     Compares new or modified functions and code blocks against a repo-wide index right when
     they're introduced—when cleanup is cheapest. Your coding agent runs it before proposing a
-    commit; once indexed, checks finish in seconds.
+    commit. The first check makes the index, which takes a few minutes; after that, checks
+    finish in seconds.
 
     [Getting started](getting-started.md)
 
 -   :material-magnify-scan:{ .lg .middle } __Repo sweep: `toki sweep`__
 
     Runs an all-pairs comparison across every function and block in a single commit to
-    surface existing duplication, grouped into exact and near-duplicate clusters.
+    surface existing duplication, grouped into copies and near copies.
     On an existing codebase, start here.
 
     [Sweeping a repository](sweep.md)
@@ -112,12 +113,13 @@ We evaluated toki on several public repos and deployed it on one private repo. S
   a fix had landed in one copy but missed its twin.
 - **Improves agent decisions.** Agent sessions given toki findings matched historical
   maintainer consolidations in 4 of 8 runs, versus 2 of 8 without.
-- **Fast once indexed.** After the first index build, checks complete in 5–11 seconds, so
+- **Fast once indexed.** Once the first index is made (a few minutes), checks complete in
+  5–11 seconds, so
   they fit inside an agent's normal commit loop.
 
 ## Status
 
 toki supports **TypeScript** and **Python** on Linux and other POSIX systems. It is currently
 report-only: it emits findings and logs decisions so you can validate precision before
-allowing autonomous refactors. Current release: **0.9.0**. Open source under the
+allowing autonomous refactors. Current release: **0.10.0**. Open source under the
 [MIT License](https://github.com/redazzo/toki/blob/main/LICENSE).

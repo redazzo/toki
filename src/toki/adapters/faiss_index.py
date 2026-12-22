@@ -28,7 +28,7 @@ from typing import Any
 import faiss
 import numpy as np
 
-from toki.model import AdapterError, Hit, Level, Vector
+from toki.model import CHECK_DISK, REBUILD, AdapterError, Hit, Level, Vector, os_step, os_words
 
 _NAME = "faiss"
 _LOCK = ".lock"
@@ -132,8 +132,15 @@ class FaissVectorIndex:
             # may have made them and not got here.
             for d in (directory, *directory.parents[:2]):
                 _sync(d)
-        except (OSError, RuntimeError) as e:
-            raise AdapterError(_NAME, f"cannot save to {directory}: {e}") from e
+        except OSError as e:
+            raise AdapterError(
+                _NAME, f"cannot save the index to {directory}: {os_words(e)}; {os_step(e)}"
+            ) from e
+        except RuntimeError as e:  # FAISS's own words name its source files: not shown
+            raise AdapterError(
+                _NAME,
+                f"cannot save the index to {directory}: {CHECK_DISK}",
+            ) from e
 
     def load(self, build: str) -> None:
         directory = self._directory(build)
@@ -146,12 +153,27 @@ class FaissVectorIndex:
                 index_file = directory / f"{level.value}.faiss"
                 if index_file.exists():
                     index[level] = faiss.read_index(str(index_file))
-        except (OSError, RuntimeError, ValueError) as e:
-            raise AdapterError(_NAME, f"cannot load from {directory}: {e}") from e
+        except FileNotFoundError as e:  # a file of the build gone: rebuilding it makes it again
+            raise AdapterError(
+                _NAME,
+                f"the index in {directory} is missing its file {Path(e.filename).name}",
+                REBUILD,
+            ) from e
+        except OSError as e:
+            raise AdapterError(
+                _NAME, f"cannot load the index from {directory}: {os_words(e)}; {os_step(e)}"
+            ) from e
+        except (RuntimeError, ValueError) as e:  # not what `save` wrote
+            raise AdapterError(_NAME, f"the index in {directory} is damaged", REBUILD) from e
         for level in Level:
             rows = index[level].ntotal if level in index else 0
             if rows != len(ids[level]):
-                raise AdapterError(_NAME, f"{level}: {rows} vectors but {len(ids[level])} ids")
+                raise AdapterError(
+                    _NAME,
+                    f"the index in {directory} is damaged: its {level.value} files hold {rows}"
+                    f" vectors and {len(ids[level])} names",
+                    REBUILD,
+                )
         self._index = index
         self._ids = ids
         self._rows = {lv: {uid: r for r, uid in enumerate(v)} for lv, v in ids.items()}
@@ -168,7 +190,9 @@ class FaissVectorIndex:
             try:
                 entries = list(root.iterdir())
             except OSError as e:
-                raise AdapterError(_NAME, f"cannot prune {root}: {e}") from e
+                raise AdapterError(
+                    _NAME, f"cannot list the indexes in {root}: {os_words(e)}"
+                ) from e
             left: list[str] = []
             for entry in entries:
                 try:
@@ -181,9 +205,9 @@ class FaissVectorIndex:
                                 f.unlink()
                             entry.rmdir()
                 except OSError as e:
-                    left.append(f"{entry.name}: {e}")
+                    left.append(f"{entry.name} ({os_words(e)})")
             if left:
-                raise AdapterError(_NAME, f"cannot prune all of {root}: {'; '.join(left)}")
+                raise AdapterError(_NAME, f"cannot delete, in {root}: {', '.join(left)}")
 
     @contextmanager
     def _lock(self, mode: int) -> Iterator[bool]:
@@ -193,7 +217,9 @@ class FaissVectorIndex:
             root.mkdir(parents=True, exist_ok=True)
             fd = os.open(root / _LOCK, os.O_RDWR | os.O_CREAT, 0o666)
         except OSError as e:
-            raise AdapterError(_NAME, f"cannot lock {root}: {e}") from e
+            raise AdapterError(
+                _NAME, f"cannot lock the indexes in {root}: {os_words(e)}; {os_step(e)}"
+            ) from e
         try:
             try:
                 fcntl.flock(fd, mode)
@@ -201,7 +227,9 @@ class FaissVectorIndex:
             except BlockingIOError:
                 held = False
             except OSError as e:
-                raise AdapterError(_NAME, f"cannot lock {root}: {e}") from e
+                raise AdapterError(
+                    _NAME, f"cannot lock the indexes in {root}: {os_words(e)}; {os_step(e)}"
+                ) from e
             yield held
         finally:
             os.close(fd)  # releases it

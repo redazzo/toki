@@ -114,7 +114,7 @@ def test_it_retries_rate_limits_but_not_client_errors(key: list[float]) -> None:
     api = FakeApi(fail=(429, 503))
     assert embedder(api).embed(["x"]).shape == (1, DIM)
     assert key == [2.0, 4.0]
-    with pytest.raises(AdapterError, match="HTTP 400: slow down"):
+    with pytest.raises(AdapterError, match="answered HTTP 400: slow down; check embedding_model"):
         embedder(FakeApi(fail=(400,))).embed(["x"])
 
 
@@ -134,13 +134,15 @@ def test_dropped_connections_are_retried_then_typed(key: list[float]) -> None:
     )
     assert embedder(FakeApi(fail=dropped)).embed(["x"]).shape == (1, DIM)
     assert key == [2.0, 4.0, 8.0, 16.0]
-    with pytest.raises(AdapterError, match="RemoteDisconnected"):
+    with pytest.raises(
+        AdapterError, match=r"cannot reach the service at api\.voyageai\.com: closed"
+    ):
         embedder(FakeApi(fail=(http.client.RemoteDisconnected("closed"),) * 6)).embed(["x"])
 
 
 @pytest.mark.parametrize("timeout", [TimeoutError(), urllib.error.URLError(TimeoutError())])
 def test_a_timeout_is_typed_and_not_retried(key: list[float], timeout: Exception) -> None:
-    with pytest.raises(AdapterError, match="request failed"):
+    with pytest.raises(AdapterError, match="no answer within 60 seconds"):
         embedder(FakeApi(fail=(timeout,))).embed(["x"])
     assert key == []
 
@@ -153,12 +155,14 @@ def test_a_timeout_is_typed_and_not_retried(key: list[float], timeout: Exception
 def test_a_malformed_response_is_an_adapter_error(reply: bytes) -> None:
     e = OpenAICompatibleEmbedder("voyage-code-3", VOYAGE, post=lambda url, body, headers: reply)
     e.count_tokens = len  # type: ignore[method-assign]
-    with pytest.raises(AdapterError, match=r"unexpected response|expected 1 vectors"):
+    with pytest.raises(
+        AdapterError, match=r"not a list of embeddings|where toki expected 1 vector "
+    ):
         e.embed(["x"])
 
 
 def test_a_config_refuses_voyage_with_alignment_on() -> None:
-    with pytest.raises(ConfigError, match="alignment off"):
+    with pytest.raises(ConfigError, match="set alignment_enabled = false"):
         Config("v", embedding_model="voyage-code-3", alignment_enabled=True)
 
 
@@ -168,7 +172,7 @@ def test_an_over_long_text_and_node_vectors_are_errors(monkeypatch: pytest.Monke
     e.count_tokens = len  # type: ignore[method-assign]
     with pytest.raises(AdapterError, match="split"):
         e.embed(["xxxx"])
-    with pytest.raises(AdapterError, match="alignment off"):
+    with pytest.raises(AdapterError, match="set alignment_enabled = false"):
         e.embed_nodes("x", [(0, 1)])
 
 
@@ -255,7 +259,7 @@ def test_a_configured_service_refuses_what_it_cannot_do(monkeypatch: pytest.Monk
         pipeline.make_embedder(OPENROUTER)
     downloaded, problem = pipeline.embedder_readiness(OPENROUTER)
     assert downloaded is None and problem is not None and "OPENROUTER_API_KEY" in problem
-    with pytest.raises(ConfigError, match="turn alignment off"):
+    with pytest.raises(ConfigError, match="set alignment_enabled = false"):
         replace(OPENROUTER, alignment_enabled=True)
     with pytest.raises(ConfigError, match="embedding_instruction is not built for a hosted"):
         replace(OPENROUTER, embedding_instruction="Find code that does the same.")
@@ -273,9 +277,12 @@ def test_a_configured_service_types_its_failures(monkeypatch: pytest.MonkeyPatch
     with pytest.raises(AdapterError, match="HTTP 503"):
         openrouter(FakeApi(fail=(503,) * 6)).embed(["x"])
     for reply, says in (
-        (b'{"error": {"message": "no such model"}}', "answered with an error: no such model"),
+        (
+            b'{"error": {"message": "no such model"}}',
+            "answered with an error: no such model; check",
+        ),
         (b'{"error": "over quota"}', "answered with an error: over quota"),
-        (b'{"data": []}', "expected 1 vectors"),
+        (b'{"data": []}', "gave no vectors for 1 text, where toki expected 1 vector;"),
     ):
         e = OpenAICompatibleEmbedder(
             "m", openai_embedder.service_for(OPENROUTER), post=lambda u, b, h, r=reply: r
@@ -291,7 +298,10 @@ def test_a_configured_service_types_its_failures(monkeypatch: pytest.MonkeyPatch
     e = openrouter(api)
     e.embed(["x"])
     api.dim = 4
-    with pytest.raises(AdapterError, match="expected 1 vectors of 3"):
+    with pytest.raises(
+        AdapterError,
+        match="gave 1 vector of 4 numbers for 1 text, where toki expected 1 vector of 3",
+    ):
         e.embed(["x"])
 
 
@@ -401,7 +411,7 @@ def test_a_redirect_is_not_followed(redirecting_server: tuple[str, list[str]]) -
     """F6: the body and the key are not resent to the host a redirect names."""
     url, seen = redirecting_server
     e = OpenAICompatibleEmbedder("m", Service(url, "", "127.0.0.1", 8192))
-    with pytest.raises(AdapterError, match=r"HTTP 302: redirected to .*follows no redirect"):
+    with pytest.raises(AdapterError, match=r"HTTP 302, a redirect to .*follows no redirect"):
         e.embed(["x"])
     assert seen == ["/v1/embeddings"]
 
@@ -452,12 +462,12 @@ def test_a_model_of_unknown_context_needs_its_limit_set() -> None:
         pipeline.embedder_identity(config)
     downloaded, problem = pipeline.embedder_readiness(config)
     assert downloaded is None and problem is not None
-    assert "acme/embed-1's context" in problem and "embedding_max_tokens" in problem
+    assert "how long a text acme/embed-1 takes" in problem and "embedding_max_tokens" in problem
 
 
 def test_voyage_code_3_keeps_its_tokenizers_limit() -> None:
     config = Config("v", embedding_model="voyage-code-3", embedding_max_tokens=8192)
-    with pytest.raises(AdapterError, match="leave embedding_max_tokens out"):
+    with pytest.raises(AdapterError, match="delete embedding_max_tokens from the config"):
         openai_embedder.service_for(config)
 
 
@@ -484,5 +494,5 @@ def test_a_local_model_refuses_the_hosted_limits() -> None:
     for key in ("embedding_max_tokens", "embedding_batch_texts", "embedding_batch_tokens"):
         with pytest.raises(ConfigError, match=f"{key} is for a hosted embedding model"):
             Config("l", **{key: 8})  # type: ignore[arg-type]
-        with pytest.raises(ConfigError, match=f"{key} must not be negative"):
+        with pytest.raises(ConfigError, match=f"{key} is -1; it must be 0 or more, or left out"):
             replace(OPENROUTER, **{key: -1})

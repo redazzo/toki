@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-20
+updated: 2026-12-21
 owns: [open-work-register]
 ---
 
@@ -716,7 +716,8 @@ decision 6, offers the skill only when the instruction file is `CLAUDE.md`. A re
 that keeps the section in `AGENTS.md` and has `CLAUDE.md` hold `@AGENTS.md` runs Claude
 Code sessions that could use the skill, but `toki setup` offers none and has no option to
 ask for it. PR #101's review found this; the section alone still tells those sessions to
-run the check. A fix would be an option that asks for the skill whatever the instruction
+run the check, and since 2026-12-20 the summary `toki setup` prints says the skill was not
+offered and why. A fix would be an option that asks for the skill whatever the instruction
 file, which changes decision 6 and so needs an ADR.
 
 ## The sweep report does not roll up related groups
@@ -1056,8 +1057,9 @@ would read `pyproject.toml` packages and `__init__.py` files, and the re-exports
 (`from .x import y`) that `PythonParser.exports` leaves out. `toki setup` also looks only for
 the folders in `commands.SOURCE_FOLDERS`, so it proposes no source root for a flat layout
 (`pkgname/` at the top); with none, every file counts and the module is the top folder.
-redis-py is such a layout (`redis/`): `toki setup` wrote `source_roots = []` and `toki status`
-then reported it as a problem, so a new user must know to fix it by hand ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). Proposing a
+redis-py is such a layout (`redis/`): `toki setup` wrote `source_roots = []`, which
+`toki status` reports as "none named, so a file's module is its whole top-level directory"
+(no longer as a problem, as it did then), so a new user must know to fix it by hand ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)). Proposing a
 top-level folder that holds an `__init__.py` would close it.
 
 ## Source roots below the top directory
@@ -1782,19 +1784,6 @@ status item that reads the section (`files.with_instructions` already finds it) 
 skill, and names the fix when either differs. Until then, a release that changes either text
 says in its notes to re-run `toki setup`. Found in PR #82's review.
 
-## A check that runs out of GPU memory asks for a bug report
-
-- **Added:** 2026-12-13
-- **Trigger to act:** the next change to the check's failure messages, or a user who reports
-  this as a bug.
-
-Three `toki check` runs at once on a 4 GB GPU (about 1.2 GB per embedder) each failed open
-with `toki check: failed while …` and `model.reason_of`'s "a bug in toki stopped it
-(OutOfMemoryError: …); please report it" (`src/toki/model/errors.py`). It is a resource
-limit, not a bug: the message could name it (out of GPU memory) and its fix (run one check
-at a time). Seen in the 2026-12-13 field re-run (the [families
-record](./records/2026/2026-12-13-families-as-facts.md)); one at a time, every run passed.
-
 ## A base with no indexable function is not checked at all
 
 - **Added:** 2026-11-29
@@ -1866,19 +1855,9 @@ a codebase with no near-duplicates. A `count(level)` on the `VectorIndex` port, 
 into the package with its behaviour unchanged; the command-line redesign made it `toki check`
 in `src/toki/commands.py`
 ([ADR-0021](./decisions/0021-command-line-for-everyday-use.md)). Three things were seen and
-left, each a small change in behaviour or in the checks, so each is the user's choice.
-
-### Run folders are not written with `files.write_json`
-
-- **Trigger to act:** the next change to how a run folder is written, or a run's files are
-  found readable by another user of the machine.
-
-`adapters/home.write_json` writes a run folder's JSON files with `dumps_json` from
-`adapters/files.py` (the same bytes as before the move) but not with that module's
-`write_json`, which writes to a temporary file and renames it, leaving the file readable by
-its owner only (mode 0600). Using it would make the writes atomic and the files private,
-which suits runs that quote private code; it changes the files' mode, so the move left it
-out.
+left, each a small change in behaviour or in the checks, so each is the user's choice. (The
+third, run folders not written with `files.write_json`, was done before 2026-12-20:
+`home.write_json` now calls it.)
 
 ### The `forbidden` import contract does not cover `commands.py`
 
@@ -1986,22 +1965,115 @@ disk, not the one in commit B. Reading it from commit B would match what is chec
 Each item's text is written in `commands.py`, so the JSON document carries sentences, not
 codes a script can match. A short code per item kind beside the text would serve both.
 
-### A wrong `-C` exits 1, not 2
-
-- **Trigger to act:** a script needs to tell a mistyped repository path from a failed run.
-
-`-C` naming no git repository is found when git runs, so `index`, `sweep`, `history` and
-`status` exit 1 (failed), where a bad command line is 2
-([ADR-0039](./decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md), decision 5).
-
 ### Adapter messages name command-line options to experiment callers
 
 - **Trigger to act:** an experiment's error tells its reader to pass an option the runner
   does not take.
 
-The messages rewritten for people name `--wait`, `--home` and other `toki` options; the
-adapters raise them, so `experiments/` callers, which take none of those options, read the
-same advice.
+The messages rewritten for people name `--home` and other `toki` options; the adapters
+raise them, so `experiments/` callers, which take none of those options, read the same
+advice. The lock's `--wait` is no longer among them (2026-12-20): its error names the kind
+of its fix (`TokiError.fix`), and `commands.said` adds the option for a command that takes
+it; so are the rebuild of a damaged index (`REBUILD`) and where to raise the time budget
+(`MORE_TIME`). The rest could go the same way.
+
+## Saved runs are never pruned
+
+- **Added:** 2026-12-20
+- **Trigger to act:** a user asks how to free the space saved runs take, or a home's
+  `runs/` folder is found holding thousands of runs.
+
+Each `toki check` saves a folder in the repository's folder in the home: its findings,
+answers, `run.json` and `snapshot.patch`, the patch of the work it checked, untracked files
+included (`adapters/home.py`). Nothing deletes one, by design: `toki history` counts every
+saved run, and the
+[architecture reference](./reference/architecture.md#persisted-state) lists runs as
+permanent. Indexes are pruned; runs are not. The guides and the site say so and say to
+delete old run folders by hand
+([what a run saves](./guides/checking-a-diff.md#what-a-run-saves)). A `toki prune --runs
+--before DATE`, or a count and size on `toki status`'s `home:` line, would make it a
+command. Left as it is on 2026-12-20 (the least-surprise effort, D10).
+
+## An answer cannot undo `--planted`
+
+- **Added:** 2026-12-20
+- **Trigger to act:** a user marks a finding `--planted` by mistake and asks how to take it
+  back.
+
+`toki answer FINDING right --planted` records that the copy was planted as a test, and
+`toki history` then leaves the finding, and a branch that showed only such findings, out of
+its counts. No later answer clears it: there is no `--no-planted`, and an answer that leaves
+`--planted` out keeps what the earlier one gave. The fix today is to edit the run's
+`answers.json` by hand, as the [checking guide](./guides/checking-a-diff.md#record-and-count-the-answers)
+and the site say. A `--no-planted` beside `--planted`, as `--no-change` sits beside
+`--changed`, would close it. Left as it is on 2026-12-20 (D10).
+
+## `toki sweep` says nothing of uncommitted work
+
+- **Added:** 2026-12-20
+- **Trigger to act:** a user is surprised that a sweep missed uncommitted code.
+
+`toki sweep` reports one commit, `HEAD` by default. On a branch with uncommitted changes the
+work outside the commit is not in the report, and no line says so: the help ("across one
+commit's code") and the outcome line ("… in <commit>") name the commit, so nothing it says
+is wrong, but someone who has just seen `toki check` find a copy in that work may expect the
+sweep to (seen in the least-surprise effort's walk-through,
+[record](./records/2026/2026-12-20-toki-least-surprise/README.md)). The guides and the site
+now say a sweep reads only its commit, and so does `toki sweep --help` (since 2026-12-21). A
+line when the working tree differs from the commit
+swept ("uncommitted work is not swept; commit it, or run `toki check`") needs a git status
+call in the sweep's path and a test.
+
+## Command-line conventions kept as they are
+
+- **Added:** 2026-12-20
+- **Trigger to act:** each part has its own.
+
+The least-surprise effort (2026-12-20, D10;
+[record](./records/2026/2026-12-20-toki-least-surprise/README.md)) left these as they are,
+each a convention of the command line or the output rather than a wrong statement, with the
+help or the docs saying so.
+
+### Options argparse takes that toki does not mean
+
+- **Trigger to act:** a user is caught by one of them, or the next change to `cli._parse`.
+
+A long option may be shortened to any start no other option shares (`--js` for `--json`);
+`--version` is taken only before the command (`toki --version`; `toki status --version` is
+refused); and `toki sweep --out -` writes a file named `-`, not to stdout (`--json` puts the
+report there). The [site's command page](../site/commands.md) says each. `allow_abbrev=False`
+on the parsers, `--version` on each subparser and `-` for stdout would end them.
+
+### A relative path is read from where toki runs, not from `-C`
+
+- **Trigger to act:** a user's `--config`, `--out` or `--home` with `-C` names the wrong
+  file.
+
+`-C PATH` names the repository; a relative `--config`, `--out` or `--home` is still read
+from the current directory, as `-C`'s help says. Reading them from `-C`'s directory, as
+`git -C` does, would change where an existing command line reads and writes.
+
+### `toki check` and `toki history` print warnings in their own text
+
+- **Trigger to act:** a caller that reads stdout is confused by a warning line, or a
+  command's output streams next change.
+
+`toki check: warning: …` and `toki history`'s warnings are lines of the command's text on
+stdout, where `index` and `sweep` warn on stderr. A coding session that reads stdout sees
+them with the findings, which is why they are there; the
+[pipeline reference](./reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy)
+says so.
+
+### `toki status` and `toki setup` exit 2 beside a `status` of `problems` or `ok`
+
+- **Trigger to act:** a script reads `toki status --json` or `toki setup --json` and is
+  misled by the exit code or the `status`.
+
+Both report a bad config or home with the rest of their output and exit 2, while their
+`--json` `status` says `problems` (or, for `setup`, `ok` when it wrote what it was allowed
+to). Each `--help` says so in its exit-code line, and the site's command page under "Exit
+codes". A `status` of `bad_config` would match the exit code but drop the rest of the
+report from a caller that reads only `status`.
 
 ## The section and skill a repository holds carry no version
 
@@ -2065,8 +2137,9 @@ real work (the
 The package version is bumped by hand at each tagged release, and `toki --version` prints
 it. CLAUDE.md's **Branching and releases** still has no line on when to bump it, so changes
 merged after a release ship under its number until someone decides otherwise; the guides
-say that between releases the commit is the version, and an installed tool does not record
-its commit. The choice is the user's: bump on every merge that changes behaviour, bump only
+say that between releases the commit is the version. `toki --version` prints only the
+version; the commit an installed tool came from is recorded in each saved run's `run.json`
+(`toki_build`), which [Upgrading toki](./guides/upgrading-toki.md) points to. The choice is the user's: bump on every merge that changes behaviour, bump only
 at a tagged release, or derive the version from git. Whichever it is goes in CLAUDE.md and
 in [Upgrading toki](./guides/upgrading-toki.md).
 
@@ -2755,22 +2828,6 @@ allows it to import anything). Smaller duplication found on the way: the scripte
 `subprocess.run` CLI fake is copied in three test modules (a shared one in `tests/fakes/`
 would do).
 
-## The message test does not cover the ignored-keys warning
-
-- **Added:** 2026-12-20
-- **Trigger to act:** the next change to `commands.ignored_keys_warning`, or to the list of
-  messages `tests/test_messages.py` checks.
-
-`tests/test_messages.py` checks that each message a person can meet names no internal term
-(an ADR or decision number, a stage, a Python error class), but its list leaves out the
-warning `toki check` prints for judge keys a config still sets
-(`commands.ignored_keys_warning`; `tests/test_repo_config.py` tests only its text). That
-warning ended "(ADR-0027)" until the ADR rationalisation
-([record](./records/2026/2026-12-20-adr-rationalisation.md)) dropped it, against
-[ADR-0039](./decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md),
-decision 1. Add it to the list, and look for other messages built outside the raised errors
-the test walks.
-
 ## Cached vectors are never evicted
 
 - **Added:** 2026-11-25
@@ -2804,8 +2861,9 @@ verdicts are never evicted*.)
 
 A store of another schema is refused with a message that says what deleting it loses
 ([ADR-0040](./decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md),
-decision 12): `sqlite_store._refusal` names cached vectors, transforms, event log and index
-builds, but the store also holds the `suppressions` table, the suppression list. Name it in
+decision 12): `sqlite_store._refusal` says it loses "what it saved, the code it embedded and
+the records of its indexes and runs" (reworded 2026-12-20), but does not name the
+`suppressions` table, the suppression list, which nothing writes yet. Name it in
 the message (a change in what a person reads, so the user's choice), and in its test.
 
 ### Builds of unused config versions are never pruned

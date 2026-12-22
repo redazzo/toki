@@ -1,21 +1,23 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
-# Change a setting: cut a new config version
+# Change a setting: make a new config version
 
-This guide changes a setting that affects the check's output (a threshold, the embedding
-model, an exclude glob, …) by cutting a new config version, and moves an index onto it.
-Use it whenever a production setting changes. Every field and the TOML format are in the
+This guide changes a setting that affects the check's output (the cut, the embedding model,
+an exclude glob, …). For one repository, its first section is all you need. The rest is for
+toki's developers: it makes a new shipped config version and moves an index onto it, and is
+used whenever a production setting changes. Every field and the TOML format are in the
 [configuration reference](../reference/configuration.md), and what a version keys is in its
 [Versions](../reference/configuration.md#versions) section. This guide gives only the steps.
 
 ## Only for one repository? Use its own config
 
 To change a setting for one repository rather than for every one, give that repository a
-`.toki/config.toml` at its top instead of cutting a shipped version. Every command run inside
+`.toki/config.toml` at its top instead of making a shipped version (`toki setup` writes
+one). Every command run inside
 it uses that file when no `--config` is given:
 
 ```toml
@@ -25,10 +27,13 @@ source_roots = ["lib", "packages"]
 
 Under the shipped version it may set only a few keys that change no index or finding; any
 other key needs a `version` of its own in the file (such as `version = "v6-shop"`), which
-then builds its own index. The
+then makes its own index. The
 [configuration reference](../reference/configuration.md#the-repositorys-own-config) lists the
-keys and why. Check it took with `toki history`: its first line names the config and,
-when the file changes a value, `with overrides` and their id. To embed through a hosted
+keys and why. Check it took with `toki status`: its `config:` line names the config and the
+file it comes from, and a mistake in the file is a problem with its fix. `toki history`
+then counts the runs made under it apart from earlier ones: its first line names the config
+and, when the file changes a value, `with` and the keys it sets, such as `v6 with
+source_roots = ["src"]`. To embed through a hosted
 service, for example, give the file its own `version` and the keys listed under
 [hosted embedders](../reference/configuration.md#hosted-embedders), which also says what
 the service is sent. The rest of this guide is for a new shipped version.

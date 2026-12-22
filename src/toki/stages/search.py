@@ -20,6 +20,7 @@ import numpy as np
 
 from toki.model import (
     EXISTING_KEPT,
+    REBUILD,
     UNIT_LEVELS,
     Change,
     Company,
@@ -562,7 +563,12 @@ def _stored(ids: Iterable[str], store: Store) -> Mapping[str, Unit]:
     wanted = set(ids)
     stored = store.get_units(wanted)
     if missing := wanted - stored.keys():
-        raise StageError(_STAGE, f"index ids not in the store: {sorted(missing)[:3]}")
+        raise StageError(
+            _STAGE,
+            "the index is damaged: toki's store does not hold some of the functions and blocks"
+            f" it names, such as {sorted(missing)[0]}",
+            REBUILD,
+        )
     return stored
 
 

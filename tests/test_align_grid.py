@@ -196,7 +196,10 @@ def test_an_arm_on_another_model_or_representation_is_refused() -> None:
 
 def test_a_base_alignment_cannot_run_on_is_refused() -> None:
     for base, why in (
-        (replace(CONFIG, embedding_model=VOYAGE_MODEL), "gives no node vectors"),
+        (
+            replace(CONFIG, embedding_model=VOYAGE_MODEL),
+            "is a hosted one; set alignment_enabled = false",
+        ),
         (replace(CONFIG, representation=Representation.BOTH), "representation is both"),
         (replace(CONFIG, representation=Representation.NORMALISED), "is normalised"),
     ):

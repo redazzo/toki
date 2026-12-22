@@ -432,12 +432,15 @@ def test_config_from_mapping_knows_every_field() -> None:
 @pytest.mark.parametrize(
     ("data", "message"),
     [
-        ({}, "version is required"),
+        ({}, "version is missing: set extends to the shipped config"),
         ({"version": "v", "colour": 1}, "unknown config keys: colour"),
-        ({"version": "v", "top_k": "10"}, "top_k: expected int"),
-        ({"version": "v", "top_k": True}, "top_k: expected an integer"),
-        ({"version": "v", "gap_open": "1"}, "gap_open: expected a number"),
-        ({"version": "v", "exclude_globs": "a"}, "exclude_globs: expected a list"),
+        ({"version": "v", "top_k": "10"}, 'top_k: expected a whole number, got the text "10"'),
+        ({"version": "v", "top_k": True}, "top_k: expected a whole number, got true"),
+        ({"version": "v", "gap_open": "1"}, 'gap_open: expected a number, got the text "1"'),
+        (
+            {"version": "v", "exclude_globs": "a"},
+            'exclude_globs: expected a list of text, got the text "a"',
+        ),
         (
             {"version": "v", "transform": "pca"},
             "transform: 'pca' is not one of none, mean_centre, whiten",

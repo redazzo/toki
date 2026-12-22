@@ -38,7 +38,6 @@ from toki.model import (
     Proof,
     ProofForm,
     UnitRef,
-    overrides_id,
 )
 
 CONFIG = 'version = "t1"\nembedding_model = "fake-bag-of-tokens"\n'
@@ -106,7 +105,7 @@ def test_checks_uncommitted_work_and_changes_nothing(
     out = capsys.readouterr().out
     assert "src/orders/sum.ts" in out and "  match: src/cart/total.ts:1-10 sumPrices" in out
     assert re.search(r"\nf-[0-9a-f]{16}  cosine [01]\.\d{3} \(fake-bag-of-tokens\)\n", out)
-    assert f"  compared with {setup.base[:12]} under config " in out
+    assert f"  compared with {setup.base[:12]}, where your branch left main, under config " in out
     patch = (setup.runs()[-1] / "snapshot.patch").read_text()
     assert "src/orders/sum.ts" in patch and "// edited" in patch
 
@@ -115,6 +114,17 @@ def test_snapshot_leaves_ignored_files_out(setup: Setup) -> None:
     setup.fx.write("ignored.ts", COPY)
     commit = home.snapshot(setup.fx.root)
     assert "ignored.ts" not in setup.git("ls-tree", "-r", "--name-only", commit).split()
+
+
+def test_a_home_inside_the_repository_never_enters_the_work_checked(setup: Setup) -> None:
+    """ADR-0043: allowed, and its indexes and runs stay out of every snapshot."""
+    setup.home = setup.fx.root / ".toki-home"
+    setup.fx.write("src/orders/sum.ts", COPY)
+    assert setup.run() == 0
+    assert setup.run() == 0  # the second snapshot meets the first run's files
+    run = setup.saved("run.json")
+    listed = setup.git("ls-tree", "-r", "--name-only", run["snapshot"]).split()
+    assert "src/orders/sum.ts" in listed and not any(".toki-home" in f for f in listed)
 
 
 def test_the_base_is_the_merge_base(setup: Setup) -> None:
@@ -303,7 +313,7 @@ def test_says_when_the_index_fails_and_unlocks(
         m.setattr(pipeline, "build_index", broken)
         assert setup.run() == 0
     out = capsys.readouterr().out
-    assert out.startswith("toki check: failed while finding or building the index")
+    assert out.startswith("toki check: failed while finding or making the index")
     assert "a bug in toki stopped it (RuntimeError: no model); please report it" in out
     assert setup.saved("run.json")["status"] == "failed_open"
     assert setup.saved("findings.json")["status"] == "failed_open"
@@ -318,8 +328,8 @@ def test_a_bad_config_or_main_branch_fails_open(
     out = capsys.readouterr().out
     assert out.splitlines() == [
         "toki check: failed while reading the repository, so your work was not checked",
-        "  no main branch 'nope', locally or on origin; name this repository's main branch with"
-        " --main, or save it as `main` under [repository] in .toki/config.toml",
+        "  no main branch 'nope', locally or on origin; name a branch that exists with --main,"
+        " or save it as `main` under [repository] in .toki/config.toml",
         "  The check only reports, so carry on with your work.",
     ]
     assert setup.runs() == []
@@ -345,7 +355,7 @@ def test_a_base_with_nothing_to_index_is_not_checked(
     out = capsys.readouterr().out
     assert out.startswith(
         f"toki check: not checked: the commit your work is compared with, {base[:12]}, has no"
-        " function large enough to index in a file toki parses"
+        " function large enough to index in a file toki reads"
     )
     assert "nothing to compare your work with" in out
     assert "failed" not in out and "(answers.json, findings.json, run.json, snapshot.patch)" in out
@@ -365,9 +375,7 @@ def test_a_repository_with_no_source_root_says_so_in_one_line(
     assert setup.run(repo=lib.root) == 0
     said = [line for line in capsys.readouterr().out.splitlines() if "source_roots" in line]
     assert len(said) == 1
-    assert said[0].startswith(
-        "toki check: warning: no file is under a source_roots directory (src)"
-    )
+    assert said[0].startswith("toki check: warning: no file is under a source_roots folder (src)")
     run = json.loads((next(setup.home.glob("lib-*/runs/*")) / "run.json").read_text())
     assert run["status"] == "ok" and run["warnings"] == [said[0].split("warning: ", 1)[1]]
 
@@ -383,17 +391,17 @@ def test_a_source_root_at_any_depth_or_a_config_naming_none_gets_no_warning(
     # A4: files under the roots, but none that toki parses and exclude_globs keeps: only the
     # modules are wrong when one elsewhere is, as the index holds it; else nothing is indexed.
     (said,) = commands._source_warnings(config, ["src/a.md", "lib/a.py", "lib/b.ts"])
-    assert said.startswith("no file under a source_roots directory (src) is one toki parses")
+    assert said.startswith("no file under a source_roots folder (src) is one toki reads")
     assert "module" in said and "nothing to compare" not in said
     for named, paths in ((config, ["src/a.md"]), (no_roots, ["a.md"])):
         said = commands._source_warnings(named, paths)
         assert len(said) == 1
-        assert said[0].startswith("no file in the work checked is one toki parses")
+        assert said[0].startswith("no file in the work checked is one toki reads")
     # A file toki parses that a glob drops: the warning names the glob, and whether code
     # outside the roots is left to compare with.
     (said,) = commands._source_warnings(config, ["src/a.md", "src/a.test.ts"])
     assert said.startswith(
-        "exclude_globs drops every file in the work checked that toki parses, by"
+        "exclude_globs drops every file in the work checked that toki reads, by"
         " **/*.test.* (1 file), so a check has nothing to compare your work with"
     )
     (said,) = commands._source_warnings(config, ["src/a.test.ts", "src/b.spec.ts", "lib/b.ts"])
@@ -405,7 +413,7 @@ def test_a_source_root_at_any_depth_or_a_config_naming_none_gets_no_warning(
     # Nothing under the roots, and a glob drops every file toki parses outside them.
     (said,) = commands._source_warnings(config, ["lib/a.test.ts"])
     assert said.startswith(
-        "exclude_globs drops every file in the work checked that toki parses, by **/*.test.*"
+        "exclude_globs drops every file in the work checked that toki reads, by **/*.test.*"
     )
     setup.run()
     assert "warning" not in capsys.readouterr().out
@@ -434,12 +442,12 @@ def test_a_repository_config_is_recorded_and_history_groups_runs_by_its_override
     capsys.readouterr()
     assert cli.main(["history", *where]) == 0
     out = capsys.readouterr().out.splitlines()
-    assert out[0].startswith(f"toki history: config t1 with overrides {overrides_id(overrides)},")
-    assert "  other configs: t1 (1 run); run with --config to count one" in out
+    assert out[0].startswith('toki history: config t1 with source_roots = ["src", "lib"],')
+    assert any(line.startswith("  other configs, not counted: t1 (1 run); ") for line in out)
     assert setup.history() == 0
     out = capsys.readouterr().out.splitlines()
     assert out[0].startswith("toki history: config t1,")
-    assert f"t1 with overrides {overrides_id(overrides)} (1 run)" in out[-1]
+    assert 't1 with source_roots = ["src", "lib"] (1 run)' in out[-1]
 
 
 def test_a_clone_with_only_origin_main_uses_it(setup: Setup, tmp_path: Path) -> None:
@@ -712,7 +720,10 @@ def test_main_with_commits_is_a_bad_command_line(
     """--commits A..B checks B against A, so a --main would be ignored: it is refused."""
     assert setup.run("--commits", "main..HEAD", "--main", "main", "--json") == 2
     out, err = capsys.readouterr()
-    message = "toki check: --commits A..B names its own base; leave out --main, or --commits"
+    message = (
+        "toki check: --commits A..B compares B with A, not with the main branch; leave out"
+        " --main, or --commits"
+    )
     assert json.loads(out) == {"status": "bad_command_line", "error": message}
     assert err == message + "\n" and setup.runs() == []
 
@@ -725,7 +736,8 @@ def test_a_run_that_cannot_be_saved_leaves_no_folder(
 
     monkeypatch.setattr(home, "save_patch", no_space)
     assert setup.run() == 0
-    assert "No space left on device" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "  a file or folder cannot be used: no space left on device; free some space" in out
     assert setup.runs() == []
 
 
@@ -810,8 +822,8 @@ def test_history_counts_a_real_runs_recorded_answer_and_checks_nothing(
     assert setup.history() == 0
     out = capsys.readouterr().out
     assert out.startswith("toki history: config t1, ")
-    assert "sessions: 1 " in out and "findings shown: 1 " in out
-    assert "read by a person: 1, right: 1" in out and "not yet read" not in out
+    assert "branches: 1 " in out and "findings shown: 1 " in out
+    assert "answered by a person: 1, real copies: 1" in out and "not yet answered" not in out
     assert len(setup.runs()) == 1  # the history saved no run
 
 
@@ -833,13 +845,13 @@ def test_history_says_why_a_config_cannot_be_read(
     assert "no shipped config named 'nosuch'" in err and "give its path" in err
 
 
-def test_history_outside_a_repository_fails(
+def test_history_outside_a_repository_is_a_bad_command_line(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     (tmp_path / "plain").mkdir()
-    assert cli.main(["history", "-C", str(tmp_path / "plain"), "--home", str(tmp_path)]) == 1
+    assert cli.main(["history", "-C", str(tmp_path / "plain"), "--home", str(tmp_path)]) == 2
     assert capsys.readouterr().err == (
-        f"toki history: {tmp_path / 'plain'} is not in a git working tree: run toki inside a"
+        f"toki history: {tmp_path / 'plain'} is not in a git repository: run toki inside a"
         " repository, or name one with -C PATH\n"
     )
 
@@ -848,17 +860,18 @@ def test_history_that_cannot_read_its_runs_fails_in_one_line(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     def unreadable(*_: object, **__: object) -> str:
-        raise PermissionError("runs: permission denied")
+        raise PermissionError(13, "Permission denied", "runs")
 
     monkeypatch.setattr(commands, "history", unreadable)
     assert cli.main(["history", "-C", str(tmp_path), "--home", str(tmp_path)]) == 1
-    err = capsys.readouterr().err
-    assert err.startswith("toki history: failed reading the saved runs: ")
-    assert "Traceback" not in err
+    assert capsys.readouterr().err == (
+        "toki history: cannot use runs: permission denied; check that you can read and write"
+        " it, then run it again\n"
+    )
 
 
 def test_check_defaults_to_the_shipped_name_and_reads_no_home_at_start() -> None:
-    args = cli._parser().parse_args(["check"])
+    args = cli._parse(["check"])
     assert (args.config, args.home, args.repo, args.commits) == (None, None, Path("."), None)
     # No command needs a home directory to start (`Path.home()` raises with no HOME and no
     # passwd entry): the default is read when a check runs, never at import.
@@ -898,4 +911,5 @@ def test_a_config_that_is_not_text_fails_open_and_the_run_is_still_saved(
     assert capsys.readouterr().out.startswith("toki check: failed while reading the config")
     assert cli.main(["history", "-C", str(setup.fx.root), "--home", str(setup.home)]) == 0
     out = capsys.readouterr().out
-    assert "other configs: no readable config (1 run)" in out and "skipped" not in out
+    assert "not counted: 1 run whose config could not be read" in out and "skipped" not in out
+    assert "other configs" not in out  # nothing to name with --config

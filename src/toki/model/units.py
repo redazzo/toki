@@ -432,7 +432,7 @@ def named_nodes(unit: Unit) -> int:
     counted them).
     """
     if any(s.nodes is None for s in unit.statements):
-        raise ValueError(f"{unit.id}: statements without a node count (an old build?)")
+        raise ValueError(f"{unit.id}: statements without a node count, from an older toki's index")
     return sum(s.nodes or 0 for s in unit.statements)
 
 

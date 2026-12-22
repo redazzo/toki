@@ -189,8 +189,8 @@ conservative option:
   entry](../../backlog.md#families-computed-by-toki-if-agents-miss-the-ones-the-findings-show)
 - The old judge prompts' `consolidate_cluster` line — [backlog
   entry](../../backlog.md#the-judge-prompts-p1-to-p5-still-describe-consolidate_cluster)
-- The GPU-memory failure worded as a bug — [backlog
-  entry](../../backlog.md#a-check-that-runs-out-of-gpu-memory-asks-for-a-bug-report)
+- The GPU-memory failure worded as a bug — done on 2026-12-20: the message now says the
+  embedding model ran out of memory, and to run one check at a time
 - Short re-writes under the floors, again seen in the field — [backlog
   entry](../../backlog.md#f4-drops-short-re-implementations)
 - The user's answers to the redis-py session's 13 findings, and putting toki 0.5.0 back if

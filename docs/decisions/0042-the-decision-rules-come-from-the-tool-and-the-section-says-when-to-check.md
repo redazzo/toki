@@ -12,7 +12,7 @@ status: current
   (`toki instructions --decide`, and the rules in `src/toki/deciding.md`) and D4 (the
   skill's path, offered with `CLAUDE.md` only) were taken as recommended under autopilot.
   Written under autopilot before any code moved; the user reads the text in the effort's
-  report.
+  report. Amended 2026-12-20 (decision 6: which file gets the section, and its own yes).
 - **Date:** 2026-12-20
 - **Supersedes:**
   [ADR-0035](./0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 6 (the
@@ -229,3 +229,23 @@ other invariants, stay in force in those files.
   `INSTRUCTION_FILES`, the skill's path).
 - [ADR-0035](./0035-findings-are-facts-and-the-caller-decides-each-one.md): what a finding
   is and who decides it.
+
+## Amendment, 2026-12-20
+
+From the least-surprise effort, on the user's approval of its plan and of its decision D3,
+with its decision D7 taken as recommended under autopilot, before any code moved. Decision
+6 changes in which instruction file gets the section and in what its question asks; the
+files it offers and what each holds do not.
+
+- **The file that holds the section is used.** With both `CLAUDE.md` and `AGENTS.md`,
+  `setup` uses the one that holds a toki section and asks no one which; it asks only when
+  neither or both hold one. Decision 6's "(it asks when both or neither do)" reads so from
+  here. It asked on every run, and naming the other file wrote a second section there
+  beside the first. With only one of the two files, that one is used, and with neither it
+  asks, as before; `--instructions` names the file and nothing is asked.
+- **Picking the file is not the yes to write it.** The question that asks which file only
+  picks it. Writing the section then gets its own yes, as decision 6's "only after its own
+  yes" says of every file, and that question says whether it creates the file, adds the
+  section, or replaces the section already there, and, for a replacement, that the edits
+  made to that section go. The file named at the first question counted as the yes, so a
+  replacement was written under a question that said it would add the section.

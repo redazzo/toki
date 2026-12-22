@@ -33,7 +33,7 @@ def own_config(fx: GitFixture, text: str) -> Path:
 
 
 def config_of(*argv: str) -> files.LoadedConfig:
-    args = cli._parser().parse_args([*argv, "check"])
+    args = cli._parse([*argv, "check"])
     return cli._config_of(args.config, cli._repo_root(args.repo))
 
 
@@ -109,10 +109,14 @@ def test_ignored_judge_keys_give_one_warning(
     own_config(repo, 'extends = "v6"\nsweep_judge_budget = 7\n')
     loaded = config_of("-C", str(repo.root))
     said = commands.ignored_keys_warning(loaded)
-    assert said is not None and "sweep_judge_budget, ignored" in said and "delete the line" in said
+    assert (
+        said is not None
+        and "sweep_judge_budget, which toki no longer uses" in said
+        and "delete the line" in said
+    )
     assert commands.ignored_keys_warning(config_of("-C", str(repo.root), "--config", "v6")) is None
     v5 = commands.ignored_keys_warning(config_of("-C", str(repo.root), "--config", "v5"))
-    assert v5 is not None and v5.startswith("config v5 sets ") and "delete" not in v5
+    assert v5 is not None and v5.startswith("shipped config v5 sets ") and "delete" not in v5
     assert cli.main(["history", "-C", str(repo.root), "--home", str(repo.root.parent / "h")]) == 0
     err = capsys.readouterr().err
     assert err.count("warning:") == 1 and f"toki history: warning: {said}" in err
@@ -205,6 +209,14 @@ def test_a_bad_config_file_names_the_file_the_key_and_what_is_accepted(
     assert str(e.value).startswith(str(path)) and said in str(e.value)
 
 
+def test_a_config_file_that_is_not_utf8_names_the_byte(tmp_path: Path) -> None:
+    path = tmp_path / "config.toml"
+    path.write_bytes(b'extends = "v2"\n\xff\n')
+    with pytest.raises(ConfigError) as e:
+        files.read_config_file(path)
+    assert str(e.value) == f"cannot read {path}: not UTF-8 text at byte 16"
+
+
 def test_a_bad_repository_config_exits_2_and_fails_a_check_open(
     repo: GitFixture, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -221,8 +233,8 @@ def test_a_bad_repository_config_exits_2_and_fails_a_check_open(
 @pytest.mark.parametrize(
     ("table", "said"),
     [
-        ('repository = "main"\n', "repository: expected a table, got str"),
-        ('[repository]\nmain = ""\n', "repository.main: expected a branch name, got ''"),
+        ('repository = "main"\n', "repository must be a table: a line [repository]"),
+        ('[repository]\nmain = ""\n', 'main under [repository] must name a branch, such as "main"'),
         ('[repository]\nbranch = "x"\n', "unknown keys in [repository]: branch"),
     ],
 )

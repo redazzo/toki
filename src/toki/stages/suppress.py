@@ -18,6 +18,7 @@ from collections.abc import Mapping, Sequence
 import numpy as np
 
 from toki.model import (
+    REBUILD,
     Config,
     Outcome,
     OutcomeEvent,
@@ -89,7 +90,13 @@ def _drifted(
     current = (_vector(pair.new, vectors, index), _vector(pair.match, vectors, index))
     for then, now in zip(stored, current, strict=True):
         if then.shape != now.shape:
-            raise StageError(_STAGE, f"stored vector of shape {then.shape}, current {now.shape}")
+            raise StageError(
+                _STAGE,
+                f"a pair set aside as answered was saved with an embedding model whose vectors"
+                f" have {then.shape[-1]} numbers, and this config's have {now.shape[-1]}: run"
+                " under the embedding model it was saved with, or give this config a version"
+                " of its own",
+            )
         if cosine_distance(then, now) > config.drift_threshold:
             return True
     return False
@@ -100,5 +107,5 @@ def _vector(unit: Unit, vectors: Mapping[str, Vector], index: VectorIndex) -> Ve
     if found is None:
         found = index.vectors(unit.level, [unit.id]).get(unit.id)
     if found is None:
-        raise StageError(_STAGE, f"no current vector for {unit.id}")
+        raise StageError(_STAGE, f"the index is damaged: it holds no vector for {unit.id}", REBUILD)
     return found

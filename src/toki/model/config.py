@@ -1,7 +1,6 @@
 """The one versioned configuration (N4). Built by `cli.py`, passed to every stage."""
 
 import difflib
-import hashlib
 import json
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, fields
@@ -86,6 +85,13 @@ JUDGE_KEYS = frozenset(
     }
 )
 
+# The keys that must lie in a closed range, with its ends: two cosines and a drift.
+_RANGES = (
+    ("alignment_tau", -1.0, 1.0),
+    ("drift_threshold", 0.0, 2.0),
+    ("sweep_near_cut", -1.0, 1.0),
+)
+
 
 @dataclass(frozen=True, slots=True)
 class Config:
@@ -153,23 +159,23 @@ class Config:
 
     def __post_init__(self) -> None:
         if not self.version.strip():
-            raise ConfigError("version must not be empty")
+            raise ConfigError('version must not be empty; give it a name, such as "v6-local"')
         at_least_one = ("min_statements", "min_block_statements", "top_k", "whiten_dims")
         for name in (*at_least_one, "hash_max_pairs", "sweep_copy_nodes", "sweep_top_k"):
             if getattr(self, name) < 1:
-                raise ConfigError(f"{name} must be at least 1")
-        if not -1.0 <= self.alignment_tau <= 1.0:
-            raise ConfigError("alignment_tau must lie in [-1, 1]")
-        if self.gap_open < 0 or self.gap_extend < 0:
-            raise ConfigError("gap penalties must not be negative")
-        if not 0.0 <= self.drift_threshold <= 2.0:
-            raise ConfigError("drift_threshold must lie in [0, 2]")
+                raise ConfigError(f"{name} is {getattr(self, name):g}; it must be 1 or more")
+        for name, low, high in _RANGES:
+            if not low <= getattr(self, name) <= high:
+                raise ConfigError(
+                    f"{name} is {getattr(self, name):g}; it must lie between {low:g} and {high:g}"
+                )
+        for name in ("gap_open", "gap_extend", "hash_min_nodes"):
+            if getattr(self, name) < 0:
+                raise ConfigError(f"{name} is {getattr(self, name):g}; it must be 0 or more")
         if self.time_budget_s <= 0:
-            raise ConfigError("time_budget_s must be positive")
-        if not -1.0 <= self.sweep_near_cut <= 1.0:
-            raise ConfigError("sweep_near_cut must lie in [-1, 1]")
-        if self.hash_min_nodes < 0:
-            raise ConfigError("hash_min_nodes must not be negative")
+            raise ConfigError(
+                f"time_budget_s is {self.time_budget_s:g}; it must be more than 0 seconds"
+            )
         if self.embedding_url and not self.embedding_url.startswith(("https://", "http://")):
             raise ConfigError("embedding_url must start with https:// or http://")
         if self.embedding_key_env and not self.embedding_url:
@@ -180,7 +186,10 @@ class Config:
         limits = ("embedding_max_tokens", "embedding_batch_texts", "embedding_batch_tokens")
         for name in limits:
             if getattr(self, name) < 0:
-                raise ConfigError(f"{name} must not be negative; leave it out for the default")
+                raise ConfigError(
+                    f"{name} is {getattr(self, name)}; it must be 0 or more, or left out for"
+                    " the default"
+                )
             if getattr(self, name) and not self.hosted_embedder:
                 raise ConfigError(
                     f"{name} is for a hosted embedding model; a local model"
@@ -188,8 +197,8 @@ class Config:
                 )
         if self.alignment_enabled and self.hosted_embedder:
             raise ConfigError(
-                f"{self.embedding_model} is a hosted model, which gives no node vectors;"
-                " turn alignment off"
+                f"alignment_enabled needs a local embedding model, and {self.embedding_model}"
+                " is a hosted one; set alignment_enabled = false"
             )
         if self.embedding_instruction and not self.embedding_instruction.strip():
             raise ConfigError("embedding_instruction must not be only whitespace; leave it empty")
@@ -200,8 +209,9 @@ class Config:
             )
         if self.embedding_instruction and self.alignment_enabled:
             raise ConfigError(
-                "embedding_instruction cannot be set with alignment_enabled: node vectors are"
-                " made from the bare text; leave one of them out"
+                "embedding_instruction cannot be set with alignment_enabled = true: alignment"
+                " reads the code without the instruction; leave embedding_instruction empty, or"
+                " set alignment_enabled = false"
             )
 
     @property
@@ -245,7 +255,10 @@ def config_from_mapping(data: Mapping[str, object]) -> Config:
     data = without_judge_keys(data)
     _refuse_unknown(data)
     if "version" not in data:
-        raise ConfigError("version is required")
+        raise ConfigError(
+            "version is missing: set extends to the shipped config it builds on, or give it a"
+            " version of its own"
+        )
     values: dict[str, Any] = {}
     for name, raw in data.items():
         kind = _FIELD_KINDS[name]
@@ -320,35 +333,36 @@ def _extend(
     Without one, `data` may set only `OVERRIDABLE_KEYS`."""
     before = config_to_mapping(base)
     config = config_from_mapping(before | dict(data))
-    allowed = ", ".join(OVERRIDABLE_KEYS)
+    allowed = f"{', '.join(OVERRIDABLE_KEYS)} (and the [repository] table)"
     if "version" in data:
         if data["version"] in shipped:
             raise ConfigError(
                 f"version: {data['version']!r} is a shipped config's version; give this file a"
-                f" version of its own, such as '{base.version}-local', or leave version out and"
+                f' version of its own, such as "{base.version}-local", or leave version out and'
                 f" set only {allowed}"
             )
         return config, {}
     if other := [k for k in data if k not in OVERRIDABLE_KEYS]:
         raise ConfigError(
-            f"{', '.join(other)}: a key that can change a stored index or transform needs a"
-            f" version of its own in this file (such as version = '{base.version}-local');"
-            f" without one, set only {allowed}"
+            f"{', '.join(other)}: a key that changes how an index is made needs a version of"
+            f' its own in this file (such as version = "{base.version}-local"); without one,'
+            f" set only {allowed}"
         )
     after = config_to_mapping(config)
     return config, {k: after[k] for k in OVERRIDABLE_KEYS if k in data and after[k] != before[k]}
 
 
 def overrides_id(overrides: Mapping[str, object]) -> str | None:
-    """A short id for a set of overrides (`resolve_config`), the same for the same keys and
-    values in any order; None for none. Runs record the overrides, and `toki history` groups
-    them by version and this id. `JUDGE_KEYS` are left out, as a config read now drops them:
-    a run saved before ADR-0027 may record one."""
+    """An id for a set of overrides (`resolve_config`) that a person can read and write in a
+    config file, `source_roots = ["src"], time_budget_s = 60`: each key, by name, with its
+    value as TOML and JSON both spell it, the same for the same keys and values in any order;
+    None for none. Runs record the overrides, and `toki history` groups them by version and
+    this id, and names a group by them. `JUDGE_KEYS` are left out, as a config read now drops
+    them: a run saved before ADR-0027 may record one."""
     overrides = without_judge_keys(overrides)
     if not overrides:
         return None
-    text = json.dumps(dict(overrides), sort_keys=True)
-    return hashlib.sha256(text.encode()).hexdigest()[:12]
+    return ", ".join(f"{k} = {json.dumps(overrides[k], sort_keys=True)}" for k in sorted(overrides))
 
 
 def config_to_mapping(config: Config) -> dict[str, object]:
@@ -391,23 +405,57 @@ def _convert(raw: object, kind: object) -> object:
     if isinstance(kind, tuple):
         container, item = kind
         if not isinstance(raw, list):
-            raise TypeError(f"expected a list, got {type(raw).__name__}")
+            raise TypeError(f"expected {_takes(kind)}, got {_given(raw)}")
+        for x in raw:
+            if not _fits(x, item):
+                raise TypeError(f"expected {_takes(kind)}, got a list holding {_given(x)}")
         return container(_convert(x, item) for x in raw)
+    if not _fits(raw, kind):
+        raise TypeError(f"expected {_takes(kind)}, got {_given(raw)}")
     if kind is float:
-        # TOML writes 1 and 1.0 differently; both are a float here. A bool is not.
-        if isinstance(raw, bool) or not isinstance(raw, int | float):
-            raise TypeError(f"expected a number, got {type(raw).__name__}")
+        assert isinstance(raw, int | float)
         return float(raw)
-    if kind is int and isinstance(raw, bool):
-        raise TypeError("expected an integer, got bool")
     if isinstance(kind, type) and issubclass(kind, StrEnum):
-        if not isinstance(raw, str):
-            raise TypeError(f"expected a string, got {type(raw).__name__}")
+        assert isinstance(raw, str)
         try:
             return kind(raw)
         except ValueError:
             raise ValueError(f"{raw!r} is not one of {', '.join(kind)}") from None
-    assert isinstance(kind, type)
-    if not isinstance(raw, kind):
-        raise TypeError(f"expected {kind.__name__}, got {type(raw).__name__}")
     return raw
+
+
+def _fits(raw: object, kind: object) -> bool:
+    """Whether a TOML value is of a field's kind. TOML writes 1 and 1.0 differently; both are
+    a number here. A bool is not a number."""
+    if isinstance(raw, bool):
+        return kind is bool
+    if kind is float:
+        return isinstance(raw, int | float)
+    if isinstance(kind, type) and issubclass(kind, StrEnum):
+        return isinstance(raw, str)
+    return isinstance(kind, type) and isinstance(raw, kind)
+
+
+def _takes(kind: object) -> str:
+    """What a field of `kind` takes, in a config file's words. A list's items are text, as
+    every list field's are."""
+    if isinstance(kind, tuple):
+        return f"a list of {_takes(kind[1])}"
+    if isinstance(kind, type) and issubclass(kind, StrEnum):
+        return f"one of {', '.join(kind)}"
+    words: dict[object, str] = {bool: "true or false", int: "a whole number", float: "a number"}
+    return words.get(kind, "text")
+
+
+def _given(raw: object) -> str:
+    """A TOML value as a config file shows it: a number or true or false as it is, text in
+    quotes, and the kind of anything else."""
+    if isinstance(raw, bool):
+        return str(raw).lower()
+    if isinstance(raw, int | float):
+        return str(raw)
+    if isinstance(raw, str):
+        return f'the text "{raw}"'
+    if isinstance(raw, list):
+        return "a list"
+    return "a table" if isinstance(raw, dict) else "a date or time"

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-20
+updated: 2026-12-22
 owns: [architecture, module-layout, layer-rules, io-boundary-check, composition-roots, code-egress, persisted-state]
 ---
 
@@ -52,7 +52,7 @@ two in a row (`stages/` and `adapters/`) may not import each other.
 | Layer | Modules | What it holds | May import |
 |---|---|---|---|
 | Entry point | `cli.py` | `toki check`, `toki status`, `toki setup`, `toki history`, `toki answer`, `toki index`, `toki sweep` and `toki instructions`: arguments, config file, exit codes, and printing: each command's text, or one JSON document with `--json`, and the progress the pipeline reports through the callback `cli.py` passes in ([ADR-0039](../decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md), decision 4; [ADR-0033](../decisions/0033-chains-of-filters-with-ports-and-two-composition-roots.md), decision 6) | everything below |
-| Everyday commands | `commands.py` | `toki check`: the order of its steps, the run it saves, what it found (`CheckOutcome`); `toki history`, the counts of saved runs and their answers (`History`); `toki answer`, one answer written into the run that last showed the finding (`AnswerOutcome`); `toki status`, what a check or sweep would meet, each problem with its fix (`Status`); `toki setup`, the repository's `.toki/config.toml` and toki section it would write (`SetupPlan`), each written after a yes (`SetupOutcome`). It calls `pipeline` functions and reads their result objects, and builds no adapter ([ADR-0033](../decisions/0033-chains-of-filters-with-ports-and-two-composition-roots.md), decision 5; [guide](../guides/checking-a-diff.md#check-uncommitted-work-in-one-command)) | everything below |
+| Everyday commands | `commands.py` | `toki check`: the order of its steps, the run it saves, what it found (`CheckOutcome`); `toki history`, the counts of saved runs and their answers (`History`); `toki answer`, one answer written into the run that last showed the finding (`AnswerOutcome`); `toki status`, what a check or sweep would meet, each problem with its fix (`Status`); `toki setup`, the repository's `.toki/config.toml` and toki section it would write (`SetupPlan`), each written after a yes (`SetupOutcome`). It calls `pipeline` functions and reads their result objects, and builds no adapter ([ADR-0033](../decisions/0033-chains-of-filters-with-ports-and-two-composition-roots.md), decision 5; [guide](../guides/checking-a-diff.md#check-your-work-in-one-command)) | everything below |
 | Composition root | `pipeline.py` | `build_index`, `check`, `sweep`/`run_sweep`, the time budget, fail open, the adapter factories (`make_*`) | everything below |
 | Filters / adapters | `stages/` (`map_units`, `prepare`, `embed`, `search`, `suppress`, `align`, `merge_emit`; the sweep's `group`, `deliberate`, `emit_groups`) · `adapters/` (one module per adapter, plus `tree_sitter_common.py` (the language-generic half of a tree-sitter parser), `files.py`, `module_map.py`, `sweep_file.py`, `toml_tables.py`, and `home.py`: the home, its lock, and the check's git calls, snapshot commit and run folders) | One function per spec stage · the implementations of the ports | `ports/`, `model/` |
 | Ports | `ports/` (`Repo`, `Parser`, `Embedder`, `VectorIndex`, `Store`) | One `Protocol` per external service | `model/` |
@@ -184,7 +184,7 @@ is in the configuration reference's [Versions](./configuration.md#versions).
 | Model weights | `~/.cache/huggingface` | the Hugging Face embedder | Outside the project |
 | Locks | `<data>/lock` (shared while a build is used, exclusive to prune), `<data>/locks/` (one per commit and build key, exclusive while it is built) | `index`, `check`, `sweep` | The key locks are deleted when a run prunes alone ([ADR-0040](../decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decisions 10 and 11) |
 | Experiment data | `.cache/experiments/<dataset>/<version>-<digest>/` | the runners | Git-ignored; one per arm |
-| Runs, data and lock | `<home>/<repo>-<hash>/`; the home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.local/share/toki` ([ADR-0039](../decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md), decision 2) | `toki check` (`adapters/home.py`) | Permanent; private code, outside every repository: a home inside the repository checked or inside toki's checkout is refused |
+| Runs, data and lock | `<home>/<repo>-<hash>/`; the home is `--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.local/share/toki` ([ADR-0039](../decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md), decision 2) | `toki check` (`adapters/home.py`) | Permanent; private code: a home inside toki's checkout is refused, and each repository's folder holds a `.gitignore` of `*`, so a home inside the repository checked never reaches a commit ([ADR-0043](../decisions/0043-a-home-may-be-inside-the-repository-checked-and-git-ignores-it.md)) |
 | Check snapshot | unreferenced objects in the checked repository | `toki check` without `--commits` (`adapters/home.py`) | Until git prunes them |
 
 A data directory belongs to one repository and holds builds of several base commits and build

@@ -163,8 +163,10 @@ Choices made inside sessions:
 
 ## What is left
 
-- The user's review of the message list (A9); until then, and until toki has been used on
-  real work, the definition of done's "someone new to toki can use it" stays unticked.
+- The user's review of the message list (A9): done in the
+  [least-surprise effort](../2026-12-20-toki-least-surprise/README.md), reviewed on
+  2026-12-21 and signed off on 2026-12-22. Until toki has been used on real work, the
+  definition of done's "someone new to toki can use it" stays unticked.
 - Upgrade the trial repository's tool and replace its instructions with `toki setup`, then
   its first run on real work —
   [backlog entry](../../../backlog.md#run-the-installed-toki-check-end-to-end-in-the-trial-repository)

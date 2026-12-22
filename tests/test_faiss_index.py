@@ -110,7 +110,7 @@ def test_an_index_saved_with_windows_loads_without_them(tmp_path: Path) -> None:
     assert [h.unit_id for h in loaded.search(Level.FUNCTION, x[1:], 5, frozenset())[0]] == ["f"]
     # Never vectors without their ids.
     (tmp_path / "b" / "block.ids.json").unlink()
-    with pytest.raises(AdapterError, match="cannot load"):
+    with pytest.raises(AdapterError, match="is missing its file"):
         FaissVectorIndex(tmp_path).load("b")
     (tmp_path / "b" / "block.ids.json").write_text("[]", encoding="utf-8")
     FaissVectorIndex(tmp_path).prune(set)
@@ -120,13 +120,13 @@ def test_an_index_saved_with_windows_loads_without_them(tmp_path: Path) -> None:
 def test_save_and_load_need_a_directory_and_matching_files(tmp_path: Path) -> None:
     with pytest.raises(AdapterError, match="no directory"):
         FaissVectorIndex().save("b")
-    with pytest.raises(AdapterError, match="cannot load"):
+    with pytest.raises(AdapterError, match="is missing its file"):
         FaissVectorIndex(tmp_path / "missing").load("b")
     index = FaissVectorIndex(tmp_path)
     index.add(Level.FUNCTION, ["a", "b"], _unit_rows(2))
     index.save("b")
     (tmp_path / "b" / "function.ids.json").write_text('["a"]', encoding="utf-8")
-    with pytest.raises(AdapterError, match="2 vectors but 1 ids"):
+    with pytest.raises(AdapterError, match="hold 2 vectors and 1 names"):
         FaissVectorIndex(tmp_path).load("b")
 
 
@@ -222,9 +222,9 @@ def test_an_entry_that_cannot_be_removed_does_not_stop_the_rest(tmp_path: Path) 
     for build in bad:  # a directory where a file should be: unlink fails
         (tmp_path / build / "function.faiss").unlink()
         (tmp_path / build / "function.faiss").mkdir()
-    with pytest.raises(AdapterError, match="cannot prune all of") as caught:
+    with pytest.raises(AdapterError, match="cannot delete, in") as caught:
         FaissVectorIndex(tmp_path).prune(set)
-    assert all(f"{build}: " in str(caught.value) for build in bad)
+    assert all(f"{build} (" in str(caught.value) for build in bad)
     assert {p.name for p in tmp_path.iterdir()} == {*bad, ".lock"}
 
 

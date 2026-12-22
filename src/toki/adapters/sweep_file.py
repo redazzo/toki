@@ -6,29 +6,36 @@ places on purpose, each place a path glob, and why. The check never reads this f
 No port: `pipeline.py` calls it directly and hands the `deliberate` stage the entries.
 """
 
-import tomllib
 from typing import Any
 
-from toki.adapters.toml_tables import TableChecks
-from toki.model import AdapterError, DeliberateCopy, is_repo_glob
+from toki.adapters.toml_tables import TEXT_LIST, TableChecks
+from toki.model import AdapterError, DeliberateCopy
 from toki.ports import Repo
 
 _NAME = "sweep_file"
 SWEEP_FILE_PATH = ".toki/sweep.toml"
 _TOP_KEYS = frozenset({"deliberate"})
 _ENTRY_KEYS = frozenset({"paths", "reason"})
+# What the file should hold, the end of every message about one that is invalid.
+_SHOULD_HOLD = (
+    "each [[deliberate]] entry holds paths, two or more globs from the top of the repository,"
+    " and reason, why the code is kept in each place; fix the file, commit it and sweep again"
+)
 
 
 class SweepFileError(AdapterError):
-    """The sweep file cannot be read or is invalid: the sweep stops (ADR-0037, decision 6)."""
+    """The sweep file cannot be read or is invalid: the sweep stops (ADR-0037, decision 6).
+    An invalid file's message ends with what the file should hold."""
 
-    def __init__(self, message: str) -> None:
-        super().__init__(_NAME, f"{SWEEP_FILE_PATH}: {message}")
+    def __init__(self, message: str, invalid: bool = True) -> None:
+        end = f"; {_SHOULD_HOLD}" if invalid else ""
+        super().__init__(_NAME, f"{SWEEP_FILE_PATH}: {message}{end}")
 
 
-_checks = TableChecks(SweepFileError)
+_checks = TableChecks(SweepFileError, lambda message: SweepFileError(message, invalid=False))
 _fail = _checks.fail
 _no_unknown_keys = _checks.no_unknown_keys
+_repo_globs = _checks.repo_globs
 
 
 def read_deliberate_copies(repo: Repo, rev: str) -> tuple[DeliberateCopy, ...]:
@@ -40,11 +47,7 @@ def read_deliberate_copies(repo: Repo, rev: str) -> tuple[DeliberateCopy, ...]:
     """
     if SWEEP_FILE_PATH not in repo.files_at(rev):
         return ()
-    try:
-        data = tomllib.loads(repo.read_file(rev, SWEEP_FILE_PATH))
-    except (tomllib.TOMLDecodeError, AdapterError) as e:
-        raise SweepFileError(f"not valid TOML, or not readable: {e}") from e
-    return parse_sweep_file(data)
+    return parse_sweep_file(_checks.load(lambda: repo.read_file(rev, SWEEP_FILE_PATH)))
 
 
 def parse_sweep_file(data: dict[str, Any]) -> tuple[DeliberateCopy, ...]:
@@ -65,12 +68,10 @@ def _entry(n: int, table: object) -> DeliberateCopy:
     _no_unknown_keys(table, _ENTRY_KEYS, where)
     paths = table.get("paths")
     if not isinstance(paths, list) or not all(isinstance(p, str) for p in paths):
-        _fail(f"{where}: paths must be a list of strings")
+        _fail(f"{where}: paths {TEXT_LIST}")
     if len(set(paths)) < 2:
         _fail(f"{where}: paths needs two or more different globs")
-    for glob in paths:
-        if not is_repo_glob(glob):
-            _fail(f"{where}: bad path glob {glob!r} (repo-relative, no '..')")
+    _repo_globs(paths, where)
     reason = table.get("reason")
     if not isinstance(reason, str) or not reason.strip():
         _fail(f"{where} needs a reason")

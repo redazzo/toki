@@ -184,7 +184,7 @@ def test_an_empty_depends_on_is_strict() -> None:
         ('version = 1\n[[module]]\nname = "a"\npaths = ["a/**"]\nx = 1', "unknown keys"),
         ('version = 1\n[[module]]\nname = "dir:a"\npaths = ["a/**"]', "fallback's"),
         ('version = 1\n[[module]]\nname = "a"', "at least one path"),
-        ('version = 1\n[[module]]\nname = "a"\npaths = "a/**"', "list of strings"),
+        ('version = 1\n[[module]]\nname = "a"\npaths = "a/**"', "list of text"),
         ('version = 1\n[[module]]\nname = "a"\npaths = ["/a/**"]', "bad path glob"),
         ('version = 1\n[[module]]\nname = "a"\npaths = ["a/../b"]', "bad path glob"),
         (

@@ -31,6 +31,7 @@ from collections.abc import Iterator, Mapping, Sequence
 import numpy as np
 
 from toki.model import (
+    REBUILD,
     UNIT_LEVELS,
     CandidateGroup,
     Config,
@@ -113,7 +114,12 @@ class _Level:
         us = sorted(units, key=lambda u: u.id)
         missing = [u.id for u in us if u.id not in vectors]
         if missing:
-            raise StageError(_STAGE, f"{len(missing)} units have no vector, e.g. {missing[0]}")
+            raise StageError(
+                _STAGE,
+                "the index is damaged: it holds no vector for some functions and blocks, such"
+                f" as {missing[0]}",
+                REBUILD,
+            )
         if us:
             rows = normalise_rows(np.array([vectors[u.id] for u in us], dtype=np.float32))
         else:
@@ -154,7 +160,11 @@ def _nodes(unit: Unit) -> int:
     try:
         return named_nodes(unit)
     except ValueError as e:
-        raise StageError(_STAGE, str(e)) from e
+        raise StageError(
+            _STAGE,
+            "the index was made by an older toki, which did not record each function's size",
+            REBUILD,
+        ) from e
 
 
 def _copy_groups(level: _Level, floor: int) -> list[tuple[list[Unit], int]]:

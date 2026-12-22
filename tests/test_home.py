@@ -1,4 +1,4 @@
-"""The home and its lock (ADR-0039 decision 2; ADR-0040 decisions 10 and 11)."""
+"""The home and its lock (ADR-0043; ADR-0040 decisions 10 and 11)."""
 
 import subprocess
 import sys
@@ -38,34 +38,48 @@ def test_the_default_home_is_toki_home_then_xdg_then_local_share(
 
 
 def test_home_for_takes_the_flag_first(no_env: Path, tmp_path: Path) -> None:
+    """Anywhere but toki's checkout, a working tree included: the repository checked
+    (ADR-0043), or a home directory kept as a working tree of dotfiles."""
+    assert home.home_for(None) == (no_env / ".local/share/toki").resolve()
+    assert home.home_for(tmp_path / "h") == (tmp_path / "h").resolve()
+
+
+@pytest.mark.parametrize("where", [".toki-home", "."])
+def test_git_ignores_a_repositorys_folder_under_a_home_inside_it(
+    tmp_path: Path, where: str
+) -> None:
+    """ADR-0043: a `.gitignore` in the folder ignores it whole, even with the home at the top
+    of the repository, and nothing else of the repository."""
     repo = tmp_path / "repo"
-    assert home.home_for(None, repo) == (no_env / ".local/share/toki").resolve()
-    assert home.home_for(tmp_path / "h", repo) == (tmp_path / "h").resolve()
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    (repo / "a.py").write_text("x = 1\n")
+    own = home.repo_home(repo / where, repo.resolve())
+    (own / "runs").mkdir()
+    (own / "runs" / "run.json").write_text("{}")
+    untracked = subprocess.run(
+        ["git", "-C", str(repo), "ls-files", "--others", "--exclude-standard"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    assert untracked == ["a.py"]
 
 
-@pytest.mark.parametrize("where", [".", "deep/inside"])
-def test_a_home_inside_the_repository_checked_is_refused(tmp_path: Path, where: str) -> None:
-    repo = tmp_path / "repo"
-    with pytest.raises(home.StepError) as e:
-        home.home_for(repo / where, repo)
-    assert e.value.stage == "home" and "inside the repository checked" in str(e.value)
+def test_a_gitignore_the_user_changed_is_kept(tmp_path: Path) -> None:
+    subprocess.run(["git", "init", "-q", str(tmp_path / "repo")], check=True)
+    own = home.repo_home(tmp_path / "h", tmp_path / "repo")
+    (own / ".gitignore").write_text("mine\n")
+    home.repo_home(tmp_path / "h", tmp_path / "repo")
+    assert (own / ".gitignore").read_text() == "mine\n"
 
 
-def test_a_home_inside_tokis_checkout_is_refused(tmp_path: Path) -> None:
+def test_a_home_inside_tokis_checkout_is_refused() -> None:
     checkout = home._toki_checkout()
     if checkout is None:
         pytest.skip("toki runs from an installed copy, which has no checkout to protect")
     with pytest.raises(home.StepError) as e:
-        home.home_for(checkout / "data", tmp_path / "repo")
+        home.home_for(checkout / "data")
     assert "inside toki's checkout" in str(e.value)
-
-
-def test_a_home_inside_another_working_tree_is_allowed(tmp_path: Path) -> None:
-    """Some people keep their home directory as a working tree of their dotfiles."""
-    dotfiles = tmp_path / "user"
-    (dotfiles / ".git").mkdir(parents=True)
-    chosen = dotfiles / ".local/share/toki"
-    assert home.home_for(chosen, dotfiles / "code/repo") == chosen.resolve()
 
 
 def test_key_lock_differs_per_commit_and_key(tmp_path: Path) -> None:
@@ -190,3 +204,54 @@ def test_two_processes_open_and_write_one_new_store_at_once(tmp_path: Path) -> N
         assert p.returncode == 0, err
     with SqliteStore(path) as store:
         assert all(store.get_suppression(pair_fingerprint(f"{n}-199", "x")) for n in "ab")
+
+
+def _git_says(monkeypatch: pytest.MonkeyPatch, code: int, stderr: bytes) -> None:
+    """Make every git run exit `code` with `stderr`."""
+    from toki.adapters import git_repo
+
+    def run(argv: list[str], **kwargs: object) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.CompletedProcess(argv, code, b"", stderr)
+
+    monkeypatch.setattr(git_repo.subprocess, "run", run)
+
+
+def test_repo_root_says_no_repository_only_when_git_says_so(tmp_path: Path) -> None:
+    with pytest.raises(home.NoRepositoryError, match="is not in a git repository"):
+        home.repo_root(tmp_path)
+
+
+def test_repo_root_says_no_repository_in_any_locale_and_with_no_working_tree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """git's words are read untranslated, and a place inside `.git` (or a bare repository)
+    is in no working tree, as ADR-0039's amendment says."""
+    monkeypatch.setenv("LANGUAGE", "de")
+    monkeypatch.setenv("LC_ALL", "de_DE.UTF-8")
+    with pytest.raises(home.NoRepositoryError):
+        home.repo_root(tmp_path)
+    subprocess.run(["git", "init", "-q", str(tmp_path / "r")], check=True)
+    with pytest.raises(home.NoRepositoryError, match="is not in a git repository"):
+        home.repo_root(tmp_path / "r" / ".git")
+
+
+def test_repo_root_keeps_another_git_failure_in_gits_words(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """git refusing a repository another user owns is not "no repository": a bad command line
+    would send the person to look for one, where git says what to fix."""
+    _git_says(monkeypatch, 128, b"fatal: detected dubious ownership in repository at '/r'")
+    with pytest.raises(home.StepError) as raised:
+        home.repo_root(tmp_path)
+    assert not isinstance(raised.value, home.NoRepositoryError)
+    assert "detected dubious ownership" in raised.value.reason
+
+
+def test_has_commit_tells_no_commit_yet_from_git_failing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    assert home.has_commit(tmp_path) is False
+    _git_says(monkeypatch, 128, b"fatal: detected dubious ownership in repository at '/r'")
+    with pytest.raises(home.StepError, match="dubious ownership"):
+        home.has_commit(tmp_path)

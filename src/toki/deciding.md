@@ -1,39 +1,41 @@
-**Decide each finding `toki check` prints.** Its second line, `compared with`, names the
-commit your work was compared with and the config. Each finding starts with its id (`f-` and
-16 hex digits) and how toki found the pair: `proof`, or `cosine <score> (<model>)`, how alike that
-embedding model finds the two pieces (at most 1). `new:` and `match:` name each side's file,
-lines and function, and a `lines:` line, when there is one, the part that matched. toki
-judges nothing: a cosine says that two pieces look alike, not that one copies the other, and
-most cosine findings are not copies. A `proof:` line is a fact: equal hashes of the
-normalised code prove that the run it names was copied, verbatim or with names or literals
-changed, not that sharing is right, so the rules below still decide. A `company:` line counts
-other code that matches what the pair shares: the functions that share a proven run (the
-match among them), or other code near the new one; a large company says the pair is one of a
-family, but the rules below still judge the pair alone. Every line number printed is from
-the tree when the run started. `(base 43-60)` after a `new:` or `match:` line, with the
-file's old path if it was renamed, says where that piece is in the commit on the `compared
-with` line; with nothing after it, its lines there are the same. `(all lines new)` means that
-commit does not have the piece there: it is new, or was moved or wholly re-written.
+**Decide each finding `toki check` prints.** The `compared with` line, under the one that
+counts the findings, names the commit your work was compared with, where your branch left the
+main branch (when it checked your branch), and the config. Each finding is a pair of
+functions or blocks, and starts with its id (`f-` and 16 hex digits) and how toki found the
+pair: `proof`, `cosine <score> (<model>)`, how alike that embedding model finds the two
+(at most 1), or both. `new:` and `match:` name each side's file, lines and function, and a `lines:`
+line, when there is one, the part that matched. toki judges nothing: a cosine says that two
+sides look alike, not that one copies the other, and most cosine findings are not copies. A
+`proof:` line is a fact: equal hashes of the normalised code prove that the run it names was
+copied, verbatim or with names or literals changed, not that sharing is right, so the rules
+below still decide. A `company:` line counts other code that matches what the pair shares:
+the functions that share a proven run (the match among them), or other code near the new one;
+a large company says the pair is one of a family, but the rules below still judge the pair
+alone. Every line number printed is from your working tree when the check started.
+`(base 43-60)` after a `new:` or `match:` line, with the file's old path if it was renamed,
+says where that side is in the commit on the `compared with` line; with nothing after it, its
+lines there are the same. `(all lines new)` means that commit does not have that side's code
+there: it is new, or was moved or wholly re-written.
 
 Look at the repository and choose `reuse` (call the existing code), `extract` (move one
 implementation somewhere both can use) or `keep` (keep both). Keep both is the default.
 
-Before you choose, answer two questions about the pair, with evidence. Do the two pieces do
+Before you choose, answer two questions about the pair, with evidence. Do the two sides do
 the same job, not just look alike? Has one side ever been changed without the other, or
 written without something the other already had? Run `git log -L <start>,<end>:<file> <base>`
 on each side, where `<base>` is the commit on the `compared with` line: use the side's `base`
 lines (and path) where it shows them, else its printed lines, and skip a side marked
 `(all lines new)`. A name after the `base` lines, as in `(base 1-7 alpha)`, is the function
-there in that commit: the piece was renamed, or replaced that code; say which. Then look at
-what this branch changes on each side. A change made to one side that the other needed too, then or later, is
-the failure that (1) below asks you to name, already seen: it meets (1), and common code that
-has drifted this way is not boilerplate. A history that starts at a commit adding the whole
-range (a moved file, or a shallow clone: `git rev-parse --is-shallow-repository` prints
-`true`) shows nothing either way: say that the question is not verified, not that the code
-never drifted.
+there in that commit: the side's function was renamed, or replaced that code; say which. Then
+look at what this branch changes on each side. A change made to one side that the other
+needed too, then or later, is the failure that (1) below asks you to name, already seen: it
+meets (1), and common code that has drifted this way is not boilerplate. A history that
+starts at a commit adding the whole range (a moved file, or a shallow clone:
+`git rev-parse --is-shallow-repository` prints `true`) shows nothing either way: say that the
+question is not verified, not that the code never drifted.
 
 - Recommend reuse or extract only when both hold, with evidence (file and line), for the
-  two pieces or, as below, for a part of each: (1) the two pieces implement the same rule or
+  two sides or, as below, for a part of each: (1) the two sides implement the same rule or
   behaviour, so that changing one and forgetting the other would make the program wrong or
   inconsistent; name that failure; and (2) both sides can import the shared code, and you
   say what would change. Saving lines, tidiness, or having many small copies is not enough.
@@ -41,7 +43,7 @@ never drifted.
   side got and the other needed), what is already shared, that the common part is
   boilerplate that has never drifted (a guard, an error check, a request wrapper, a handler
   skeleton), or what stops sharing. "They are separate parts" is not enough.
-- Decide each finding on its pair. When the two pieces do different jobs but a part of each
+- Decide each finding on its pair. When the two sides do different jobs but a part of each
   (a step, a loop, a run of statements) does the same one, you may recommend extracting that
   part, when (1) and (2) hold for the part: name the failure that changing it on one side and
   not the other would cause, and say where both sides would import it from and what would
@@ -70,18 +72,25 @@ toki answer <finding> --agent --decision reuse|extract|keep --evidence "<file:li
 ```
 
 **Report, ask, and record the user's answer.** List every finding in your report with your
-decision and its evidence, or "none", and ask the user whether each is right: it names code
-that really is a copy or a re-write, whether or not it is worth changing. Change nothing
+decision and its evidence, or "none", and ask the user of each: is it a real copy or
+re-write, whether or not it is worth changing? Ask it in those words, not "is each right?",
+which reads as "is your decision right?". Change nothing
 because of a finding without the user's yes. Record only what the user said, in their words:
 
 ```bash
-toki answer <finding> right|wrong [--changed|--no-change] [--decision reuse|extract|keep] [--note "<their words>"]
+toki answer <finding> copy|not-copy [--changed|--no-change] [--decision reuse|extract|keep] [--note "<their words>"]
 ```
 
-`right` or `wrong` is their answer to whether it is a real copy; `--changed` or
-`--no-change` their yes or no to a change it led to; `--decision` and `--note` only if they
-gave them; add `--planted` only if they say the copy was a test. Leave out what they have not
-answered. `toki answer` writes into the latest run that showed the finding, so run it even
-after a fix made the finding go away; it accepts the start of an id when no other finding's
-id starts so. `toki history` counts the answers. Runs quote this repository's code and are
-saved outside it: never copy a run, or text from one, into a repository.
+`copy` or `not-copy` is their answer to whether it is a real copy, and `toki answer` needs
+one: if they have not given it, ask, and record their answer once they do. An answer such as
+"agree" or "all right" says what they think of your decisions, not whether each is a copy:
+ask which they mean before you record it. `--changed` or
+`--no-change` is their yes or no to a change it led to; `--decision` and `--note` only if they
+gave them; add `--planted` only if they say the copy was a test. Leave out each of these they
+have not answered: an answer given again keeps what it leaves out and changes what it gives.
+If the check was given `-C` or `--home`, give `toki answer` the same, so that it finds the
+check's saved run. It writes into the latest saved run that showed the finding, so run it
+even after a fix made the finding go away; it accepts the start of an id when no other
+finding's id starts so. `toki history` counts the user's answers. Saved runs quote this
+repository's code and are kept outside it: never copy a saved run, or text from one, into a
+repository.

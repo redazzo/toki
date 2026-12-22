@@ -2,6 +2,7 @@
 loaded and nothing is called. There is no judge to report (ADR-0035, A8)."""
 
 import json
+import os
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -63,7 +64,7 @@ def test_a_ready_repository_reports_each_thing_and_no_judge_or_anthropic(
     for label in ("repository:", "main branch:", "config:", "home:", "index:"):
         assert f"\n  {label}" in out
     words = " ".join(out.split())  # long lines wrap
-    assert "not made yet" in words and "none built yet" in words
+    assert "not made yet" in words and "none made yet" in words
     assert "judge" not in words and "Anthropic" not in words  # A8; ADR-0034, decision 2
 
     code, document = repo.document(capsys)
@@ -99,7 +100,7 @@ def test_it_says_whether_the_index_the_work_is_compared_with_is_built(
 
     _, document = repo.document(capsys)
     assert document["items"]["index"]["found"] == (
-        f"1 build in {repo.data()}; the one your work is compared with is built"
+        f"1 index in {repo.data()}; the commit your work is compared with has one"
     )
     assert _files(repo.data()) == before  # the store only read
 
@@ -109,7 +110,7 @@ def test_it_says_whether_the_index_the_work_is_compared_with_is_built(
     repo.fx._git("branch", "-f", "main", "HEAD")
     _, document = repo.document(capsys)
     assert "none yet of" in document["items"]["index"]["found"]
-    assert "the next check builds it" in document["items"]["index"]["found"]
+    assert "the next check makes it" in document["items"]["index"]["found"]
 
 
 def _files(data: Path) -> dict[str, bytes]:
@@ -135,7 +136,7 @@ def test_a_store_of_another_schema_is_reported_with_how_to_delete_it(
     assert code == 0 and document["status"] == "problems"
     index = document["items"]["index"]
     assert index["found"] == f"the store in {data} cannot be used"
-    assert "schema 1" in index["problem"] and index["problem"].endswith("store.sqlite-shm")
+    assert "format version 1" in index["problem"] and index["problem"].endswith("store.sqlite-shm`")
 
 
 def test_no_main_branch_is_a_problem_that_names_main(
@@ -173,7 +174,7 @@ def test_status_text_never_splits_a_path_so_a_command_can_be_copied() -> None:
 
 
 def test_a_bad_config_or_a_refused_home_is_reported_with_the_rest_and_exits_2(
-    repo: Repo, capsys: pytest.CaptureFixture[str]
+    repo: Repo, capsys: pytest.CaptureFixture[str], toki_checkout: Path
 ) -> None:
     repo.config.write_text('version = "t1"\ntop_k = 0\n')
     code, document = repo.document(capsys)
@@ -184,9 +185,30 @@ def test_a_bad_config_or_a_refused_home_is_reported_with_the_rest_and_exits_2(
     assert "home" in document["items"] and "embedding_model" not in document["items"]
 
     repo.config.write_text(CONFIG)
-    code, document = repo.document(capsys, "--home", str(repo.fx.root / "h"))
+    code, document = repo.document(capsys, "--home", str(toki_checkout / "h"))
     assert code == 2 and document["items"]["home"]["problem"].endswith("--home or TOKI_HOME")
     assert "index" not in document["items"]
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root writes in any folder")
+def test_a_home_that_cannot_be_written_is_a_problem_not_ready(
+    repo: Repo, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """The walk-through: a home in a folder this user cannot write was "ready", and "the first
+    check makes it", and the first check then failed."""
+    locked = tmp_path / "locked"
+    locked.mkdir(mode=0o555)
+    try:
+        code, document = repo.document(capsys, "--home", str(locked))
+    finally:
+        locked.chmod(0o755)
+    item = document["items"]["home"]
+    assert (code, document["status"]) == (0, "problems")
+    assert item["found"].endswith(", not made yet")
+    assert item["problem"] == (
+        f"{locked} cannot be written, so a check cannot save its index or runs there; make it"
+        " writable, or name another home with --home or TOKI_HOME"
+    )
 
 
 def test_a_repositorys_own_config_is_named_with_what_it_sets(
@@ -201,7 +223,7 @@ def test_a_repositorys_own_config_is_named_with_what_it_sets(
     )
     roots = items["source_roots"]
     assert roots["found"] == "lib: 0 of the 1 file at HEAD are under them"
-    assert "name this repository's source directories in source_roots" in roots["problem"]
+    assert "name this repository's source folders in source_roots" in roots["problem"]
 
     _, document = repo.document(capsys)  # --config names another
     assert document["items"]["config"]["found"] == (
@@ -219,11 +241,13 @@ def test_a_judge_key_in_the_repositorys_config_is_a_problem_in_status_and_setup(
     cli.main(["status", "--json", *where])
     out = capsys.readouterr()
     problem = json.loads(out.out)["items"]["config"]["problem"]
-    assert "sets judge_backend, ignored" in problem and problem.endswith("delete the line")
+    assert "sets judge_backend, which toki no longer uses" in problem and problem.endswith(
+        "delete the line"
+    )
     assert "judge_backend" not in out.err  # said once, in the item
     cli.main(["setup", "--json", "--yes", *where])
     checks = json.loads(capsys.readouterr().out)["checks"]
-    assert "sets judge_backend, ignored" in checks["items"]["config"]["problem"]
+    assert "sets judge_backend, which toki no longer uses" in checks["items"]["config"]["problem"]
 
 
 def test_it_counts_the_files_toki_parses_and_says_when_none_is_under_the_roots(
@@ -237,7 +261,7 @@ def test_it_counts_the_files_toki_parses_and_says_when_none_is_under_the_roots(
     _, document = repo.document(capsys)
     roots = document["items"]["source_roots"]
     assert roots == {
-        "found": "src: 4 of the 4 files at HEAD are under them, 2 of them parseable",
+        "found": "src: 4 of the 4 files at HEAD are under them, 2 of them in a language toki reads",
         "problem": None,
     }
 
@@ -247,20 +271,22 @@ def test_it_counts_the_files_toki_parses_and_says_when_none_is_under_the_roots(
     code, document = repo.document(capsys)
     roots = document["items"]["source_roots"]
     assert code == 0 and document["status"] == "problems"
-    assert roots["found"] == "src: 2 of the 2 files at HEAD are under them, 0 of them parseable"
+    assert roots["found"] == (
+        "src: 2 of the 2 files at HEAD are under them, 0 of them in a language toki reads"
+    )
     # toki parses the test file, but a glob drops it: the problem names the glob.
     assert roots["problem"].startswith(
-        "exclude_globs drops every file at HEAD that toki parses, by **/*.test.* (1 file), so"
-        " a check has nothing to compare your work with; if they are your code, extend a"
-        " config whose exclude_globs keep them"
+        "exclude_globs drops every file at HEAD that toki reads, by **/*.test.* (1 file), so"
+        " a check has nothing to compare your work with. If they are your code, set"
+        " exclude_globs in the repository's .toki/config.toml so that it keeps them"
     )
 
 
-def test_outside_a_repository_it_fails_with_exit_1(
+def test_outside_a_repository_it_exits_2(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert cli.main(["status", "-C", str(tmp_path)]) == 1
-    assert "is not in a git working tree" in capsys.readouterr().err
+    assert cli.main(["status", "-C", str(tmp_path)]) == 2
+    assert "is not in a git repository" in capsys.readouterr().err
 
 
 def test_a_repository_with_no_commit_says_to_commit_first(
@@ -308,3 +334,15 @@ def test_weights_cached_is_false_for_a_model_not_downloaded(
     monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path))
     monkeypatch.setattr("huggingface_hub.constants.HF_HUB_CACHE", str(tmp_path))
     assert hf_embedder.weights_cached("microsoft/unixcoder-base") is False
+
+
+def test_a_config_naming_no_source_folder_says_what_a_module_is_in_a_sentence(
+    repo: Repo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.fx.write(".toki/config.toml", 'extends = "v2"\nsource_roots = []\n')
+    cli.main(["status", "--json", "-C", str(repo.fx.root), "--home", str(repo.home)])
+    found = json.loads(capsys.readouterr().out)["items"]["source_roots"]["found"]
+    assert found == (
+        "none named, so a file's module (the files toki treats as one part of the code) is its"
+        " whole top-level folder; 1 of the 1 file at HEAD is in a language toki reads"
+    )

@@ -9,14 +9,13 @@ No port: `pipeline.py` calls it directly and hands stage 8 the value (ADR-0033, 
 
 import json
 import posixpath
-import tomllib
 from collections.abc import KeysView
 from dataclasses import replace
 from typing import Any, NoReturn
 
 import yaml
 
-from toki.adapters.toml_tables import TableChecks
+from toki.adapters.toml_tables import TEXT_LIST, TableChecks
 from toki.model import (
     FALLBACK_PREFIX,
     AdapterError,
@@ -26,7 +25,6 @@ from toki.model import (
     extend_digest,
     glob_matches,
     has_wildcard,
-    is_repo_glob,
     is_source_file,
     source_file,
     text_hash,
@@ -53,6 +51,7 @@ class OverrideError(AdapterError):
 _checks = TableChecks(OverrideError)
 _fail = _checks.fail
 _no_unknown_keys = _checks.no_unknown_keys
+_repo_globs = _checks.repo_globs
 
 
 def read_module_map(
@@ -71,11 +70,7 @@ def read_module_map(
     override: tuple[Module, ...] | None = None
     derive = True
     if OVERRIDE_PATH in reader.files:
-        try:
-            data = tomllib.loads(reader.text(OVERRIDE_PATH))
-        except (tomllib.TOMLDecodeError, AdapterError) as e:
-            raise OverrideError(f"not valid TOML, or not readable: {e}") from e
-        override, derive = parse_override(data)
+        override, derive = parse_override(_checks.load(lambda: reader.text(OVERRIDE_PATH)))
         override = tuple(_resolve_override(m, reader.files) for m in override)
     derived = _derive(reader) if derive else ()
     modules = _merge(derived, override)
@@ -437,9 +432,7 @@ def _module(table: object) -> Module:
     paths = _strings(table, "paths", name)
     if not paths:
         _fail(f"module {name!r} needs at least one path")
-    for glob in paths:
-        if not is_repo_glob(glob):
-            _fail(f"module {name!r}: bad path glob {glob!r} (repo-relative, no '..')")
+    _repo_globs(paths, f"module {name!r}")
     entries = _strings(table, "entries", name) if "entries" in table else None
     strict = "depends_on" in table
     depends_on = frozenset(_strings(table, "depends_on", name)) if strict else frozenset()
@@ -449,5 +442,5 @@ def _module(table: object) -> Module:
 def _strings(table: dict[str, Any], key: str, module: str) -> tuple[str, ...]:
     value = table.get(key, [])
     if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
-        _fail(f"module {module!r}: {key} must be a list of strings")
+        _fail(f"module {module!r}: {key} {TEXT_LIST}")
     return tuple(value)

@@ -507,7 +507,7 @@ def test_a_build_prunes_old_ones_and_repeats_do_not_push_out_other_bases(tmp_pat
         held = {i.commit for i in store.get_builds() if i.key.config_version == "t1"}
         assert held == set(commits[1:])
         result = w.check()
-        assert result.failure is not None and "build one with `toki index" in result.failure.message
+        assert result.failure is not None and "make one with `toki index" in result.failure.message
         on_disk = {p.name for p in root.iterdir() if p.is_dir()}
         assert on_disk == {i.build for i in store.get_builds()} and other in on_disk
         assert store.get_transform(key()) is not None
@@ -586,7 +586,7 @@ def test_a_check_whose_build_is_pruned_fails_open(
         result = w.check()
         assert result.failure is not None and result.findings == ()
         assert result.failure.stage == ("load_index" if at == "load" else "search")
-        assert "cannot load" in result.failure.message or "pruned" in result.failure.message
+        assert "is missing" in result.failure.message or "deleted" in result.failure.message
 
 
 def test_a_match_in_a_file_the_work_changed_above_it_has_the_trees_lines(tmp_path: Path) -> None:
@@ -951,12 +951,10 @@ def test_a_spent_budget_fails_open_before_the_next_stage(world: World) -> None:
     config = dataclasses.replace(CONFIG, time_budget_s=5.0)
     result = world.check(config, started_at=time.monotonic() - 10)
     assert result.failure is not None
-    assert (result.failure.stage, result.failure.error_type) == (
-        "load_index",
-        "BudgetExceededError",
-    )
+    # The step named is the one that used the time: here, what ran before the first stage.
+    assert (result.failure.stage, result.failure.error_type) == ("setup", "BudgetExceededError")
     assert result.findings == () and world.failures() == [result.failure]
-    assert "raise time_budget_s" in result.failure.message
+    assert "used up its 5 s" in result.failure.message and result.failure.fix == "more_time"
 
 
 def test_an_index_built_at_another_commit_fails_open(world: World) -> None:
@@ -967,7 +965,7 @@ def test_an_index_built_at_another_commit_fails_open(world: World) -> None:
     assert f"there is no index of {world.base[:12]} for config 't1'" in message
     assert (
         f"--rev {world.base[:12]}" in message
-        and f"{world.head[:12]} (config 't1' and embedder" in message
+        and f"{world.head[:12]} (config 't1' and embedding model" in message
     )
     assert result.findings == ()
 
@@ -977,7 +975,7 @@ def test_an_index_of_another_config_version_fails_open(world: World) -> None:
     result = world.check(dataclasses.replace(CONFIG, version="t2"))
     assert result.failure is not None
     assert "for config 't2'" in result.failure.message
-    assert f"{world.base[:12]} (config 't1' and embedder" in result.failure.message
+    assert f"{world.base[:12]} (config 't1' and embedding model" in result.failure.message
 
 
 def test_an_index_of_another_embedder_fails_open(world: World) -> None:
@@ -987,13 +985,13 @@ def test_an_index_of_another_embedder_fails_open(world: World) -> None:
     world.embedder = FakeEmbedder(dim=32)  # same model name, another identity
     result = world.check()
     assert result.failure is not None and result.failure.stage == "load_index"
-    assert f"embedder {world.embedder.identity}" in result.failure.message
+    assert f"embedding model {world.embedder.identity}" in result.failure.message
 
 
 def test_a_missing_index_fails_open(world: World) -> None:
     result = world.check()
     assert result.failure is not None
-    assert "build one with `toki index --rev" in result.failure.message
+    assert "make one with `toki index --rev" in result.failure.message
     assert "no commit is indexed yet" in result.failure.message
 
 

@@ -1,7 +1,7 @@
 # How it works
 
 toki embeds every function and code block into a dense vector, searches the codebase for its
-nearest neighbors, and checks for hash-proven duplicate statement runs. Each layer does what
+nearest neighbors, and checks for proven copies of statement runs. Each layer does what
 it's best at: embeddings cheaply search everything, hashes prove exact/renamed copies
 regardless of vector distance, and your coding agent—with full repo and git history access—
 decides what each match means. toki itself never judges.
@@ -87,7 +87,7 @@ same task, score 0.751 and clear the 0.70 cut; D, written like A for a different
 
 toki hashes runs of statements after normalizing identifiers, literals, and whitespace. When
 four consecutive statements (spanning at least 30 AST nodes) produce identical hashes in two
-functions, toki marks the run as a proven duplicate—even if their embeddings aren't close
+functions, toki marks the run as a proven copy—even if their embeddings aren't close
 enough to match. The finding includes a `proof:` line and the exact matched line range. A
 proof confirms the code was copied (verbatim or renamed), not that it should be refactored.
 
@@ -98,13 +98,13 @@ true clones. That's why toki hands findings to your coding agent. Following the 
 toki prints after the findings, the agent inspects both units, checks `git log -L` for drift, and picks
 `reuse`, `extract`, or `keep` with evidence—defaulting to `keep` unless divergence would
 cause bugs. Nothing is edited without your approval. See
-[Reading findings](findings.md#the-decision-protocol).
+[Reading findings](findings.md#the-rules).
 
 ## Non-intrusive by design
 
-- **Index once, reuse everywhere.** Indexes build on demand under a file lock on the first
+- **Index once, reuse everywhere.** Indexes are made on demand under a file lock on the first
   check or sweep. Vectors are cached by source text so re-indexing only embeds changed code,
-  and indexes publish atomically so checks never read a half-built state.
+  and indexes publish atomically so checks never read a half-made one.
 - **Bounded runtime.** `v6` enforces a 30-minute time budget; once indexed, checks take 5–11
   seconds in practice.
 - **Fails open.** On errors or timeouts, `toki check` prints what happened, why, and how to
