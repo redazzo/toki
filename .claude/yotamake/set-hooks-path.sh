@@ -28,6 +28,17 @@ else
     root=$(cd "$dir" && pwd)
 fi
 
+# What another hook has to call. The project's own .githooks/pre-commit, which the installer
+# keeps, may not run the checks. A comment, or a longer name such as scripts/check-format.sh,
+# is not a call.
+calls=.githooks/pre-commit
+runs="scripts/check --staged"
+call='^[[:space:]]*([^#[:space:]].*)?scripts/check([^[:alnum:]_./-]|$)'
+if [[ -f "$root/.githooks/pre-commit" ]] && ! grep -qE "$call" "$root/.githooks/pre-commit"; then
+    calls="scripts/check --staged"
+    runs="the project's own .githooks/pre-commit"
+fi
+
 hooks_path=$(git -C "$root" config --get core.hooksPath 2>/dev/null)
 other_tool=""
 if [[ -z "$hooks_path" ]]; then
@@ -47,37 +58,37 @@ fi
 if [[ -z "$hooks_path" && -z "$other_tool" ]]; then
     git -C "$root" config core.hooksPath .githooks || exit 0
     if [[ $mode == hook ]]; then
-        printf '{"systemMessage": "Set git core.hooksPath to .githooks in this clone, so commits run scripts/check --staged. To undo: git config --unset core.hooksPath"}\n'
+        printf '{"systemMessage": "Set git core.hooksPath to .githooks in this clone, so commits run %s. To undo: git config --unset core.hooksPath"}\n' "$runs"
     else
-        echo "set git core.hooksPath to .githooks (pre-commit runs scripts/check --staged)"
+        echo "set git core.hooksPath to .githooks (commits run $runs)"
     fi
 fi
 [[ $mode == hook ]] && exit 0
 
 if [[ "$other_tool" == pre-commit ]]; then
-    cat <<'EOF'
+    cat <<EOF
 note: found .pre-commit-config.yaml, so core.hooksPath was left alone. To run the checks
       on commit, add this to .pre-commit-config.yaml:
         - repo: local
           hooks:
             - id: scripts-check
               name: scripts/check --staged
-              entry: .githooks/pre-commit
+              entry: $calls
               language: script
               pass_filenames: false
 EOF
 elif [[ "$other_tool" == lefthook ]]; then
-    cat <<'EOF'
+    cat <<EOF
 note: found a lefthook config, so core.hooksPath was left alone. To run the checks on
       commit, add this to it:
         pre-commit:
           commands:
             scripts-check:
-              run: .githooks/pre-commit
+              run: $calls
 EOF
 elif [[ "$other_tool" == existing ]]; then
-    echo "note: .git/hooks/pre-commit already exists, so core.hooksPath was left alone; call .githooks/pre-commit from it to run the checks"
+    echo "note: .git/hooks/pre-commit already exists, so core.hooksPath was left alone; call $calls from it to run the checks"
 elif [[ -n "$hooks_path" && "$hooks_path" != ".githooks" ]]; then
-    echo "note: core.hooksPath is already '$hooks_path'; call .githooks/pre-commit from your own hook to run the checks"
+    echo "note: core.hooksPath is already '$hooks_path'; call $calls from your own hook to run the checks"
 fi
 exit 0

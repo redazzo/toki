@@ -2,16 +2,22 @@
 
 ## How to work here
 
-Every change to code, tests or docs runs as a session, however small: use the
+Every change to code, tests or docs runs as a session: use the
 `yotamake:simple-session` skill. If the change is too big for one session (`simple-session`,
 "Check the size"), use `yotamake:multi-session` instead. This holds when the user names the
 branch, spells out the exact edit, or says it is quick and not to ask: the skill covers working
 on a named branch, and its design check, checks, review, doc update and stop before commit
-still apply.
+(at `Autonomy: pr`, before the merge) still apply.
 Questions and explanations need no session.
 
-A session that changes code also runs the duplicate check, beside its review and before it
-proposes the commit, as **Duplicate check (toki)** at the end of this file says. Here, run
+**The one exception is a small change:** a few lines, easy to undo, and nothing that touches
+security, data, a public interface or the checks, hooks and rules themselves. Claude may make it
+without a session: it calls the `yotamake:without-harness` skill, says so in one line, and still
+runs `scripts/check`. When unsure, or when the plugin is not loaded, it runs a session. The user can ask for
+either one.
+
+A session that changes code also runs the duplicate check, as the last thing before its report,
+not beside its review; **Duplicate check (toki)** at the end of this file says how. Here, run
 toki as `uv run toki …` from the repository root: this repository's `.toki/config.toml`
 extends `v6`, which a toki installed from a release before it lacks (its `toki status`
 names the problem). Leave the words of that section as `toki setup` writes them: a later
@@ -24,7 +30,8 @@ off. Follow these steps by hand:
 2. Follow **Architecture**, and update the doc that owns what you change.
 3. Leave the files in `.claude/yotamake/protected-paths.conf` alone, if it exists.
 4. Run `scripts/check` and fix what fails.
-5. Stop and ask before commit, merge or push.
+5. Stop and ask before commit, merge or push. The **Autonomy** line says when one yes already
+   covers the commit and the push; a merge always needs its own.
 
 If `git config core.hooksPath` prints nothing, run `git config core.hooksPath .githooks`, so
 the pre-commit hook runs. To get the skills: `claude plugin marketplace add redazzo/Yotamake`,
@@ -127,7 +134,8 @@ Add a check by editing that script, not by listing it here.
 - `scripts/check --all` — every check. CI runs this.
 
 It prints one `PASS`/`FAIL` line per check. A person can skip the git hook once with
-`git commit --no-verify`. Claude never does unless the user asks.
+`git commit --no-verify`. Claude never does, even when asked: the user runs
+that command.
 
 **Test-first:** `no`. With `yes`, `simple-session` writes a failing test before a change in
 behaviour.
@@ -135,18 +143,34 @@ behaviour.
 ## Branching and releases
 
 - **Main branch:** `main`. Feature work happens on branches cut from it, never on it directly.
-  A hook blocks edits while this branch is checked out. Hooks read the name from
+  A hook blocks edits while this branch is checked out. The one exception is a small change made
+  without the harness (**How to work here**), where **Integration** allows it. Hooks read the name from
   `main-branch` in `.claude/yotamake/project.conf`; change both together.
 - **Branch prefixes:** `feat/`, `fix/`, `refactor/`, `perf/`, `docs/`, `test/`, `chore/`.
 - **Commits:** Conventional Commits, `type(scope): summary`.
 - **Integration:** push and open a pull request against `main` on `origin`
   (`github.com/redazzo/toki`, public).
+- **Autonomy:** `ask`: Claude asks again before it commits, pushes or merges. With `pr` instead, one
+  approval, the user's yes to a plan or their request for a single-session change, covers that
+  work's commits, the push of its branch and its pull request. The user merges. `pr` works only
+  where **Integration** says to open a pull request. `autonomy` in
+  `.claude/yotamake/project.conf` copies this line; change both together, then run the harness
+  installer again (`/yotamake:setup`), which adds or removes the `ask` rule for `git push`.
 - **Pull request review:** `none`. With a full model ID and an effort instead (for example
   `claude-fable-5-2, high`), a session that opens a pull request runs
   `.claude/yotamake/pr-review.sh` to review it with them, answers that review, and the user
-  merges. `pr-review-model` and `pr-review-effort` in `.claude/yotamake/project.conf` copy
-  this line; change both together. Each review costs money, and the script needs `gh` and
+  merges. The review is two model runs, each with a spend cap of $15 unless this line names
+  another. `pr-review-model`, `pr-review-effort` and `pr-review-budget` in
+  `.claude/yotamake/project.conf` copy this line; change both together, and see the comments
+  there for how to write a cap. Each review costs money, and the script needs `gh` and
   `claude`, both signed in.
+- **Evaluator:** `none`. With a full model ID and an effort instead (for example
+  `claude-fable-5-2, high`), `.claude/yotamake/evaluate.sh <spec>` has a fresh run try each
+  acceptance criterion of a spec against the committed work, in a throwaway clone. A run has a
+  spend cap of $5 unless this line names another, and a spec gets three runs on one branch.
+  `evaluator-model`, `evaluator-effort` and `evaluator-budget` in
+  `.claude/yotamake/project.conf` copy this line; change both together. Each run costs
+  money and runs the project's code on this machine.
 - **Docs-only:** a branch that changes only files under `docs/` and Markdown files at the
   repository root other than `CLAUDE.md`.
 - **Session size:** about 400 changed lines or 15 files in one diff, not counting lockfiles
@@ -175,10 +199,13 @@ this next month?" An endpoint for a single use is permanent attack surface.
 survives `/clear`: git-ignored under `.scratchpad/`, or committed under `.sessions/` in an
 ephemeral environment. See the `yotamake:multi-session` skill.
 
-**Stop points are enforced.** `.claude/settings.json` puts `git merge`, `rebase`,
-`reset --hard` and `tag` under `ask`, so Claude Code asks before each one. `git commit` and
-`git push` are under `allow`: the skill asks the user first, and the plugin's commit gate
-refuses a commit until `scripts/check` and the review have run. Do not work around the `ask` rules with other
+**Stop points are enforced.** `.claude/settings.json` puts `git merge`, `push`, `rebase`,
+`reset --hard` and `tag` under `ask`, so Claude Code asks before each one. With
+`Autonomy: pr` there is no such rule for `push`: a hook, `.claude/yotamake/push-guard.sh`, asks
+about every push but a plain one of the approved branch, so push in a Bash call of its own.
+`git commit` is
+under `allow`: the skill asks the user first, and the plugin's commit gate refuses a commit
+until `scripts/check` and the review have run. Do not work around the `ask` rules or the guard with other
 commands that have the same effect.
 
 **Experiments are logged, append-only.** Every experiment (E1–E4 in the spec) records its
@@ -194,8 +221,8 @@ every public function, checked by mypy.
 
 The design every change follows; the
 [architecture reference](./docs/reference/architecture.md) holds the detail. Before writing code, look in **Shared code** for something
-to reuse or extend. A change that would cross a **Boundary**, break a **Constraint**, go
-against an accepted ADR, or bring in a way of doing things that **Style** or **Patterns** does
+to reuse or extend. A change that would cross a **Boundary**, break a **Constraint** or a
+listed requirement, go against an accepted ADR, or bring in a way of doing things that **Style** or **Patterns** does
 not list stops before any edit and is raised with the user, whoever asked for it.
 
 - **Style:** pipes and filters for the diff-check pipeline (spec stages 1–8, one filter
@@ -292,7 +319,10 @@ not list stops before any edit and is raised with the user, whoever asked for it
   suppression list, round, caller, review stage) are defined in the
   [spec](./docs/specifications/toki-diff-driven-similar-function-detection.md).
 - **Decisions:** accepted ADRs in [docs/decisions/](./docs/decisions/README.md) are part of
-  the design. A change that needs a different one gets a new ADR first.
+  the design. A change that needs a different one gets a new ADR first. What must stay true
+  whatever the design is: the N and F requirements in the
+  [spec](./docs/specifications/toki-diff-driven-similar-function-detection.md); only the user's
+  yes changes one.
 
 ## Duplicate check (toki)
 

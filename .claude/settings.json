@@ -45,7 +45,8 @@
       "Bash(git branch --force:*)",
       "Bash(git branch -M:*)",
       "Bash(git branch -C:*)",
-      "Bash(git branch --delete:*)"
+      "Bash(git branch --delete:*)",
+      "Bash(git push:*)"
     ]
   },
   "hooks": {
@@ -63,6 +64,17 @@
           {
             "type": "command",
             "command": "f=\"$CLAUDE_PROJECT_DIR/.claude/yotamake/session-context.sh\"; [ -f \"$f\" ] && bash \"$f\" \"$CLAUDE_PROJECT_DIR\"; exit 0"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "i=$(cat); case \"$i\" in *push*|*merge*) ;; *) exit 0 ;; esac; o=$(printf '%s' \"$i\" | bash \"$CLAUDE_PROJECT_DIR/.claude/yotamake/push-guard.sh\" 2>/dev/null) && case \"$o\" in ''|'{\"hookSpecificOutput\":'*'}') printf '%s' \"$o\"; exit 0 ;; esac; printf '%s' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"The push guard, .claude/yotamake/push-guard.sh, is missing or failed, so this call needs your yes. Re-run the harness installer to restore it.\"}}'"
           }
         ]
       }
