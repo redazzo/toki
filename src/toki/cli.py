@@ -962,9 +962,6 @@ def _history_text(h: commands.History) -> str:
         f"  answered by a person: {h.answered}, real copies: {h.copies}",
         f"  led to an approved change: {h.led_to_change}",
     ]
-    lines += [f"  not yet answered: {i}, last shown in {run}" for i, run in h.unanswered]
-    if h.unanswered:
-        lines.append(f"  record the user's answer to one with: toki answer FINDING {_TAUGHT}")
     if h.others:
         named = "; ".join(f"{group} ({count(k, 'run')})" for group, k in h.others)
         lines.append(

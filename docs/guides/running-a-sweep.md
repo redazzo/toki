@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # Run a sweep for copies and near copies
@@ -90,8 +90,9 @@ so do not stop at the top. Treat the groups as leads: an agent panel, which the 
 ([the sample](../../experiments/logs/2026-12-15-phase1-sweep-usefulness.md#question-3-precision-x3)).
 Read both sides of a group in the
 repository and decide whether they do one job and whether one side has changed without the
-other (`git log -L`), as the check's findings are decided, before you merge them; change
-nothing without the user's yes.
+other (`git log -L`), as the check's findings are decided, before you merge them. A
+coding session decides and acts on its own judgement, as it does on a check's findings
+([ADR-0044](../decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md), decision 7).
 
 Start from `roll_up` when `groups` is long. Its `findings` merge the groups whose code
 nests (a whole function and the blocks inside it), most groups first: such

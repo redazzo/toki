@@ -6,7 +6,9 @@ status: current
 
 # ADR-0042: The decision rules come from toki after a check's findings, the section a repository holds says only when to check, and `toki setup` may write a skill that holds no rule
 
-- **Status:** Accepted (2026-12-20), on the user's yes to the effort's merge question.
+- **Status:** Superseded in part by [ADR-0044](./0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)
+  (decisions 2, 4 and 5, and in decision 1 the rules the wording must keep; 2026-12-26);
+  the rest of decision 1, and decisions 3 and 6 to 8, in force. Accepted (2026-12-20), on the user's yes to the effort's merge question.
   The user approved the effort's spec and plan that day and its decision D1
   (a thin skill is in scope; a working check on public cases replaces a formal trial); D2
   (`toki instructions --decide`, and the rules in `src/toki/deciding.md`) and D4 (the

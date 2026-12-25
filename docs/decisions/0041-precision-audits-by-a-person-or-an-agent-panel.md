@@ -6,7 +6,8 @@ status: current
 
 # ADR-0041: Precision is audited by a person, an agent panel or both, and an audit never lets an agent act without the user
 
-- **Status:** Accepted (2026-12-20), on the user's approval of the rationalisation plan
+- **Status:** Superseded in part by [ADR-0044](./0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)
+  (decision 5, and the invariant on acting without the user; 2026-12-26); decisions 1 to 4 and 6 in force. Accepted (2026-12-20), on the user's approval of the rationalisation plan
   that day and of its decision D5 (the panel's model is the most capable generally
   available one when the audit runs, recorded by id). Written under autopilot; the user
   reads the text in the effort's report, and the merge answer is the acceptance. Decisions

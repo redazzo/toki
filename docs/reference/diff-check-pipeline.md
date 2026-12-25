@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-23
+updated: 2026-12-26
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -1065,8 +1065,9 @@ findings planted as tests), the
 findings shown (each once, with the user's latest answers from `answers.json`; planted ones
 left out), how many a person answered and found a real copy (`read` and `right` in `--json`,
 the keys from before 0.10.0), and how many led to an approved change
-(only when marked a copy too), then each finding not yet answered (`not_yet_read`) with the run that last showed
-it, and then the `toki answer` form that records the user's answer. A finding marked as
+(only when marked a copy too). `--json` alone also lists each finding no person answered
+(`not_yet_read`) with the run that last showed it: no one need answer
+([ADR-0044](../decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md), decision 4), so the text does not ask. A finding marked as
 leading to a change but not as a real copy gets a warning naming the `toki answer … copy
 --changed` that fixes it. Runs of other groups are named in one line with their number, and how to count one; runs
 that failed open at `config` (`History.no_config`; `no readable config` among
@@ -1075,7 +1076,7 @@ as no `--config` counts them. Runs it cannot read, a `run.json` or an `ok` run's
 `findings.json` missing or not as `check` writes them (left by an older toki, or damaged),
 are skipped and counted in one line naming the first and why (D6), ending with the step (fix
 each by hand, or delete its folder); an `answers.json` it cannot read leaves that run's
-findings not yet answered, with a warning that says why and to fix it by hand. The report holds no code
+findings unanswered, with a warning that says why and to fix it by hand. The report holds no code
 and no finding's text, so its counts may be quoted where the runs may not (ADR-0034, decision 9).
 
 `toki answer FINDING …` checks nothing and saves no run (ADR-0039, decision 1; the shape is
@@ -1196,30 +1197,31 @@ when a file cannot be read or written, naming what it wrote before.
 What `check` does, prints and saves is in the
 [guide](../guides/checking-a-diff.md#check-your-work-in-one-command).
 
-`toki instructions` runs nothing: `cli.py` prints one of two texts the package ships and
-exits 0
+`toki instructions` runs nothing: `cli.py` prints one of two texts the package ships and exits
+0
 ([ADR-0042](../decisions/0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md),
-decisions 1 to 4). Plain, it prints the section, `src/toki/instructions.md`
-(`files.instructions_text()`): what a repository puts in its `CLAUDE.md` or `AGENTS.md` so
-that its coding sessions run `toki check`, at most 25 lines. It says when to run the check,
-how long it takes, its exit codes, the outcome lines that mean it did not check, that the
-check only reports, to follow the rules printed after the findings (and to get
-them with `toki instructions --decide` when a check prints findings and none, or to say that
-the installed toki is older than the section), to list every finding in the report, and to
-change nothing because of a finding without the user's yes. With `--decide` it prints the
-decision rules, `src/toki/deciding.md` (`files.decision_rules_text()`), the text `toki check`
-prints after its findings: what each line of a finding states (the `compared with` line,
-`proof` or `cosine <score> (<model>)`, `new:`, `match:` and their `base` lines, `lines:`,
-`proof:` and `company:`), how to decide each finding (keep by default; reuse, extract, a
-shared part or a family's abstraction only under ADR-0035's two conditions, with evidence;
-the `git log -L` history question), how to record the agent's and the user's answers with
-`toki answer`, and what the report holds. Neither text names a judge or says anything about
-code sent to a language model, since no command sends any
-([ADR-0034](../decisions/0034-code-goes-only-where-the-person-running-it-names.md), decision 2),
-and both name the installed command and no path. `tests/test_messages.py` holds the three
-texts (the skill too) to what the tool does: each option they name is one its command
-takes, their answer words are the ones `toki answer` takes, and the lines they name are
-lines `toki check` prints. How to add the section is in the
+decisions 1 and 3; ADR-0044, decisions 1 to 5). Plain, it prints the section,
+`src/toki/instructions.md` (`files.instructions_text()`): what a repository puts in its
+`CLAUDE.md` or `AGENTS.md` so that its coding sessions run `toki check`, at most 25 lines. It
+says when to run the check, how long it takes, its exit codes, the outcome lines that mean it
+did not check, that the check only reports, to follow the rules printed after the findings
+(and to get them with `toki instructions --decide` when a check prints findings and none, or
+to say that the installed toki is older than the section), that what to do about each finding,
+a code change included, is the session's decision, and to report what it changed, what it
+would change and how many it kept. With `--decide` it prints the decision rules,
+`src/toki/deciding.md` (`files.decision_rules_text()`), the text `toki check` prints after its
+findings: what each line of a finding states (the `compared with` line, `proof` or `cosine
+<score> (<model>)`, `new:`, `match:` and their `base` lines, `lines:`, `proof:` and
+`company:`), how to decide each finding (keep by default; reuse, extract, a shared part or a
+family's abstraction only under ADR-0044's two conditions, with evidence; the `git log -L`
+history question), that the session acts on its decisions without asking, how to record them,
+and an answer the user volunteers, with `toki answer`, and what the report holds. Neither text
+names a judge or says anything about code sent to a language model, since no command sends any
+([ADR-0034](../decisions/0034-code-goes-only-where-the-person-running-it-names.md), decision
+2), and both name the installed command and no path. `tests/test_messages.py` holds the three
+texts (the skill too) to what the tool does: each option they name is one its command takes,
+their answer words are the ones `toki answer` takes, and the lines they name are lines `toki
+check` prints. How to add the section is in the
 [guide](../guides/checking-a-diff.md#add-the-check-to-a-repository).
 
 ## Adapters
@@ -1829,7 +1831,7 @@ not deleted after the sweep made the commit's build (null when they were, or whe
 none). `deliberate` has one count per sweep-file entry. `groups` lists every group left
 after `deliberate` and the suppression list, in queue order (`rank` order, except that a
 group the suppression list shrank keeps its place), with no verdict: the reader decides each
-(ADR-0037, decision 4). A group's `nodes` is 0 for a near-copy group. Each pair is the
+(ADR-0044, decision 7). A group's `nodes` is 0 for a near-copy group. Each pair is the
 centre and one other member, with its cosine; a member in the centre's function, or in a
 near-copy group the centre's copy group, has no pair (`group`).
 

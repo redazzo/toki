@@ -49,8 +49,8 @@ Defaults in `v6` were chosen through logged experiments with pre-registered deci
   marked `keep` reappear whenever a diff touches them.
 - **Agents still make mistakes:** In one trial, an agent consolidated a sync/async pair that
   the repo intentionally kept mirrored. In the private deployment, the agent evaluated every
-  finding but skipped showing them to the user despite instructions. Always review the
-  agent's report and log your answers.
+  finding but skipped showing them to the user despite instructions. Review the
+  changes it reports as you would any other.
 
 ## Strength of the evidence
 
@@ -59,6 +59,7 @@ Differences between arms are directional signals, not statistically proven resul
 haven't yet audited a sample of agent decisions. The four public drift findings came from an
 earlier build, though rerunning the current sweep reproduced both tested cases.
 
-For these reasons, toki stays report-only: nothing is marked safe for autonomous refactoring,
-and agents never edit without your approval. Logging verdicts with `toki answer` is how we
-gather the data to validate precision.
+toki itself stays report-only and marks nothing as safe to refactor. Your coding agent does act
+on its own decisions without asking you, and those decisions have not been audited. If that is
+too early for your repo, tell the agent in `CLAUDE.md` or `AGENTS.md`, outside the toki section,
+to ask before it changes code because of a finding.

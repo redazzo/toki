@@ -53,9 +53,9 @@ the section:
   [Configuration](configuration.md).
 - **A "Duplicate check (toki)" section in `CLAUDE.md` or `AGENTS.md`**: About 20 lines that
   tell your coding agent to run `toki check` before proposing a commit, follow the rules it
-  prints, list every finding in its report, and change nothing without your
-  approval. The rules themselves ship with toki and arrive with each check's findings, so
-  they stay current without editing your repo.
+  prints, decide what to do about each finding, code changes included, and report what it
+  changed or would change. The rules themselves ship with toki and arrive with each check's
+  findings, so they stay current without editing your repo.
 - **A Claude Code skill, `.claude/skills/toki-check/SKILL.md`** (with `CLAUDE.md` only):
   Runs the check and follows the rules it prints. It holds no rules of its own. Skip it with
   `--no-skill`.
@@ -113,13 +113,15 @@ indexes and saved runs) returns exit code `2`. The other commands exit `2` outsi
 
 Once `CLAUDE.md` or `AGENTS.md` is updated, your coding agent will run `toki check` in the
 background whenever code is ready to commit. When there are findings, the check's output ends
-with the rules, and the agent follows them: for each finding, it inspects both sides
-and their git history, decides `reuse`, `extract`, or `keep` with supporting evidence, and
-logs its decision via `toki answer`. To read the rules yourself, run
-`toki instructions --decide`.
+with the rules, and the agent follows them: for each finding, it inspects both sides and their
+git history, decides `reuse`, `extract`, or `keep` with supporting evidence, makes the change
+if one is called for, and logs its decision via `toki answer`. It doesn't ask you first; to
+require your approval, say so in the same file, outside the toki section. To read the rules
+yourself, run `toki instructions --decide`.
 
-In its final report, the agent lists every finding and asks you whether each one is a genuine
-clone. Record your own verdict (it needs `copy` or `not-copy`) with:
+In its final report, the agent lists what it changed or would change because of a finding, and
+how many it kept. You don't need to review findings, but you can record your own verdict on
+one (it needs `copy` or `not-copy`) with:
 
 ```bash
 toki answer f-3c2a copy --no-change

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-23
+updated: 2026-12-26
 owns: [open-work-register]
 ---
 
@@ -106,7 +106,7 @@ files, directories) whose functions pair off, since on the trial repository thre
 duplicated abstractions found held no pair above the proposed near-copy cut (four cases, one
 repository). The design had groups come from judged pairs within a judge-call budget;
 since [ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md) nothing judges a group, and the sweep reports every
-group left after deliberate copies and the suppression list, for its reader to decide ([ADR-0037](./decisions/0037-a-report-only-sweep-lists-copy-groups-for-a-reader-to-decide.md), decision 4).
+group left after deliberate copies and the suppression list, for its reader to decide ([ADR-0044](./decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md), decision 7).
 Language and platform knowledge comes in as pluggable facts.
 
 Step 1, the logged experiment, ran on 2026-11-30 and **failed its rule**
@@ -372,7 +372,8 @@ diff, say) runs to the end.
 - **Added:** 2026-11-24
 - **Priority:** High (ranked 2026-12-10: a precision miss whose trigger is met)
 - **Trigger to act:** phase 1's audit or a trial finds a finding whose duplication predates
-  the diff, or a rule for agents acting alone is planned (phase 3).
+  the diff, or a rule for agents acting alone is planned (met 2026-12-26:
+  [ADR-0044](./decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)).
 
 A modified function is compared whole. Under [ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md) (decision 3) a cosine finding's
 lines are both units whole, so any changed line in the unit counts (F1), and only a proven or
@@ -485,14 +486,14 @@ and it is worth measuring on the four trials' twins, which all drifted, before b
 - **Trigger to act:** phase 1 data or a trial shows sessions answering runs of sibling
   findings, or a user asks for fewer of them.
 
-Every finding is printed ([ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 4), and the instruction asks a session to
+Every finding is printed ([ADR-0044](./decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md), decision 1), and the instruction asks a session to
 decide and record each. On redis-py, which keeps hand-written sync and asyncio twins, an
 asyncio-only fix (`30bd3cf6`) printed 14 findings under the judge, all `intentional`, and a
 cluster change (`2669787b`) 8 of 9 ([redis-py trial](./records/2026/2026-12-09-redis-py-trial/README.md)).
 Each was right to say keep both, but each is a finding to read and answer. With no judge,
 the pairs it called `not_similar` are printed too, so such runs grow. Folding a new unit's
 findings against one mirrored tree into one line, or listing them after the others, would
-cut the reading without hiding them; either changes what ADR-0035, decision 4, asks of the output.
+cut the reading without hiding them; either changes what ADR-0044, decision 1, asks of the output.
 
 On TanStack Query, which keeps one hand-written adapter per framework, it recurred: 28 of 28
 findings on seven replayed commits were `intentional`, 11 of them from one react-query
@@ -507,7 +508,7 @@ The [trial repeat](../experiments/logs/2026-12-12-judge-prompt-p6-trial-repeat.m
 with each sibling in turn (preact's `useBaseQuery` came up as the `existing` candidate 8
 times, Svelte's `createBaseQuery` 8, async RESP3 `read_response` 6). [ADR-0025](./decisions/0025-families-are-facts-for-the-caller.md)
 answered this entry with one block per family; its method failed its measurement, and
-[ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md) (decision 5) lets the calling
+[ADR-0044](./decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md) (decision 2) lets the calling
 agent name the family these findings show instead, so the findings are still printed one
 per member.
 
@@ -550,7 +551,8 @@ the lines, not that they are missing.
 - **Trigger to act:** callers report too many findings under `v6`, or phase 1 data or a
   trial shows sessions answering runs of short findings `keep`.
 
-With no judge, every pair over the cut is shown ([ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decisions 4 and 10). At
+With no judge, every pair over the cut is shown ([ADR-0044](./decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md), decision 1;
+[ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 10). At
 `v6`'s 0.70, callers see every pair the judge used to read, most of which it called
 `not_similar` (564 of 639 in the four trials), and cuts above 0.70 lose real copies at once:
 re-written rules sat at 0.72-0.75 in the
@@ -596,10 +598,10 @@ here. Sessions with toki cost 61% more than sessions without it and took 2.5 tim
 - **Trigger to act:** the trial of factual findings (the last session of the effort that
   removed the judge), or the first audit of answered findings.
 
-Under [ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md) (decision 9) N1's targets, precision first, apply to what the calling
+Under [ADR-0044](./decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md) (decision 8) N1's targets, precision first, apply to what the calling
 agent decides about each finding, not to a judge's verdict, and nothing measures those
-decisions yet. `toki history` counts the user's `right` or `wrong` and the agent's decision
-per finding, but no set of findings with known answers exists to score a session against.
+decisions yet. `toki history` counts only a person's answers
+([below](#toki-history-does-not-count-what-the-coding-agents-decided-or-changed)), and no set of findings with known answers exists to score a session against.
 The [trial of factual findings](../experiments/logs/2026-12-14-phase1-facts-caller-trial.md) scored six sessions against what hono's and redis-py's
 maintainers later did (6 of 6, against 4 of 6 with judged findings): a field check on six
 cases, one run each, not a labelled set. The
@@ -627,37 +629,35 @@ rules, the section or what a finding shows against it, under a rule written firs
 2026-12-09 trial projects are development data. (This entry replaces *Verbatim copies judged
 `intentional`* and its parts, which were about the judge's prompt.)
 
-## A session can leave its findings out of the report
+<a id="a-session-can-leave-its-findings-out-of-the-report"></a>
+<a id="phase-3-has-no-gate-since-the-delivery-rule-went"></a>
+<a id="high-confidence-verdicts-are-rare"></a>
+<a id="review-the-public_api-rule-against-real-proposals"></a>
 
-- **Added:** 2026-12-18 (updated 2026-12-20)
-- **Trigger to act:** a second session that decides its findings and does not list them.
+## `toki history` does not count what the coding agents decided or changed
 
-The section and the decision rules toki prints both say to list every finding in the
-report, with the decision and its evidence, and to ask the user whether each is right. In the
-[first use without the judge](./records/2026/2026-12-16-first-use-without-the-judge.md) the session
-recorded `keep` for all 35 findings, and its report said only that the checks found no copies
-worth merging. So the user had nothing to answer, and none of the 35 was read by a person
-until they asked to see 11 of them two days later: N1's figures get no data, and a wrong
-`keep` goes unseen. The user had asked not to be
-asked to validate anything overnight, so this may be one session's reading of that. Two ways to
-go: say in the text that a session working unattended still lists the findings, in its last
-report; or shorten what it must list when every decision is `keep`, since 35 entries with
-evidence is a lot to read ([More findings to read under `v6`](#more-findings-to-read-under-v6)).
+- **Priority:** High
+- **Added:** 2026-12-26
+- **Trigger to act:** before the first audit of agents' decisions, or the first change made
+  for a finding that is reverted.
 
-The second trigger, a change to the text, fired on 2026-12-20, when the rules moved out of the
-section into toki's output
-([ADR-0042](./decisions/0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md)).
-Its [working check](../experiments/logs/2026-12-20-phase1-rules-working-check.md) counted
-the listing: all eight sessions listed every finding shown (4 to 38 a session), with its
-decision. They were headless sessions told to report, not unattended work after a request
-to stay quiet, so the entry stays open on the first trigger.
+Since [ADR-0044](./decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)
+coding agents act on findings without the user's yes, and the user is not asked to answer
+them. `toki history` still counts only a person's answers, so under normal use its `answered`,
+`real copies` and `led to an approved change` stay near nothing, while the agents' decisions
+(`llm` in `answers.json`) are saved and counted nowhere. Whether the agent made the change is
+not saved at all: `toki answer --agent` takes only `--decision` and `--evidence`. Count the
+decisions by kind, let `--agent` take `--changed`, and list the `reuse` and `extract` decisions
+for an audit to sample. (This entry replaces *A session can leave its findings out of the
+report*, since a report no longer lists every finding, and *Phase 3 has no gate since the
+delivery rule went*, which ADR-0044 settled.)
 
 ## No agent panel's answers have been checked against a person's
 
 - **Priority:** Medium
 - **Added:** 2026-12-17
 - **Trigger to act:** before a second panel audit is counted, or before any figure from one
-  is used at N1's phase 3 gate.
+  is used to judge N1's 90% goal.
 
 [ADR-0041](./decisions/0041-precision-audits-by-a-person-or-an-agent-panel.md) (decision 1) lets an agent panel audit
 precision in place of a person. Its one panel so far, the
@@ -1646,7 +1646,8 @@ lit-query's controllers. The cause on re-auth and `scan_iter` is still unchecked
 - **Trigger to act:** a trial's or a user's reading shows a session missing a family of
   copies that it could not have seen from `toki check`'s findings, more than once.
 
-[ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md) (decisions 5 and 7) leaves families
+[ADR-0044](./decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md) (decision 2) and
+[ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md) (decision 7) leave families
 to the calling agent, which reads them from the findings; ADR-0026 removed the families stage
 that ADR-0025 had built. That stage failed its measurement (stage 4 of the [abstractions
 design](./backlog/abstractions-design.md#stage-4--run-families-as-facts),
@@ -1670,8 +1671,8 @@ record](./records/2026/2026-12-13-families-as-facts.md#the-trials-under-the-fami
 gave one two-member finding or none. Re-running the redis-py #4739 session (13 findings, 7
 families by the removed stage) under the new text would test it on a family of three or
 more. And `toki answer` records one finding with `reuse|extract|keep`, so a family proposal
-lives only in a session's report: `toki history` cannot count proposals, or the user's yes or
-no to them, and the trigger of the entry above depends on someone reading reports. A way to
+lives only in a session's report: `toki history` cannot count proposals, or whether they were
+made, and the trigger of the entry above depends on someone reading reports. A way to
 record a proposal (its members' finding ids, the decision, the user's answer) would make it
 countable.
 
@@ -2432,7 +2433,8 @@ under `normalised`. F10's drift rule may need rewording. See
 
 - **Added:** 2026-11-26
 - **Trigger to act:** an audit of phase 1 logs or a trial shows a pair the user decided to
-  keep raised again run after run, or phase 3 (agents acting alone) is planned.
+  keep raised again run after run, or agents acting alone is planned (met 2026-12-26:
+  [ADR-0044](./decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)).
 
 F10 keeps pairs a person decided to keep, and pairs reverted or failing tests twice, from
 being raised again. `suppress` (`src/toki/stages/suppress.py`) reads the list and
@@ -2560,23 +2562,6 @@ the triggers fires.
 F13 (per-function test coverage as a signal) was out of scope for phase 0. Nothing reads
 coverage data today; it would enter through a new port and an adapter for the coverage
 format.
-
-<a id="high-confidence-verdicts-are-rare"></a>
-<a id="review-the-public_api-rule-against-real-proposals"></a>
-
-## Phase 3 has no gate since the delivery rule went
-
-- **Added:** 2026-12-14
-- **Trigger to act:** phase 3 (agents acting on a finding alone) is planned.
-
-The spec's phase 3 let an agent act on a finding without asking, under the delivery rule,
-which read the judge's verdict and confidence. [ADR-0027](./decisions/0027-findings-are-facts-and-the-caller-decides.md) (decision 5) removed both, so
-nothing now marks a finding as safe to act on alone, and no agent does. A new rule (on
-proofs only, say, or on the caller's measured decisions) needs its own ADR, measured first
-under N1. (This entry replaces *High-confidence verdicts are rare*, which asked whether the
-judge gave `high` confidence often enough for that rule, and *Review the `public_api` rule
-against real proposals*, whose rule went with it; its note on merged ranges is now under
-[Score a merged finding by its group's best cosine](#score-a-merged-finding-by-its-groups-best-cosine).)
 
 ## Choose the module map setting from phase 1
 

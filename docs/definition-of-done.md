@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-22
+updated: 2026-12-26
 owns: [definition-of-done]
 ---
 
@@ -225,15 +225,15 @@ These affect daily use, so they come first once sections 1 to 3 are ticked.
 
 Each of these is a later improvement or a separate choice. None of them holds up done. This
 page does not change the
-[spec](./specifications/toki-diff-driven-similar-function-detection.md): its gates still
-apply before an agent may act on findings alone.
+[spec](./specifications/toki-diff-driven-similar-function-detection.md).
 
-- **Acting without a person's approval.** The original plan has toki's findings acted on
-  by the coding agent alone. That needs more: knowing which functions tests cover
+- **Safeguards for acting without a person's approval.** Since 2026-12-26 the coding agent
+  acts on findings alone, by the user's decision
+  ([ADR-0044](./decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)).
+  What would make that safer is still to come: knowing which functions tests cover
   ([backlog](./backlog.md#per-function-coverage)), remembering which pairs to leave alone
-  ([backlog](./backlog.md#nothing-writes-the-suppression-list)), and 9 in 10 of the
-  agent's decisions on findings being right, measured by an audit, and a rule of its own
-  ([ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 8; [ADR-0041](./decisions/0041-precision-audits-by-a-person-or-an-agent-panel.md), decision 5). It is a separate decision to take once toki is in daily use.
+  ([backlog](./backlog.md#nothing-writes-the-suppression-list)), and an audit showing that
+  9 in 10 of the agent's decisions are right.
 - **A formal audit of 100 findings.** The
   [spec](./specifications/toki-diff-driven-similar-function-detection.md) asks for one
   before the report-only stage counts as passed. Keep reading findings as they come; section

@@ -58,7 +58,7 @@ run its own config version. Run it on every arm and dataset that bears on the qu
 `--sample N --seed S` runs a stratified sample, the same one for every arm with the same
 seed. A run gives recall and ranking; nothing judges its findings, so precision comes from
 the calling agent's decisions, which a trial measures
-([ADR-0035](../decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 9). An
+([ADR-0044](../decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md), decision 8). An
 entry that judged is re-run from the tag `judge-final`
 ([experiments/README.md](../../experiments/README.md#entries-that-judged)).
 

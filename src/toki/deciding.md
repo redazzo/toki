@@ -34,7 +34,7 @@ starts at a commit adding the whole range (a moved file, or a shallow clone:
 `git rev-parse --is-shallow-repository` prints `true`) shows nothing either way: say that the
 question is not verified, not that the code never drifted.
 
-- Recommend reuse or extract only when both hold, with evidence (file and line), for the
+- Choose reuse or extract only when both hold, with evidence (file and line), for the
   two sides or, as below, for a part of each: (1) the two sides implement the same rule or
   behaviour, so that changing one and forgetting the other would make the program wrong or
   inconsistent; name that failure; and (2) both sides can import the shared code, and you
@@ -44,8 +44,8 @@ question is not verified, not that the code never drifted.
   boilerplate that has never drifted (a guard, an error check, a request wrapper, a handler
   skeleton), or what stops sharing. "They are separate parts" is not enough.
 - Decide each finding on its pair. When the two sides do different jobs but a part of each
-  (a step, a loop, a run of statements) does the same one, you may recommend extracting that
-  part, when (1) and (2) hold for the part: name the failure that changing it on one side and
+  (a step, a loop, a run of statements) does the same one, you may extract that part, when
+  (1) and (2) hold for the part: name the failure that changing it on one side and
   not the other would cause, and say where both sides would import it from and what would
   change. Record it as `extract`, with the part's lines on both sides in your evidence. A
   common part that is boilerplate, as above, stays. Other copies are for **Families** below.
@@ -55,15 +55,14 @@ question is not verified, not that the code never drifted.
 **Families.** Several findings, or a large `company:`, can point at one family of copies:
 one function written once per framework, per client (sync and async), or per adapter. toki
 does not list families; when the findings show you one, look for its other members in the
-repository. After you have decided each finding, you may propose one abstraction for the
+repository. After you have decided each finding, you may make one abstraction for the
 family, but only when both hold, with evidence (file and line), as for a pair: (1) changing
 one member and forgetting another would make the program wrong or inconsistent; name that
 failure; and (2) every member can import the shared code. List the members, and say from
 `git log -L` on each whether one was changed without the others, then or later. In a large
 family you may read only some members: say which you did not read. Members that do one job
 in different ways (another router, an adapter with its own algorithm) are siblings, not
-copies: leave them out. Keeping the copies is the default. Put the proposal in your report
-and ask; make no change for a family in this session unless the user says so.
+copies: leave them out. Keeping the copies is the default.
 
 Record your decision for each finding as soon as you make it:
 
@@ -71,26 +70,32 @@ Record your decision for each finding as soon as you make it:
 toki answer <finding> --agent --decision reuse|extract|keep --evidence "<file:line, and why>"
 ```
 
-**Report, ask, and record the user's answer.** List every finding in your report with your
-decision and its evidence, or "none", and ask the user of each: is it a real copy or
-re-write, whether or not it is worth changing? Ask it in those words, not "is each right?",
-which reads as "is your decision right?". Change nothing
-because of a finding without the user's yes. Record only what the user said, in their words:
+**Act on your decisions.** They are yours to make and to act on: toki asks for no one's yes.
+Whether to make the change a `reuse`, an `extract` or a family calls for, now or later, and
+whether to ask anyone first, is your judgement. What the user has told you, and this
+repository's own rules on changes, tests, commits and merges, hold for it as for any other
+change. After a change, run the tests that cover what it touched: if you cannot make them
+pass, undo it, and if no test covers it, say so.
+
+**Report what came of it.** List each finding you changed code for, and each `reuse`,
+`extract` or family you chose and did not make, with its evidence (and why not), then the
+number you kept, or "none" when the check showed no finding. Do not list the kept ones, and
+do not ask the user to go through the findings: your evidence for each is in the saved run.
+
+If the user says of their own accord whether a finding is a real copy or re-write, record
+only what they said, in their words:
 
 ```bash
 toki answer <finding> copy|not-copy [--changed|--no-change] [--decision reuse|extract|keep] [--note "<their words>"]
 ```
 
-`copy` or `not-copy` is their answer to whether it is a real copy, and `toki answer` needs
-one: if they have not given it, ask, and record their answer once they do. An answer such as
-"agree" or "all right" says what they think of your decisions, not whether each is a copy:
-ask which they mean before you record it. `--changed` or
-`--no-change` is their yes or no to a change it led to; `--decision` and `--note` only if they
-gave them; add `--planted` only if they say the copy was a test. Leave out each of these they
-have not answered: an answer given again keeps what it leaves out and changes what it gives.
+`copy` or `not-copy` is their word on whether it is a real copy, not on whether your decision
+was right. `--changed` or `--no-change` says whether they approved a change it led to; add
+`--planted` only if they say the copy was a test. Leave out what they have not said: an
+answer given again keeps what it leaves out and changes what it gives.
+
 If the check was given `-C` or `--home`, give `toki answer` the same, so that it finds the
 check's saved run. It writes into the latest saved run that showed the finding, so run it
 even after a fix made the finding go away; it accepts the start of an id when no other
-finding's id starts so. `toki history` counts the user's answers. Saved runs quote this
-repository's code and are kept outside it: never copy a saved run, or text from one, into a
-repository.
+finding's id starts so. Saved runs quote this repository's code and are kept outside it:
+never copy a saved run, or text from one, into a repository.

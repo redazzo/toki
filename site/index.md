@@ -19,7 +19,7 @@ reviewers rarely spot the original since it isn't in the diff. Over time, these 
 toki detects these clones and reports them as verifiable facts: the exact locations of both
 implementations, plus either their cosine similarity in embedding space or a hash proof of
 duplication. toki leaves the refactoring decision to your coding agent—which has full access
-to the repo and its git history—and nothing changes without your approval.
+to the repo and its git history, and makes the change when one is warranted.
 
 [Get started](getting-started.md){ .md-button .md-button--primary }
 [View on GitHub](https://github.com/redazzo/toki){ .md-button }
@@ -120,6 +120,6 @@ We evaluated toki on several public repos and deployed it on one private repo. S
 ## Status
 
 toki supports **TypeScript** and **Python** on Linux and other POSIX systems. It is currently
-report-only: it emits findings and logs decisions so you can validate precision before
-allowing autonomous refactors. Current release: **0.10.0**. Open source under the
+report-only: it emits findings and logs decisions, and your coding agent decides what to
+change. Current release: **0.10.0**. Open source under the
 [MIT License](https://github.com/redazzo/toki/blob/main/LICENSE).

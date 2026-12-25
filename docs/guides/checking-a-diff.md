@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-22
+updated: 2026-12-26
 ---
 
 # Check a diff for duplicated code
@@ -101,7 +101,7 @@ The first line printed says what happened:
 Warnings follow, each on a line starting `toki check: warning:`, then where the run was
 saved, and, when it showed a finding, the rules: what each line of a finding
 states, how to decide it (keep both by default; reuse or extract only on evidence), how to
-record the decision and the user's answer with `toki answer`
+act on it and record it with `toki answer`
 ([below](#record-and-count-the-answers)), and what the report holds. They come with the
 installed toki, so they are as new as the tool; `toki instructions --decide` prints them
 alone
@@ -151,14 +151,16 @@ what a run folder holds, in the
 
 ### Record and count the answers
 
-Each finding asks two kinds of answer. The coding agent records its decision, with evidence:
+The coding agent decides each finding, makes any change it calls for without asking
+([ADR-0044](../decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)), and records its decision, with evidence:
 
 ```bash
 toki answer f-3c2a --agent --decision keep --evidence 'src/cart.ts:12 rounds; src/order.ts:30 does not'
 ```
 
 `--decision` is `reuse` (call the existing code), `extract` (move one implementation where
-both can use it) or `keep` (keep both). The user's answer is recorded in their words only:
+both can use it) or `keep` (keep both). No one has to review the findings, but you
+may answer any of them, and only your own words are recorded as your answer:
 
 ```bash
 toki answer f-3c2a copy --changed
@@ -184,14 +186,16 @@ toki history
 ```
 
 It checks nothing. It counts the runs saved under the config's version and overrides
-(`--config` names another), as the definition of done asks, and lists each finding not yet
-read. Runs saved under another config are named, not counted: after `toki setup` writes a
-`.toki/config.toml` with `source_roots`, earlier runs (made under plain `v6`) count under
-`v6`, so `toki history --config v6` shows them. What it counts is in the
-[pipeline reference](../reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy).
-The report holds no code and no finding's text: of a private repository's report, copy only
-the counts into this repository
-([ADR-0034](../decisions/0034-code-goes-only-where-the-person-running-it-names.md), decisions 8 and 9).
+(`--config` names another), as the definition of done asks, and `--json` lists each finding no
+person answered (`not_yet_read`). Runs saved under another config are named, not counted:
+after `toki setup` writes a `.toki/config.toml` with `source_roots`, earlier runs (made under
+plain `v6`) count under `v6`, so `toki history --config v6` shows them. What it counts is in
+the [pipeline
+reference](../reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy). The report
+holds no code and no finding's text: of a private repository's report, copy only the counts
+into this repository
+([ADR-0034](../decisions/0034-code-goes-only-where-the-person-running-it-names.md), decisions
+8 and 9).
 
 Three things it cannot see, to check by hand: whether a coding session was held up by a failure
 that saved no run; whether a user answer is the user's own word; and a test session whose
@@ -218,14 +222,15 @@ asking before it writes:
 - the toki section of `CLAUDE.md` or `AGENTS.md` — the text `toki instructions` prints,
   about 20 lines: when a session runs the check, that it only reports, to follow the
   rules the check prints after its findings (and to run `toki instructions
-  --decide` when a check prints findings and no rules), to list every finding in its
-  report, and to change nothing without the user's yes. The rules themselves are not in
+  --decide` when a check prints findings and no rules), that what to do about a finding,
+  a code change included, is the session's own decision, and to report what it changed or
+  would change and how many it kept. The rules themselves are not in
   it: they come from the installed toki with each check. A toki section already there is
   replaced with the current one, never added twice, so run `toki setup` again to take a
   newer toki's text.
 - with `CLAUDE.md` only, the skill `.claude/skills/toki-check/SKILL.md`, which a Claude
   Code session can open when its branch changes code and a commit is near: start `toki
-  check`, follow the rules it prints, record and list each finding, ask the user. It holds
+  check`, follow the rules it prints, record each decision, report what came of it. It holds
   no decision rule, and it does not replace the section. The file is toki's whole: one that
   differs from the installed toki's text is replaced. `--no-skill` leaves it out; with
   `AGENTS.md` it is never offered.

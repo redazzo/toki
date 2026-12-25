@@ -88,7 +88,9 @@ No. toki relies on `flock` for file locking and requires Linux or another POSIX 
 No. `toki check` and `toki sweep` are strictly report-only. In your repo, only `toki setup`
 writes files: it asks before each one, unless you give `--yes`. (`toki sweep --out FILE`
 writes the report file you name.) Everything else toki writes goes in its home, outside
-your repo. Agents following the toki section won't edit anything without your approval.
+your repo. toki itself never edits code, but a coding agent following the toki
+section may: it decides each finding and makes the change without asking. To require your
+approval, say so in `CLAUDE.md` or `AGENTS.md`, outside the toki section.
 
 ## How much disk does toki use, and how do I clean up?
 

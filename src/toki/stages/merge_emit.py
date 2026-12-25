@@ -20,7 +20,7 @@ Pairs become findings, facts only (ADR-0035, decision 2), in three steps:
    `pipeline.py` passes the module map: the F14 fallback (each file's top-level source
    directory) or one read from the repository.
 
-Every finding goes to the caller, which decides it (ADR-0035, decision 4), so each is logged
+Every finding goes to the caller, which decides it (ADR-0044, decision 1), so each is logged
 as one `delivered` outcome event (F12), with both units' modules. A dropped pair is logged as
 a `dropped_by_guardrail` event naming the check.
 """

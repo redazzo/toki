@@ -16,8 +16,10 @@ the command line (`toki setup`, `status`, `check`, `answer`, `history`, `sweep`,
 ([phase 0 record](./docs/records/2026/2026-11-21-phase-0-prototype-and-benchmark/README.md)).
 Hash proof came after it
 ([ADR-0036](./docs/decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md)), and the LLM judge
-that classified each pair was removed: a finding states facts and the agent decides it
-([ADR-0035](./docs/decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md)).
+that classified each pair was removed: a finding states facts
+([ADR-0035](./docs/decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md)), and
+the agent decides it and acts on it without asking
+([ADR-0044](./docs/decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)).
 `src/toki/configs/v6.toml` is the configuration to run.
 A report-only trial on one repository has run ahead of phase 1
 ([first-use record](./docs/records/2026/2026-11-25-first-use-with-yotamake.md)).
@@ -75,7 +77,7 @@ toki setup                          # once per repository: write .toki/config.to
 toki status                         # what is set up, and the fix for what is not
 toki check                          # check the work on your branch, committed or not
 toki check --commits HEAD~1..HEAD   # check the last commit against the one before it
-toki answer <finding> copy          # record your answer to a finding
+toki answer <finding> copy          # record your own answer to a finding (optional)
 toki history                        # count the answers over the saved runs
 toki sweep                          # report copies and near copies across HEAD
 ```
@@ -91,17 +93,17 @@ The everyday commands:
   model weights, each problem with its fix. It calls no model.
 - `toki check` checks the work on your branch, committed or not (or, with `--commits A..B`,
   commit B against commit A), against the commit where the branch left the main branch. It
-  makes that commit's index first when there is none, prints the findings (each with
-  `proof` or its cosine and embedding model, and both sides' places) and saves the
-  run in the repository's own folder in toki's home, the folder outside the repository
-  where toki keeps indexes and saved runs (`--home`, else `TOKI_HOME`, else
-  `$XDG_DATA_HOME/toki`, else `~/.local/share/toki`). Saved runs are kept until you delete
-  them; how the home grows, and how to remove toki from a repository or wholly, are in
-  [checking a diff](./docs/guides/checking-a-diff.md#what-a-run-saves) and
-  [installing toki](./docs/guides/installing-toki.md#undo-it). When it shows a finding it
-  ends with the rules, how the coding agent decides and records each one. It is report-only:
-  if it errors or runs out of time it still exits 0, and prints what it was doing, the
-  reason and the fix.
+  makes that commit's index first when there is none, prints the findings (each with `proof`
+  or its cosine and embedding model, and both sides' places) and saves the run in the
+  repository's own folder in toki's home, the folder outside the repository where toki keeps
+  indexes and saved runs (`--home`, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else
+  `~/.local/share/toki`). Saved runs are kept until you delete them; how the home grows, and
+  how to remove toki from a repository or wholly, are in [checking a
+  diff](./docs/guides/checking-a-diff.md#what-a-run-saves) and [installing
+  toki](./docs/guides/installing-toki.md#undo-it). When it shows a finding it ends with the
+  rules, how the coding agent decides, acts on and records each one. toki itself is
+  report-only: if it errors or runs out of time it still exits 0, and prints what it was
+  doing, the reason and the fix.
 - `toki answer` records the coding agent's or your answer to a finding in its saved run;
   `toki history` counts those answers over the runs.
 - `toki sweep` lists the copies and near copies already in a whole commit, report-only

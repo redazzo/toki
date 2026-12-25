@@ -6,7 +6,9 @@ status: current
 
 # ADR-0037: A report-only `toki sweep` lists a commit's copy and near-copy groups as leads, and its reader decides each one
 
-- **Status:** Accepted (2026-12-20), on the user's approval of the rationalisation plan
+- **Status:** Superseded in part by [ADR-0044](./0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)
+  (decision 4, and the invariant on acting without the user; 2026-12-26); its other
+  decisions in force. Accepted (2026-12-20), on the user's approval of the rationalisation plan
   that day and of its decision D2 (tuned values move out of ADRs). Written under autopilot;
   the user reads the text in the effort's report, and the merge answer is the acceptance.
 - **Date:** 2026-12-20

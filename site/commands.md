@@ -109,7 +109,7 @@ toki answer f-3c2a --agent --decision keep --evidence 'src/cart.ts:14 rounds hal
 Valid `--decision` values are `reuse` (call the existing code), `extract` (move shared logic
 to a common module), or `keep` (leave both as-is).
 
-You record your own verdict separately:
+You can record your own verdict separately; nothing waits for it:
 
 ```bash
 toki answer f-3c2a copy --changed
@@ -138,7 +138,7 @@ toki history --config v1
 
 Aggregates all saved `toki check` runs for the current repo and config: total runs (and how
 many failed), branches, findings shown, and how many you answered, marked `copy`, and acted
-on. Also lists any unanswered findings with the run that last surfaced them. Read-only and
+on. `--json` also lists the findings you haven't answered. Read-only and
 prints no source code. Runs from other configs are listed by name but excluded from counts:
 after `toki setup` writes a config naming your `source_roots`, earlier runs made under plain
 `v6` are counted by `toki history --config v6`.
