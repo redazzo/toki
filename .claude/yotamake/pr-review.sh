@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Review a pull request with the model and effort the project pins, and post the review.
 #
-#   .claude/yotamake/pr-review.sh <pr-number> [--final]
+#   .claude/yotamake/pr-review.sh <pr-number> [--final] [--again]
 #
 # Harness-owned: the installer refreshes it. Run it from the pull request's branch,
 # checked out at the pull request's head. It needs `gh` (signed in, allowed to comment)
@@ -9,7 +9,9 @@
 #
 # The pin is pr-review-model and pr-review-effort in .claude/yotamake/project.conf,
 # copies of the CLAUDE.md line "Pull request review" (ADR-0008). With no model, or
-# `none`, the script does nothing and exits 0.
+# `none`, the script does nothing and exits 0. Each run stops at a spend cap:
+# pr-review-budget there, in dollars, or 15. model-run.sh, beside this file, reads these
+# and starts the runs.
 #
 # Two fresh `claude -p` runs, each with the pinned model and effort and only the tools
 # it needs:
@@ -19,19 +21,27 @@
 # repository's owners, members, collaborators and bots, and the summary is marked as
 # the final review. At most two reviews per pull request: a first, then one final.
 #
-# Fails loudly: exits non-zero when a run fails, returns nothing to post, or used a
-# model other than the pin, and when the summary is not posted (ADR-0014).
+# With autonomy pr in project.conf, nobody is asked before a repeat, so each start is noted in
+# yotamake-pr-reviews in the git directory, by pull request number. After three for one pull
+# request (a first review, one repeat, a final one), another needs --again, which Claude gives
+# only after the user's yes.
+#
+# Fails loudly: exits non-zero when a run fails, hits its cap, returns nothing to post, or
+# used a model other than the pin, and when the summary is not posted (ADR-0022).
 
 set -euo pipefail
 
-die() { echo "pr-review: $*" >&2; exit 1; }
-usage() { echo "usage: $0 <pr-number> [--final]" >&2; exit 2; }
+me=pr-review
+die() { echo "$me: $*" >&2; exit 1; }
+usage() { echo "usage: $0 <pr-number> [--final] [--again]" >&2; exit 2; }
 
 pr=""
 kind=first
+again=""
 for arg in "$@"; do
     case "$arg" in
         --final) kind=final ;;
+        --again) again=1 ;;
         *[!0-9]* | "") usage ;;
         *) [[ -z "$pr" ]] || usage; pr=$arg ;;
     esac
@@ -41,26 +51,29 @@ done
 root=$(git rev-parse --show-toplevel 2>/dev/null) || die "not in a git repository"
 cd "$root"
 
-fact() {
-    awk -v k="$1" '{ sub(/#.*/, "") } $1 == k && NF == 2 { print $2; exit }' \
-        .claude/yotamake/project.conf 2>/dev/null
-}
-model=$(fact pr-review-model)
-effort=$(fact pr-review-effort)
-if [[ -z "$model" || "$model" == none ]]; then
+lib=.claude/yotamake/model-run.sh
+[[ -f "$lib" ]] || die "$lib is missing, so nothing ran. Run the harness installer again to restore it"
+. "$lib"
+if ! model_pin pr-review 15; then
     echo "pr-review: off. Set the \"Pull request review\" line in CLAUDE.md and pr-review-model in .claude/yotamake/project.conf to turn it on."
     exit 0
 fi
-case "$effort" in
-    low | medium | high | xhigh | max) ;;
-    *) die "pr-review-effort in .claude/yotamake/project.conf is '${effort}'; use low, medium, high, xhigh or max" ;;
-esac
 for tool in gh claude node; do
     command -v "$tool" >/dev/null || die "needs $tool on the PATH"
 done
 
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+# The starts of all worktrees are in one file, a line for each: the number, the kind, the time.
+starts=""
+if [[ "$(fact autonomy)" == pr ]]; then
+    starts=$(git rev-parse --git-common-dir)/yotamake-pr-reviews
+    used=0
+    [[ ! -e "$starts" ]] || used=$(awk -v pr="$pr" '$1 == pr { n++ } END { print n + 0 }' "$starts") ||
+        die "cannot read $starts, so the reviews started are not known and nothing ran"
+    [[ "$used" -lt 3 || -n "$again" ]] ||
+        die "three reviews of pull request #$pr were started already, so nothing ran. Ask the user; after their yes, --again starts one more"
+fi
+
+work_folder "the review is not complete"
 
 # get <api path> <out file>: GET every page of a list into one JSON array.
 get() {
@@ -111,43 +124,25 @@ case "$kind:$reached" in
     final:final) die "pull request #$pr already had its final review; there is no third" ;;
 esac
 
-# No run edits files, commits, pushes, merges, approves or closes. gh api stays allowed:
-# the code review posts its comments with it.
-denied=(Edit Write NotebookEdit "Bash(git push:*)" "Bash(git commit:*)" "Bash(gh pr merge:*)"
-        "Bash(gh pr review:*)" "Bash(gh pr close:*)")
+# The runs read the repository and change nothing in it. The denied git commands are needed too:
+# a run also gets what the project's own settings allow, such as git switch. gh api stays
+# allowed: the code review posts its comments with it.
+reads=("Bash(gh:*)" "Bash(git diff:*)" "Bash(git log:*)" "Bash(git show:*)" "Bash(git status:*)"
+       "Bash(git blame:*)" "Bash(git grep:*)" "Bash(git ls-files:*)" "Bash(git cat-file:*)"
+       "Bash(git merge-base:*)" "Bash(git rev-parse:*)" Read Grep Glob)
+denied=(Edit Write NotebookEdit "Bash(git push:*)" "Bash(git commit:*)" "Bash(git checkout:*)"
+        "Bash(git switch:*)" "Bash(git restore:*)" "Bash(git reset:*)" "Bash(git stash:*)"
+        "Bash(git clean:*)" "Bash(git add:*)" "Bash(git branch:*)" "Bash(git pull:*)"
+        "Bash(git merge:*)" "Bash(git rebase:*)" "Bash(git tag:*)" "Bash(gh pr merge:*)" "Bash(gh pr review:*)" "Bash(gh pr close:*)")
 
-# run <name> <tool>...: run claude -p on the prompt in $tmp/<name>.prompt, check the result,
-# and leave its text in $tmp/<name>.txt.
-run() {
-    local name=$1 status=0
-    shift
-    claude -p --model "$model" --effort "$effort" --output-format json \
-        --no-session-persistence --allowedTools "$@" --disallowedTools "${denied[@]}" \
-        < "$tmp/$name.prompt" > "$tmp/$name.json" || status=$?
-    node -e '
-        const fs = require("fs");
-        const [file, model, name, status, out] = process.argv.slice(1);
-        let r;
-        try { r = JSON.parse(fs.readFileSync(file, "utf8")); }
-        catch { console.error(`pr-review: the ${name} run gave no result (exit ${status})`); process.exit(1); }
-        if (r.is_error || r.subtype !== "success" || status !== "0") {
-            console.error(`pr-review: the ${name} run failed (exit ${status}, ${r.subtype}): ${String(r.result || "").slice(0, 500)}`);
-            process.exit(1);
-        }
-        const models = Object.keys(r.modelUsage || {});
-        if (!models.length || models.some((m) => m !== model)) {
-            console.error(`pr-review: the ${name} run used ${models.join(", ") || "no model it reported"}, not only the pin ${model}. Pin the full model ID, as these names show it, not an alias.`);
-            process.exit(1);
-        }
-        fs.writeFileSync(out, String(r.result || "").trim());
-        const cost = typeof r.total_cost_usd === "number" ? `$${r.total_cost_usd.toFixed(2)}` : "cost unknown";
-        console.log(`pr-review: ${name} run done, ${model}, ${cost}`);
-    ' "$tmp/$name.json" "$model" "$name" "$status" "$tmp/$name.txt" || exit 1
-}
+if [[ -n "$starts" ]]; then
+    printf '%s\t%s\t%s\n' "$pr" "$kind" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$starts" ||
+        die "could not write $starts, so nothing ran"
+fi
 
 # 1. The code review posts its findings as inline comments.
 printf '/code-review %s --comment %s\n' "$effort" "$pr" > "$tmp/code.prompt"
-run code "Bash(gh:*)" "Bash(git:*)" Read Grep Glob Agent Skill
+model_run code --allowedTools "${reads[@]}" Agent Skill --disallowedTools "${denied[@]}" || exit 1
 inline=$(( $(pull d.review_comments) - before ))
 
 # 2. The broad review returns text; this script posts it.
@@ -185,7 +180,7 @@ if [[ "$kind" == final ]]; then
         process.stdout.write(out.join("\n"));
     ' "$tmp/inline.json" "$tmp/issue.json" >> "$tmp/broad.prompt"
 fi
-run broad "Bash(gh:*)" "Bash(git:*)" Read Grep Glob
+model_run broad --allowedTools "${reads[@]}" --disallowedTools "${denied[@]}" || exit 1
 [[ -s "$tmp/broad.txt" ]] || die "the broad review returned no text; nothing posted"
 
 # The summary comment, marked so the next run knows this review happened.

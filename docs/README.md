@@ -23,6 +23,12 @@ it records a decision that was actually taken. A reference doc beats a record be
 record is a snapshot of a day that has passed. Where a record contradicts today's system, the
 record is not wrong, it is history.
 
+**Requirements sit outside that order.** The order says what the system does today. A
+requirement says what must stay true, however the system is built. They are the N and F
+requirements in the
+[spec](./specifications/toki-diff-driven-similar-function-detection.md). When the code
+breaks a requirement, the code is wrong. Only the user adds, changes or drops one.
+
 Every subject has **one** document that owns it (the table below). Anything else that
 mentions the subject links here rather than restating it. Two documents explaining the same
 thing is a bug in the docs.
@@ -42,7 +48,8 @@ requirements and the ADRs are how they play out in one place.
 
 ## Reference
 
-How the system works today. If one of these disagrees with the code, the doc is wrong.
+How the system works today. If one of these disagrees with the code, the doc is wrong. The
+requirements in the spec are the exception (see above).
 
 | Document | Owns |
 |---|---|
@@ -135,6 +142,7 @@ earns it.
 ## Adding a document
 
 1. **Decide the kind.** How something works → `reference/`. How to do something → `guides/`.
+   What must stay true, however it is built → a requirement in the spec, with the user's yes.
    A choice that constrains future work → `decisions/`. Work you did → `records/`. Something
    that needs doing → an entry in `backlog.md`. A broad approach that guides design is not a
    new document: it goes in [`principles.md`](./principles.md), which owns them.

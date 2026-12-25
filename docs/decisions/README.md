@@ -9,6 +9,11 @@ trade-offs accepted, so future contributors can see which invariants are deliber
 migrating data, or breaking callers. A local implementation choice belongs in a record, not
 here. Ask the user before writing one.
 
+**Requirements go elsewhere.** What must stay true, however the system is built, is an N or F
+requirement in the [spec](../specifications/toki-diff-driven-similar-function-detection.md). An
+ADR holds a choice between ways to meet it: its Context cites the requirements it serves by ID,
+and does not restate them.
+
 ## Status legend
 
 - **Accepted** — in force; the system is built this way today.
