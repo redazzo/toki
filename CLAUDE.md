@@ -150,9 +150,10 @@ behaviour.
 - **Commits:** Conventional Commits, `type(scope): summary`.
 - **Integration:** push and open a pull request against `main` on `origin`
   (`github.com/redazzo/toki`, public).
-- **Autonomy:** `ask`: Claude asks again before it commits, pushes or merges. With `pr` instead, one
-  approval, the user's yes to a plan or their request for a single-session change, covers that
-  work's commits, the push of its branch and its pull request. The user merges. `pr` works only
+- **Autonomy:** `pr`: one approval, the user's yes to a plan or their request for a
+  single-session change, covers that work's commits, the push of its branch and its pull
+  request. The user merges, and a push to `main` still needs its own yes. With `ask` instead,
+  Claude asks again before it commits, pushes or merges. `pr` works only
   where **Integration** says to open a pull request. `autonomy` in
   `.claude/yotamake/project.conf` copies this line; change both together, then run the harness
   installer again (`/yotamake:setup`), which adds or removes the `ask` rule for `git push`.
@@ -199,12 +200,13 @@ this next month?" An endpoint for a single use is permanent attack surface.
 survives `/clear`: git-ignored under `.scratchpad/`, or committed under `.sessions/` in an
 ephemeral environment. See the `yotamake:multi-session` skill.
 
-**Stop points are enforced.** `.claude/settings.json` puts `git merge`, `push`, `rebase`,
-`reset --hard` and `tag` under `ask`, so Claude Code asks before each one. With
-`Autonomy: pr` there is no such rule for `push`: a hook, `.claude/yotamake/push-guard.sh`, asks
-about every push but a plain one of the approved branch, so push in a Bash call of its own.
+**Stop points are enforced.** `.claude/settings.json` puts `git merge`, `rebase`,
+`reset --hard` and `tag` under `ask`, so Claude Code asks before each one. At
+`Autonomy: pr` it has no such rule for `push`: a hook, `.claude/yotamake/push-guard.sh`, asks
+about every push but a plain one of the approved branch, and about `gh pr merge`, so push in a
+Bash call of its own. With `Autonomy: ask` the installer puts `push` under `ask` too.
 `git commit` is
-under `allow`: the skill asks the user first, and the plugin's commit gate refuses a commit
+under `allow`: the skill asks the user first (at `Autonomy: pr` the one approval covers it), and the plugin's commit gate refuses a commit
 until `scripts/check` and the review have run. Do not work around the `ask` rules or the guard with other
 commands that have the same effect.
 

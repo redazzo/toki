@@ -27,8 +27,7 @@
       "Bash(node scripts/docs/generate-records-index.mjs:*)",
       "Bash(nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv)",
       "Bash(uv run ruff check .)",
-      "Bash(uv run ruff format --check .)",
-      "Bash(git push:*)"
+      "Bash(uv run ruff format --check .)"
     ],
     "ask": [
       "Bash(git merge:*)",
@@ -45,8 +44,7 @@
       "Bash(git branch --force:*)",
       "Bash(git branch -M:*)",
       "Bash(git branch -C:*)",
-      "Bash(git branch --delete:*)",
-      "Bash(git push:*)"
+      "Bash(git branch --delete:*)"
     ]
   },
   "hooks": {
