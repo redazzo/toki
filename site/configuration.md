@@ -91,10 +91,6 @@ embedding_key_env = "OPENROUTER_API_KEY"   # the variable's name, never the key 
 embedding_instruction = ""                 # v6's instruction is for the local model
 ```
 
-For Voyage AI, set `embedding_model = "voyage-code-3"` with its own `version` and an empty
-`embedding_instruction`, and leave out `embedding_url` and `embedding_key_env`: toki reads
-`VOYAGE_API_KEY` and knows Voyage's address and limits.
-
 A few things to know before you switch:
 
 - **Every run names the service.** `toki status` shows the service and the variable your

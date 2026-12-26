@@ -298,9 +298,16 @@ def test_embedder_readiness_looks_at_the_cache_and_loads_nothing(
     monkeypatch.setattr(hf_embedder, "weights_cached", lambda model: looked.append(model) or False)
     assert pipeline.embedder_readiness(Config("t1")) == (False, None)
     assert looked == [Config("t1").embedding_model]
-    monkeypatch.delenv("VOYAGE_API_KEY", raising=False)
-    downloaded, problem = pipeline.embedder_readiness(Config("t1", embedding_model="voyage-code-3"))
-    assert downloaded is None and problem is not None and "VOYAGE_API_KEY" in problem
+    monkeypatch.delenv("EXAMPLE_API_KEY", raising=False)
+    hosted = Config(
+        "t1",
+        embedding_model="embed-1",
+        embedding_url="https://api.example.com/v1/embeddings",
+        embedding_key_env="EXAMPLE_API_KEY",
+        embedding_max_tokens=8192,
+    )
+    downloaded, problem = pipeline.embedder_readiness(hosted)
+    assert downloaded is None and problem is not None and "EXAMPLE_API_KEY" in problem
 
 
 def test_embedder_readiness_names_an_instruction_the_model_cannot_take(

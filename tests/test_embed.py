@@ -380,7 +380,7 @@ def test_the_identity_is_known_without_loading_a_model(monkeypatch: pytest.Monke
 
 def test_an_empty_instruction_leaves_the_identity_as_it_was() -> None:
     """The stores of configs with no instruction (v0-v3) hold vectors and builds under these
-    strings: they must not change (ADR-0040, decision 1)."""
+    strings: they must not change (ADR-0045, decision 2)."""
     from toki.adapters.hf_embedder import identity_of
 
     head = "hf:Qwen/Qwen3-Embedding-0.6B@97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3"
