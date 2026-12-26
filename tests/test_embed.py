@@ -583,7 +583,8 @@ def test_progress_bars_are_off_when_stderr_is_not_a_terminal() -> None:
         "HuggingFaceEmbedder()\n"
         "print(logging.is_progress_bar_enabled())"
     )
-    env = {**os.environ, "HF_HUB_DISABLE_PROGRESS_BARS": "0"}
+    # On the CPU: the models earlier tests loaded can fill a small GPU.
+    env = {**os.environ, "HF_HUB_DISABLE_PROGRESS_BARS": "0", "CUDA_VISIBLE_DEVICES": ""}
     out = subprocess.run(
         [sys.executable, "-c", code], capture_output=True, text=True, check=True, env=env
     )

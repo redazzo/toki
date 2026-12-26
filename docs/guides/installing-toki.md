@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-22
+updated: 2026-12-27
 ---
 
 # Install toki as a tool
@@ -50,10 +50,10 @@ It builds toki from the main branch as it is now and ends with `Installed 1 exec
 toki`. The command names no extra: the model's packages come with every install. Where
 HTTPS to GitHub is blocked, give `git+ssh://git@github.com/redazzo/toki` instead.
 
-To install a tagged version and stay on it, name its tag; `v0.10.0` is the latest:
+To install a tagged version and stay on it, name its tag; `v0.11.0` is the latest:
 
 ```bash
-uv tool install git+https://github.com/redazzo/toki@v0.10.0
+uv tool install git+https://github.com/redazzo/toki@v0.11.0
 ```
 
 ### 2. Put `toki` on the `PATH`
@@ -123,7 +123,7 @@ It exits 0 either way.
 toki --version
 ```
 
-prints `toki` and its version (`toki 0.10.0` at the `v0.10.0` tag); `toki status` in the
+prints `toki` and its version (`toki 0.11.0` at the `v0.11.0` tag); `toki status` in the
 repository starts `toki status: ready`; and `toki check` ends with findings or `none`, not
 with `failed`. The run is saved in the folder its `Run saved in` line names (with findings,
 the rules follow that line), under the home (`~/.local/share/toki` by default).
