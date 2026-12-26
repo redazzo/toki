@@ -1,14 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-70 -45 720 720">
-  <!-- toki's mark, an adze: green blade, brown handle, cream lashing, on a cream tile so it
-       reads on the teal header and in a browser tab alike. The header logo and the favicon. -->
-  <defs>
-    <path id="blade" d="M140 45 L580 418 L393 580 L262 385 L178 275 Q172 245 158 232 L65 118 Z"/>
-    <path id="handle" d="M140 335 L242 300 L238 392 L75 585 L0 512 Z"/>
-    <clipPath id="adze"><use href="#blade"/><use href="#handle"/></clipPath>
-  </defs>
-  <rect x="-70" y="-45" width="720" height="720" rx="150" fill="#f5f3ef"/>
-  <use href="#blade" fill="#3d6342"/>
-  <use href="#handle" fill="#7b5031"/>
-  <path clip-path="url(#adze)" fill="#f2edd4"
-        d="M250 120 L310 160 L272 385 L232 397 Z M150 292 L400 205 L420 250 L162 328 Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 12 600 600">
+  <!-- toki's mark, an adze: one colour, with no background, and the lashing a gap. White for the
+       teal header; on the home page extra.css uses it as a mask, so it takes the colour of the
+       lettering beside it. favicon.svg has the same shapes: change both together. -->
+  <g fill="#ffffff">
+    <path d="M140 45 L248.9 137.3 L240.9 260.4 L182.4 280.8 L178 275 Q172 245 158 232 L65 118 Z"/>
+    <path d="M305.7 185.5 L349.5 222.6 L296.3 241.1 Z"/>
+    <path d="M391.9 258.5 L580 418 L393 580 L270.0 396.9 L288.1 289.9 Z"/>
+    <path d="M140 335 L238.0 305.0 L231.9 399.2 L75 585 L0 512 Z"/>
+  </g>
 </svg>
