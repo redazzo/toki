@@ -1153,7 +1153,7 @@ def _parser() -> _Parser:
         + _wrapped(EXIT_CODES),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("--version", action="version", version=f"toki {version('toki')}")
+    parser.add_argument("--version", action="version", version=f"toki {version(home.DISTRIBUTION)}")
     top = parser.add_argument_group(
         "global options (before the command or after it, where the command uses them)"
     )
