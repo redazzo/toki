@@ -185,8 +185,8 @@ behaviour.
   and generated files. `simple-session` sizes a change against it.
 - **Worktree setup:** run `uv sync` in the new tree (`.venv/` is git-ignored).
   In a throwaway clone (the evaluator's), also run every toki command with `TOKI_HOME` set to
-  the absolute path of `../toki-home`, beside the clone: with the default home, each clone
-  leaves an index behind in `~/.local/share/toki`.
+  the absolute path of `../toki-home`, a temporary folder beside the clone that is deleted
+  with it: with the default home, each clone leaves an index behind in `~/.local/share/toki`.
 
 ## Conventions
 
