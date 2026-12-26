@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # Upgrade toki on a repository in use
@@ -106,8 +106,8 @@ you moved aside in step 2. Checks run since the upgrade lose their events.
 
 ## Across the end of the user's review
 
-On 2026-12-26 toki stopped asking the user to review findings: the coding session decides
-each one and makes any change it calls for without asking
+On 2026-12-26, in 0.11.0, toki stopped asking the user to review findings: the coding session
+decides each one and makes any change it calls for without asking
 ([ADR-0044](../decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)). Coming from a toki before it:
 
 - **Run `toki setup` in each repository** (step 3), to take the new section and skill. Until

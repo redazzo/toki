@@ -122,6 +122,5 @@ We evaluated toki on several public repos and deployed it on one private repo. S
 
 toki supports **TypeScript** and **Python** on Linux and other POSIX systems. It is currently
 report-only: it emits findings and logs decisions, and your coding agent decides what to
-change. Current release: **0.10.0**, in which the agent still asks you before it changes code
-because of a finding ([what differs](getting-started.md#5-let-coding-agents-run-checks)). Open
-source under the [MIT License](https://github.com/redazzo/toki/blob/main/LICENSE).
+change. Current release: **0.11.0**. Open source under the
+[MIT License](https://github.com/redazzo/toki/blob/main/LICENSE).

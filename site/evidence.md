@@ -64,5 +64,4 @@ earlier build, though rerunning the current sweep reproduced both tested cases.
 toki itself stays report-only and marks nothing as safe to refactor. Your coding agent does act
 on its own decisions without asking you, and those decisions have not been audited. If that is
 too early for your repo, tell the agent in `CLAUDE.md` or `AGENTS.md`, outside the toki section,
-to ask before it changes code because of a finding. (Release 0.10.0 still asks:
-[what differs](getting-started.md#5-let-coding-agents-run-checks).)
+to ask before it changes code because of a finding.
