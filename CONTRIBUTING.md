@@ -13,7 +13,8 @@ Open an [issue](https://github.com/redazzo/toki/issues). It helps to give:
 Findings quote source code, so leave out anything from a private repository. For a wrong
 or missing finding, a small public example that shows it is the most useful thing.
 
-For a security problem, see [SECURITY.md](./SECURITY.md) and do not open a public issue.
+For a security problem, see [SECURITY.md](./SECURITY.md) and do not put its details in a
+public issue.
 
 ## Change the code or docs
 

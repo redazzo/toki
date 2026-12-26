@@ -2,8 +2,8 @@
 
 ## Report a vulnerability
 
-Please do not open a public issue for a security problem. Report it privately through
-GitHub: on the repository's
+Please do not put the details of a security problem in a public issue. Report it privately
+through GitHub: on the repository's
 [Security tab](https://github.com/redazzo/toki/security), choose "Report a vulnerability".
 If that button is not there, open an issue that asks for a private contact and gives no
 details.
@@ -20,6 +20,13 @@ Only the latest release gets fixes.
 toki reads source code and keeps indexes and saved runs, which quote that code, in its
 home on your machine. Under the shipped configs it sends no code anywhere; a config that
 names a hosted embedding service sends code to that service, and every run says so
-([where your code goes](https://redazzo.github.io/toki/privacy/)). A way to make toki send
-code, or write it, somewhere the person running it did not name is a vulnerability. So is
-a way for the contents of a checked repository to make toki run code.
+([where your code goes](https://redazzo.github.io/toki/privacy/)).
+
+Unless you name another, that config is the checked repository's own `.toki/config.toml`.
+A branch or a cloned repository's config can name any host, and any environment variable
+as the key, so read an untrusted repository's `.toki/config.toml` before you run toki
+there. This is how toki is meant to work, and not a vulnerability.
+
+A vulnerability is a way to make toki send code to a service that no config names, or
+write code anywhere but its home and a file you name on the command line. So is a way for
+the contents of a checked repository to make toki run code.
