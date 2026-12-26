@@ -161,26 +161,32 @@ behaviour.
   where **Integration** says to open a pull request. `autonomy` in
   `.claude/yotamake/project.conf` copies this line; change both together, then run the harness
   installer again (`/yotamake:setup`), which adds or removes the `ask` rule for `git push`.
-- **Pull request review:** `none`. With a full model ID and an effort instead (for example
-  `claude-fable-5-2, high`), a session that opens a pull request runs
+- **Pull request review:** `claude-fable-5-2, high`. With a full model ID and an effort here
+  (`none` turns it off), a session that opens a pull request runs
   `.claude/yotamake/pr-review.sh` to review it with them, answers that review, and the user
   merges. The review is two model runs, each with a spend cap of $15 unless this line names
   another. `pr-review-model`, `pr-review-effort` and `pr-review-budget` in
   `.claude/yotamake/project.conf` copy this line; change both together, and see the comments
   there for how to write a cap. Each review costs money, and the script needs `gh` and
   `claude`, both signed in.
-- **Evaluator:** `none`. With a full model ID and an effort instead (for example
-  `claude-fable-5-2, high`), `.claude/yotamake/evaluate.sh <spec>` has a fresh run try each
+- **Evaluator:** `claude-fable-5-2, high`. With a full model ID and an effort here (`none`
+  turns it off), `.claude/yotamake/evaluate.sh <spec>` has a fresh run try each
   acceptance criterion of a spec against the committed work, in a throwaway clone. A run has a
   spend cap of $5 unless this line names another, and a spec gets three runs on one branch.
   `evaluator-model`, `evaluator-effort` and `evaluator-budget` in
   `.claude/yotamake/project.conf` copy this line; change both together. Each run costs
   money and runs the project's code on this machine.
+  Start it as `TMPDIR=/var/tmp .claude/yotamake/evaluate.sh <spec>` where `/tmp` is held in
+  memory: its clone gets a `.venv` of about 5 GB, which on the disk of uv's cache takes almost
+  no space.
 - **Docs-only:** a branch that changes only files under `docs/` and Markdown files at the
   repository root other than `CLAUDE.md`.
 - **Session size:** about 400 changed lines or 15 files in one diff, not counting lockfiles
   and generated files. `simple-session` sizes a change against it.
 - **Worktree setup:** run `uv sync` in the new tree (`.venv/` is git-ignored).
+  In a throwaway clone (the evaluator's), also run every toki command with `TOKI_HOME` set to
+  the absolute path of `../toki-home`, a temporary folder beside the clone that is deleted
+  with it: with the default home, each clone leaves an index behind in `~/.local/share/toki`.
 
 ## Conventions
 

@@ -1995,6 +1995,20 @@ delete old run folders by hand
 --before DATE`, or a count and size on `toki status`'s `home:` line, would make it a
 command. Left as it is on 2026-12-20 (the least-surprise effort, D10).
 
+## A deleted repository's folder stays in the home
+
+- **Added:** 2026-12-27
+- **Trigger to act:** someone reports disk space under `~/.local/share/toki`, or toki is run in
+  throwaway clones often.
+
+The home has one folder for each repository, named from the path of its `.git` (`repo_key` in
+`src/toki/adapters/home.py`). Pruning works inside one repository's folder, so when the
+repository is deleted its indexes and saved runs stay. A saved run
+names the repository's path (`repo` in `run.json`), but a folder with only an index does not.
+Record the path in the folder, then have `toki status` name those whose repository is gone.
+CLAUDE.md's **Worktree setup** avoids it for the
+evaluator's clones with `TOKI_HOME`.
+
 ## An answer cannot undo `--planted`
 
 - **Added:** 2026-12-20
