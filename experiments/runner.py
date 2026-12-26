@@ -320,8 +320,15 @@ def _patch_failed(config: Config, base: str, e: subprocess.CalledProcessError) -
 
 def ensure_index(dataset: Dataset, ports: Ports, config: Config) -> IndexInfo:
     """The build of the dataset's commit under `config` (`common.ensure_build`), by `ports`."""
-    p = ports
-    return ensure_build(p.repo, dataset.commit, config, p.index, p.store, p.embedder, p.parser)
+    return ensure_build(
+        ports.repo,
+        dataset.commit,
+        config,
+        ports.index,
+        ports.store,
+        embedder=ports.embedder,
+        parser=ports.parser,
+    )
 
 
 def run(dataset: Dataset, ports: Ports, config: Config, root: Path) -> dict[str, object]:
