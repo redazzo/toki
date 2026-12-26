@@ -721,6 +721,19 @@ find copied code, some with the skill and some without, counting which ran `toki
 past the first groups and decided them by the printed rules. It should also ask for a plain
 code change, to see that `toki-check` is still the skill opened before the commit.
 
+## `toki sweep` looks at nothing when the config names no source folder
+
+- **Added:** 2026-12-27
+- **Trigger to act:** a sweep of a repository with a flat layout, or a change to what a sweep
+  has in scope.
+
+`toki setup` writes `source_roots = []` where it finds none of the usual source folders. A
+check then covers every file, and `toki status` names no problem, but a sweep has nothing in
+scope (`in_scope` in `stages/group.py`): it exits 0 with `no group of copies to look at` as
+its first line, and only stderr says that no function or block was swept. Either no folder
+named means every file, as for a check, or the first line says that nothing was swept, as
+when the commit holds no code. The `toki` skill warns of it. Found in PR #110's review.
+
 ## `instruction_check.py` ends in a traceback where `v4_cut.py` says what is wrong
 
 - **Added:** 2026-12-27

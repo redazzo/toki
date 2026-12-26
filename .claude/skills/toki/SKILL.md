@@ -34,16 +34,19 @@ A sweep reads one commit, not work that is not committed: `HEAD`, or the one
 
 1. **Choose the folders.** `toki status` says which source folders the config names and how
    many files are under them. A sweep looks only there, and leaves out tests and generated
-   code. If that is not what was asked for, leave the repository's config as it is: copy
-   `.toki/config.toml` to a file outside the repository (with none, start one with
-   `extends = "v6"`), change the copy, see what it covers with
-   `toki status --config <file>`, and give it to `toki sweep --config <file>`.
+   code. **When the config names none, it looks at nothing**, and still says that it found no
+   group of copies: name the folders that hold the code, as below. If the folders are not
+   what was asked for, leave the repository's config as it is: copy `.toki/config.toml` to a
+   file outside the repository (with none, start one with `extends = "v6"`), change the
+   copy, see what it covers with `toki status --config <file>`, and give it to
+   `toki sweep --config <file>`.
    - Other folders: set `source_roots` to them, from the repository's top. It uses the same
      index.
    - Tests too, or a folder left out: also set `exclude_globs`, and a `version` that no other
      config has (such as `"v6-sweep"`). That list replaces the one in use, so name all that
      should still be left out: installed packages, build output, generated code. It makes an
-     index of its own, so add `--home <temporary folder>` as well.
+     index of its own: add `--home <temporary folder>` to keep that out of the
+     repository's indexes, and delete the folder after.
 2. **Run it.** `toki sweep --out <file outside every repository>` prints a summary and writes
    the whole report as JSON. Start it in the background: it takes a few minutes when it must
    first make an index.
@@ -60,8 +63,8 @@ A sweep reads one commit, not work that is not committed: `HEAD`, or the one
    several times. The swept commit is `<base>`. What the rules say of this branch's changes
    and of the lines a check prints does not apply, and there is nothing to record with
    `toki answer`. What they say of making a change and testing it does apply.
-5. **Declare a copy that is meant.** Most groups you keep need nothing more. Declare only
-   real copies that the project keeps apart on purpose, such as an old module beside its
+5. **Declare a copy that is meant.** Most groups you keep need nothing more. An entry is
+   only for real copies that the project keeps apart on purpose, such as an old module beside its
    successor. They come back in every sweep until `.toki/sweep.toml`, committed in the
    repository, names them:
 
@@ -71,10 +74,11 @@ A sweep reads one commit, not work that is not committed: `HEAD`, or the one
    reason = "the old module stays until the next major release"
    ```
 
-   An entry hides every pair between its paths, later ones too, so name the narrowest paths
-   and give a real reason.
+   An entry hides every pair between its paths, later ones too, and what is meant is for the
+   user to say: show the user the entry, with the narrowest paths and a real reason, and
+   write it once they agree.
 6. **Report** how many groups there were and how many problems they come to, each problem you
-   changed or would change, with its files and why, each copy you declared or would declare,
+   changed or would change, with its files and why, each entry you propose or wrote,
    and how many groups you kept.
 
 If you were asked only for a report, change no code and write no `.toki/sweep.toml`: say what

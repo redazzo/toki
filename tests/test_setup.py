@@ -3,15 +3,21 @@ faked, as in `test_status`, so its closing checks load no model and call nothing
 
 import io
 import json
+import re
 import sys
+import textwrap
+import tomllib
 from pathlib import Path
 from typing import Any
 
 import pytest
 from fixtures import CliRepo
+from test_sweep_model import group
 
 from toki import cli, pipeline
 from toki.adapters import files, home
+from toki.adapters.sweep_file import parse_sweep_file
+from toki.model.sweep import GroupLayer, SweepResult, roll_up
 
 SECTION = files.INSTRUCTIONS_HEADING
 CHECK_SKILL, TOKI_SKILL = str(files.CHECK_SKILL_FILE), str(files.TOKI_SKILL_FILE)
@@ -559,6 +565,21 @@ def test_the_general_skill_names_each_command_and_leaves_the_check_to_its_own() 
         "`.toki/sweep.toml`",
     ):
         assert needed in prose, needed
+
+
+def test_the_general_skill_names_what_a_sweep_reads_and_writes() -> None:
+    """Its config and deliberate-copies examples are ones toki takes, under the default config,
+    and the report's fields it names are the report's."""
+    text = SKILL_TEXTS[TOKI_SKILL]
+    assert set(re.findall(r'extends = "(\w+)"', text)) == {cli.DEFAULT_CONFIG}
+    example = textwrap.dedent(text.split("```toml\n")[1].split("```")[0])
+    (entry,) = parse_sweep_file(tomllib.loads(example))
+    assert entry.reason
+    named = {"roll_up", *roll_up(()), "pairs", *(layer.value for layer in GroupLayer)}
+    for name in named:
+        assert f"`{name.replace('_copies', ' copies')}`" in text, name
+    doc = SweepResult("abc", "v6", "model-x", (), (group(),)).to_dict()
+    assert "roll_up" in doc and "pairs" in group().to_dict()
 
 
 @pytest.mark.parametrize("skill", SKILLS)

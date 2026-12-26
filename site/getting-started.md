@@ -41,7 +41,7 @@ toki setup
 ```
 
 `toki setup` detects your main branch and source directories (the top-level `src`, `lib`,
-`app`, `apps`, `packages` or `source` it finds), then previews up to three files and asks
+`app`, `apps`, `packages` or `source` it finds), then previews up to four files and asks
 for a yes before writing each one, saying whether it will create the file, add the toki
 section, or replace the one there. If your repo has both `CLAUDE.md` and `AGENTS.md` and
 neither holds a toki section (or both do), or neither exists, it first asks which file gets

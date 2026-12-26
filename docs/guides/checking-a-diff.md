@@ -212,7 +212,7 @@ toki setup
 
 It finds the main branch and the source folders (the top-level `src`, `lib`, `app`, `apps`,
 `packages` and `source` it finds; with none, it names none, and every file's module is its
-top-level folder, which `toki status` says), then offers up to three files, showing each and
+top-level folder, which `toki status` says), then offers up to four files, showing each and
 asking before it writes:
 
 - `.toki/config.toml` — `extends = "v6"` and the `source_roots` it found, and the main

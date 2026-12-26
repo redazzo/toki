@@ -58,7 +58,10 @@ accepting a second file in a repository that can fall behind the tool.
 2. **What the general skill says.** It names the command for each kind of request, and
    leaves each command's options to `--help`. It holds the steps of a sweep: the scope, the
    run, how to read the groups, how to decide them, declaring a deliberate copy, and the
-   report. It leaves the check of a branch to `toki-check`, and its description says so, so
+   report. It has the session propose an entry of `.toki/sweep.toml` and write it only once
+   the user agrees: an entry hides every pair between its paths from later sweeps, and that a
+   copy is meant is the user's to say. ADR-0044's decision 7, which lets the session decide
+   each group, does not reach that far. The skill leaves the check of a branch to `toki-check`, and its description says so, so
    that the two do not compete for one moment.
 3. **It holds no decision rule, and names no harness.** For how to decide a group it points
    at `toki instructions --decide`, and says only what differs for a sweep's group: it has

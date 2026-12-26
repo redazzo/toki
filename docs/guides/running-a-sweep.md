@@ -44,6 +44,12 @@ own, which makes its own index, as
 [hono run's config](../../experiments/configs/v1-sweep-hono.toml) is `src/toki/configs/v1.toml`
 plus five such globs.
 
+For one sweep of another scope, leave the repository's config as it is: change a copy of it
+outside the repository and name it with `--config` on `toki status`, to see what it covers,
+and on `toki sweep`. A copy that changes only `source_roots` uses the same index. One with a
+`version` of its own makes another: give that sweep `--home <temporary folder>`, so that the
+index does not stay among the repository's, and delete the folder when you are done.
+
 ### 2. Declare the deliberate copies, if there are any
 
 Code kept in two places on purpose (a deprecated module beside its successor) is reported on
