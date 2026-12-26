@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import pytest
-from fixtures import GitFixture
+from fixtures import GitFixture, use_another_repos_git_variables
 
 from toki.adapters.git_repo import GitRepo, parse_hunks
 from toki.model import AdapterError, FileDiff, Hunk
@@ -43,11 +43,7 @@ def test_a_hooks_git_variables_do_not_redirect_it(
 ) -> None:
     fx.write("a.ts", "one\n")
     mine = fx.commit()
-    other = GitFixture(tmp_path / "other")
-    other.write("x.ts", "export const x = 1;\n")
-    other.commit("other")
-    monkeypatch.setenv("GIT_DIR", str(other.root / ".git"))
-    monkeypatch.setenv("GIT_INDEX_FILE", str(other.root / ".git" / "index"))
+    use_another_repos_git_variables(tmp_path / "other", monkeypatch)
     assert GitRepo(fx.root).resolve("HEAD") == mine
 
 

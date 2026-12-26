@@ -1,7 +1,7 @@
 """Helpers the experiment scripts share: the seed, loading the target's units, the pool
 rules (source roots, unique fingerprints), the seeded round robin, the provenance block of a
-generated document, writing a test-diff dataset and its patches, opening an existing store
-listing every unit and vector of a build, a local
+generated document, writing a test-diff dataset and its patches, opening an existing store,
+finding or making a build and listing every unit and vector of a build, a local
 repository's data directory, and the `--config` / `--out` handling of the runners."""
 
 import difflib
@@ -20,9 +20,9 @@ from toki.adapters.files import dumps_json, load_config, write_json
 from toki.adapters.home import default_home
 from toki.adapters.home import repo_key as repo_key  # re-exported for the scripts
 from toki.adapters.sqlite_store import SqliteStore
-from toki.model import Config, Level, Unit, Vector
+from toki.model import Config, IndexInfo, Level, Unit, Vector
 from toki.model import tokens_in as tokens_in  # re-exported for the scripts
-from toki.ports import Repo, Store, VectorIndex
+from toki.ports import Embedder, Parser, Repo, Store, VectorIndex
 
 # The one random seed every script defaults to.
 SEED = 20261121
@@ -61,6 +61,39 @@ def all_units(
             raise ValueError(f"{len(missing)} {level} ids without a unit or vector: {missing[0]}")
         out[level] = ([units[i] for i in wanted], vectors)
     return out
+
+
+def ensure_build(
+    repo: Repo,
+    rev: str,
+    config: Config,
+    index: VectorIndex,
+    store: Store,
+    embedder: Embedder | None = None,
+    parser: Parser | None = None,
+) -> IndexInfo:
+    """The build of `rev`'s commit under `config` that a check would take
+    (`pipeline.reusable_build`), made when there is none. `embedder` stands in for `config`'s
+    own, which is loaded only to make a build."""
+    key = pipeline.build_key(config, None if embedder is None else embedder.identity)
+    info = pipeline.reusable_build(repo, store, key, rev)
+    if info is not None:
+        return info
+    embedder = embedder or pipeline.make_embedder(config)
+    parser = parser or pipeline.make_parser()
+    commit = repo.resolve(rev)
+    return pipeline.build_index(repo, parser, embedder, index, store, config, commit).info
+
+
+def built_units(
+    repo: Repo, commit: str, config: Config, data: Path, embedder: Embedder | None = None
+) -> tuple[IndexInfo, dict[Level, tuple[list[Unit], Mapping[str, Vector]]]]:
+    """The build of `commit` under `config` in `data` (`ensure_build`), and its `all_units`."""
+    with closing(pipeline.make_store(data)) as store:
+        index = pipeline.make_index(data)
+        info = ensure_build(repo, commit, config, index, store, embedder)
+        pipeline.load_build(index, store, info)
+        return info, all_units(index, store, build_ids(data, info.build))
 
 
 def private_home(root: Path) -> Path:

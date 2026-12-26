@@ -48,7 +48,7 @@ from typing import Any
 import numpy as np
 
 from experiments.align_grid import FailedOpenError, auc, captured_on
-from experiments.common import all_units, build_ids, config_arg, emit, private_home
+from experiments.common import built_units, config_arg, emit, private_home
 from experiments.instructed_embedder import InstructedEmbedder, identity_suffix
 from experiments.runner import (
     SIMILARITY_BANDS,
@@ -436,15 +436,7 @@ def private_reading(root: Path, rev: str, arm: str, data: Path) -> Doc:
     embedder = arm_embedder(arm, config)
     repo = pipeline.make_repo(root)
     commit = repo.resolve(rev)
-    with closing(pipeline.make_store(data)) as store:
-        index = pipeline.make_index(data)
-        key = pipeline.build_key(config, embedder.identity)
-        info = pipeline.find_build(store.get_builds(), commit, key)
-        if info is None:
-            parser = pipeline.make_parser()
-            info = pipeline.build_index(repo, parser, embedder, index, store, config, commit).info
-        pipeline.load_build(index, store, info)
-        units = all_units(index, store, build_ids(data, info.build))
+    info, units = built_units(repo, commit, config, data, embedder)
     levels = {
         lv: Units.of([u for u in units[lv][0] if in_scope(u, config)], units[lv][1])
         for lv in LEVELS

@@ -31,7 +31,7 @@ from pathlib import Path
 from statistics import mean
 from typing import cast
 
-from experiments.common import SEED, config_arg, emit
+from experiments.common import SEED, config_arg, emit, ensure_build
 from experiments.target import HONO, REPO_ROOT, TARGETS, Target, fetch
 from toki import pipeline
 from toki.adapters.files import write_json
@@ -319,16 +319,9 @@ def _patch_failed(config: Config, base: str, e: subprocess.CalledProcessError) -
 
 
 def ensure_index(dataset: Dataset, ports: Ports, config: Config) -> IndexInfo:
-    """Index the dataset's commit, unless `pipeline.reusable_build` finds a build of it that a
-    check under `config` would take; that build's record."""
-    key = pipeline.build_key(config, ports.embedder.identity)
-    info = pipeline.reusable_build(ports.repo, ports.store, key, dataset.commit)
-    if info is not None:
-        return info
-    base = ports.repo.resolve(dataset.commit)
-    return pipeline.build_index(
-        ports.repo, ports.parser, ports.embedder, ports.index, ports.store, config, base
-    ).info
+    """The build of the dataset's commit under `config` (`common.ensure_build`), by `ports`."""
+    p = ports
+    return ensure_build(p.repo, dataset.commit, config, p.index, p.store, p.embedder, p.parser)
 
 
 def run(dataset: Dataset, ports: Ports, config: Config, root: Path) -> dict[str, object]:
