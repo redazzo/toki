@@ -188,7 +188,10 @@ of the current task, and the fix is trivial and side-effect-free (a doc or comme
 obvious typo, a stale constant with no behavioural reach), fix it without asking, and note it
 in the change summary or commit message. Anything non-trivial or with side effects
 (behaviour, API, schema or migration changes, refactors, anything that could break callers)
-must be raised and confirmed first.
+must be raised and confirmed first. One exception: a change made for a toki finding needs no
+confirmation
+([ADR-0044](./docs/decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)).
+The stops in **Architecture** and the questions before commit, push and merge still hold for it.
 
 **One owner per subject.** Every subject has one doc that owns it (the "Owns" table in
 `docs/README.md`). A change in behaviour updates that doc in the same branch. Other docs link
