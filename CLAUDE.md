@@ -176,11 +176,17 @@ behaviour.
   `evaluator-model`, `evaluator-effort` and `evaluator-budget` in
   `.claude/yotamake/project.conf` copy this line; change both together. Each run costs
   money and runs the project's code on this machine.
+  Start it as `TMPDIR=/var/tmp .claude/yotamake/evaluate.sh <spec>` where `/tmp` is held in
+  memory: its clone gets a `.venv` of about 5 GB, which on the disk of uv's cache takes almost
+  no space.
 - **Docs-only:** a branch that changes only files under `docs/` and Markdown files at the
   repository root other than `CLAUDE.md`.
 - **Session size:** about 400 changed lines or 15 files in one diff, not counting lockfiles
   and generated files. `simple-session` sizes a change against it.
 - **Worktree setup:** run `uv sync` in the new tree (`.venv/` is git-ignored).
+  In a throwaway clone (the evaluator's), also run every toki command with `TOKI_HOME` set to
+  the absolute path of `../toki-home`, beside the clone: with the default home, each clone
+  leaves an index behind in `~/.local/share/toki`.
 
 ## Conventions
 
