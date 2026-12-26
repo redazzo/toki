@@ -44,7 +44,7 @@ stops any command, `check` included, with one line and exit 130. Every command's
 become text in one place, `_run` (Ctrl-C in `main`), and with `--json` a document; no command
 prints a traceback.
 
-`setup` is the one command that asks (ADR-0042, decision 6): which instruction file gets the
+`setup` is the one command that asks (ADR-0045, decision 4): which instruction file gets the
 section when the repository does not settle it, then before each file it would write in the
 repository, in a question that says what writing does, when stdin and stderr are terminals
 and neither `--yes` nor `--json` is given; the questions and the text it would write go to
@@ -71,9 +71,10 @@ from typing import TYPE_CHECKING, Any, NoReturn, TextIO
 from toki import commands
 from toki.adapters import files, home
 from toki.adapters.files import (
+    CHECK_SKILL_FILE,
     INSTRUCTION_FILES,
     REPOSITORY_CONFIG,
-    SKILL_FILE,
+    TOKI_SKILL_FILE,
     LoadedConfig,
     decision_rules_text,
     dumps_json,
@@ -398,7 +399,7 @@ def _setup(args: argparse.Namespace, _: None) -> int:
     home.home_for(args.home)  # a refused home writes nothing (ADR-0043, d1; ADR-0039, d5)
     asking = not (args.yes or args.json) and _is_terminal(sys.stdin) and _is_terminal(sys.stderr)
     try:
-        # Picking the file is not the yes to write it (ADR-0042, decision 6, as amended).
+        # Picking the file is not the yes to write it (ADR-0045, decision 4).
         # A --main git knows no branch of is refused before any question.
         kept = commands.check_main(root, args.main)
         name = args.instructions or commands.instruction_file(root)
@@ -1234,8 +1235,9 @@ def _parser() -> _Parser:
         f" {REPOSITORY_CONFIG} (extending the shipped config --config names, default"
         f" {DEFAULT_CONFIG}) unless it has one, and put the section that makes its coding"
         f" sessions run `toki check` in {INSTRUCTION_FILES[0]} or {INSTRUCTION_FILES[1]},"
-        " replacing a toki section already there. With CLAUDE.md it also writes a skill that"
-        f" runs the check, {SKILL_FILE}, replacing any other text there, unless --no-skill"
+        " replacing a toki section already there. With CLAUDE.md it also writes two skills,"
+        f" one that runs the check, {CHECK_SKILL_FILE}, and one for the other commands,"
+        f" {TOKI_SKILL_FILE}, replacing any other text there, unless --no-skill"
         " is given. It asks before each file on a terminal;"
         " with --yes it writes them all; with neither it writes nothing and prints what it"
         " would write. It never commits, and writes no data in the repository. It ends with"
@@ -1245,7 +1247,7 @@ def _parser() -> _Parser:
         "  toki setup                       asks before each file\n"
         "  toki setup --yes                 writes every file without asking\n"
         "  toki setup --instructions AGENTS.md\n"
-        "                                   the section goes in AGENTS.md, and no skill\n"
+        "                                   the section goes in AGENTS.md, and no skills\n"
         "  toki setup --no-skill            the config and the section only",
         exclude={"wait"},
         exits="Exit codes: 0 when it wrote what it was allowed to, or nothing was needed; 1"
@@ -1264,8 +1266,7 @@ def _parser() -> _Parser:
     setup.add_argument(
         "--no-skill",
         action="store_true",
-        help=f"leave out the skill, {SKILL_FILE}, offered when the section goes in"
-        f" {INSTRUCTION_FILES[0]}",
+        help=f"leave out both skills, offered when the section goes in {INSTRUCTION_FILES[0]}",
     )
 
     command(

@@ -86,8 +86,9 @@ The everyday commands:
 
 - `toki setup` finds the main branch and the source folders, then offers to write
   `.toki/config.toml`, the short section of `CLAUDE.md` or `AGENTS.md` that makes the
-  repository's coding sessions run `toki check`, and, with `CLAUDE.md`, a skill that does the
-  same (`--no-skill` leaves it out); it writes each only after a yes (or `--yes`), and never
+  repository's coding sessions run `toki check`, and, with `CLAUDE.md`, two Claude Code
+  skills, `toki-check` for that check and `toki` for the other commands and the sweep
+  (`--no-skill` leaves both out); it writes each only after a yes (or `--yes`), and never
   commits: commit the files it wrote, so every clone has them.
 - `toki status` reports the repository, main branch, config, home, indexes and
   model weights, each problem with its fix. It calls no model.

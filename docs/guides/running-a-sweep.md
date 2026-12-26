@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # Run a sweep for copies and near copies
@@ -15,7 +15,8 @@ the
 its settings in [configuration.md](../reference/configuration.md), the deliberate-copies file
 in [the sweep file](../reference/diff-check-pipeline.md#the-sweep-file) and the report's fields
 in [the sweep report](../reference/diff-check-pipeline.md#the-sweep-report). This guide gives
-only the steps.
+only the steps. A Claude Code session has them in short in the `toki` skill `toki setup`
+writes ([Add the check to a repository](./checking-a-diff.md#add-the-check-to-a-repository)).
 
 ## Before you start
 

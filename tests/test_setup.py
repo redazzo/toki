@@ -14,7 +14,9 @@ from toki import cli, pipeline
 from toki.adapters import files, home
 
 SECTION = files.INSTRUCTIONS_HEADING
-SKILL = str(files.SKILL_FILE)
+CHECK_SKILL, TOKI_SKILL = str(files.CHECK_SKILL_FILE), str(files.TOKI_SKILL_FILE)
+SKILL_TEXTS = {str(name): files.skill_text(name) for name in files.SKILL_FILES}
+SKILLS = tuple(SKILL_TEXTS)
 
 
 class Repo(CliRepo):
@@ -77,9 +79,10 @@ def test_with_no_terminal_and_no_yes_it_prints_what_it_would_write_and_writes_no
     assert [(f["path"], f["action"], f["written"]) for f in document["files"]] == [
         (".toki/config.toml", "create", False),
         ("CLAUDE.md", "create", False),
-        (SKILL, "create", False),
+        (CHECK_SKILL, "create", False),
+        (TOKI_SKILL, "create", False),
     ]
-    assert document["files"][2]["text"] == files.skill_text()
+    assert {f["path"]: f["text"] for f in document["files"][2:]} == SKILL_TEXTS
     assert document["checks"]["status"] == "ok"
     assert repo.changed() == []
 
@@ -91,7 +94,7 @@ def test_yes_writes_the_config_and_instructions_and_a_second_run_writes_nothing(
     repo.fx.commit("agents")
     code, document = repo.document(capsys, "--yes")
     assert code == 0 and document["status"] == "ok"
-    # ADR-0042 d6: with AGENTS.md, no skill is offered.
+    # ADR-0045 d4: with AGENTS.md, no skill is offered.
     assert [f["path"] for f in document["files"] if f["written"]] == [
         ".toki/config.toml",
         "AGENTS.md",
@@ -142,26 +145,29 @@ def test_on_a_terminal_it_asks_before_each_file(
     repo: Repo, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     repo.fx.write("CLAUDE.md", "# Project\n")
-    err = _terminal(monkeypatch, "y", "n", "y")
+    err = _terminal(monkeypatch, "y", "n", "y", "n")
     assert repo.setup() == 0
     asked = err.getvalue()
     assert "Create .toki/config.toml? [y/N]" in asked and 'extends = "v6"' in asked
     assert "would add this section at the end of CLAUDE.md:" in asked and SECTION in asked
     assert "Add the toki section to CLAUDE.md? [y/N]" in asked
-    assert f"Create {SKILL}? [y/N]" in asked and "name: toki-check" in asked
+    assert f"Create {CHECK_SKILL}? [y/N]" in asked and "name: toki-check\n" in asked
+    assert f"Create {TOKI_SKILL}? [y/N]" in asked and "name: toki\n" in asked
     out = capsys.readouterr().out
-    assert out.startswith(f"toki setup: wrote .toki/config.toml and {SKILL}\n")
+    assert out.startswith(f"toki setup: wrote .toki/config.toml and {CHECK_SKILL}\n")
+    assert f"{TOKI_SKILL}: not created, as you said no" in out
     assert "CLAUDE.md: left as it was, as you said no" in out
-    assert f"  next: commit .toki/config.toml and {SKILL}, so every clone" in out
+    assert f"  next: commit .toki/config.toml and {CHECK_SKILL}, so every clone" in out
     assert (repo.fx.root / ".toki/config.toml").exists()
     assert repo.text("CLAUDE.md") == "# Project\n"
-    assert repo.text(SKILL) == files.skill_text()
+    assert repo.text(CHECK_SKILL) == SKILL_TEXTS[CHECK_SKILL]
+    assert not (repo.fx.root / TOKI_SKILL).exists()
 
 
 def test_with_both_or_neither_file_it_asks_which_and_writing_it_gets_its_own_yes(
     repo: Repo, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """ADR-0042 d6, as amended 2026-12-20 (D7): the file question only picks the file."""
+    """ADR-0045 d4: the file question only picks the file."""
     err = _terminal(monkeypatch, "2", "n", "n")  # AGENTS.md; no config; no AGENTS.md
     assert repo.setup() == 0
     asked = err.getvalue()
@@ -171,7 +177,8 @@ def test_with_both_or_neither_file_it_asks_which_and_writing_it_gets_its_own_yes
     out = capsys.readouterr().out
     assert out.startswith("toki setup: wrote nothing, as you said no")
     assert "AGENTS.md: not created, as you said no" in out
-    assert f"{SKILL}: not offered, as the toki section goes in AGENTS.md" in out
+    for skill in SKILLS:
+        assert f"{skill}: not offered, as the toki section goes in AGENTS.md" in out
 
 
 def test_naming_a_file_whose_section_is_replaced_asks_to_replace_it(
@@ -223,7 +230,8 @@ def test_an_answer_it_does_not_take_is_said_so_and_asked_again(
     assert repo.changed() == [".toki/config.toml"]  # "Y" was a yes; "" and "no" were not
     out = capsys.readouterr().out
     assert "CLAUDE.md: not created, as you said no" in out
-    assert f"{SKILL}: not created, as you said no" in out
+    for skill in SKILLS:
+        assert f"{skill}: not created, as you said no" in out
 
 
 @pytest.mark.parametrize("answers", [(), ("", "")])
@@ -241,7 +249,8 @@ def test_a_blank_answer_or_the_end_of_input_writes_nothing(
     assert out.startswith("toki setup: wrote nothing, as you said no")
     # F47: what it left out has its line.
     assert "CLAUDE.md or AGENTS.md: no toki section written, as you named neither file" in out
-    assert f"{SKILL}: not offered, as no file holds the toki section" in out
+    for skill in SKILLS:
+        assert f"{skill}: not offered, as no file holds the toki section" in out
     assert "next:" not in out
 
 
@@ -318,7 +327,7 @@ def test_status_names_setup_where_the_repository_has_no_config_of_its_own(
 def test_an_old_long_section_is_replaced_by_the_short_one(
     repo: Repo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """ADR-0042 d6: a section that held the decision rules gives way to the short one, in
+    """ADR-0045 d4: a section that held the decision rules gives way to the short one, in
     place, and no second section is added."""
     long = f"{SECTION}\n\nRun `toki check`.\n\n{files.decision_rules_text()}"
     repo.fx.write("CLAUDE.md", f"# Project\n\n{long}\n## Testing\n\nRun the tests.\n")
@@ -425,18 +434,21 @@ def test_an_instruction_file_linked_to_the_other_is_written_through_the_link(
     assert repo.text("CLAUDE.md").count(SECTION) == 1
 
 
-def test_with_claude_md_it_writes_the_skill_and_a_second_run_finds_it_current(
+def test_with_claude_md_it_writes_the_skills_and_a_second_run_finds_it_current(
     repo: Repo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """ADR-0042 d6 (A6): the skill is a third file with CLAUDE.md, written with --yes."""
+    """ADR-0045 d4: the skills come with CLAUDE.md, written with --yes."""
     repo.fx.write("CLAUDE.md", "# Project\n")
     repo.fx.commit("claude")
     assert repo.setup("--yes") == 0
     out = capsys.readouterr().out
-    assert out.startswith(f"toki setup: wrote .toki/config.toml, CLAUDE.md and {SKILL}\n")
-    assert repo.text(SKILL) == files.skill_text()
+    assert out.startswith(
+        f"toki setup: wrote .toki/config.toml, CLAUDE.md, {CHECK_SKILL} and {TOKI_SKILL}\n"
+    )
+    assert {name: repo.text(name) for name in SKILLS} == SKILL_TEXTS
     assert repo.changed() == [
         ".claude/skills/toki-check/SKILL.md",
+        ".claude/skills/toki/SKILL.md",
         ".toki/config.toml",
         "CLAUDE.md",
     ]
@@ -446,40 +458,43 @@ def test_with_claude_md_it_writes_the_skill_and_a_second_run_finds_it_current(
     assert [(f["path"], f["action"], f["written"]) for f in document["files"]] == [
         (".toki/config.toml", "kept", False),
         ("CLAUDE.md", "unchanged", False),
-        (SKILL, "current", False),
+        (CHECK_SKILL, "current", False),
+        (TOKI_SKILL, "current", False),
     ]
     assert repo.setup("--yes") == 0
     out = capsys.readouterr().out
     assert out.startswith("toki setup: nothing to write")
-    assert f"{SKILL}: already the current one" in out
+    for skill in SKILLS:
+        assert f"{skill}: already the current one" in out
 
 
-def test_any_other_text_at_the_skill_path_is_replaced_whole(
-    repo: Repo, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize("skill", SKILLS)
+def test_any_other_text_at_a_skill_path_is_replaced_whole(
+    repo: Repo, capsys: pytest.CaptureFixture[str], skill: str
 ) -> None:
     repo.fx.write("CLAUDE.md", f"# Project\n\n{files.instructions_text()}")
-    repo.fx.write(SKILL, "---\nname: toki-check\n---\n\nAn older skill.\n")
+    repo.fx.write(skill, "---\nname: older\n---\n\nAn older skill.\n")
     code, document = repo.document(capsys, "--yes")
     assert code == 0
-    assert [(f["action"], f["written"]) for f in document["files"][1:]] == [
-        ("unchanged", False),
-        ("rewrite", True),
+    assert [(f["path"], f["action"], f["written"]) for f in document["files"][1:]] == [
+        ("CLAUDE.md", "unchanged", False),
+        *((name, "rewrite" if name == skill else "create", True) for name in SKILLS),
     ]
-    assert repo.text(SKILL) == files.skill_text()
+    assert {name: repo.text(name) for name in SKILLS} == SKILL_TEXTS
     assert repo.setup("--instructions", "CLAUDE.md") == 0  # unasked: it says what it did
-    assert f"{SKILL}: already the current one" in capsys.readouterr().out
+    assert f"{skill}: already the current one" in capsys.readouterr().out
 
 
 def test_a_skill_that_is_not_utf8_is_replaced(
     repo: Repo, capsys: pytest.CaptureFixture[str]
 ) -> None:
     repo.fx.write("CLAUDE.md", "# Project\n")
-    (repo.fx.root / SKILL).parent.mkdir(parents=True)
-    (repo.fx.root / SKILL).write_bytes(b"\xff\xfe not text\n")
+    (repo.fx.root / CHECK_SKILL).parent.mkdir(parents=True)
+    (repo.fx.root / CHECK_SKILL).write_bytes(b"\xff\xfe not text\n")
     code, document = repo.document(capsys, "--yes")
     assert code == 0
     assert document["files"][2]["action"] == "rewrite"
-    assert repo.text(SKILL) == files.skill_text()
+    assert repo.text(CHECK_SKILL) == SKILL_TEXTS[CHECK_SKILL]
 
 
 def test_an_instruction_file_that_is_not_utf8_fails_and_writes_nothing(
@@ -495,21 +510,27 @@ def test_an_instruction_file_that_is_not_utf8_fails_and_writes_nothing(
     assert repo.changed() == ["CLAUDE.md"]
 
 
-def test_no_skill_leaves_the_skill_out(repo: Repo, capsys: pytest.CaptureFixture[str]) -> None:
+def test_no_skill_leaves_both_skills_out(repo: Repo, capsys: pytest.CaptureFixture[str]) -> None:
     code, document = repo.document(capsys, "--yes", "--instructions", "CLAUDE.md", "--no-skill")
     assert code == 0
     assert [f["path"] for f in document["files"]] == [".toki/config.toml", "CLAUDE.md"]
-    assert document["left_out"] == [{"path": SKILL, "why": "left out, as --no-skill asked"}]
+    assert document["left_out"] == [
+        {"path": skill, "why": "left out, as --no-skill asked"} for skill in SKILLS
+    ]
     assert not (repo.fx.root / ".claude").exists()
 
 
-def test_the_skill_names_no_harness_and_holds_no_decision_rule() -> None:
-    """ADR-0044 d6: it says when it applies and points at the check and its printed rules."""
-    text = files.skill_text()
-    head, body = text.removeprefix("---\n").split("\n---\n", 1)
+def _skill_parts(name: str) -> tuple[str, str]:
+    """A shipped skill's front-matter, and its body with every run of space as one."""
+    head, body = SKILL_TEXTS[name].removeprefix("---\n").split("\n---\n", 1)
+    return head, " ".join(body.split())
+
+
+def test_the_check_skill_points_at_the_check_and_its_printed_rules() -> None:
+    """ADR-0044 d6: it says when it applies, and names each step of the check."""
+    head, prose = _skill_parts(CHECK_SKILL)
     assert head.startswith("name: toki-check\ndescription: ")
     assert "before you propose the commit" in head
-    prose = " ".join(body.split())
     for needed in (
         "start `toki check` in the background",
         "follow those rules",
@@ -520,6 +541,30 @@ def test_the_skill_names_no_harness_and_holds_no_decision_rule() -> None:
         "Never commit, or treat the branch as blocked or cleared",
     ):
         assert needed in prose, needed
+
+
+def test_the_general_skill_names_each_command_and_leaves_the_check_to_its_own() -> None:
+    """ADR-0045 d2, d3: the command for each request, the steps of a sweep, and where the
+    decision rules are."""
+    head, prose = _skill_parts(TOKI_SKILL)
+    assert head.startswith("name: toki\ndescription: ")
+    assert "anything but the check of a branch before its commit (toki-check does that)" in head
+    for needed in (
+        "the `toki-check` skill",
+        "`toki status`",
+        "`toki setup --yes` once they agree",
+        "`toki history`",
+        "`toki sweep --out <file outside every repository>`",
+        "`toki instructions --decide`",
+        "`.toki/sweep.toml`",
+    ):
+        assert needed in prose, needed
+
+
+@pytest.mark.parametrize("skill", SKILLS)
+def test_a_skill_names_no_harness_and_holds_no_decision_rule(skill: str) -> None:
+    """ADR-0044 d6, ADR-0045 d3."""
+    text = SKILL_TEXTS[skill]
     for rule in ("Keep both", "default", "git log -L", "(1)", "Famil", "--agent", "evidence ("):
         assert rule not in text, rule
     for barred in ("~/", "/home/", ".venv", "scripts/", "uv run", "CLAUDE.md", "AGENTS.md"):
@@ -528,13 +573,13 @@ def test_the_skill_names_no_harness_and_holds_no_decision_rule() -> None:
         assert barred not in text.lower()
 
 
-def test_this_repository_holds_the_shipped_section_and_skill() -> None:
+def test_this_repository_holds_the_shipped_section_and_skills() -> None:
     """This repository runs what it ships: `toki setup` here would change nothing, so a change
-    to `instructions.md` or `skill.md` needs `uv run toki setup` in the same branch."""
+    to `instructions.md` or a skill needs `uv run toki setup` in the same branch."""
     top = Path(__file__).resolve().parents[1]
     claude = (top / "CLAUDE.md").read_text(encoding="utf-8")
     assert files.with_instructions(claude)[0] == claude
-    assert (top / SKILL).read_text(encoding="utf-8") == files.skill_text()
+    assert {n: (top / n).read_text(encoding="utf-8") for n in SKILLS} == SKILL_TEXTS
 
 
 @pytest.mark.parametrize("old", ["toki review\r\n", None])
@@ -585,8 +630,8 @@ def test_json_on_a_terminal_says_why_it_asked_no_one(
     assert document["next"].startswith("--json asks no one, so nothing was written: add --yes")
     code, document = repo.document(capsys, "--yes")
     assert document["next"] == (
-        f"commit .toki/config.toml, CLAUDE.md and {SKILL}, so every clone of the repository has"
-        " them; then `toki check` checks the work on your branch"
+        f"commit .toki/config.toml, CLAUDE.md, {CHECK_SKILL} and {TOKI_SKILL}, so every clone"
+        " of the repository has them; then `toki check` checks the work on your branch"
     )
 
 

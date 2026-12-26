@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-23
+updated: 2026-12-27
 owns: [architecture, module-layout, layer-rules, io-boundary-check, composition-roots, code-egress, persisted-state]
 ---
 
@@ -75,8 +75,8 @@ package data too: the section `toki instructions` prints for a repository's `CLA
 or `AGENTS.md`, read by the same module
 ([guide](../guides/checking-a-diff.md#add-the-check-to-a-repository)); so is
 `src/toki/deciding.md`, the decision rules `toki check` prints after its findings, and
-`src/toki/skill.md`, the skill `toki setup` may write
-([ADR-0042](../decisions/0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md)).
+`src/toki/skill.md` and `src/toki/toki_skill.md`, the skills `toki setup` may write
+([ADR-0045](../decisions/0045-setup-may-write-a-second-skill-for-the-rest-of-toki.md)).
 
 Outside the package:
 

@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # Check a diff for duplicated code
@@ -228,12 +228,15 @@ asking before it writes:
   it: they come from the installed toki with each check. A toki section already there is
   replaced with the current one, never added twice, so run `toki setup` again to take a
   newer toki's text.
-- with `CLAUDE.md` only, the skill `.claude/skills/toki-check/SKILL.md`, which a Claude
+- with `CLAUDE.md` only, two skills. `.claude/skills/toki-check/SKILL.md` is one a Claude
   Code session can open when its branch changes code and a commit is near: start `toki
   check`, follow the rules it prints, record each decision, report what came of it. It holds
-  no decision rule, and it does not replace the section. The file is toki's whole: one that
-  differs from the installed toki's text is replaced. `--no-skill` leaves it out; with
-  `AGENTS.md` it is never offered.
+  no decision rule, and it does not replace the section. `.claude/skills/toki/SKILL.md` is for
+  every other request: which command answers it, and how to
+  [sweep the repository](./running-a-sweep.md) and decide the groups. Each file is toki's
+  whole: one that differs from the installed toki's text is replaced, so a skill of your own
+  named `toki` needs another name first. `--no-skill` leaves out both; with `AGENTS.md`
+  neither is offered.
 
 Which file gets the section: the one `--instructions` names, else the one of `CLAUDE.md`
 and `AGENTS.md` the repository has, else, when it has both, the one that holds a toki
@@ -248,7 +251,7 @@ names the shipped config the new `.toki/config.toml` extends (`v6` by default), 
 `--main` and `--config` apply only to a new `.toki/config.toml`, and the summary says when
 they were not applied to one it kept. It ends with a line for each file not written and why,
 then the checks of `toki status`. It never commits: after it writes, commit
-`.toki/config.toml`, the section and the skill, so every clone has them (the summary's
+`.toki/config.toml`, the section and the skills, so every clone has them (the summary's
 `next:` line names the files). When those checks refuse the config or the home, it exits 2
 and `next:` says to fix that first. Nothing goes in `.gitignore`: toki writes nothing else in the
 repository.
@@ -278,7 +281,7 @@ across several short functions is not seen: leave that case to the review
 To remove toki from one repository, delete the repository's folder under the home
 (`toki status` names it on its `home:` line), and delete from the repository the files
 `toki setup` wrote: `.toki/config.toml`, the `## Duplicate check (toki)` section of
-`CLAUDE.md` or `AGENTS.md`, and `.claude/skills/toki-check/`. Nothing else is written, but
+`CLAUDE.md` or `AGENTS.md`, `.claude/skills/toki-check/` and `.claude/skills/toki/`. Nothing else is written, but
 the snapshot objects git prunes later and the model weights in `~/.cache/huggingface`, which
 other repositories share. To remove toki wholly, see
 [Install toki as a tool](./installing-toki.md#undo-it).

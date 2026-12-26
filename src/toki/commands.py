@@ -47,10 +47,10 @@ decision 2).
 
 `setup` plans the files a repository needs (`SetupPlan`): its `.toki/config.toml`, with
 the source folders it finds, the toki section of its `CLAUDE.md` or `AGENTS.md`, put in
-place of one already there, and, with `CLAUDE.md`, the skill, toki's whole file. `cli.py`
+place of one already there, and, with `CLAUDE.md`, the skills, toki's whole files. `cli.py`
 asks before each write and writes each file it is told yes to
 (`files.write_repository_file`); then `status` runs. It writes config and instructions
-only, never data, and never commits (ADR-0042, decision 6). A hosted service is
+only, never data, and never commits (ADR-0045, decision 4). A hosted service is
 named before any code is sent to it (`sending_to`; ADR-0034, decision 4).
 """
 
@@ -1192,9 +1192,9 @@ class SetupAction(NamedTuple):
 
 
 # Each action on a file: `create` it, `add` the toki section, `replace` the one there,
-# `rewrite` a file toki owns whole (the skill) with the current one; `unchanged`, `current`
+# `rewrite` a file toki owns whole (a skill) with the current one; `unchanged`, `current`
 # (a whole file already the current one) and `kept` write nothing. A replacement says that
-# the edits made to what it replaces go (ADR-0042, decision 6, as amended 2026-12-20).
+# the edits made to what it replaces go (ADR-0045, decision 4).
 SETUP_ACTIONS = {
     "create": SetupAction(
         "create {name} with",
@@ -1229,7 +1229,7 @@ SETUP_ACTIONS = {
     "kept": SetupAction(None, None, *("kept as it is; the checks below read it",) * 3),
 }
 
-# Why `toki setup` offers no toki section, or no skill (`SetupPlan.left_out`).
+# Why `toki setup` offers no toki section, or no skills (`SetupPlan.left_out`).
 _NO_SECTION = (
     "no toki section written, as you named neither file; `toki setup --instructions"
     " CLAUDE.md` or `toki setup --instructions AGENTS.md` adds one"
@@ -1251,7 +1251,7 @@ _NOT_APPLIED = {
 class SetupFile:
     """One file `toki setup` looks after, named from the repository's top: what writing it
     does (a key of `SETUP_ACTIONS`), the whole text it would write, and the part a person
-    reads before saying yes (the config, the toki section, or the skill)."""
+    reads before saying yes (the config, the toki section, or a skill)."""
 
     name: str
     action: str
@@ -1267,7 +1267,7 @@ class SetupFile:
 class SetupPlan:
     """What `toki setup` found and would write: the main branch (None when none is found,
     with the problem and its fix), the source folders, the files, and each file it does not
-    offer with why (the toki section when no file was named for it, the skill)."""
+    offer with why (the toki section when no file was named for it, the skills)."""
 
     root: Path
     main: str | None
@@ -1282,7 +1282,7 @@ def instruction_file(root: Path) -> str | None:
     """The one of `CLAUDE.md` and `AGENTS.md` that gets the toki section in the repository at
     its top `root`: the one it has, or of both the one that holds a toki section; None when
     it has neither, or both and both or neither hold one: `cli.py` asks which then, else uses
-    `CLAUDE.md` (ADR-0042, decision 6, as amended 2026-12-20). Two names for one file (a
+    `CLAUDE.md` (ADR-0045, decision 4). Two names for one file (a
     symbolic link) count as one, the first of them. Raises `OSError` when one cannot be
     read."""
     present = [n for n in files.INSTRUCTION_FILES if files.repository_file_exists(root, n)]
@@ -1330,18 +1330,18 @@ def setup_plan(
     saved: str | None,
     extends: str,
     instructions: str | None,
-    skill: bool,
+    skills: bool,
     config_given: bool = False,
 ) -> SetupPlan:
     """What `toki setup` would write in the repository at its top `root`: unless `kept` (as
     `check_main` says, which refuses a `--main` typo first), a `.toki/config.toml` extending
     the shipped config `extends` (named by `--config` when `config_given`), with the source
     folders found at HEAD and `--main`'s branch `main`; the toki section
-    of `instructions` (None: none), and with `skill` the skill, when `instructions` is
-    `CLAUDE.md` (ADR-0042, decision 6). The main branch is `main`, else the one the
+    of `instructions` (None: none), and with `skills` the skills, when `instructions` is
+    `CLAUDE.md` (ADR-0045, decision 4). The main branch is `main`, else the one the
     repository's config `saved`, else the one detected; a kept config takes neither `main` nor
     `extends`, and the plan says so of each given (`not_applied`). Writes
-    nothing. Raises `OSError` when an instruction file or the skill cannot be read, `StepError`
+    nothing. Raises `OSError` when an instruction file or a skill cannot be read, `StepError`
     when git cannot be run."""
     branch = main if main is not None and not kept else saved
     ref = home.main_ref(root, branch)
@@ -1355,18 +1355,20 @@ def setup_plan(
         text = files.repository_config_text(extends, roots, main)
         planned = [SetupFile(config_name, "create", text, text)]
     left_out: list[tuple[str, str]] = []
-    skill_file = str(files.SKILL_FILE)
+    no_skills: str | None = None
     if instructions is None:
         left_out.append((" or ".join(files.INSTRUCTION_FILES), _NO_SECTION))
-        left_out.append((skill_file, "not offered, as no file holds the toki section"))
+        no_skills = "not offered, as no file holds the toki section"
     else:
         planned.append(_instructions_file(root, instructions))
         if instructions != files.INSTRUCTION_FILES[0]:
-            left_out.append((skill_file, _SKILL_NOT_FOR_AGENTS))
-        elif not skill:
-            left_out.append((skill_file, "left out, as --no-skill asked"))
-        else:
-            planned.append(_skill_file(root))
+            no_skills = _SKILL_NOT_FOR_AGENTS
+        elif not skills:
+            no_skills = "left out, as --no-skill asked"
+    if no_skills is None:
+        planned += [_skill_file(root, name) for name in files.SKILL_FILES]
+    else:
+        left_out += [(str(name), no_skills) for name in files.SKILL_FILES]
     return SetupPlan(
         root,
         None if ref is None else _branch_name(ref),
@@ -1410,13 +1412,13 @@ def _instructions_file(root: Path, name: str) -> SetupFile:
     return SetupFile(name, action, new, instruction_section())
 
 
-def _skill_file(root: Path) -> SetupFile:
-    """The skill, a file toki owns whole: any text there but the shipped one is replaced, even
-    one that is not UTF-8."""
-    new = files.skill_text()
-    same = files.repository_file_is(root, files.SKILL_FILE, new)
+def _skill_file(root: Path, name: Path) -> SetupFile:
+    """The skill at `name`, a file toki owns whole: any text there but the shipped one is
+    replaced, even one that is not UTF-8."""
+    new = files.skill_text(name)
+    same = files.repository_file_is(root, name, new)
     action = "create" if same is None else "current" if same else "rewrite"
-    return SetupFile(str(files.SKILL_FILE), action, new, new)
+    return SetupFile(str(name), action, new, new)
 
 
 def instruction_section() -> str:

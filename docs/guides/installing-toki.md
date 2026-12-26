@@ -80,7 +80,7 @@ toki setup
 ```
 
 It offers the repository's `.toki/config.toml`, the toki section of `CLAUDE.md` or
-`AGENTS.md`, and, with `CLAUDE.md`, the skill `.claude/skills/toki-check/SKILL.md`, asking
+`AGENTS.md`, and, with `CLAUDE.md`, the skills `toki-check` and `toki` in `.claude/skills/`, asking
 before it writes each, and never commits. It ends with the checks of
 `toki status`: its first line says `ready`, or how many problems to fix first, each with its
 fix; on a new machine it says the model is not downloaded yet and no index is made yet,
@@ -98,7 +98,7 @@ changing `extends` in its `.toki/config.toml`
 ([Upgrading toki](./upgrading-toki.md)).
 
 `toki setup` never commits. Commit what it wrote (`.toki/config.toml`, the toki section and
-the skill), so that every clone of the repository has them; its last lines name the files.
+the skills), so that every clone of the repository has them; its last lines name the files.
 Nothing goes in `.gitignore`: toki keeps its indexes and runs under its home, outside the
 repository by default, and a home inside it ignores itself.
 
@@ -151,7 +151,7 @@ and the weights in `~/.cache/huggingface`; delete them by hand. The home is the 
 `--home` named, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.local/share/toki`;
 `toki status` names a repository's own folder in it, on its `home:` line, so run it before
 you uninstall if you are unsure. Remove `.toki/config.toml`, the `## Duplicate check (toki)`
-section and `.claude/skills/toki-check/` from any repository you set up. To remove toki from
+section, `.claude/skills/toki-check/` and `.claude/skills/toki/` from any repository you set up. To remove toki from
 one repository only, see [Checking a diff](./checking-a-diff.md#undo-it).
 
 The home grows by one small folder per check, kept for good, and by the indexes, of which

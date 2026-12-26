@@ -56,9 +56,9 @@ the section:
   prints, decide what to do about each finding, code changes included, and report what it
   changed or would change. The rules themselves ship with toki and arrive with each check's
   findings, so they stay current without editing your repo.
-- **A Claude Code skill, `.claude/skills/toki-check/SKILL.md`** (with `CLAUDE.md` only):
-  Runs the check and follows the rules it prints. It holds no rules of its own. Skip it with
-  `--no-skill`.
+- **Two Claude Code skills in `.claude/skills/`** (with `CLAUDE.md` only): `toki-check` runs
+  the check and follows the rules it prints. `toki` picks the command for anything else and
+  has the steps of a whole-repo sweep. Skip both with `--no-skill`.
 
 `toki setup` never commits automatically—review and commit the files it wrote, so every
 clone of your repo has them (its `next:` line names them); nothing needs adding to
@@ -138,14 +138,14 @@ uv tool uninstall toki                                            # uninstall
 ```
 
 After upgrading, re-run `toki setup` in each repo: it preserves your `.toki/config.toml` and
-updates the toki section and skill to the latest version. The rules need no re-run: they
+updates the toki section and skills to the latest version. The rules need no re-run: they
 come from the installed toki with each check.
 
 Uninstalling leaves indexes and saved runs in toki's home and model weights in
 `~/.cache/huggingface`. The home is `--home` if you gave one, else `$TOKI_HOME`, else
 `$XDG_DATA_HOME/toki`, else `~/.local/share/toki`; `toki status` names each repo's folder
 in it. Delete those folders manually to reclaim disk space, and remove `.toki/config.toml`,
-the toki section and `.claude/skills/toki-check/` from your repos. The home grows by a small
+the toki section, `.claude/skills/toki-check/` and `.claude/skills/toki/` from your repos. The home grows by a small
 folder per check, which toki never deletes, plus the latest indexes of the last five
 commits it indexed.
 

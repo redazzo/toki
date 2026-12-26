@@ -1282,11 +1282,12 @@ def test_the_check_says_each_step_it_can_fail_at_in_words_that_are_so() -> None:
 
 
 def test_the_shipped_texts_name_only_what_the_tool_takes_and_prints() -> None:
-    """A11 (F60): the section, the rules and the skill can be followed to the letter. Each
+    """A11 (F60): the section, the rules and the skills can be followed to the letter. Each
     option they quote in a `toki` command is one that command takes, and any other is taken
     by `check` or `answer`, the commands they tell a session to run; their answer words are
     `answer`'s; and the lines they name are lines `toki check` prints."""
-    texts = (files.instructions_text(), files.decision_rules_text(), files.skill_text())
+    skills = [files.skill_text(name) for name in files.SKILL_FILES]
+    texts = (files.instructions_text(), files.decision_rules_text(), *skills)
     told = cli._options_of("check") | cli._options_of("answer")
     names = "|".join(cli._parser().commands)
     quoted = re.compile(rf"(?m)(?:`|^)toki ({names})\b([^`\n]*)")
@@ -1309,7 +1310,7 @@ def test_the_shipped_texts_name_only_what_the_tool_takes_and_prints() -> None:
     empty = cli._check_text(commands.CheckOutcome(base="a" * 40, nothing_to_index=True))
     assert found.splitlines()[1].startswith("  compared with aaaaaaaaaaaa, where your branch")
     assert failed.startswith("toki check: failed") and empty.startswith("toki check: not checked")
-    for text in (files.instructions_text(), files.skill_text()):
+    for text in (files.instructions_text(), files.skill_text(files.CHECK_SKILL_FILE)):
         flat = " ".join(text.split())
         assert "`toki check: failed` or `toki check: not checked`" in flat
         assert "`compared with` line" in flat and "`--main <branch>`" in flat
@@ -1341,7 +1342,9 @@ def test_setup_says_what_it_asks_did_and_left_in_words_a_newcomer_knows(
     monkeypatch.setattr(sys, "stdin", io.StringIO(""))
     texts.append("".join(_run(monkeypatch, "setup", *where, "--main", "main", "--no-skill")[1:]))
     for text in texts:
-        said = _said(text.replace(files.instructions_text(), "").replace(files.skill_text(), ""))
+        for shipped in (files.instructions_text(), *map(files.skill_text, files.SKILL_FILES)):
+            text = text.replace(shipped, "")
+        said = _said(text)
         assert _INTERNAL.search(said) is None, said
         assert _AVOIDED.search(said) is None, said
         for named_for, option in _options_named(said, "setup"):
