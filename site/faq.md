@@ -86,20 +86,20 @@ No. toki relies on `flock` for file locking and requires Linux or another POSIX 
 ## Will toki modify my code?
 
 No. `toki check` and `toki sweep` are strictly report-only. In your repo, only `toki setup`
-writes files: it asks before each one, unless you give `--yes`. (`toki sweep --out FILE`
-writes the report file you name.) Everything else toki writes goes in its home, outside
-your repo. toki itself never edits code, but a coding agent following the toki
+writes files: it asks before each one, unless you give `--yes`. (`toki sweep --out FILE` writes
+the report file you name.) Everything else toki writes goes in its home, outside your repo
+unless you put it there. toki itself never edits code, but a coding agent following the toki
 section may: it decides each finding and makes the change without asking. To require your
 approval, say so in `CLAUDE.md` or `AGENTS.md`, outside the toki section.
 
 ## How much disk does toki use, and how do I clean up?
 
-toki keeps indexes and saved runs in its home, outside your repo, one folder per repo;
-`toki status` names it. It keeps the latest index of each of the last five commits it
-indexed and removes older ones itself. Saved runs are never removed: each check adds one
-small folder (its findings and the patch of the work it checked), which `toki history`
-counts. Delete old run folders, or a repo's whole folder, by hand. To remove toki from a
-repo, also delete `.toki/config.toml`, the toki section and `.claude/skills/toki-check/`.
+toki keeps indexes and saved runs in its home, outside your repo by default, one folder per
+repo; `toki status` names it. It keeps the latest index of each of the last five commits it
+indexed and removes older ones itself. Saved runs are never removed: each check adds one small
+folder (its findings and the patch of the work it checked), which `toki history` counts. Delete
+old run folders, or a repo's whole folder, by hand. To remove toki from a repo, also delete
+`.toki/config.toml`, the toki section and `.claude/skills/toki-check/`.
 
 ## What happens if a check fails?
 

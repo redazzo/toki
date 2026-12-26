@@ -99,11 +99,12 @@ was a real clone and whether it led to a change you approved, and
 
 ## Where findings are stored
 
-Every check that gets as far as starting its run writes a run folder in toki's home (the
-folder outside your repo where toki keeps indexes and saved runs; `~/.local/share/toki` by
-default), with a full `findings.json`. toki never deletes these folders: delete old ones by
-hand ([FAQ](faq.md#how-much-disk-does-toki-use-and-how-do-i-clean-up)). Because runs quote source code, toki keeps its home outside your
-repo—never copy run files into a repository.
+Every check that gets as far as starting its run writes a run folder in toki's home (the folder
+where toki keeps indexes and saved runs; `~/.local/share/toki` by default), with a full
+`findings.json`. toki never deletes these folders: delete old ones by hand
+([FAQ](faq.md#how-much-disk-does-toki-use-and-how-do-i-clean-up)). Runs quote source code, so
+never copy run files into a repository. If you put the home inside the repo being checked, toki
+makes git ignore its folder there ([Where your code goes](privacy.md#what-stays-local)).
 
 See [Check a diff](https://github.com/redazzo/toki/blob/main/docs/guides/checking-a-diff.md)
 for the full guide, and the

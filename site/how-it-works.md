@@ -76,8 +76,8 @@ same task, score 0.751 and clear the 0.70 cut; D, written like A for a different
    with: *"Given a piece of code, retrieve code that implements the same behaviour."*
    Functionally similar code lands nearby in vector space. Nothing leaves your machine,
    unless your config names a [hosted embedding service](privacy.md#optional-hosted-embeddings).
-4. **Search:** Queries a FAISS index of the main branch, keeping up to 10 nearest neighbors
-   with a cosine score ≥ `0.70` (the `v6` default).
+4. **Search:** Queries a FAISS index of the commit where your branch left the main branch,
+   keeping up to 10 nearest neighbors with a cosine score ≥ `0.70` (the `v6` default).
 5. **Suppress:** Filters out pairs on the suppression list.
 6. **Merge & emit:** Merges overlapping matches (when a function and its sub-blocks hit the
    same target, prioritizing proven pairs). For modified units, keeps only findings whose
@@ -119,11 +119,12 @@ written compares real implementations directly and runs automatically on every c
 ## Further reading
 
 - [toki white paper](https://redazzo.github.io/toki/white-paper.html): Full system design,
-  self-similarity matrix, worked hono example, evaluation, and threats to validity.
+  self-similarity matrix, worked hono example, evaluation, and threats to validity
+  (describes toki 0.6.1, when the agent needed your approval for every change).
 - [Experiments report](https://redazzo.github.io/toki/experiments-report.html): The 37
   experiments behind the shipped configs (written when toki still used an LLM judge).
-- [ADR 0027: Findings are facts and the caller decides](https://github.com/redazzo/toki/blob/main/docs/decisions/0027-findings-are-facts-and-the-caller-decides.md):
-  Why we removed the built-in LLM judge.
+- [ADR 0035: Findings are facts, and the caller decides each one](https://github.com/redazzo/toki/blob/main/docs/decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md):
+  Why toki has no built-in LLM judge.
 - [Architecture reference](https://github.com/redazzo/toki/blob/main/docs/reference/architecture.md)
   and [Pipeline reference](https://github.com/redazzo/toki/blob/main/docs/reference/diff-check-pipeline.md):
   Implementation details.
