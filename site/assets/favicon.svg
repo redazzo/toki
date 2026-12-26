@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 12 600 600">
+  <!-- The shapes of logo.svg (change both together) for a browser tab: dark, or white when the
+       browser is dark. -->
+  <style>
+    g { fill: #312923; }
+    @media (prefers-color-scheme: dark) { g { fill: #ffffff; } }
+  </style>
+  <g>
+    <path d="M140 45 L248.9 137.3 L240.9 260.4 L182.4 280.8 L178 275 Q172 245 158 232 L65 118 Z"/>
+    <path d="M305.7 185.5 L349.5 222.6 L296.3 241.1 Z"/>
+    <path d="M391.9 258.5 L580 418 L393 580 L270.0 396.9 L288.1 289.9 Z"/>
+    <path d="M140 335 L238.0 305.0 L231.9 399.2 L75 585 L0 512 Z"/>
+  </g>
+</svg>

@@ -6,7 +6,7 @@ hide:
 
 <div class="tk-hero" markdown>
 
-<h1 class="tk-brand"><img src="assets/logo.svg" alt=""><span class="tk-wordmark">toki</span></h1>
+<h1 class="tk-brand"><span class="tk-mark"></span><span class="tk-wordmark">toki</span></h1>
 <p class="tk-adze">The codebase adze</p>
 
 <p class="tk-tagline">Catch exact and near-duplicate code written by coding agents.</p>
