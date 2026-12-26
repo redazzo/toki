@@ -332,11 +332,16 @@ def _toki_checkout() -> Path | None:
     return None
 
 
+# The distribution's name, which is not the package's: `toki` on PyPI is another project
+# (ADR-0039, decision 10 and its amendment).
+DISTRIBUTION = "toki-check"
+
+
 def toki_build() -> dict[str, str | None]:
     """The toki that runs: its package version, and the commit it was installed from where the
     installer recorded one (a git install's `direct_url.json`), else None. The version alone
     stays the same between releases."""
-    dist = metadata.distribution("toki")
+    dist = metadata.distribution(DISTRIBUTION)
     try:
         commit = json.loads(dist.read_text("direct_url.json") or "{}")["vcs_info"]["commit_id"]
     except (ValueError, KeyError, TypeError):

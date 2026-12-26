@@ -11,4 +11,4 @@ def test_cli_runs_and_reports_its_version(capsys: pytest.CaptureFixture[str]) ->
     with pytest.raises(SystemExit) as exc:
         cli.main(["--version"])
     assert exc.value.code == 0
-    assert capsys.readouterr().out.strip() == f"toki {version('toki')}"
+    assert capsys.readouterr().out.strip() == f"toki {version('toki-check')}"

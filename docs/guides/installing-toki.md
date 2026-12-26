@@ -143,10 +143,12 @@ store an older one made; follow [Upgrading toki](./upgrading-toki.md).
 ## Undo it
 
 ```bash
-uv tool uninstall toki
+uv tool uninstall toki-check
 ```
 
-That removes the command and its packages. The indexes and saved runs stay in the home,
+That removes the command and its packages. The distribution was renamed `toki-check` after
+`v0.11.0`: a toki installed from that tag or an older one is removed with
+`uv tool uninstall toki` instead, and `uv tool list` shows which you have. The indexes and saved runs stay in the home,
 and the weights in `~/.cache/huggingface`; delete them by hand. The home is the folder
 `--home` named, else `TOKI_HOME`, else `$XDG_DATA_HOME/toki`, else `~/.local/share/toki`;
 `toki status` names a repository's own folder in it, on its `home:` line, so run it before

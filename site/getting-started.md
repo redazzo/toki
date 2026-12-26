@@ -134,8 +134,14 @@ Run `toki history` to see aggregated stats across saved runs. See
 
 ```bash
 uv tool install --reinstall git+https://github.com/redazzo/toki   # upgrade
-uv tool uninstall toki                                            # uninstall
+uv tool uninstall toki-check                                      # uninstall
 ```
+
+The package was renamed `toki-check` after `v0.11.0` (the command is still `toki`). If the
+upgrade ends with `error: Executable already exists: toki`, yours is older: run
+`uv tool uninstall toki`, then upgrade again. An install pinned to `v0.11.0` or an older
+tag is likewise uninstalled with `uv tool uninstall toki`; `uv tool list` shows which you
+have.
 
 After upgrading, re-run `toki setup` in each repo: it preserves your `.toki/config.toml` and
 updates the toki section and skill to the latest version. The rules need no re-run: they
