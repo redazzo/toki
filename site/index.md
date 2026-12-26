@@ -111,8 +111,9 @@ We evaluated toki on several public repos and deployed it on one private repo. S
 
 - **Catches real drift.** Across all five evaluated repos, toki surfaced drifted clones where
   a fix had landed in one copy but missed its twin.
-- **Improves agent decisions.** Agent sessions given toki findings matched historical
-  maintainer consolidations in 4 of 8 runs, versus 2 of 8 without.
+- **Mixed effect on agent decisions.** Agent sessions given toki findings matched historical
+  maintainer consolidations in 4 of 8 runs, versus 2 of 8 without, but kept intentional
+  duplicates in only 2 of 4, versus 4 of 4 without.
 - **Fast once indexed.** Once the first index is made (a few minutes), checks complete in
   5–11 seconds, so
   they fit inside an agent's normal commit loop.
@@ -121,5 +122,6 @@ We evaluated toki on several public repos and deployed it on one private repo. S
 
 toki supports **TypeScript** and **Python** on Linux and other POSIX systems. It is currently
 report-only: it emits findings and logs decisions, and your coding agent decides what to
-change. Current release: **0.10.0**. Open source under the
-[MIT License](https://github.com/redazzo/toki/blob/main/LICENSE).
+change. Current release: **0.10.0**, in which the agent still asks you before it changes code
+because of a finding ([what differs](getting-started.md#5-let-coding-agents-run-checks)). Open
+source under the [MIT License](https://github.com/redazzo/toki/blob/main/LICENSE).

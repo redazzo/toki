@@ -13,9 +13,11 @@ Defaults in `v6` were chosen through logged experiments with pre-registered deci
   `TanStack Query`, and `toki` itself), toki paired lagging copies where a fix had landed in
   one twin late or not at all. In one private repo, all three fixes from a sweep addressed
   drifted clones.
-- **Better agent consolidations.** On historical cases from `hono` and `redis-py`, agents
+- **Mixed effect on agent decisions.** On historical cases from `hono` and `redis-py`, agents
   given toki findings matched subsequent maintainer consolidations in 4 of 8 runs, versus
-  2 of 8 without.
+  2 of 8 without. On cases where maintainers deliberately kept two copies, agents given
+  findings kept them in 2 of 4 runs, versus 4 of 4 without. In a separate trial of sweep
+  reports, sessions with and without the report did equally well.
 - **Stricter cutoffs drop real clones.** Across 1,124 distinct pairs from saved runs on four
   repos, every logged pair scored ≥ `0.70`. Raising the cutoff to `0.71` immediately dropped
   2 true clones; `0.75` dropped 7.
@@ -62,4 +64,5 @@ earlier build, though rerunning the current sweep reproduced both tested cases.
 toki itself stays report-only and marks nothing as safe to refactor. Your coding agent does act
 on its own decisions without asking you, and those decisions have not been audited. If that is
 too early for your repo, tell the agent in `CLAUDE.md` or `AGENTS.md`, outside the toki section,
-to ask before it changes code because of a finding.
+to ask before it changes code because of a finding. (Release 0.10.0 still asks:
+[what differs](getting-started.md#5-let-coding-agents-run-checks).)

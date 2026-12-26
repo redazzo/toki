@@ -46,7 +46,8 @@ write without modifying anything. `--config` names the shipped config the new fi
 (`v6` by default), not a file path. It ends with a line for each file it didn't write and
 why, the next step, and the checks of `toki status`. It never commits: commit
 `.toki/config.toml`, the section and the skill yourself, so every clone has them. Nothing
-needs adding to `.gitignore`, since toki keeps its indexes and runs outside the repo.
+needs adding to `.gitignore`, since toki keeps its indexes and runs outside the repo by
+default, and ignores its own folder if you put its home inside.
 
 ## toki status
 

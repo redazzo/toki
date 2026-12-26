@@ -28,7 +28,8 @@ uv tool install git+https://github.com/redazzo/toki
 ```
 
 When finished, you'll see `Installed 1 executable: toki`. To pin a specific release, append
-the tag: `git+https://github.com/redazzo/toki@v0.10.0`.
+the tag: `git+https://github.com/redazzo/toki@v0.10.0`. That release's agents
+[ask before acting on a finding](#5-let-coding-agents-run-checks).
 
 If uv warns that its tool directory isn't on your `PATH`, run `uv tool update-shell` and open
 a new terminal. Verify the install with `toki --version` (e.g., `toki 0.10.0`).
@@ -118,6 +119,12 @@ git history, decides `reuse`, `extract`, or `keep` with supporting evidence, mak
 if one is called for, and logs its decision via `toki answer`. It doesn't ask you first; to
 require your approval, say so in the same file, outside the toki section. To read the rules
 yourself, run `toki instructions --decide`.
+
+!!! note "Newer than 0.10.0"
+
+    In release 0.10.0, the rules tell the agent to change nothing because of a finding without
+    your yes. Acting without asking comes with an install from `main`, which is what the install
+    command without a tag gives you (`toki --version` still prints `0.10.0`).
 
 In its final report, the agent lists what it changed or would change because of a finding, and
 how many it kept. You don't need to review findings, but you can record your own verdict on
