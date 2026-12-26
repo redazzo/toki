@@ -1,31 +1,70 @@
 # toki
 
-Diff-driven similar-function detection: after a coding agent writes
-code, toki finds functions and fragments in the diff that duplicate existing code, and
-returns findings of fact (a proof of copying, or a cosine and the model that gave it, and
-where both sides are) that the agent decides. It is a tool of its own, run in any
-repository by a harness or a single coding session; it was first built for the Yotamake
-harness, which this repository is still developed with. The design is in
-[the spec](./docs/specifications/toki-diff-driven-similar-function-detection.md); how to work in this
-repository is in [CLAUDE.md](./CLAUDE.md).
+Catch exact and near-duplicate code written by coding agents.
 
-Status: phase 0 (prototype and benchmark) is complete. The stages, their adapters and
-the command line (`toki setup`, `status`, `check`, `answer`, `history`, `sweep`, `index`,
-`instructions`) are built, and
-`src/toki/configs/v1.toml` is the phase-1 (report-only) configuration phase 0's experiments chose
-([phase 0 record](./docs/records/2026/2026-11-21-phase-0-prototype-and-benchmark/README.md)).
-Hash proof came after it
-([ADR-0036](./docs/decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md)), and the LLM judge
-that classified each pair was removed: a finding states facts
-([ADR-0035](./docs/decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md)), and
-the agent decides it and acts on it without asking
-([ADR-0044](./docs/decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)).
-`src/toki/configs/v6.toml` is the configuration to run.
-A report-only trial on one repository has run ahead of phase 1
-([first-use record](./docs/records/2026/2026-11-25-first-use-with-yotamake.md)).
-The design principles behind it are in [docs/principles.md](./docs/principles.md).
-How the parts fit is in [docs/reference/architecture.md](./docs/reference/architecture.md);
-the experiment harness is in [experiments/](./experiments/README.md).
+Coding agents often write again what a repository already has, because they see only a
+slice of it. The new copy passes the tests, and a reviewer rarely sees the original, since
+it is not in the diff. Later the copies drift: a fix lands in one and not the other.
+
+toki checks the work on a branch against an index of the whole repository and reports each
+likely copy as facts: where both sides are, and either a hash proof of copying or a cosine
+and the embedding model that gave it. It judges nothing. The coding agent, which can read
+the repository and its history, decides each finding (reuse, extract or keep).
+
+```console
+$ toki check
+toki check: 1 finding
+  compared with 3f9c1d2a7b4e, where your branch left main, under config v6
+
+f-3c2a9e01b47d5f10  proof, cosine 0.912 (Qwen/Qwen3-Embedding-0.6B)
+  new:   src/order.ts:30-52 roundTotal (base 30-41)
+  match: src/cart.ts:12-31 roundPrice
+  lines: new 32-50 = match 14-29
+  proof: the largest matched run is a copy with identifiers or literals changed
+```
+
+- **Two modes.** `toki check` checks new work before a commit; `toki sweep` reports the
+  copies already in a whole repository.
+- **TypeScript and Python**, in one repository or both together.
+- **Local by default.** The embedding model runs on your machine, so no code leaves it
+  ([where your code goes](https://redazzo.github.io/toki/privacy/)).
+- **Report-only.** On an error or a timeout `toki check` says why and exits 0, so it never
+  blocks a session.
+- **Measured.** What the experiments showed, and where toki falls short, is in
+  [evidence and limits](https://redazzo.github.io/toki/evidence/).
+
+The [site](https://redazzo.github.io/toki/) has the full guide, starting with
+[getting started](https://redazzo.github.io/toki/getting-started/).
+
+## Quick start
+
+It needs Linux or another POSIX system (not Windows), [uv](https://docs.astral.sh/uv/) and
+git. The install takes about 5.5 GB of disk on Linux, and the first check downloads about
+1.2 GB of model weights.
+
+```bash
+uv tool install git+https://github.com/redazzo/toki
+cd path/to/repo
+toki setup     # writes .toki/config.toml and the section that makes coding sessions run the check
+toki sweep     # the copies already there
+toki check     # the work on your branch
+```
+
+## Status
+
+toki is young, used so far on a handful of repositories. Phase 0 (prototype
+and benchmark) is complete
+([phase 0 record](./docs/records/2026/2026-11-21-phase-0-prototype-and-benchmark/README.md)),
+and next is phase 1, the report-only rollout. Open work is in the
+[backlog](./docs/backlog.md). The design is in
+[the spec](./docs/specifications/toki-diff-driven-similar-function-detection.md), the
+principles behind it in [docs/principles.md](./docs/principles.md), how the parts fit in
+[docs/reference/architecture.md](./docs/reference/architecture.md), and the experiment
+harness in [experiments/](./experiments/README.md). toki was first built for the Yotamake
+harness, which this repository is still developed with.
+
+Bug reports and pull requests are welcome: see [CONTRIBUTING.md](./CONTRIBUTING.md), and
+[SECURITY.md](./SECURITY.md) for a security problem.
 
 ## Setup
 
