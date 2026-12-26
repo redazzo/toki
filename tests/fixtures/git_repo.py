@@ -1,6 +1,8 @@
 import subprocess
 from pathlib import Path
 
+import pytest
+
 # Isolates fixture commits from the user's git config (identity, signing, hooks).
 _GIT = (
     "git",
@@ -54,3 +56,13 @@ class GitFixture:
         self._git("add", "-A")
         self._git("commit", "-q", "--allow-empty", "-m", message)
         return self._git("rev-parse", "HEAD")
+
+
+def use_another_repos_git_variables(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Set the variables git sets for a hook to a new repository in `root`. Call it once the
+    test's own `GitFixture` is made: its git calls would follow them too."""
+    other = GitFixture(root)
+    other.write("x.ts", "export const x = 1;\n")
+    other.commit("other")
+    monkeypatch.setenv("GIT_DIR", str(root / ".git"))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(root / ".git" / "index"))

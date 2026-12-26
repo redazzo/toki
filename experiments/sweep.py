@@ -39,7 +39,6 @@ import re
 import sys
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from contextlib import closing
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -48,8 +47,7 @@ import numpy as np
 
 from experiments.common import (
     SEED,
-    all_units,
-    build_ids,
+    built_units,
     config_arg,
     emit,
     private_home,
@@ -512,18 +510,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         sys.exit(f"sweep: {e}")
     repo = pipeline.make_repo(root)
     commit = repo.resolve(rev)
-    with closing(pipeline.make_store(data)) as store:
-        index = pipeline.make_index(data)
-        key = pipeline.build_key(config)
-        info = pipeline.find_build(store.get_builds(), commit, key)
-        if info is None:
-            embedder = pipeline.make_embedder(config)
-            parser = pipeline.make_parser()
-            info = pipeline.build_index(repo, parser, embedder, index, store, config, commit).info
-        pipeline.load_build(index, store, info)
-        units = all_units(index, store, build_ids(data, info.build))
-        doc = measure(units, config, lambda path: repo.read_file(commit, path),
-                      roots=args.roots)  # fmt: skip
+    info, units = built_units(repo, commit, config, data)
+    doc = measure(units, config, lambda path: repo.read_file(commit, path), roots=args.roots)
     doc = {"target": target, "commit": commit, "build": info.build, **doc}
     doc["config"] = config_to_mapping(config)
     emit(doc, out)

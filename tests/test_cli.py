@@ -105,12 +105,8 @@ def test_index_builds_and_persists_the_index(
 
 
 def test_index_says_when_pruning_failed_and_still_succeeds(
-    setup: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    setup: dict[str, str], prune_fails: None, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    def broken(*args: object) -> None:
-        raise AdapterError("sqlite", "database is locked")
-
-    monkeypatch.setattr(SqliteStore, "remove_builds", broken)
     assert index(setup) == 0
     out = capsys.readouterr()
     assert "indexed, but old indexes were not deleted" in out.err and "locked" in out.err
@@ -600,12 +596,8 @@ def test_sweep_reuses_the_build_a_check_made_and_builds_one_otherwise(
 
 
 def test_sweep_says_when_pruning_after_its_build_failed(
-    setup: dict[str, str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    setup: dict[str, str], prune_fails: None, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    def broken(*args: object) -> None:
-        raise AdapterError("sqlite", "database is locked")
-
-    monkeypatch.setattr(SqliteStore, "remove_builds", broken)
     assert sweep(setup, setup["head"]) == 0
     err = capsys.readouterr().err
     assert "toki sweep: indexed, but old indexes were not deleted" in err and "locked" in err

@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-26
+updated: 2026-12-27
 owns: [open-work-register]
 ---
 
@@ -2985,3 +2985,14 @@ spell out `-C` and `--home` because they leave out `--config`, which a `CliRepo`
 config always passes: a per-call choice in `CliRepo.args` would cover them.
 `tests/test_messages.py`, `tests/test_repo_config.py` and `tests/test_sweep_pipeline.py` spell
 them out too, some on repositories that `CliRepo` would not suit.
+
+## `test_cli.py`'s help test leaves out `status` and `setup`
+
+- **Added:** 2026-12-27
+- **Trigger to act:** a command is added, or a command's help or exit codes change.
+
+`test_help_lists_exit_codes_and_examples_and_no_adr` in `tests/test_cli.py` has its own list of
+commands, without `status` and `setup`, so nothing checks that their help ends with examples and
+exit codes. It also runs `--help` by hand, as `_help` in `tests/test_messages.py` does, but
+asserts the exit code too. Move `_help` (with that assert) and `_COMMANDS` to `tests/fixtures/`,
+use both in the two files, and fix what the two new cases show.

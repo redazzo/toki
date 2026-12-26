@@ -450,23 +450,26 @@ def test_labelled_auc_reports_counts_and_auc_per_layer() -> None:
     assert out["all"]["pairs"] == 3
 
 
-def test_old_code_reads_each_ids_code_read_only(tmp_path: Path) -> None:
-    db = tmp_path / "store.sqlite"
-    with sqlite3.connect(db) as c:
+def _old_store(db: Path, *rows: tuple[str, str, str]) -> Path:
+    """A store at `db` holding only what `old_code` reads: each row's build, id and code."""
+    with closing(sqlite3.connect(db)) as c, c:
         c.execute("CREATE TABLE units (build TEXT, id TEXT, data TEXT)")
-        c.execute("INSERT INTO units VALUES ('b', 'u1', ?)", (json.dumps({"code": "x()"}),))
-        c.execute("INSERT INTO units VALUES ('b2', 'u1', ?)", (json.dumps({"code": "x()"}),))
-        c.execute("INSERT INTO units VALUES ('b', 'u3', ?)", (json.dumps({"code": "y()"}),))
+        c.executemany(
+            "INSERT INTO units VALUES (?, ?, ?)",
+            [(build, uid, json.dumps({"code": code})) for build, uid, code in rows],
+        )
+    return db
+
+
+def test_old_code_reads_each_ids_code_read_only(tmp_path: Path) -> None:
+    rows = ("b", "u1", "x()"), ("b2", "u1", "x()"), ("b", "u3", "y()")
+    db = _old_store(tmp_path / "store.sqlite", *rows)
 
     assert ic.old_code(db, {"u1", "u2"}) == {"u1": "x()"}
 
 
 def test_old_code_refuses_an_id_with_two_codes(tmp_path: Path) -> None:
-    db = tmp_path / "store.sqlite"
-    with sqlite3.connect(db) as c:
-        c.execute("CREATE TABLE units (build TEXT, id TEXT, data TEXT)")
-        c.execute("INSERT INTO units VALUES ('b', 'u1', ?)", (json.dumps({"code": "x()"}),))
-        c.execute("INSERT INTO units VALUES ('b2', 'u1', ?)", (json.dumps({"code": "z()"}),))
+    db = _old_store(tmp_path / "store.sqlite", ("b", "u1", "x()"), ("b2", "u1", "z()"))
 
     with pytest.raises(ValueError, match="two different codes"):
         ic.old_code(db, {"u1"})
@@ -675,10 +678,8 @@ def test_private_reading_scores_labels_from_the_rebuild_and_the_old_store(
     (home / "judged" / "labels.json").write_text(json.dumps(labels))
     (home / "judged" / "keys.json").write_text(json.dumps(keys))
     (home / "sweep-data").mkdir()
-    with closing(sqlite3.connect(home / "sweep-data" / "store.sqlite")) as db, db:
-        db.execute("CREATE TABLE units (build TEXT, id TEXT, data TEXT)")
-        for uid, code in (("old1", "x y z"), ("old2", "x y w")):
-            db.execute("INSERT INTO units VALUES ('b', ?, ?)", (uid, json.dumps({"code": code})))
+    old = ("b", "old1", "x y z"), ("b", "old2", "x y w")
+    _old_store(home / "sweep-data" / "store.sqlite", *old)
 
     doc = ic.private_reading(fx.root, "HEAD", "plain", tmp_path / "data")
 

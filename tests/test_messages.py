@@ -1026,28 +1026,30 @@ def test_a_file_written_whole_that_cannot_be_written_is_named_not_its_temporary_
     assert reason_of(raised.value).startswith(f"cannot use {tmp_path / 'a.json'}: permission")
 
 
+_COMMANDS = (*_ON_A_REPOSITORY, "instructions")
+
+
+def _help(capsys: pytest.CaptureFixture[str], command: str = "") -> str:
+    """What `toki <command> --help` prints, or `toki --help` with no command."""
+    with pytest.raises(SystemExit):
+        cli.main([command, "--help"] if command else ["--help"])
+    return capsys.readouterr().out
+
+
 def test_the_start_guide_and_every_help_name_no_internal_term(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     texts = [cli.START_GUIDE, cli.EXIT_CODES, cli.CHECK_EXIT_CODES]
-    commands = ["check", "status", "setup", "history", "answer", "index", "sweep", "instructions"]
-    for command in ([], *([c] for c in commands)):
-        with pytest.raises(SystemExit):
-            cli.main([*command, "--help"])
-        texts.append(capsys.readouterr().out)
+    texts += [_help(capsys, command) for command in ("", *_COMMANDS)]
     for text in texts:
         assert _INTERNAL.search(text) is None, text
 
 
-@pytest.mark.parametrize(
-    "command", ["check", "status", "setup", "history", "answer", "index", "sweep", "instructions"]
-)
+@pytest.mark.parametrize("command", _COMMANDS)
 def test_a_help_names_only_options_its_command_takes(
     command: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    with pytest.raises(SystemExit):
-        cli.main([command, "--help"])
-    text = capsys.readouterr().out
+    text = _help(capsys, command)
     for named_for, option in _options_named(text, command):
         assert option in cli._options_of(named_for), (named_for, option)
 
@@ -1104,7 +1106,6 @@ _GLOBAL_VALUES = {
 }
 # What each command needs on its command line besides the options.
 _NEEDS = {"answer": ["f-aaaa", "right"]}
-_COMMANDS = ("check", "status", "setup", "history", "answer", "index", "sweep", "instructions")
 
 
 @pytest.mark.parametrize(
@@ -1169,9 +1170,7 @@ def test_a_check_that_did_not_fail_has_no_error(
 def test_the_help_says_the_real_defaults(capsys: pytest.CaptureFixture[str]) -> None:
     """A8 (F32, F33): `--main`'s default starts with the saved branch, `--wait` is in seconds,
     and `-C` moves no other path."""
-    with pytest.raises(SystemExit):
-        cli.main(["check", "--help"])
-    text = " ".join(capsys.readouterr().out.split())
+    text = " ".join(_help(capsys, "check").split())
     assert "(default: the one the repository's .toki/config.toml saves, else" in text
     assert "how many seconds to wait" in text and "(default: 2400, which is 40 minutes)" in text
     assert "a relative path given to another option is still read from the current" in text
@@ -1211,10 +1210,7 @@ def test_the_start_guide_and_every_help_use_the_words_a_newcomer_knows(
     """A2, A8: the words under **Terms**; `check` says it checks the work on your branch,
     committed or not, and its `--commits` example and `index --rev main`'s say what they do."""
     texts = {"guide": cli.START_GUIDE}
-    for command in ("", *_COMMANDS):
-        with pytest.raises(SystemExit):
-            cli.main([command, "--help"] if command else ["--help"])
-        texts[command] = capsys.readouterr().out
+    texts |= {command: _help(capsys, command) for command in ("", *_COMMANDS)}
     for name, text in texts.items():
         assert _AVOIDED.search(text) is None, (name, _AVOIDED.search(text))
     flat = {name: " ".join(text.split()) for name, text in texts.items()}
@@ -1223,7 +1219,7 @@ def test_the_start_guide_and_every_help_use_the_words_a_newcomer_knows(
     assert "uncommitted" not in flat["check"] + flat["guide"]
     assert "HEAD~1..HEAD the last commit, against the one before it" in flat["check"]
     assert "index the tip of main, which a check uses on a branch cut from it" in flat["index"]
-    for name in ("", *(c for c in _COMMANDS if c != "instructions")):  # it uses no home
+    for name in ("", *_ON_A_REPOSITORY):  # `instructions` uses no home
         assert "home (the folder for indexes and saved runs, --home)" in flat[name], name
 
 

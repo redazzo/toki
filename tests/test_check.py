@@ -21,13 +21,12 @@ from typing import Any
 import pytest
 from conftest import CountedBuilds
 from fakes import FakeParser
-from fixtures import CliRepo, GitFixture, mr
+from fixtures import CliRepo, GitFixture, mr, use_another_repos_git_variables
 from test_pipeline import SUM_PRICES
 
 from toki import cli, commands, pipeline
 from toki.adapters import files, home
 from toki.adapters.files import read_config
-from toki.adapters.sqlite_store import SqliteStore
 from toki.model import (
     AdapterError,
     Company,
@@ -636,11 +635,7 @@ def test_a_closed_output_still_saves_the_whole_run(
 def test_a_hooks_git_variables_do_not_redirect_it(
     setup: Setup, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    other = GitFixture(tmp_path / "other")
-    other.write("x.ts", "export const x = 1;\n")
-    other.commit("other")
-    monkeypatch.setenv("GIT_DIR", str(other.root / ".git"))
-    monkeypatch.setenv("GIT_INDEX_FILE", str(other.root / ".git" / "index"))
+    use_another_repos_git_variables(tmp_path / "other", monkeypatch)
     assert home._git(setup.fx.root, "rev-parse", "HEAD") == setup.base
 
 
@@ -656,12 +651,8 @@ def test_a_base_already_indexed_is_reused_not_rebuilt(
 
 
 def test_keeps_what_a_successful_build_warns(
-    setup: Setup, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+    setup: Setup, capsys: pytest.CaptureFixture[str], prune_fails: None
 ) -> None:
-    def broken(*args: object) -> None:
-        raise AdapterError("sqlite", "database is locked")
-
-    monkeypatch.setattr(SqliteStore, "remove_builds", broken)
     setup.run()
     warning = (
         "indexed, but old indexes were not deleted (database is locked); they only take disk"

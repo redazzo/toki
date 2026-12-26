@@ -12,6 +12,7 @@ from fakes import FakeEmbedder, FakeStore
 from toki import pipeline
 from toki.adapters import home
 from toki.adapters.sqlite_store import SqliteStore
+from toki.model import AdapterError
 from toki.ports import Store
 
 
@@ -51,6 +52,16 @@ def toki_checkout(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
 def fast_poll(monkeypatch: pytest.MonkeyPatch) -> None:
     """Have a lock waiter look again every 0.02 s, not every second."""
     monkeypatch.setattr(home, "_POLL_S", 0.02)
+
+
+@pytest.fixture
+def prune_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Have the SQLite store refuse to delete old builds: "database is locked"."""
+
+    def broken(*args: object) -> None:
+        raise AdapterError("sqlite", "database is locked")
+
+    monkeypatch.setattr(SqliteStore, "remove_builds", broken)
 
 
 @dataclass

@@ -7,10 +7,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 from fakes import FakeStore, FakeVectorIndex
+from fixtures import GitFixture
+from test_pipeline import SUM_PRICES
 
 from experiments import sweep
-from experiments.common import all_units, build_ids
+from experiments.common import all_units, build_ids, built_units
 from experiments.sweep_prompt import Match, Outline, request_text
+from toki import pipeline
 from toki.model import BuildKey, Config, IndexInfo, Level, LineRange, StatementNode, Unit
 
 CONFIG = Config(version="t")
@@ -114,6 +117,27 @@ def test_copies_need_node_counts() -> None:
     old = Unit(old.file, "fa", F, old.lines, "", statements=stmts)
     with pytest.raises(ValueError, match="node count"):
         sweep.measure({F: ([old], {old.id: e((0, 1))}), B: ([], {})}, CONFIG, lambda path: "")
+
+
+def test_built_units_makes_a_build_once_and_loads_the_embedder_only_to_make_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fake_embedder: None
+) -> None:
+    fx = GitFixture(tmp_path / "repo")
+    fx.write("src/cart/total.ts", SUM_PRICES)
+    commit = fx.commit("base")
+    repo = pipeline.make_repo(fx.root)
+    config = Config("t", embedding_model="fake-bag-of-tokens")
+
+    info, units = built_units(repo, commit, config, tmp_path / "data")
+
+    assert [u.symbol for u in units[F][0]] == ["sumPrices"]
+
+    def loaded(*args: object, **kwargs: object) -> None:
+        raise AssertionError("loaded the model though the build is there")
+
+    monkeypatch.setattr(pipeline, "make_embedder", loaded)
+    again, same = built_units(repo, commit, config, tmp_path / "data")
+    assert again == info and same[F][0] == units[F][0]
 
 
 def test_all_units_lists_a_builds_units_and_vectors(tmp_path: Path) -> None:
