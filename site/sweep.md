@@ -93,8 +93,8 @@ at the top.
 
 For each group, apply the same two checks as a diff finding
 ([Reading findings](findings.md#the-rules)): are they functionally equivalent,
-and has one drifted from the other (`git log -L`)? Always get the code owner's approval
-before refactoring.
+and has one drifted from the other (`git log -L`)? A coding agent acts on its
+own judgement here too, so tell it first if you want to approve each refactor.
 
 For large reports, start with the JSON report's `roll_up` (written with `--out FILE` or
 `--json`; the text summary has no roll-up):

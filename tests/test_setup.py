@@ -504,7 +504,7 @@ def test_no_skill_leaves_the_skill_out(repo: Repo, capsys: pytest.CaptureFixture
 
 
 def test_the_skill_names_no_harness_and_holds_no_decision_rule() -> None:
-    """ADR-0042 d5: it says when it applies and points at the check and its printed rules."""
+    """ADR-0044 d6: it says when it applies and points at the check and its printed rules."""
     text = files.skill_text()
     head, body = text.removeprefix("---\n").split("\n---\n", 1)
     assert head.startswith("name: toki-check\ndescription: ")
@@ -515,9 +515,8 @@ def test_the_skill_names_no_harness_and_holds_no_decision_rule() -> None:
         "follow those rules",
         "`toki instructions --decide`",
         "`toki answer`",
-        "List every finding in your report",
-        "ask the user",
-        "Change nothing because of a finding without the user's yes.",
+        "a code change included, is your decision; the user need not review them",
+        "Report what you changed because of a finding",
         "Never commit, or treat the branch as blocked or cleared",
     ):
         assert needed in prose, needed

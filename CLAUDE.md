@@ -49,7 +49,8 @@ searches an index of the whole codebase for near-duplicates, optionally reranks 
 Smith-Waterman alignment, and reports each pair over the cosine cut or proven a copy by hash
 as a finding of facts: the proof or the cosine and its embedding model, and both sides'
 places. The findings go back to the agent as text or JSON, and the agent decides each one
-(reuse, extract or keep) before merge. An LLM judge classified each pair into a verdict until
+(reuse, extract or keep), and acts on it, before merge. An LLM judge classified each pair
+into a verdict until
 [ADR-0027](./docs/decisions/0027-findings-are-facts-and-the-caller-decides.md) removed it. The
 spec is [docs/specifications/toki-diff-driven-similar-function-detection.md](./docs/specifications/toki-diff-driven-similar-function-detection.md).
 Stack: Python 3.12+, managed with uv; ruff, mypy and pytest. The code lives in `src/toki/`
@@ -96,9 +97,12 @@ repositories. `src/toki/configs/v6.toml` (v5 without the judge's keys, cut 0.70;
 [ADR-0035](./docs/decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), the
 [v6 cut](./experiments/logs/2026-12-14-phase1-v6-cut.md)) is the default of `check`, `sweep`
 and `setup`, and this repository runs toki on itself under it.
+The calling agent decides each finding and acts on it without asking the user, and reports
+what it changed or would change
+([ADR-0044](./docs/decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)).
 toki computes no families of copies: the calling agent finds them in the findings and may
-propose one abstraction for a family, with evidence and the user's yes
-([ADR-0035](./docs/decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decisions 5 and 7; the
+make one abstraction for a family, with evidence (ADR-0044, decision 2;
+[ADR-0035](./docs/decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 7; the
 [families record](./docs/records/2026/2026-12-13-families-as-facts.md) has the stage that
 was built, measured and removed).
 
@@ -184,7 +188,10 @@ of the current task, and the fix is trivial and side-effect-free (a doc or comme
 obvious typo, a stale constant with no behavioural reach), fix it without asking, and note it
 in the change summary or commit message. Anything non-trivial or with side effects
 (behaviour, API, schema or migration changes, refactors, anything that could break callers)
-must be raised and confirmed first.
+must be raised and confirmed first. One exception: a change made for a toki finding needs no
+confirmation
+([ADR-0044](./docs/decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)).
+The stops in **Architecture** and the questions before commit, push and merge still hold for it.
 
 **One owner per subject.** Every subject has one doc that owns it (the "Owns" table in
 `docs/README.md`). A change in behaviour updates that doc in the same branch. Other docs link
@@ -344,6 +351,6 @@ because of it.
 
 When it prints findings, it prints after them how to decide and record each one: follow
 those rules. If it prints findings and no rules, run `toki instructions --decide`; if that
-fails, the installed toki is older than this section: say so. List every finding in your
-report with your decision and its evidence, or "none", and change nothing because of a
-finding without the user's yes.
+fails, the installed toki is older than this section: say so. What to do about each finding,
+a code change included, is your decision; the user need not review them. Report what you
+changed because of a finding, what you would change, and how many you kept, or "none".

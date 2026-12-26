@@ -745,7 +745,7 @@ FAILURES: dict[str, tuple[Callable[[Path, pytest.MonkeyPatch], str], str, tuple[
     ),
     "answer to no such finding": (
         _answer_no_such_finding,
-        "lists the findings not yet answered)",
+        "lists the findings no person answered, in `not_yet_read`)",
         ("answer",),
     ),
     "answer to two findings": (_answer_two_findings, "give more of the id", ("answer",)),

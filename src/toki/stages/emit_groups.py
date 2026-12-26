@@ -1,5 +1,5 @@
 """The sweep's report filter: every group left after deliberate copies and the suppression
-list goes into the report, in the order given (ADR-0037, decisions 2 and 4).
+list goes into the report, in the order given (ADR-0037, decision 2; ADR-0044, decision 7).
 
 No group is judged, so none is held back: each logs one `delivered` outcome event under its
 `group_id`, so the log counts what the report lists (F12).

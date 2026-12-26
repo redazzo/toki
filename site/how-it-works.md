@@ -97,7 +97,7 @@ A cosine score measures vector proximity, not duplication, and most pairs above 
 true clones. That's why toki hands findings to your coding agent. Following the decision rules
 toki prints after the findings, the agent inspects both units, checks `git log -L` for drift, and picks
 `reuse`, `extract`, or `keep` with evidence—defaulting to `keep` unless divergence would
-cause bugs. Nothing is edited without your approval. See
+cause bugs. The agent makes the change itself, without asking first. See
 [Reading findings](findings.md#the-rules).
 
 ## Non-intrusive by design

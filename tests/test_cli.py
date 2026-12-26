@@ -485,8 +485,8 @@ def test_v5_keeps_a_build_package_and_migration_code_and_drops_their_output() ->
 
 def test_instructions_prints_the_shipped_section(capsys: pytest.CaptureFixture[str]) -> None:
     """ADR-0042 d2: when to run `toki check`, that it only reports, to follow the rules it
-    prints, what to do when it prints none, to list every finding, and nothing changes
-    without the user's yes; short, and none of the decision rules."""
+    prints, what to do when it prints none, that the model decides and acts, and what it
+    reports (ADR-0044 d5); short, and none of the decision rules."""
     assert cli.main(["instructions"]) == 0
     out, err = capsys.readouterr()
     assert out == (CONFIGS.parent / "instructions.md").read_text(encoding="utf-8")
@@ -505,8 +505,8 @@ def test_instructions_prints_the_shipped_section(capsys: pytest.CaptureFixture[s
         "follow those rules",
         "`toki instructions --decide`",
         "older than this section",
-        "List every finding in your report",
-        "change nothing because of a finding without the user's yes",
+        "a code change included, is your decision; the user need not review them",
+        "Report what you changed because of a finding",
     ):
         assert needed in prose, needed
     for rule in ("Keep both is the default", "git log -L", "--agent", "Families"):
@@ -516,8 +516,9 @@ def test_instructions_prints_the_shipped_section(capsys: pytest.CaptureFixture[s
 
 
 def test_instructions_decide_prints_the_shipped_rules(capsys: pytest.CaptureFixture[str]) -> None:
-    """ADR-0042 d3 and d4: the decision rules alone; they keep what ADR-0035 d6 kept, the
-    history question, both `toki answer` forms and the report."""
+    """ADR-0042 d3, ADR-0044 d1 to d4: the decision rules alone; keep by default, the two
+    conditions, the history question, acting without a yes, both `toki answer` forms and the
+    report."""
     assert cli.main(["instructions", "--decide"]) == 0
     out, err = capsys.readouterr()
     assert out == (CONFIGS.parent / "deciding.md").read_text(encoding="utf-8")
@@ -526,19 +527,23 @@ def test_instructions_decide_prints_the_shipped_rules(capsys: pytest.CaptureFixt
     for needed in (
         "Decide each finding",
         "Keep both is the default.",
-        "Recommend reuse or extract only when both hold, with evidence",
+        "Choose reuse or extract only when both hold, with evidence",
         "Decide each finding on its pair.",
-        "you may recommend extracting that part, when (1) and (2) hold for the part",
-        "you may propose one abstraction for the family, but only when both hold",
-        "Change nothing because of a finding without the user's yes.",
+        "you may extract that part, when (1) and (2) hold for the part",
+        "you may make one abstraction for the family, but only when both hold",
+        "toki asks for no one's yes",
+        "this repository's own rules on changes, tests, commits and merges, hold",
+        "run the tests that cover what it touched",
+        "do not ask the user to go through the findings",
         "git log -L <start>,<end>:<file> <base>",
         "Say what you could not verify.",
         "toki answer <finding> --agent --decision reuse|extract|keep",
         "toki answer <finding> copy|not-copy",
-        "List every finding in your report",
+        "List each finding you changed code for",
     ):
         assert needed in prose, needed
     # ADR-0035 d2: findings are facts; ADR-0034 d2: no command sends code to a model.
+    assert "without the user's yes" not in prose
     for fact in ("compared with", "proof", "cosine <score> (<model>)", "company:"):
         assert fact in out
     for barred in ("the judge", "judge's", "verdict", "scope", "Anthropic"):

@@ -3,7 +3,7 @@
 A finding reports that a new function or block is either close to existing code in embedding
 space or a proven copy of it, along with exact coordinates for both. Findings are strictly
 verifiable facts—your coding agent decides whether the two sides are functionally equivalent
-and worth refactoring, and you have final approval.
+and worth refactoring, and makes the change itself when they are.
 
 ## Anatomy of a finding
 
@@ -80,20 +80,22 @@ Then pick one of three decisions:
 
 Don't consolidate just to shave off lines or make code "tidier." `toki check` prints these
 rules after its findings (`toki instructions --decide` prints them alone), and the section
-`toki setup` adds to `CLAUDE.md` / `AGENTS.md` tells the agent to follow them: it must cite
-file-and-line evidence for every decision and wait for your approval before editing.
+`toki setup` adds to `CLAUDE.md` / `AGENTS.md` tells the agent to follow them: it must have
+file-and-line evidence for every decision. It then acts on its own judgement, without asking
+you first. To require your approval, say so in that file, outside the toki section.
 
 **Clone families.** Multiple findings or a large `company` often point to a pattern
 re-implemented once per framework, client, or adapter. toki doesn't enumerate families
-automatically, but your agent can find the remaining siblings and propose a single
-abstraction—subject to the same two checks and your approval.
+automatically, but your agent can find the remaining siblings and build a single
+abstraction—subject to the same two checks.
 
 ## Recording answers
 
 Logging answers lets you measure precision over time. Your agent records its decision with
-[`toki answer`](commands.md#toki-answer) and presents every finding in its summary. You log
-whether each finding was a real clone and whether it led to a change, and
-[`toki history`](commands.md#toki-history) tracks the totals across runs.
+[`toki answer`](commands.md#toki-answer), and its summary lists what it changed or would change
+and how many findings it kept. You don't have to review findings, but you can log whether one
+was a real clone and whether it led to a change you approved, and
+[`toki history`](commands.md#toki-history) tracks the totals of your answers across runs.
 
 ## Where findings are stored
 

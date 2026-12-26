@@ -6,8 +6,10 @@ status: current
 
 # ADR-0035: Findings are facts, toki computes no families, and the calling agent decides each finding with the user's yes
 
-- **Status:** Superseded in part by [ADR-0042](./0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md) (decision 6; 2026-12-20);
-  decisions 1 to 5 and 7 to 11 in force. Accepted (2026-12-20), on the user's approval of
+- **Status:** Superseded in part by [ADR-0042](./0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md) (decision 6; 2026-12-20)
+  and [ADR-0044](./0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)
+  (decisions 4, 5, 8 and 9, and the invariants on the user's yes; 2026-12-26);
+  decisions 1 to 3, 7, 10 and 11 in force. Accepted (2026-12-20), on the user's approval of
   the rationalisation plan
   that day and of its decision D2 (tuned values and instruction wording move out of ADRs).
   Written under autopilot; the user reads the text in the effort's report, and the merge

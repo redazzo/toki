@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-22
+updated: 2026-12-26
 owns: [definition-of-done]
 ---
 
@@ -166,16 +166,19 @@ settle.
 - [ ] Version 2 has run in at least 10 real coding sessions that changed at least one
   function toki checks, on at least one real repository. A session run only to test a
   planted copy does not count.
-- [ ] At least 3 of its findings led to a change a person approved: existing code reused, or
-  a shared helper made. Each must also be a finding judged right (the next item).
-- [ ] A person has read every finding it showed in those sessions, at least 10 findings in
-  all, and at least 4 in 5 were right. Right means the finding names code that really is a
-  copy or a re-write. Whether it is worth changing is the item above. Copies planted as a
-  test do not count.
+- [ ] At least 3 of its findings led to a change that was merged and kept: existing code
+  reused, or a shared helper made. The audit in the next item must also judge each of those
+  decisions right.
+- [ ] An agent panel has audited the coding agent's decision on every finding shown in those
+  sessions, at least 10 in all
+  ([ADR-0041](./decisions/0041-precision-audits-by-a-person-or-an-agent-panel.md),
+  decision 2). At least 4 in 5 of all the decisions were right, and at least 4 in 5 of those
+  to reuse or extract. Right means the decision fits the evidence rules `toki check` prints.
+  Copies planted as a test do not count. A person's audit counts too.
 - [ ] No session was held up or broken by the check.
 
 **When this section fails.** If 20 sessions have been counted and fewer than 3 findings have
-led to an approved change, this section has failed. toki is then not nearly done: the
+led to a change that was merged and kept, this section has failed. toki is then not nearly done: the
 whole-repository report is the finished part, and the check on changes needs a rethink, not
 polish. (In a hand check of an earlier whole-repository run, 42 of 44 groups were worth
 acting on once deliberate copies were set aside:
@@ -189,6 +192,14 @@ Two rules were added at PR #45's review (2026-12-05), when the counting was buil
 run only to test a planted copy is not a session, and a change counts only for a finding
 judged right. Without them, test runs and findings nobody judged right could meet the first
 two items.
+
+On 2026-12-26 the user agreed to let an agent panel's audit take the place of a person reading
+every finding and approving the changes, since coding agents now act on findings without asking
+([ADR-0044](./decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)).
+"Right" is now asked of each decision, not of each finding: every pair over the cut is shown,
+and most are not copies. `toki history` does not count decisions or merged changes yet
+([backlog](./backlog.md#toki-history-does-not-count-what-the-coding-agents-decided-or-changed)),
+so the audit counts them from the saved runs and the merged branches.
 
 ## First improvements after done
 
@@ -225,15 +236,15 @@ These affect daily use, so they come first once sections 1 to 3 are ticked.
 
 Each of these is a later improvement or a separate choice. None of them holds up done. This
 page does not change the
-[spec](./specifications/toki-diff-driven-similar-function-detection.md): its gates still
-apply before an agent may act on findings alone.
+[spec](./specifications/toki-diff-driven-similar-function-detection.md).
 
-- **Acting without a person's approval.** The original plan has toki's findings acted on
-  by the coding agent alone. That needs more: knowing which functions tests cover
+- **Safeguards for acting without a person's approval.** Since 2026-12-26 the coding agent
+  acts on findings alone, by the user's decision
+  ([ADR-0044](./decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)).
+  What would make that safer is still to come: knowing which functions tests cover
   ([backlog](./backlog.md#per-function-coverage)), remembering which pairs to leave alone
-  ([backlog](./backlog.md#nothing-writes-the-suppression-list)), and 9 in 10 of the
-  agent's decisions on findings being right, measured by an audit, and a rule of its own
-  ([ADR-0035](./decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 8; [ADR-0041](./decisions/0041-precision-audits-by-a-person-or-an-agent-panel.md), decision 5). It is a separate decision to take once toki is in daily use.
+  ([backlog](./backlog.md#nothing-writes-the-suppression-list)), and an audit showing that
+  9 in 10 of the agent's decisions are right.
 - **A formal audit of 100 findings.** The
   [spec](./specifications/toki-diff-driven-similar-function-detection.md) asks for one
   before the report-only stage counts as passed. Keep reading findings as they come; section

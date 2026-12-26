@@ -14,12 +14,12 @@ The *caller* is whatever runs toki: a harness that drives coding agents, or a si
 
 ## Scope and key decisions
 
-The system runs after the agent writes code, on the diff, against the full codebase. It favours precision over recall, because a forced bad abstraction costs more than a missed duplicate. A finding states facts only; the calling agent decides what to do with each one, with the user's yes ([ADR-0035](../decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md)).
+The system runs after the agent writes code, on the diff, against the full codebase. It favours precision over recall, because a forced bad abstraction costs more than a missed duplicate. A finding states facts only; the calling agent decides what to do with each one, and does it, without asking the user ([ADR-0044](../decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)).
 
 | Decision | Chosen | Rejected | Reason |
 | --- | --- | --- | --- |
 | When to check | After the agent writes code, on the diff | Pre-write `find_similar` tool | Real code embeds better than intent; agents don't reliably call a check-first tool |
-| Consumer | Coding agents, which decide each finding with the user's yes | Human reviewers | Goal is to assist agents; the user approves any change a finding leads to |
+| Consumer | Coding agents, which decide each finding and act on it | Human reviewers | Goal is to assist agents; no person need review the findings (ADR-0044) |
 | Unit of comparison | Functions and sub-blocks (AST) | Lines of code | Lines are a formatting unit, not a semantic one |
 | Precision vs recall | Precision first | Recall first | A missed duplicate is cheap; a forced bad abstraction is expensive |
 | Role of alignment | Optional second-stage reranker and localiser, enabled by experiment | Primary detector | Alignment wins on partial clones and explainability, not on raw algorithmic equivalence |
@@ -54,14 +54,14 @@ The system runs after the agent writes code, on the diff, against the full codeb
 | F10 | Keep a suppression list of pairs that must not be raised again: pairs a person decided to keep, and pairs whose refactor was reverted or failed tests twice. Key each entry by a fingerprint of both units' normalised code (identifiers and literals abstracted), so entries survive moves and renames. Also store both units' embeddings. A suppressed pair is raised again only when either unit's embedding drifts from its stored version past a configured threshold, i.e. it has changed materially. A proven pair's entry stores no embeddings: it is raised again when the hash no longer proves it, which is checked on every run. It is keyed by the fingerprint as any entry is, so it too survives moves and renames, except when the pair's two fingerprints are equal (two whole copies): then it is keyed on both units' location ids, since a key on that one fingerprint would cover every whole copy of the code, and it does not survive a move or rename. |
 | F11 | Run a periodic full-repo sweep (clustering) to surface duplication already present. |
 | F12 | Log every finding and its outcome: accepted, reverted, tests failed, suppressed, dropped by a guardrail (naming which one), or unresolved at the round limit. |
-| F13 | Map tests to the functions they exercise (per-function coverage), so the Tests guardrail can check that every function a refactor touches is covered. Until coverage data exists, treat all findings as report-only. |
+| F13 | Map tests to the functions they exercise (per-function coverage), so the Tests guardrail can check that every function a refactor touches is covered. Until coverage data exists, the agent looks for the tests itself, and says when none covers a function it changed (ADR-0044, decision 3). |
 | F14 | Maintain a module map, so the facts a finding gives about where its units sit (the modules its company spans, whether both sides may import an existing unit) are computed, never judged. Until a module map exists, treat each top-level source directory as a module. |
 
 **Non-functional**
 
 | ID | Requirement |
 | --- | --- |
-| N1 | Precision first. A finding is a fact (a proof of copying, or a cosine at or above the cut), and the calling agent decides each one by evidence from the repository, changing nothing without the user's yes; the cut is set to lose no real copy, not to filter ([ADR-0035](../decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decisions 4, 9 and 10). The targets apply to the agent's decisions: at least 80% of its `reuse` and `extract` decisions right in an audited sample of 100 or more, report-only; at least 90% for phase 3, a condition of agents acting alone but never enough on its own ([ADR-0041](../decisions/0041-precision-audits-by-a-person-or-an-agent-panel.md), decision 5). An audit is a person's, an agent panel's (two blind judges and an adjudicator, on the most capable generally available model when it runs), or both (ADR-0041, decisions 1 and 2); a panel's audit needs no person to read the sample, and lists the high-risk items it judged right for a person to read (ADR-0041, decisions 2 and 5). Both are provisional targets, confirmed during the report-only phase. |
+| N1 | Precision first. A finding is a fact (a proof of copying, or a cosine at or above the cut), and the calling agent decides each one by evidence from the repository and acts on its decision without asking the user (ADR-0044, decision 1); the cut is set to lose no real copy, not to filter ([ADR-0035](../decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 10). The targets apply to the agent's decisions: at least 80% of its `reuse` and `extract` decisions right in an audited sample of 100 or more, and at least 90% as the goal. They measure the agent's decisions after the fact and are no condition of acting on them (ADR-0044, decision 8). An audit is a person's, an agent panel's (two blind judges and an adjudicator, on the most capable generally available model when it runs), or both ([ADR-0041](../decisions/0041-precision-audits-by-a-person-or-an-agent-panel.md), decisions 1 and 2); a panel's audit needs no person to read the sample, and lists the high-risk items it judged right for a person to read (ADR-0041, decision 2). Both are provisional targets. |
 | N2 | Diff check completes within the time budget of the caller's review stage. Alignment runs only on the shortlist, as it costs O(n×m) per pair. |
 | N3 | Every finding is explainable by its facts: both units' locations, and its proof or its cosine and embedding model. Its matched ranges come from alignment when it is enabled, from the proof for a proven pair, and otherwise are each unit's whole range. |
 | N4 | Versioned configuration: embedding model and any task instruction put in front of each text it embeds, code representation, vector post-processing (the mean-centring or whitening transform), thresholds, alignment match offset and gap penalties. The post-processing transform is fitted once per configuration version and refitted only in a new version, since refitting moves every vector and threshold. The configuration version is named once per run, and pins the embedding instruction behind every cosine. |
@@ -74,7 +74,7 @@ A retrieval pipeline: cheap embedding search and an exact hash of statement runs
 
 *[Diagram: diff-check pipeline, agent loop — see the original doc. The diagram shows 7 stages, predates the suppression-check and merge stages, and still shows the judge.]*
 
-Every finding returns to the calling agent, which decides each one and acts only with the user's yes (see Findings); the calling harness or session repeats the loop until the diff is clean or its round limit is reached.
+Every finding returns to the calling agent, which decides each one and acts on it (see Findings); the calling harness or session repeats the loop until the diff is clean or its round limit is reached.
 
 1. **Map diff to units.** Use tree-sitter to find each new or modified function touched by the diff, plus sub-blocks inside it (loops, conditional bodies). Record the changed line ranges, and identify functions deleted or moved by the diff.
 2. **Filter and prepare.** Drop trivial functions, tests and generated code. Produce the code representation chosen by experiment (F5): original, normalised, or both. When hash proof is on, normalise and hash before filtering: every statement run is hashed, and a function under F4's floor with a run that reaches the hash node floor is kept as a hash-only unit, which stage 3 does not embed.
@@ -91,9 +91,9 @@ Each finding is one JSON object.
 
 **Proven copy.** A pair whose code an equal hash proves copied, found when hash proof is on ([ADR-0036](../decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md)). A *statement run* is `RUN_LENGTH` consecutive statements, at stride 1, of a function's or a sub-block's own statements; its size is the named nodes of those statements, and the hash node floor is `hash_min_nodes` (their values, and the experiments that chose them, are in the [pipeline reference](../reference/diff-check-pipeline.md) and the [configuration reference](../reference/configuration.md#fields); ADR-0036, decision 12). A run's hash is the fingerprint of its normalised tokens (identifiers numbered by first use within the run, literals by type, comments and layout dropped). Two runs of at least the floor with the same hash prove their two functions a copy. The proof is `verbatim` when the runs' token texts are also equal, else `renamed`. A proof shows copying, not that the copy is worth acting on, so the calling agent still decides it. Avoid "exact match", which does not say which of the two is meant.
 
-**Who decides.** Every finding is shown to the calling agent ([ADR-0035](../decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 4), which decides each one with the repository at hand: reuse the existing code, extract one implementation both can use, or keep both. It changes nothing for a finding without the user's yes. There is no verdict, delivery rule or escalation: until 2026-12-14 an LLM judge classified each pair, and a delivery rule over its verdict, its confidence and the computed scope marked what an agent might act on alone; both were removed, since the agent already checked every verdict against the repository ([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)). No rule now lets an agent act on a finding by itself; phase 3 needs a new one, with its own ADR (ADR-0035, decision 8).
+**Who decides.** Every finding is shown to the calling agent ([ADR-0044](../decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md), decision 1), which decides each one with the repository at hand: reuse the existing code, extract one implementation both can use, or keep both. Whether to make the change, and whether to ask anyone first, is its own judgement; the user's instructions and the repository's own rules on changes still hold (ADR-0044, decision 3). There is no verdict, delivery rule or escalation: until 2026-12-14 an LLM judge classified each pair, and a delivery rule over its verdict, its confidence and the computed scope marked what an agent might act on alone; both were removed, since the agent already checked every verdict against the repository ([ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)). Until 2026-12-26 every change waited for the user's yes; ADR-0044 dropped it.
 
-toki computes no family of copies. The calling agent, reading the findings, may propose one abstraction for a family of copies they point at, with evidence and the user's yes (ADR-0035, decisions 5 and 7).
+toki computes no family of copies. The calling agent, reading the findings, may make one abstraction for a family of copies they point at, with evidence (ADR-0044, decision 2; ADR-0035, decision 7).
 
 Illustrative schema (field names to be confirmed in build):
 
@@ -121,19 +121,19 @@ Illustrative schema (field names to be confirmed in build):
 The calling harness or session owns the loop and its round limit. This component supplies the diff check and the findings at each round.
 
 1. Agent writes code; the caller runs the diff check.
-2. Every finding goes to the agent, which decides each one and asks the user, with the rules in the Guardrails section.
-3. With the user's yes, the agent refactors; tests run.
+2. Every finding goes to the agent, which decides each one, with the rules in the Guardrails section.
+3. The agent makes the changes its decisions call for; tests run.
 4. Check re-runs on the new diff.
 5. Stop when the agent has decided every finding and no change is left to make, or after N rounds (start with N = 2). Remaining findings are logged with the outcome `unresolved`.
 
 ## Guardrails
 
-**Before acting.** The agent acts on a finding only with the user's yes; no rule lets it act alone (see Findings, "Who decides").
+**Before acting.** The agent chooses `reuse` or `extract` only on evidence, and keep is the default (see Findings, "Who decides"). It needs no one's yes (ADR-0044).
 
 **After acting.** A refactor is kept only when all of these hold; otherwise it is reverted and logged with the guardrail that failed.
 
-- **Tests pass.** The full relevant test suite passes, and those tests cover every function the refactor touches (F13). Findings on uncovered code are report-only and never reach the agent to act on.
-- **Small diff.** The refactor diff stays under a size limit (set during report-only phase).
+- **Tests pass.** The full relevant test suite passes. Its tests should cover every function the refactor touches (F13); where none covers one, the refactor may stay, and the agent says so in its report (ADR-0044, decision 3).
+- **Small diff.** The refactor diff stays under a size limit, once one is set.
 
 **Always.**
 
@@ -144,7 +144,7 @@ The main risk these guard against is premature abstraction: merging functions th
 
 ## Evaluation and rollout
 
-First build a rough end-to-end prototype of every stage, including alignment, and benchmark it offline. Then roll out in phases, live, in report-only mode first, using the configuration the measurements support. Agents act only once findings prove precise.
+First build a rough end-to-end prototype of every stage, including alignment, and benchmark it offline. Then roll out in phases, live, in report-only mode first, using the configuration the measurements support. Agents were to act only once findings proved precise; since 2026-12-26 they act on their own decisions in every phase ([ADR-0044](../decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)), and the audits measure those decisions after the fact.
 
 **Phase 0: prototype and benchmark (offline)**
 
@@ -188,13 +188,13 @@ Decision rules, written down before running:
 
 **Live rollout**
 
-1. **Report-only.** Run the configuration chosen in phase 0. Findings are logged; nothing is acted on.
-   - Gate: the agent's decisions meet the report-only target (N1) on an audited sample (a person's or an agent panel's, or both, ADR-0041); recall on the re-implementation set holds up; thresholds set.
+1. **Report-only.** Run the configuration chosen in phase 0. Findings are logged, and toki changes nothing; the agent that reads them may act (ADR-0044).
+   - Gate: the agent's decisions meet the 80% target (N1) on an audited sample (a person's or an agent panel's, or both, ADR-0041); recall on the re-implementation set holds up; thresholds set.
 2. **Revisit alignment.** If alignment is disabled and live findings show partial overlaps (duplicate fragments inside larger functions), re-run E2 and E3 on logged pairs and enable it if it helps.
    - Gate: alignment improves precision or localisation on logged pairs. Skipping this phase does not block phase 3.
-3. **Agent acts, same module only.** Entry requires precision at the phase 3 target (N1), coverage data (F13), a module map or its fallback (F14), and a rule, with its own ADR, for what an agent may act on without the user (ADR-0035, decision 8; the precision target is necessary, not enough on its own, and a panel's audit is sufficient to show it, ADR-0041, decision 5; the delivery rule that once did this was removed with the judge, [ADR-0027](../decisions/0027-findings-are-facts-and-the-caller-decides.md)). Enable the agent loop with all guardrails. Start with reuse only; extraction edits code outside the diff, so enable it after this gate. Audit a sample of applied refactors weekly during this phase (a person's or an agent panel's audit, ADR-0041).
+3. **Agent acts, with every guardrail.** Agents already act on their decisions, reuse and extract both, in any module (ADR-0044); this phase no longer has entry conditions. What it adds is what the guardrails still lack: coverage data (F13), a refactor size limit and an enforced round limit. Audit a sample of applied refactors weekly during this phase (a person's or an agent panel's audit, ADR-0041).
    - Gate: low revert rate, few test failures from refactors, few re-splits (see Success measures).
-4. **Full-repo sweep.** Schedule periodic clustering to surface existing duplication. The clusters carry no verdict: a family-level change is proposed by the calling agent from the findings `toki check` shows, with the user's yes ([ADR-0035](../decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 5).
+4. **Full-repo sweep.** Schedule periodic clustering to surface existing duplication. The clusters carry no verdict: its reader decides each group and acts on it as the check's findings are decided (ADR-0044, decision 7).
 
 **Success measures (live)**
 
@@ -202,7 +202,7 @@ Decision rules, written down before running:
 - Share of actionable findings that agents apply and keep (not reverted).
 - Test-failure rate of refactors.
 - Re-split rate: share of applied refactors whose merged function is later split apart again, or reverted, within 8 weeks. This is the direct measure of premature abstraction; passing tests and a kept change do not rule it out.
-- Share of findings the user answers `wrong` (not a copy or re-write; false-positive proxy).
+- Share of findings an audit finds are not a copy or re-write (false positives). A person's `not-copy` answers add to it, but no one is asked for them (ADR-0044, decision 4).
 - Decision accuracy: a person or an agent panel (ADR-0041) audits a random sample of the agent's `reuse`, `extract` and `keep` decisions each month (weekly during phase 3).
 - Trend in duplicate clusters found by the full-repo sweep.
 
@@ -244,7 +244,7 @@ where they differ (unit, sub-block, base, embedder).
 
 | Risk | Mitigation |
 | --- | --- |
-| Premature abstraction: agents merge code that will diverge | The agent's evidence rules (same job, a change one side needed; keep both by default), the user's yes, report-only start, 90% precision before acting, re-split rate tracking |
+| Premature abstraction: agents merge code that will diverge | The agent's evidence rules (same job, a change one side needed; keep both by default), tests after each change, audits of its decisions against N1's targets, re-split rate tracking |
 | Weak Type-4 detection: same algorithm, different structure (iterative vs recursive) | Accepted as a limit; consider PDG/GNN or behavioural (I/O) comparison later |
 | Node-level embeddings are poorly calibrated: raw cosine high for most pairs | Whiten vectors; subtract a calibrated offset τ in the alignment score (E3); calibrate thresholds on logged data |
 | Independent re-implementations look structurally different from the original, so recall on the core use case may be low | Re-implementation test (100+ functions) is the main gate and a standing regression set |

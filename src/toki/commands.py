@@ -761,8 +761,8 @@ def _run_facts(run_dir: Path, run: dict[str, Any]) -> tuple[str, str, list[str]]
 
 
 def _shown(findings: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The findings a run prints and asks about: every one (ADR-0035), but in a run saved
-    before ADR-0027, every one but the judge's `not_similar` (`is_shown`)."""
+    """The findings a run prints and saves room to answer: every one (ADR-0044), but in a run
+    saved before ADR-0027, every one but the judge's `not_similar` (`is_shown`)."""
     return [f for f in findings if is_shown(f.get("verdict"))]
 
 
@@ -914,7 +914,7 @@ def _answer(request: AnswerRequest, own: Path) -> AnswerOutcome:
         raise StepError(
             "answer",
             f"{said}; give the id `toki check` printed"
-            " (`toki history` lists the findings not yet answered)",
+            " (`toki history --json` lists the findings no person answered, in `not_yet_read`)",
         )
     if len(found) > 1:
         raise StepError(

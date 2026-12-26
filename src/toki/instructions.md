@@ -19,6 +19,6 @@ because of it.
 
 When it prints findings, it prints after them how to decide and record each one: follow
 those rules. If it prints findings and no rules, run `toki instructions --decide`; if that
-fails, the installed toki is older than this section: say so. List every finding in your
-report with your decision and its evidence, or "none", and change nothing because of a
-finding without the user's yes.
+fails, the installed toki is older than this section: say so. What to do about each finding,
+a code change included, is your decision; the user need not review them. Report what you
+changed because of a finding, what you would change, and how many you kept, or "none".

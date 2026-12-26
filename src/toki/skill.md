@@ -21,7 +21,7 @@ repository. It reports only: it changes nothing, and nothing waits on it.
    those rules. If it prints findings and no rules, run `toki instructions --decide`; if
    that fails, the installed toki is older than this skill: say so.
 3. Record your decision on each finding with `toki answer`, as those rules say.
-4. List every finding in your report with your decision and its evidence, or "none", and
-   ask the user of each whether it is a real copy or re-write.
-5. Change nothing because of a finding without the user's yes. Never commit, or treat the
-   branch as blocked or cleared, because of the check.
+4. What to do about each finding, a code change included, is your decision; the user need
+   not review them. Report what you changed because of a finding, what you would change, and
+   how many you kept, or "none".
+5. Never commit, or treat the branch as blocked or cleared, because of the check.

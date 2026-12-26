@@ -96,7 +96,7 @@ class CandidateGroup:
 
     def to_dict(self) -> dict[str, object]:
         """The report's form of the group (N3): members and centre by location, and each
-        pair's units and cosine. No verdict: the reader decides (ADR-0037, decision 4)."""
+        pair's units and cosine. No verdict: the reader decides (ADR-0044, decision 7)."""
         return {
             "group_id": self.group_id,
             "layer": self.layer.value,
