@@ -84,16 +84,19 @@ def test_a_proof_hit_is_not_a_cosine_route_hit() -> None:
         case("c3", [0.8, False, False]),
     ]
 
-    assert cc.cosine_hits_at(cases, 0.8) == 1
-    assert cc.cosine_hits_at(cases, 0.81) == 0
+    assert cc.hit_ids(cases, 0.8) == {"c2"}
+    assert cc.hit_ids(cases, 0.81) == set()
 
 
 def test_the_reaching_cut_is_the_highest_with_enough_hits() -> None:
     cases = [case("c1", [0.9, False, True]), case("c2", [0.7, False, True])]
 
-    assert cc.reaching_cut({"d": cases}, 2) == 0.7
-    assert cc.reaching_cut({"d": cases}, 1) == 0.9
-    assert cc.reaching_cut({"d": cases}, 3) is None
+    ref = {"d": {"c1", "c2"}}
+
+    assert cc.reaching_cut({"d": cases}, ref, 2) == 0.7
+    assert cc.reaching_cut({"d": cases}, ref, 1) == 0.9
+    assert cc.reaching_cut({"d": cases}, ref, 3) is None
+    assert cc.reaching_cut({"d": cases}, {"d": {"c2"}}, 1) == 0.7  # c1 is not the reference's
 
 
 def test_an_arm_equal_to_the_reference_qualifies_at_the_references_cut() -> None:
@@ -106,7 +109,7 @@ def test_an_arm_equal_to_the_reference_qualifies_at_the_references_cut() -> None
     assert s["reference"]["pairs"] == 8 and s["reference"]["cosine_hits"] == 4
     gte = s["arms"]["gte"]
     assert gte["qualifies"] and gte["matched"]["cut"] == 0.51
-    assert gte["matched"]["cosine_hits"] == 4
+    assert (gte["matched"]["kept"], gte["matched"]["arm_only"]) == (4, 0)
     # both qualify with equal hits: the faster first index of hono's first set decides
     assert s["recommended"]["arm"] == "unixcoder"
 
@@ -119,7 +122,7 @@ def test_an_arm_that_loses_hits_at_its_matched_cut_does_not_qualify() -> None:
     s = cc.score(captures, four(ref_cases))
 
     weak = s["arms"]["unixcoder"]
-    assert weak["matched"]["cut"] == 0.61 and weak["matched"]["cosine_hits"] == 0
+    assert weak["matched"]["cut"] == 0.61 and weak["matched"]["kept"] == 0
     assert not weak["qualifies"] and weak["short_on"] == ["pooled", *RULE_DATASETS]
     assert weak["reaching"]["cut"] == 0.6 and weak["reaching"]["pairs"] == 8
     assert s["recommended"]["arm"] == "gte"
@@ -170,3 +173,42 @@ def test_a_capture_refuses_a_data_folder_an_earlier_run_left(
 
     with pytest.raises(ValueError, match="holds an earlier run"):
         cc.capture("reimpl-v1", "gte")
+
+
+def test_a_hit_on_a_case_the_reference_misses_is_not_a_kept_hit() -> None:
+    ref_cases = [case("c1", [0.9, False, True]), case("c2", [0.6, False, True])]  # c2 under 0.70
+    other = [case("c1", [0.3, False, False]), case("c2", [0.9, False, True])]  # hits c2 only
+    captures = [*four(ref_cases, "gte").values(), *four(other, "unixcoder").values()]
+
+    s = cc.score(captures, four(ref_cases))
+
+    swapped = s["arms"]["unixcoder"]["matched"]
+    assert (swapped["cosine_hits"], swapped["kept"], swapped["arm_only"]) == (4, 0, 4)
+    assert not s["arms"]["unixcoder"]["qualifies"]
+    assert s["recommended"]["arm"] == "gte"
+
+
+def test_a_lowest_hit_under_zero_has_no_keep_every_hit_cut_and_the_score_is_still_made() -> None:
+    cases = [case("c1", [-0.1, False, True])]
+    captures = [*four(cases, "gte").values(), *four(cases, "unixcoder").values()]
+
+    s = cc.score(captures, four([case("c1", [0.9, False, True])]))
+
+    assert s["arms"]["gte"]["keeps_all"] is None
+
+
+def test_score_names_the_rule_datasets_the_reference_lacks() -> None:
+    cases = [case("c1", [0.9, False, True])]
+    reference = four(cases)
+    del reference["partial-v1"]
+
+    with pytest.raises(ValueError, match="no reference capture of partial-v1 in"):
+        cc.score([*four(cases, "gte").values(), *four(cases, "unixcoder").values()], reference)
+
+
+def test_a_score_that_cannot_be_written_ends_in_one_line(
+    tmp_path: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = cc.main(["score", str(tmp_path / "missing.json"), "--out", str(tmp_path / "s.json")])
+
+    assert code == 1 and capsys.readouterr().err.startswith("cpu_cut: ")

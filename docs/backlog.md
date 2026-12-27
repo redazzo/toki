@@ -745,6 +745,8 @@ errors that end a run in one line instead of a traceback. Commit ec96589 added `
 `name`, prints a traceback. Name the errors once in `instruction_check.py`, `KeyError`
 included, and use that in both: `v4_cut.py` imports from it already. Found by a sweep of
 `experiments/` made to try the `toki` skill.
+`experiments/cpu_cut.py` (2026-12-27) has a third copy of the list, with every error
+`v4_cut.py` names; it should use the shared one too.
 
 ## `toki setup` offers no skill when the section is in `AGENTS.md`
 
@@ -1871,24 +1873,48 @@ them, and only for them.
 
 The install script chooses the CPU build where it finds no NVIDIA card. On 4 CPU cores with no GPU the first index under `v6` (Qwen3-Embedding-0.6B)
 took about 14 minutes on hono and had not finished toki after 69 minutes; UniXcoder and
-gte-modernbert indexed either in 2 to 5 minutes, but no cut is measured for them (under
-v6's cut they gave 20 and 22 findings on a hono change where Qwen gave 6). The
-[CPU model cut](../experiments/logs/2026-12-27-phase1-cpu-model-cut.md) measured both on
-the four rule datasets: gte-modernbert at a cut of 0.75 leaves 6% fewer pairs than `v6` and
-keeps 255 of its 259 cosine-route hits (at 0.80, 250 hits and no more pairs than `v6` on the
-Python set, where 0.75 leaves 1.85 times as many); UniXcoder at 0.70 keeps 250. It
-recommends gte-modernbert at 0.75 and ships nothing. Still open: the user's choice of model
-and cut, a config that carries them and how the install script or `toki setup` picks it on a
-machine with no GPU, and a trial on real changes, which the planted sets do not stand for.
+gte-modernbert indexed either in 2 to 5 minutes (under v6's cut they gave 20 and 22 findings
+on a hono change where Qwen gave 6). A cut for each has since been measured: "A config for
+machines with no GPU", below.
 
-- **A plain `uv sync` left torch unable to load, once.** On 2026-12-27, in a fresh checkout
-  on Linux x86_64 with no GPU, `uv sync` finished without error but installed none of
-  `nvidia-cuda-runtime`, `nvidia-cufile`, `nvidia-cufft`, `nvidia-cuda-cupti`,
-  `nvidia-curand` or `nvidia-nvtx`, and `import torch` failed on `libcudart`. `uv.lock`
-  gives torch's `cuda-toolkit` dependency a marker on the `local` extra, which the `dev`
-  group reaches through the `models` group; that may be why, but it was not looked into.
-  `uv pip install "cuda-toolkit[cudart,cufft,cufile,cupti,curand,nvtx]==13.2.2"` made it
-  load. Seen once; not tried in a second fresh checkout.
+## A config for machines with no GPU
+
+- **Added:** 2026-12-27
+- **Trigger to act:** the user chooses a model and a cut for machines with no GPU; or a
+  person on such a machine reports that the first index is too slow to use.
+
+On a machine with no GPU the first index under `v6` is the slow step (the entry above). The
+[CPU model cut](../experiments/logs/2026-12-27-phase1-cpu-model-cut.md) measured the two
+smaller local models on the four rule datasets against `v6`'s embedding at 0.70:
+gte-modernbert at a cut of 0.75 leaves 6% fewer pairs than `v6` and keeps 255 of its 259
+cosine-route hits; UniXcoder at 0.70 keeps 250. On the Python set gte-modernbert at 0.75
+leaves 1.85 times `v6`'s pairs; at 0.80 it leaves about as many there (566 against 561),
+fewer on the other three, and keeps 250 hits. The first index of hono took about 2.2 minutes with
+gte-modernbert, 1.4 with UniXcoder and 6.3 with `v6`'s Qwen3-Embedding-0.6B on 4 cores, timed
+the same way. The entry recommends gte-modernbert at 0.75 and ships nothing. Open:
+
+- **The user's choice** of model and cut (0.75, or 0.80 if Python noise matters more than
+  five hits).
+- **A config that carries them**, citing the entry, and how it is chosen: by `install.sh`
+  where it finds no NVIDIA card, by `toki setup`, or by the person. One config per kind of
+  machine also bears on "Embedding dtype and device in `Config`".
+- **A trial on real changes.** The four sets are planted copies and the cut is tuned on
+  them; no real commit was checked and no caller decided a finding under either model.
+
+## A plain `uv sync` left torch unable to load
+
+- **Added:** 2026-12-27
+- **Trigger to act:** it happens in a second fresh checkout; or the `dev` and `models`
+  groups or the `local` extra in `pyproject.toml` are next changed.
+
+On 2026-12-27, in a fresh checkout on Linux x86_64 with no GPU, `uv sync` (the setup the
+README and `CLAUDE.md`'s Worktree setup give) finished without error but installed none of
+`nvidia-cuda-runtime`, `nvidia-cufile`, `nvidia-cufft`, `nvidia-cuda-cupti`, `nvidia-curand`
+or `nvidia-nvtx`, and `import torch` failed on `libcudart`. `uv.lock` gives torch's
+`cuda-toolkit` dependency a marker on the `local` extra, which the `dev` group reaches
+through the `models` group; that may be why, but it was not looked into.
+`uv pip install "cuda-toolkit[cudart,cufft,cufile,cupti,curand,nvtx]==13.2.2"` made it load
+(`torch 2.16.0+cu132`, running on the CPU). Seen once; not tried in a second fresh checkout.
 
 ## After an install for a hosted model, `toki setup` still writes a local model's config
 
@@ -2427,6 +2453,13 @@ belong in `scripts/check` instead, where they cannot be forgotten: an inventory 
 (`<!-- inventory: experiments/logs/*.md -->`) around the table in `experiments/logs/README.md`
 might let the docs linter do the index-row check already (not tried). The helper would then
 keep only the tables and the changed-hash warning.
+
+A second case (2026-12-27, the
+[CPU model cut](../experiments/logs/2026-12-27-phase1-cpu-model-cut.md),
+[pull request #117](https://github.com/redazzo/toki/pull/117)): the entry's head was hashed
+before the runs but not committed, and a backlog entry's name in it was then corrected, so
+the hash matched no committed text until the review asked for the hashed text to be kept
+beside it. The helper could commit, or at least save, the head when it hashes it.
 
 **Worth.** It makes the part that must be the same every time mechanical. A shared framework
 for running experiments was weighed instead (2026-12-10) and not proposed: the scripts differ

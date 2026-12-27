@@ -1081,16 +1081,18 @@ instruction: `configs/cpu-<arm>.toml` (hono) and `configs/cpu-<arm>-toki.toml` (
 reference, `v6`'s embedding, is not run: it is the v4 cut entry's captures.
 
 - `capture` writes one arm's pairs on every case of a dataset, as `v4_cut.capture` does, at
-  `embedding_threshold` 0.0 with `version` `<arm config>-capture`. It makes the index first,
+  `embedding_threshold` 0.0 with `version` `<arm config>-capture` (`-capture-retrieval` in
+  its output, as the runner's retrieval mode runs it). It makes the index first,
   alone, and records the seconds that took, the seconds the cases took and the core count.
   It refuses a data folder an earlier run left (`.cache/experiments/<dataset>/<config>`),
   whose build it would reuse and time as nothing.
 - `score` takes both arms' captures of the four rule datasets and refuses one whose
   snapshot or cases are not the reference's. For each arm it gives the matched cut (the
-  lowest 0.01 cut that leaves no more pairs than the reference at 0.70), the cosine-route
-  hits there against the reference's, whether the arm qualifies (95% of them pooled, 90% on
-  each dataset), the cut that reaches 95%, the keep-every-hit cut (`v4_cut.rule_cut`), and
-  the arm the rule recommends.
+  lowest 0.01 cut that leaves no more pairs than the reference at 0.70), the reference's
+  cosine-route hits it keeps there, matched case by case (`kept`; `arm_only` counts hits the
+  reference lacks), whether the arm qualifies (95% of them pooled, 90% on each dataset), the
+  cut that still keeps 95%, the keep-every-hit cut (`v4_cut.rule_cut`), and the arm the rule
+  recommends.
 
 ```bash
 uv run python -m experiments.cpu_cut capture DATASET --arm gte|unixcoder [--out FILE]

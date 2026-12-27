@@ -56,22 +56,32 @@
         "cut": 0.75,
         "pairs": 3984,
         "cosine_hits": 255,
+        "kept": 255,
+        "arm_only": 0,
         "datasets": {
           "reimpl-v1": {
             "pairs": 1009,
-            "cosine_hits": 77
+            "cosine_hits": 77,
+            "kept": 77,
+            "arm_only": 0
           },
           "reimpl-v2": {
             "pairs": 780,
-            "cosine_hits": 87
+            "cosine_hits": 87,
+            "kept": 87,
+            "arm_only": 0
           },
           "partial-v1": {
             "pairs": 1156,
-            "cosine_hits": 51
+            "cosine_hits": 51,
+            "kept": 51,
+            "arm_only": 0
           },
           "partial-toki-v1": {
             "pairs": 1039,
-            "cosine_hits": 40
+            "cosine_hits": 40,
+            "kept": 40,
+            "arm_only": 0
           }
         }
       },
@@ -81,22 +91,32 @@
         "cut": 0.82,
         "pairs": 2175,
         "cosine_hits": 247,
+        "kept": 247,
+        "arm_only": 0,
         "datasets": {
           "reimpl-v1": {
             "pairs": 597,
-            "cosine_hits": 73
+            "cosine_hits": 73,
+            "kept": 73,
+            "arm_only": 0
           },
           "reimpl-v2": {
             "pairs": 435,
-            "cosine_hits": 83
+            "cosine_hits": 83,
+            "kept": 83,
+            "arm_only": 0
           },
           "partial-v1": {
             "pairs": 684,
-            "cosine_hits": 51
+            "cosine_hits": 51,
+            "kept": 51,
+            "arm_only": 0
           },
           "partial-toki-v1": {
             "pairs": 459,
-            "cosine_hits": 40
+            "cosine_hits": 40,
+            "kept": 40,
+            "arm_only": 0
           }
         }
       },
@@ -107,22 +127,32 @@
         "margin_at_cut": 0.03947362899780271,
         "pairs": 8822,
         "cosine_hits": 259,
+        "kept": 259,
+        "arm_only": 0,
         "datasets": {
           "reimpl-v1": {
             "pairs": 2395,
-            "cosine_hits": 78
+            "cosine_hits": 78,
+            "kept": 78,
+            "arm_only": 0
           },
           "reimpl-v2": {
             "pairs": 2218,
-            "cosine_hits": 90
+            "cosine_hits": 90,
+            "kept": 90,
+            "arm_only": 0
           },
           "partial-v1": {
             "pairs": 2203,
-            "cosine_hits": 51
+            "cosine_hits": 51,
+            "kept": 51,
+            "arm_only": 0
           },
           "partial-toki-v1": {
             "pairs": 2006,
-            "cosine_hits": 40
+            "cosine_hits": 40,
+            "kept": 40,
+            "arm_only": 0
           }
         }
       },
@@ -157,22 +187,32 @@
           "cut": 0.3,
           "pairs": 14205,
           "cosine_hits": 259,
+          "kept": 259,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 4194,
-              "cosine_hits": 78
+              "cosine_hits": 78,
+              "kept": 78,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 3985,
-              "cosine_hits": 90
+              "cosine_hits": 90,
+              "kept": 90,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 3433,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 2593,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -180,22 +220,32 @@
           "cut": 0.35,
           "pairs": 14205,
           "cosine_hits": 259,
+          "kept": 259,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 4194,
-              "cosine_hits": 78
+              "cosine_hits": 78,
+              "kept": 78,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 3985,
-              "cosine_hits": 90
+              "cosine_hits": 90,
+              "kept": 90,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 3433,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 2593,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -203,22 +253,32 @@
           "cut": 0.4,
           "pairs": 14205,
           "cosine_hits": 259,
+          "kept": 259,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 4194,
-              "cosine_hits": 78
+              "cosine_hits": 78,
+              "kept": 78,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 3985,
-              "cosine_hits": 90
+              "cosine_hits": 90,
+              "kept": 90,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 3433,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 2593,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -226,22 +286,32 @@
           "cut": 0.45,
           "pairs": 14205,
           "cosine_hits": 259,
+          "kept": 259,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 4194,
-              "cosine_hits": 78
+              "cosine_hits": 78,
+              "kept": 78,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 3985,
-              "cosine_hits": 90
+              "cosine_hits": 90,
+              "kept": 90,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 3433,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 2593,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -249,22 +319,32 @@
           "cut": 0.5,
           "pairs": 14157,
           "cosine_hits": 259,
+          "kept": 259,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 4178,
-              "cosine_hits": 78
+              "cosine_hits": 78,
+              "kept": 78,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 3963,
-              "cosine_hits": 90
+              "cosine_hits": 90,
+              "kept": 90,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 3423,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 2593,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -272,22 +352,32 @@
           "cut": 0.55,
           "pairs": 13691,
           "cosine_hits": 259,
+          "kept": 259,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 4008,
-              "cosine_hits": 78
+              "cosine_hits": 78,
+              "kept": 78,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 3760,
-              "cosine_hits": 90
+              "cosine_hits": 90,
+              "kept": 90,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 3343,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 2580,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -295,22 +385,32 @@
           "cut": 0.6,
           "pairs": 11778,
           "cosine_hits": 259,
+          "kept": 259,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 3404,
-              "cosine_hits": 78
+              "cosine_hits": 78,
+              "kept": 78,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 3079,
-              "cosine_hits": 90
+              "cosine_hits": 90,
+              "kept": 90,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 2875,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 2420,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -318,22 +418,32 @@
           "cut": 0.65,
           "pairs": 8822,
           "cosine_hits": 259,
+          "kept": 259,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 2395,
-              "cosine_hits": 78
+              "cosine_hits": 78,
+              "kept": 78,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 2218,
-              "cosine_hits": 90
+              "cosine_hits": 90,
+              "kept": 90,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 2203,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 2006,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -341,22 +451,32 @@
           "cut": 0.7,
           "pairs": 6154,
           "cosine_hits": 257,
+          "kept": 257,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 1599,
-              "cosine_hits": 77
+              "cosine_hits": 77,
+              "kept": 77,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 1348,
-              "cosine_hits": 89
+              "cosine_hits": 89,
+              "kept": 89,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 1640,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 1567,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -364,22 +484,32 @@
           "cut": 0.75,
           "pairs": 3984,
           "cosine_hits": 255,
+          "kept": 255,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 1009,
-              "cosine_hits": 77
+              "cosine_hits": 77,
+              "kept": 77,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 780,
-              "cosine_hits": 87
+              "cosine_hits": 87,
+              "kept": 87,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 1156,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 1039,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -387,22 +517,32 @@
           "cut": 0.8,
           "pairs": 2535,
           "cosine_hits": 250,
+          "kept": 250,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 684,
-              "cosine_hits": 74
+              "cosine_hits": 74,
+              "kept": 74,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 505,
-              "cosine_hits": 85
+              "cosine_hits": 85,
+              "kept": 85,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 780,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 566,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -410,22 +550,32 @@
           "cut": 0.85,
           "pairs": 1769,
           "cosine_hits": 237,
+          "kept": 237,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 485,
-              "cosine_hits": 68
+              "cosine_hits": 68,
+              "kept": 68,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 342,
-              "cosine_hits": 78
+              "cosine_hits": 78,
+              "kept": 78,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 575,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 367,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -433,22 +583,32 @@
           "cut": 0.9,
           "pairs": 1244,
           "cosine_hits": 200,
+          "kept": 200,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 328,
-              "cosine_hits": 54
+              "cosine_hits": 54,
+              "kept": 54,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 229,
-              "cosine_hits": 55
+              "cosine_hits": 55,
+              "kept": 55,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 396,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 291,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -456,22 +616,32 @@
           "cut": 0.95,
           "pairs": 900,
           "cosine_hits": 158,
+          "kept": 158,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 208,
-              "cosine_hits": 38
+              "cosine_hits": 38,
+              "kept": 38,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 130,
-              "cosine_hits": 30
+              "cosine_hits": 30,
+              "kept": 30,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 322,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 240,
-              "cosine_hits": 39
+              "cosine_hits": 39,
+              "kept": 39,
+              "arm_only": 0
             }
           }
         }
@@ -482,22 +652,32 @@
         "cut": 0.7,
         "pairs": 4163,
         "cosine_hits": 250,
+        "kept": 250,
+        "arm_only": 0,
         "datasets": {
           "reimpl-v1": {
             "pairs": 1218,
-            "cosine_hits": 76
+            "cosine_hits": 76,
+            "kept": 76,
+            "arm_only": 0
           },
           "reimpl-v2": {
             "pairs": 991,
-            "cosine_hits": 83
+            "cosine_hits": 83,
+            "kept": 83,
+            "arm_only": 0
           },
           "partial-v1": {
             "pairs": 1337,
-            "cosine_hits": 51
+            "cosine_hits": 51,
+            "kept": 51,
+            "arm_only": 0
           },
           "partial-toki-v1": {
             "pairs": 617,
-            "cosine_hits": 40
+            "cosine_hits": 40,
+            "kept": 40,
+            "arm_only": 0
           }
         }
       },
@@ -507,22 +687,32 @@
         "cut": 0.73,
         "pairs": 3654,
         "cosine_hits": 247,
+        "kept": 247,
+        "arm_only": 0,
         "datasets": {
           "reimpl-v1": {
             "pairs": 1059,
-            "cosine_hits": 75
+            "cosine_hits": 75,
+            "kept": 75,
+            "arm_only": 0
           },
           "reimpl-v2": {
             "pairs": 879,
-            "cosine_hits": 81
+            "cosine_hits": 81,
+            "kept": 81,
+            "arm_only": 0
           },
           "partial-v1": {
             "pairs": 1183,
-            "cosine_hits": 51
+            "cosine_hits": 51,
+            "kept": 51,
+            "arm_only": 0
           },
           "partial-toki-v1": {
             "pairs": 533,
-            "cosine_hits": 40
+            "cosine_hits": 40,
+            "kept": 40,
+            "arm_only": 0
           }
         }
       },
@@ -533,22 +723,32 @@
         "margin_at_cut": 0.03478526473045351,
         "pairs": 13185,
         "cosine_hits": 257,
+        "kept": 257,
+        "arm_only": 0,
         "datasets": {
           "reimpl-v1": {
             "pairs": 3904,
-            "cosine_hits": 77
+            "cosine_hits": 77,
+            "kept": 77,
+            "arm_only": 0
           },
           "reimpl-v2": {
             "pairs": 3614,
-            "cosine_hits": 89
+            "cosine_hits": 89,
+            "kept": 89,
+            "arm_only": 0
           },
           "partial-v1": {
             "pairs": 3275,
-            "cosine_hits": 51
+            "cosine_hits": 51,
+            "kept": 51,
+            "arm_only": 0
           },
           "partial-toki-v1": {
             "pairs": 2392,
-            "cosine_hits": 40
+            "cosine_hits": 40,
+            "kept": 40,
+            "arm_only": 0
           }
         }
       },
@@ -583,22 +783,32 @@
           "cut": 0.3,
           "pairs": 13955,
           "cosine_hits": 257,
+          "kept": 257,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 4141,
-              "cosine_hits": 77
+              "cosine_hits": 77,
+              "kept": 77,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 3870,
-              "cosine_hits": 89
+              "cosine_hits": 89,
+              "kept": 89,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 3412,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 2532,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -606,22 +816,32 @@
           "cut": 0.35,
           "pairs": 13185,
           "cosine_hits": 257,
+          "kept": 257,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 3904,
-              "cosine_hits": 77
+              "cosine_hits": 77,
+              "kept": 77,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 3614,
-              "cosine_hits": 89
+              "cosine_hits": 89,
+              "kept": 89,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 3275,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 2392,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -629,22 +849,32 @@
           "cut": 0.4,
           "pairs": 11987,
           "cosine_hits": 256,
+          "kept": 256,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 3519,
-              "cosine_hits": 77
+              "cosine_hits": 77,
+              "kept": 77,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 3235,
-              "cosine_hits": 88
+              "cosine_hits": 88,
+              "kept": 88,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 3094,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 2139,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -652,22 +882,32 @@
           "cut": 0.45,
           "pairs": 10543,
           "cosine_hits": 256,
+          "kept": 256,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 3088,
-              "cosine_hits": 77
+              "cosine_hits": 77,
+              "kept": 77,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 2787,
-              "cosine_hits": 88
+              "cosine_hits": 88,
+              "kept": 88,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 2821,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 1847,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -675,22 +915,32 @@
           "cut": 0.5,
           "pairs": 8970,
           "cosine_hits": 256,
+          "kept": 256,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 2586,
-              "cosine_hits": 77
+              "cosine_hits": 77,
+              "kept": 77,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 2326,
-              "cosine_hits": 88
+              "cosine_hits": 88,
+              "kept": 88,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 2548,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 1510,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -698,22 +948,32 @@
           "cut": 0.55,
           "pairs": 7424,
           "cosine_hits": 255,
+          "kept": 255,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 2142,
-              "cosine_hits": 77
+              "cosine_hits": 77,
+              "kept": 77,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 1916,
-              "cosine_hits": 87
+              "cosine_hits": 87,
+              "kept": 87,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 2251,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 1115,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -721,22 +981,32 @@
           "cut": 0.6,
           "pairs": 6019,
           "cosine_hits": 254,
+          "kept": 254,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 1760,
-              "cosine_hits": 77
+              "cosine_hits": 77,
+              "kept": 77,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 1497,
-              "cosine_hits": 86
+              "cosine_hits": 86,
+              "kept": 86,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 1891,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 871,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -744,22 +1014,32 @@
           "cut": 0.65,
           "pairs": 4926,
           "cosine_hits": 253,
+          "kept": 253,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 1449,
-              "cosine_hits": 77
+              "cosine_hits": 77,
+              "kept": 77,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 1174,
-              "cosine_hits": 85
+              "cosine_hits": 85,
+              "kept": 85,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 1581,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 722,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -767,22 +1047,32 @@
           "cut": 0.7,
           "pairs": 4163,
           "cosine_hits": 250,
+          "kept": 250,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 1218,
-              "cosine_hits": 76
+              "cosine_hits": 76,
+              "kept": 76,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 991,
-              "cosine_hits": 83
+              "cosine_hits": 83,
+              "kept": 83,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 1337,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 617,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -790,22 +1080,32 @@
           "cut": 0.75,
           "pairs": 3337,
           "cosine_hits": 243,
+          "kept": 243,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 990,
-              "cosine_hits": 74
+              "cosine_hits": 74,
+              "kept": 74,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 790,
-              "cosine_hits": 78
+              "cosine_hits": 78,
+              "kept": 78,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 1069,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 488,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -813,22 +1113,32 @@
           "cut": 0.8,
           "pairs": 2383,
           "cosine_hits": 234,
+          "kept": 234,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 680,
-              "cosine_hits": 70
+              "cosine_hits": 70,
+              "kept": 70,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 529,
-              "cosine_hits": 73
+              "cosine_hits": 73,
+              "kept": 73,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 781,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 393,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -836,22 +1146,32 @@
           "cut": 0.85,
           "pairs": 1616,
           "cosine_hits": 217,
+          "kept": 217,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 445,
-              "cosine_hits": 60
+              "cosine_hits": 60,
+              "kept": 60,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 331,
-              "cosine_hits": 66
+              "cosine_hits": 66,
+              "kept": 66,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 554,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 286,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -859,22 +1179,32 @@
           "cut": 0.9,
           "pairs": 1179,
           "cosine_hits": 189,
+          "kept": 189,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 301,
-              "cosine_hits": 47
+              "cosine_hits": 47,
+              "kept": 47,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 198,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 425,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 255,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         },
@@ -882,22 +1212,32 @@
           "cut": 0.95,
           "pairs": 865,
           "cosine_hits": 150,
+          "kept": 150,
+          "arm_only": 0,
           "datasets": {
             "reimpl-v1": {
               "pairs": 184,
-              "cosine_hits": 31
+              "cosine_hits": 31,
+              "kept": 31,
+              "arm_only": 0
             },
             "reimpl-v2": {
               "pairs": 106,
-              "cosine_hits": 28
+              "cosine_hits": 28,
+              "kept": 28,
+              "arm_only": 0
             },
             "partial-v1": {
               "pairs": 336,
-              "cosine_hits": 51
+              "cosine_hits": 51,
+              "kept": 51,
+              "arm_only": 0
             },
             "partial-toki-v1": {
               "pairs": 239,
-              "cosine_hits": 40
+              "cosine_hits": 40,
+              "kept": 40,
+              "arm_only": 0
             }
           }
         }

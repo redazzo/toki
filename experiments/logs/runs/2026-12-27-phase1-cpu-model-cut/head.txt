@@ -1,0 +1,107 @@
+# Phase 1: a smaller embedding model and its cut, for machines without a GPU
+
+Can one of the two smaller local models, with a cut of its own, stand in for
+Qwen3-Embedding-0.6B on a machine without a GPU? Under `v6` the first index of a repository
+is the slow step there: about 14 minutes for hono on 4 cores, and toki's own not done after
+69 minutes, against 2 to 5 minutes with UniXcoder or gte-modernbert (rough figures, backlog
+"A CPU-only install"). No cut has been measured for the smaller models: under `v6`'s 0.70
+they showed 20 and 22 findings on one hono change where Qwen3 showed 6. On branch
+`claude/project-thread-ahc0om`, on top of `cd1e3e0`. The Question, Arms, Dataset snapshot
+and Config were written before any run; their SHA-256 at that moment is in the run folder's
+`head.sha256`. Metrics and Decision were added after the runs. The user asked for the
+experiment and a recommendation; the default config does not change here.
+
+## Question
+
+For each smaller model: at the cut where it shows no more pairs than `v6` shows, how many of
+`v6`'s hits does it keep? And how long does its first index take on a CPU?
+
+**The reference** is `v6`'s embedding: Qwen3-Embedding-0.6B with the embedding instruction,
+at cut **0.70**. It is not run again: its captures of the four rule datasets are the
+[v4 cut entry](./2026-12-08-phase1-v4-cut.md)'s (`runs/2026-12-08-phase1-v4-cut/capture-*.json`,
+made on a GPU in bf16). `v6` embeds as `v4` does; its later changes (Python globs, the judge's
+keys) touch neither.
+
+**Routes, hits and pairs** are the v4 cut entry's. A capture runs every case at
+`embedding_threshold` 0.0 and saves each pair stage 4 hands on as `[cosine, proven, right]`.
+A case is a **proof hit** when a right pair of it is proven by hash, else a **cosine-route
+hit at cut c** when a right pair of it has a cosine of at least c. The **pairs left at c**
+are the proven pairs and those at or over c: with no judge, each is a finding the caller
+reads (before stage 8's merges), so they stand for the noise. Proof does not depend on the
+model, so the rule counts cosine-route hits.
+
+**The rule (assumed by the session, 2026-12-27; the user decides what ships), stated before
+any run.** On the grid of cuts 0.00, 0.01, …, 1.00, pooled over reimpl-v1, reimpl-v2,
+partial-v1 and partial-toki-v1:
+
+1. **The matched cut** of an arm is the lowest cut at which it leaves no more pairs than
+   the reference leaves at 0.70 (4,228 in the reference captures).
+2. An arm **qualifies** when, at its matched cut, it has at least **95%** of the
+   reference's cosine-route hits pooled (247 of 259), and at least **90%** on each dataset
+   (71 of 78, 81 of 90, 46 of 51, 36 of 40).
+3. If both qualify, the one with more pooled cosine-route hits is recommended; if they
+   differ by 4 hits or fewer, the one whose first index of hono is faster.
+4. If neither qualifies, no smaller model is recommended on this evidence, and the entry
+   reports what each would cost: the pairs left at the cut where it reaches 95% of the
+   reference's hits.
+
+**Reported beside the rule, deciding nothing:** each arm's keep-every-hit cut by the v4 cut
+entry's step 2 (the highest round cut, to 0.05, that clears its lowest cosine-route hit by
+0.01) and the pairs left there; hits and pairs per dataset at cuts from 0.30 to 0.95; the
+AUC of right unproven pairs against the rest; proof hits; and, per capture, the seconds the
+first index took and the seconds the cases took, on this machine.
+
+**Expected.** E4 found the three models' recall@5 tied and Qwen3 ahead on precision under
+the judge, so I expect both arms to keep most hits at some cut, and to need a cut well above
+0.70 to match the reference's pairs. Whether they then keep 95% I do not know.
+
+**What it cannot show.**
+
+- **Real diffs.** The four sets are planted re-implementations and planted sub-blocks. The
+  pairs left on them stand in for the findings of a real change; no real commit is checked
+  here, and no caller decides a finding.
+- **In-sample.** The matched cut is set on the cases it is read on.
+- **The reference is a GPU's.** Qwen3 on a CPU runs fp32, and its cosines may differ a
+  little from these bf16 captures (drift up to 0.007 has been measured between builds).
+- **Timings are rough.** One run each, on a shared cloud machine with 4 cores; the cases'
+  seconds include applying each patch. Qwen3 is not timed here.
+- **Other settings.** `top_k`, the floors and `hash_max_pairs` are the reference's, not
+  re-tuned for either arm. Neither arm takes an instruction (neither model has a format
+  for one).
+- **Python.** Only partial-toki-v1 is Python.
+
+## Arms
+
+Two arms, each the reference's candidate config with the embedding model changed and the
+instruction removed; nothing else differs.
+
+| Arm | `embedding_model` | Instruction |
+|---|---|---|
+| reference (not run) | `Qwen/Qwen3-Embedding-0.6B` | `v6`'s |
+| `gte` | `Alibaba-NLP/gte-modernbert-base` | none |
+| `unixcoder` | `microsoft/unixcoder-base` | none |
+
+## Dataset snapshot
+
+hono v4.13.19 @ `676c8f80fcafc49e6e74c847a8f0d9c44cc7faee`: reimpl-v1 (118 cases),
+reimpl-v2 (117), partial-v1 (100). toki `python-experiment-2026-12-07` @
+`4249a2aeedba739f7cfa3b2c7c1bdb7515c94334`: partial-toki-v1 (100). The same snapshots and
+cases as the reference captures; `score` refuses a capture whose dataset or cases differ.
+
+## Config
+
+Each arm's base is the reference's candidate (`experiments/configs/v3-instructed.toml` for
+hono, `v3-toki-instructed.toml` for toki) with two keys changed:
+`experiments/configs/cpu-gte.toml`, `cpu-gte-toki.toml`, `cpu-unixcoder.toml` and
+`cpu-unixcoder-toki.toml`. A capture runs one at `embedding_threshold` 0.0 with `version`
+`<arm config>-capture-retrieval`; its output's `config` block holds the config that ran.
+
+```bash
+E=experiments/logs/runs/2026-12-27-phase1-cpu-model-cut
+for arm in gte unixcoder; do
+  for d in reimpl-v1 reimpl-v2 partial-v1 partial-toki-v1; do
+    uv run python -m experiments.cpu_cut capture $d --arm $arm --out $E/$arm-$d.json
+  done
+done
+uv run python -m experiments.cpu_cut score $E/gte-*.json $E/unixcoder-*.json --out $E/score.json
+```

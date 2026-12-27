@@ -9,7 +9,10 @@ they showed 20 and 22 findings on one hono change where Qwen3 showed 6. On branc
 `claude/project-thread-ahc0om`, on top of `cd1e3e0`. The Question, Arms, Dataset snapshot
 and Config were written before any run; their SHA-256 at that moment is in the run folder's
 `head.sha256`. Metrics and Decision were added after the runs, with one correction to the
-head: the backlog entry's name (the hash is of the text before it). The user asked for the
+head: the backlog entry it names was first written as "A CPU-only install", which is no
+entry's name. The run folder's `head.txt` is the head as it was hashed (`sha256sum` of it
+gives the value in `head.sha256`); the head was not committed before the runs, which it
+should have been. The user asked for the
 experiment and a recommendation; the default config does not change here.
 
 ## Question
@@ -126,7 +129,10 @@ and 60.
 | `gte` | **0.75** | 3,984 | **255** (98.5%) | 77 | 87 | 51 | 40 | yes |
 | `unixcoder` | **0.70** | 4,163 | **250** (96.5%) | 76 | 83 | 51 | 40 | yes |
 
-Both qualify (at least 247 pooled; at least 71, 81, 46 and 36 by dataset). `gte` has 5 more
+Hits are matched case by case: an arm's hit counts as kept only when the reference hits
+the same case at 0.70. Here every hit of either arm, at every cut reported, is on a case the
+reference hits (`arm_only` is 0 throughout `score.json`), so the kept hits equal each arm's
+own. Both qualify (at least 247 pooled; at least 71, 81, 46 and 36 by dataset). `gte` has 5 more
 pooled hits than `unixcoder`, one more than the tie's 4, so the rule recommends **`gte` at
 0.75** without reading the index times.
 
@@ -141,7 +147,9 @@ pooled hits than `unixcoder`, one more than the tie's 4, so the rule recommends 
 
 The pooled match hides a difference between languages: at 0.75 `gte` leaves fewer pairs
 than the reference on hono's three sets and 1.85 times as many on toki's Python set. At 0.80
-it is at or under the reference on every set.
+it leaves fewer on hono's three sets and about as many on the Python set (566 against 561);
+of the cuts reported, 0.85 is the first at which it is at or under the reference on every
+set.
 
 **Pooled, by cut** (pairs left, cosine-route hits of 259):
 
@@ -172,24 +180,43 @@ here, which does not fit its 20 against 6 on that change.
 - Seconds for the first index (then for the cases), in the order of the datasets above:
   `gte` 128, 139, 135 and 155 (134, 127, 124 and 75); `unixcoder` 82, 84, 95 and 101 (104,
   102, 93 and 68). So hono's first index took about 2.2 minutes with `gte` and 1.4 with
-  `unixcoder`, and a case about 1.2 and 0.9 seconds. Qwen3 was not timed here; the earlier
-  rough figure on a like machine is about 14 minutes for hono (backlog
-  "CI skips the tests that load a real model, and every install carries CUDA"). toki's set is at its tag of 7 December, a smaller tree than today's.
+  `unixcoder`, and a case about 1.2 and 0.9 seconds. toki's set is at its tag of 7 December,
+  a smaller tree than today's.
+- **The reference's first index, timed the same way** (added after the pull request's
+  review, which asked for a like-for-like figure; the head says Qwen3 is not timed): the
+  reference's config (`experiments/configs/v3-instructed.toml`, Qwen3-Embedding-0.6B, fp32 on
+  the CPU) took **378 seconds** for reimpl-v1's index of hono, on the same machine, by
+  `driver/time_index.py` (`reference-index-reimpl-v1.json`; 23:53 to 00:00 UTC, one run). So
+  on hono `gte`'s first index was about 3.0 times as fast as the reference's and
+  `unixcoder`'s about 4.6 times. The backlog's earlier rough figure for Qwen3 on hono, about
+  14 minutes, was taken with `toki check` on a shared machine, and is not what this run
+  found.
+
+**What ran.** torch `2.16.0+cu132` (the default build of a checkout, running on the CPU in
+fp32, with no GPU present; the install script gives such a machine the CPU-only build, which
+was not what ran here). The eight captures were made by the first version of
+`cpu_cut.capture`, before the session's review; the changes since do not touch what a
+capture computes (the refusal of a leftover data folder, the errors `main` catches, and
+`emit` inside the `try`). `score.json` is the output of the committed `score`, run again on
+those captures after the pull request's review made it match hits case by case; the counts
+it had before are the same. `outputs.sha256` holds the SHA-256 of the captures, the score,
+the timing output, the four reference captures read, `cpu_cut.py` and the four arm configs.
 
 ## Decision
 
 **By the rule: `gte` (Alibaba-NLP/gte-modernbert-base, no instruction) at
 `embedding_threshold = 0.75`** is the smaller model to recommend for a machine without a
 GPU. On these four sets it shows 6% fewer pairs than `v6` and keeps 255 of `v6`'s 259
-cosine-route hits, and its first index of hono took a little over 2 minutes on 4 cores.
+cosine-route hits, and its first index of hono took a little over 2 minutes on 4 cores,
+against a little over 6 for the reference's.
 `unixcoder` at 0.70 also qualifies, with 5 fewer hits; that margin is one hit over the tie,
 so the choice between the two is not a strong one. `gte`'s AUC is the closer to the
 reference's on the three hono sets, and `unixcoder`'s on the Python set.
 
 **An option the rule did not ask for: `gte` at 0.80.** It keeps 250 hits (96.5%, and at least
 94% on each set, so it would also pass the rule's shares), leaves 60% of the reference's
-pairs, and is the lowest of these cuts at which `gte` shows no more pairs than the reference
-on the Python set. 0.75 shows 1.85 times the reference's pairs there. The session's
+pairs, and on the Python set shows about as many pairs as the reference (566 against 561),
+where 0.75 shows 1.85 times as many. The session's
 recommendation to the user is 0.75 as the rule gives it, with 0.80 named as the choice if
 Python noise matters more than five hits; one Python set of planted sub-blocks is thin
 evidence either way.

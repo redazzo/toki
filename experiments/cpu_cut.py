@@ -17,12 +17,15 @@ earlier run left, whose build it would reuse.
 `score` reads both arms' captures of the four rule datasets and the reference's: the v4 cut
 entry's captures (`REFERENCE`), v6's embedding. It refuses an arm's capture whose dataset
 snapshot or cases are not the reference's. For each arm it finds the matched cut (the lowest
-cut that leaves no more pairs than the reference at `REFERENCE_CUT`), counts the cosine-route
-hits there against the reference's, and applies the rule.
+cut that leaves no more pairs than the reference at `REFERENCE_CUT`), counts, case by case,
+the reference's cosine-route hits it keeps there (and the hits only the arm has), and applies
+the rule.
 """
 
 import argparse
 import os
+import sqlite3
+import subprocess
 import sys
 import time
 from collections.abc import Mapping, Sequence
@@ -67,6 +70,7 @@ REPORT_CUTS = tuple(round(i / 100, 2) for i in range(30, 96, 5))
 CAPTURE_KEYS = {"dataset", "cases", "embedder", "seconds"}
 Doc = dict[str, Any]
 Cases = Sequence[Mapping[str, Any]]
+RefHits = Mapping[str, set[str]]  # the reference's cosine-route hits, case ids by dataset
 
 
 def arm_config_path(arm: str, target: str) -> Path:
@@ -120,9 +124,9 @@ def capture(name: str, arm: str) -> Doc:
 # --- score ---------------------------------------------------------------------------------
 
 
-def cosine_hits_at(cases: Cases, cut: float) -> int:
-    """The cases hit by the cosine route alone at `cut`."""
-    return sum(h >= cut for _, h in cosine_route_hits(cases))
+def hit_ids(cases: Cases, cut: float) -> set[str]:
+    """The ids of the cases hit by the cosine route alone at `cut`."""
+    return {cid for cid, h in cosine_route_hits(cases) if h >= cut}
 
 
 def matched_cut(by_dataset: Mapping[str, Cases], most: int) -> float | None:
@@ -132,27 +136,29 @@ def matched_cut(by_dataset: Mapping[str, Cases], most: int) -> float | None:
     return next(left, None)
 
 
-def reaching_cut(by_dataset: Mapping[str, Cases], need: float) -> float | None:
-    """The highest cut of `GRID` at which the datasets together have at least `need`
-    cosine-route hits; `None` when they have fewer at every cut."""
+def at_cut(by_dataset: Mapping[str, Cases], cut: float, ref_hits: RefHits | None = None) -> Doc:
+    """Pairs left and cosine-route hits at `cut`, per dataset and pooled. Given the
+    reference's hits (`ref_hits`, case ids by dataset), also `kept`, the hits that are the
+    reference's too, case by case, and `arm_only`, the hits the reference lacks."""
+    per: dict[str, Doc] = {}
+    for n, cases in by_dataset.items():
+        hits = hit_ids(cases, cut)
+        per[n] = {"pairs": left_at(cases, cut), "cosine_hits": len(hits)}
+        if ref_hits is not None:
+            per[n] |= {"kept": len(hits & ref_hits[n]), "arm_only": len(hits - ref_hits[n])}
+    keys = ("pairs", "cosine_hits") + (("kept", "arm_only") if ref_hits is not None else ())
+    return {"cut": cut, **{k: sum(d[k] for d in per.values()) for k in keys}, "datasets": per}
+
+
+def reaching_cut(by_dataset: Mapping[str, Cases], ref_hits: RefHits, need: float) -> float | None:
+    """The highest cut of `GRID` at which the datasets together keep at least `need` of the
+    reference's hits; `None` when they keep fewer at every cut."""
     reaching = [
-        t for t in GRID if sum(cosine_hits_at(c, t) for c in by_dataset.values()) >= need - 1e-9
+        t
+        for t in GRID
+        if sum(len(hit_ids(c, t) & ref_hits[n]) for n, c in by_dataset.items()) >= need - 1e-9
     ]
     return max(reaching, default=None)
-
-
-def at_cut(by_dataset: Mapping[str, Cases], cut: float) -> Doc:
-    """Pairs left and cosine-route hits at `cut`, per dataset and pooled."""
-    per = {
-        n: {"pairs": left_at(cases, cut), "cosine_hits": cosine_hits_at(cases, cut)}
-        for n, cases in by_dataset.items()
-    }
-    return {
-        "cut": cut,
-        "pairs": sum(d["pairs"] for d in per.values()),
-        "cosine_hits": sum(d["cosine_hits"] for d in per.values()),
-        "datasets": per,
-    }
 
 
 def dataset_summary(cases: Cases) -> Doc:
@@ -168,43 +174,49 @@ def dataset_summary(cases: Cases) -> Doc:
     }
 
 
-def arm_reading(by_dataset: Mapping[str, Cases], reference: Doc) -> Doc:
-    """One arm against `reference` (the reference's `at_cut` at its own cut): its matched cut
-    and what it has there, whether it qualifies, the cut that reaches `POOLED_SHARE` of the
-    reference's hits, its keep-every-hit cut, and its figures over `REPORT_CUTS`."""
+def arm_reading(by_dataset: Mapping[str, Cases], reference: Doc, ref_hits: RefHits) -> Doc:
+    """One arm against `reference` (the reference's `at_cut` at its own cut) and its hits by
+    case (`ref_hits`): its matched cut and what it has there, whether it qualifies (by the
+    reference's hits it keeps), the cut that still keeps `POOLED_SHARE` of them, its
+    keep-every-hit cut (none for a lowest hit under 0, which `rule_cut` has no cut for), and
+    its figures over `REPORT_CUTS`."""
+
+    def at(cut: float) -> Doc:
+        return at_cut(by_dataset, cut, ref_hits)
+
     cut = matched_cut(by_dataset, reference["pairs"])
-    matched = None if cut is None else at_cut(by_dataset, cut)
+    matched = None if cut is None else at(cut)
     pooled_need = POOLED_SHARE * reference["cosine_hits"]
     short: list[str] = []
     if matched is None:
         short.append("no cut leaves as few pairs as the reference")
     else:
-        if matched["cosine_hits"] < pooled_need - 1e-9:
+        if matched["kept"] < pooled_need - 1e-9:
             short.append("pooled")
         short += [
             n
             for n, d in matched["datasets"].items()
-            if d["cosine_hits"] < DATASET_SHARE * reference["datasets"][n]["cosine_hits"] - 1e-9
+            if d["kept"] < DATASET_SHARE * len(ref_hits[n]) - 1e-9
         ]
-    reach = reaching_cut(by_dataset, pooled_need)
+    reach = reaching_cut(by_dataset, ref_hits, pooled_need)
     lowest = min((h for c in by_dataset.values() for _, h in cosine_route_hits(c)), default=None)
-    keeps = None if lowest is None else rule_cut(lowest)
+    keeps = None if lowest is None or lowest < 0 else rule_cut(lowest)
     return {
         "matched": matched,
         "qualifies": not short,
         "short_on": short,
-        "reaching": None if reach is None else at_cut(by_dataset, reach),
-        "keeps_all": None if keeps is None else {**keeps, **at_cut(by_dataset, keeps["cut"])},
+        "reaching": None if reach is None else at(reach),
+        "keeps_all": None if keeps is None else {**keeps, **at(keeps["cut"])},
         "datasets": {n: dataset_summary(c) for n, c in by_dataset.items()},
-        "grid": [at_cut(by_dataset, t) for t in REPORT_CUTS],
+        "grid": [at(t) for t in REPORT_CUTS],
     }
 
 
 def recommend(readings: Mapping[str, Doc], index_s: Mapping[str, float]) -> Doc:
     """The rule's steps 3 and 4 over the arms' readings: the qualifying arm with the most
-    pooled hits at its matched cut, the faster first index of `TIMED_DATASET` deciding
+    pooled hits kept at its matched cut, the faster first index of `TIMED_DATASET` deciding
     between arms within `TIE` hits; no arm when none qualifies."""
-    hits = {a: r["matched"]["cosine_hits"] for a, r in readings.items() if r["qualifies"]}
+    hits = {a: r["matched"]["kept"] for a, r in readings.items() if r["qualifies"]}
     if not hits:
         return {"arm": None, "why": "no arm qualifies"}
     best = max(hits.values())
@@ -231,6 +243,9 @@ def score(
 ) -> Doc:
     """Each arm's reading against `reference` (the reference's captures by dataset), and the
     rule. `names` (the captures' files) label a refused capture."""
+    lacking = [n for n in RULE_DATASETS if n not in reference]
+    if lacking:
+        raise ValueError(f"no reference capture of {', '.join(lacking)} in {REFERENCE}")
     docs: dict[str, dict[str, Mapping[str, Any]]] = {a: {} for a in ARMS}
     for k, doc in enumerate(captures):
         where = names[k] if k < len(names) else f"capture {k + 1}"
@@ -248,9 +263,12 @@ def score(
     missing = [f"{a}/{n}" for a in ARMS for n in RULE_DATASETS if n not in docs[a]]
     if missing:
         raise ValueError(f"no capture of {', '.join(missing)}")
-    ref_at = at_cut({n: reference[n]["cases"] for n in RULE_DATASETS}, REFERENCE_CUT)
+    ref_cases = {n: reference[n]["cases"] for n in RULE_DATASETS}
+    ref_at = at_cut(ref_cases, REFERENCE_CUT)
+    ref_hits = {n: hit_ids(c, REFERENCE_CUT) for n, c in ref_cases.items()}
     readings = {
-        arm: arm_reading({n: docs[arm][n]["cases"] for n in RULE_DATASETS}, ref_at) for arm in ARMS
+        arm: arm_reading({n: docs[arm][n]["cases"] for n in RULE_DATASETS}, ref_at, ref_hits)
+        for arm in ARMS
     }
     seconds = {arm: {n: docs[arm][n]["seconds"] for n in RULE_DATASETS} for arm in ARMS}
     index_s = {arm: float(seconds[arm][TIMED_DATASET]["index"]) for arm in ARMS}
@@ -291,10 +309,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             }
             names = [str(p) for p in args.captures]
             doc = score([read_json(p) for p in args.captures], reference, names)
-    except (ValueError, KeyError, OSError, TokiError, FailedOpenError) as e:
+        emit(doc, args.out)
+    except (
+        ValueError,
+        KeyError,
+        OSError,
+        sqlite3.Error,
+        FailedOpenError,
+        TokiError,
+        subprocess.CalledProcessError,
+    ) as e:  # the errors `v4_cut.main` ends in one line on
         print(f"cpu_cut: {e}", file=sys.stderr)
         return 1
-    emit(doc, args.out)
     return 0
 
 
