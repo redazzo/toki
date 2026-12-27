@@ -62,7 +62,8 @@ things, says what it chose, prints the one `uv tool install` command it runs, an
   carries no torch or transformers).
 - **Which torch, for a local model on Linux.** It looks for an NVIDIA card (a working
   `nvidia-smi`, or the driver under `/proc`): with one it installs torch's default build,
-  which runs on the card; without one, the CPU-only build.
+  which runs on the card; without one, the CPU-only build (the `local-cpu` extra, which
+  takes torch alone from PyTorch's CPU index and every other package from PyPI).
 
 It builds toki from the main branch as it is now; uv says `Installed 1 executable: toki`,
 and the script ends with the next step. To read the script first, download it and run
@@ -96,7 +97,7 @@ upgrade an install (and `--reinstall-package torch` to change torch's build):
 # a local model, with an NVIDIA card (or off Linux)
 uv tool install "toki-check[local] @ git+https://github.com/redazzo/toki"
 # a local model, Linux without a card
-uv tool install --index https://download.pytorch.org/whl/cpu "toki-check[local] @ git+https://github.com/redazzo/toki"
+uv tool install "toki-check[local-cpu] @ git+https://github.com/redazzo/toki"
 # a hosted model only
 uv tool install "toki-check @ git+https://github.com/redazzo/toki"
 ```

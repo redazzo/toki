@@ -27,7 +27,6 @@
 set -eu
 
 REPO=https://github.com/redazzo/toki
-CPU_INDEX=https://download.pytorch.org/whl/cpu
 
 models=${TOKI_MODELS:-}
 torch=${TOKI_TORCH:-}
@@ -127,7 +126,7 @@ has_nvidia() {
     nvidia-smi -L >/dev/null 2>&1 || [ -e /proc/driver/nvidia/version ]
 }
 
-index=
+extra=local
 if [ "$models" = local ] && [ "$(uname -s)" = Linux ]; then
     if [ -z "$torch" ]; then
         if has_nvidia; then
@@ -138,12 +137,13 @@ if [ "$models" = local ] && [ "$(uname -s)" = Linux ]; then
             echo "Found no NVIDIA card: installing the CPU-only torch (--gpu installs CUDA's)."
         fi
     fi
-    [ "$torch" = cpu ] && index=$CPU_INDEX
+    # The `local-cpu` extra takes torch alone from PyTorch's CPU index (pyproject.toml).
+    [ "$torch" = cpu ] && extra=local-cpu
 fi
 
 source="git+$REPO${ref:+@$ref}"
 if [ "$models" = local ]; then
-    requirement="toki-check[local] @ $source"
+    requirement="toki-check[$extra] @ $source"
 else
     requirement="toki-check @ $source"
 fi
@@ -153,7 +153,6 @@ fi
 set -- uv tool install --reinstall-package toki-check
 # And torch again, so that a change between --gpu and --cpu swaps the build in place.
 [ "$models" = local ] && set -- "$@" --reinstall-package torch
-[ -n "$index" ] && set -- "$@" --index "$index"
 set -- "$@" "$requirement"
 
 echo "Running: $*"

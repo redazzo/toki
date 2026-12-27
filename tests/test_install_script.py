@@ -9,8 +9,8 @@ import pytest
 
 SCRIPT = Path(__file__).resolve().parent.parent / "install.sh"
 INSTALL = "uv tool install --reinstall-package toki-check"
-CPU_INDEX = "--index https://download.pytorch.org/whl/cpu"
 LOCAL = "toki-check[local] @ git+https://github.com/redazzo/toki"
+LOCAL_CPU = "toki-check[local-cpu] @ git+https://github.com/redazzo/toki"
 REMOTE = "toki-check @ git+https://github.com/redazzo/toki"
 
 linux = pytest.mark.skipif(platform.system() != "Linux", reason="torch has two builds on Linux")
@@ -19,12 +19,25 @@ no_card = pytest.mark.skipif(
 )
 
 
-def _run(*args: str, path: Path | None = None, **env: str) -> subprocess.CompletedProcess[str]:
-    """The script with `--dry-run` and only `path` (else nothing but the system's tools) on
-    the PATH, so the machine's own `nvidia-smi` and `uv` are not seen. Its output is
-    captured, so it has no terminal to ask on."""
-    base = "/usr/bin:/bin"
-    full = {"PATH": f"{path}:{base}" if path else base, **env}
+def _stub(folder: Path, name: str, script: str) -> None:
+    tool = folder / name
+    tool.write_text(f"#!/bin/sh\n{script}\n")
+    tool.chmod(0o755)
+
+
+@pytest.fixture
+def tools(tmp_path: Path) -> Path:
+    """A folder to go first on the PATH, with a `uv` and an `nvidia-smi` that fail, so no
+    result depends on the machine's own: no toki is installed and no card answers."""
+    _stub(tmp_path, "uv", "exit 1")
+    _stub(tmp_path, "nvidia-smi", "exit 9")
+    return tmp_path
+
+
+def _run(tools: Path, *args: str, **env: str) -> subprocess.CompletedProcess[str]:
+    """The script with `--dry-run` and `tools` first on the PATH. Its output is captured, so
+    it has no terminal to ask on."""
+    full = {"PATH": f"{tools}:/usr/bin:/bin", **env}
     return subprocess.run(
         ["sh", str(SCRIPT), "--dry-run", *args], capture_output=True, text=True, env=full
     )
@@ -35,78 +48,72 @@ def _command(result: subprocess.CompletedProcess[str]) -> str:
     return result.stdout.strip().splitlines()[-1]
 
 
-def _nvidia_smi(folder: Path, exit_code: int) -> Path:
-    tool = folder / "nvidia-smi"
-    tool.write_text(f"#!/bin/sh\nexit {exit_code}\n")
-    tool.chmod(0o755)
-    return folder
-
-
-def test_remote_installs_the_package_without_the_local_extra() -> None:
-    assert _command(_run("--remote")) == f"Running: {INSTALL} {REMOTE}"
+def test_remote_installs_the_package_without_the_local_extra(tools: Path) -> None:
+    assert _command(_run(tools, "--remote")) == f"Running: {INSTALL} {REMOTE}"
 
 
 @linux
-def test_local_with_cpu_names_torchs_cpu_index() -> None:
-    assert _command(_run("--local", "--cpu")) == (
-        f"Running: {INSTALL} --reinstall-package torch {CPU_INDEX} {LOCAL}"
+def test_local_with_cpu_takes_the_extra_with_torchs_cpu_build(tools: Path) -> None:
+    assert _command(_run(tools, "--local", "--cpu")) == (
+        f"Running: {INSTALL} --reinstall-package torch {LOCAL_CPU}"
     )
 
 
-def test_local_with_gpu_takes_torchs_default_build() -> None:
-    assert (
-        _command(_run("--local", "--gpu"))
-        == f"Running: {INSTALL} --reinstall-package torch {LOCAL}"
+def test_local_with_gpu_takes_torchs_default_build(tools: Path) -> None:
+    assert _command(_run(tools, "--local", "--gpu")) == (
+        f"Running: {INSTALL} --reinstall-package torch {LOCAL}"
     )
 
 
 @linux
-def test_a_working_nvidia_smi_means_the_cuda_build(tmp_path: Path) -> None:
-    result = _run("--local", path=_nvidia_smi(tmp_path, 0))
+def test_a_working_nvidia_smi_means_the_cuda_build(tools: Path) -> None:
+    _stub(tools, "nvidia-smi", "exit 0")
+    result = _run(tools, "--local")
     assert "Found an NVIDIA card" in result.stdout
-    assert CPU_INDEX not in _command(result)
+    assert LOCAL in _command(result)
 
 
 @linux
 @no_card
-def test_a_failing_nvidia_smi_means_the_cpu_build(tmp_path: Path) -> None:
-    result = _run("--local", path=_nvidia_smi(tmp_path, 9))
+def test_a_failing_nvidia_smi_means_the_cpu_build(tools: Path) -> None:
+    result = _run(tools, "--local")
     assert "Found no NVIDIA card" in result.stdout
-    assert CPU_INDEX in _command(result)
+    assert LOCAL_CPU in _command(result)
 
 
-def test_with_no_terminal_and_no_answer_it_installs_for_local_models_and_says_so() -> None:
-    result = _run()
-    assert "No terminal to ask on" in result.stdout
-    assert LOCAL in _command(result)
-
-
-def _uv_with_a_toki(folder: Path, *, torch: bool) -> Path:
-    """A PATH folder whose `uv tool dir` names a tool directory that holds a toki."""
-    packages = folder / "tools" / "toki-check" / "lib" / "python3.12" / "site-packages"
-    (packages / "torch" if torch else packages).mkdir(parents=True)
-    tool = folder / "uv"
-    tool.write_text(f"#!/bin/sh\necho {folder / 'tools'}\n")
-    tool.chmod(0o755)
-    return folder
-
-
-@pytest.mark.parametrize(("torch", "requirement"), [(False, REMOTE), (True, LOCAL)])
-def test_with_no_terminal_an_upgrade_keeps_what_was_installed(
-    tmp_path: Path, torch: bool, requirement: str
+def test_with_no_terminal_and_no_answer_it_installs_for_local_models_and_says_so(
+    tools: Path,
 ) -> None:
-    result = _run(path=_uv_with_a_toki(tmp_path, torch=torch))
+    result = _run(tools)
+    assert "No terminal to ask on: installing for local models" in result.stdout
+    assert "toki-check[local" in _command(result)
+
+
+def _install_a_toki(tools: Path, *, torch: bool) -> None:
+    """Makes `uv tool dir` name a tool directory that holds a toki, with torch or without."""
+    packages = tools / "tools" / "toki-check" / "lib" / "python3.12" / "site-packages"
+    (packages / "torch" if torch else packages).mkdir(parents=True)
+    _stub(tools, "uv", f"echo {tools / 'tools'}")
+
+
+@pytest.mark.parametrize(("torch", "requirement"), [(False, REMOTE), (True, "toki-check[local")])
+def test_with_no_terminal_an_upgrade_keeps_what_was_installed(
+    tools: Path, torch: bool, requirement: str
+) -> None:
+    _install_a_toki(tools, torch=torch)
+    result = _run(tools)
     assert "keeping the" in result.stdout
     assert requirement in _command(result)
 
 
-def test_the_environment_answers_and_an_option_wins_over_it() -> None:
-    assert REMOTE in _command(_run(TOKI_MODELS="remote"))
-    assert LOCAL in _command(_run("--local", "--gpu", TOKI_MODELS="remote", TOKI_TORCH="cpu"))
+def test_the_environment_answers_and_an_option_wins_over_it(tools: Path) -> None:
+    assert REMOTE in _command(_run(tools, TOKI_MODELS="remote"))
+    both = _run(tools, "--local", "--gpu", TOKI_MODELS="remote", TOKI_TORCH="cpu")
+    assert LOCAL in _command(both)
 
 
-def test_a_ref_is_installed_in_place_of_the_main_branch() -> None:
-    assert _command(_run("--remote", "--ref", "v0.12.0")).endswith(f"{REMOTE}@v0.12.0")
+def test_a_ref_is_installed_in_place_of_the_main_branch(tools: Path) -> None:
+    assert _command(_run(tools, "--remote", "--ref", "v0.12.0")).endswith(f"{REMOTE}@v0.12.0")
 
 
 @pytest.mark.parametrize(
@@ -119,9 +126,9 @@ def test_a_ref_is_installed_in_place_of_the_main_branch() -> None:
     ],
 )
 def test_a_wrong_answer_exits_2_and_says_the_step(
-    args: list[str], env: dict[str, str], said: str
+    tools: Path, args: list[str], env: dict[str, str], said: str
 ) -> None:
-    result = _run(*args, **env)
+    result = _run(tools, *args, **env)
     assert result.returncode == 2
     assert said in result.stderr
     assert "Running:" not in result.stdout

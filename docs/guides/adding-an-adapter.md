@@ -58,7 +58,7 @@ The Hugging Face embedder takes any model with a `ModelSpec` in `MODELS`
    which `make_parser` serves, and to the test that holds `LANGUAGES` equal to each parser's
    `supports`.
 3. **Add its dependency** to `pyproject.toml`. A dependency is a core one, but a local
-   model's runtime, which goes in the `local` extra beside torch and transformers, so an
+   model's runtime, which goes in the `local` and `local-cpu` extras beside torch and transformers, so an
    install for hosted models stays small; tests that load a real model are marked
    `models` and skip unless its weights are already in the Hugging Face cache, so
    `scripts/check` never downloads one.
