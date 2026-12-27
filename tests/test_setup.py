@@ -127,6 +127,48 @@ def test_yes_writes_the_config_and_instructions_and_a_second_run_writes_nothing(
     assert capsys.readouterr().out.startswith("toki setup: nothing to write")
 
 
+def test_the_config_holds_the_keys_of_a_hosted_service_as_comments_to_fill_in(
+    repo: Repo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A toki installed without a local model's packages needs them (ADR-0047). As comments
+    they set nothing; with the `# ` off and the values filled in, toki accepts the file."""
+    code, _ = repo.document(capsys, "--yes")
+    assert code == 0
+    config = repo.text(".toki/config.toml")
+    assert tomllib.loads(config) == {"extends": "v6", "source_roots": ["src", "packages"]}
+    filled = re.sub(r"(?m)^# (?=\w+ = )", "", config)
+    assert list(tomllib.loads(filled)) == [
+        "extends",
+        "source_roots",
+        "version",
+        "embedding_url",
+        "embedding_model",
+        "embedding_key_env",
+        "embedding_instruction",
+    ]
+    filled = filled.replace(
+        'embedding_url = ""', 'embedding_url = "https://e.example/v1/embeddings"'
+    )
+    filled = filled.replace('embedding_model = ""', 'embedding_model = "some-embedder"')
+    (repo.fx.root / ".toki/config.toml").write_text(filled)
+    loaded = files.repository_config(repo.fx.root)
+    assert loaded is not None and loaded.config.hosted_embedder
+    assert loaded.config.version == "v6-hosted"
+
+
+def test_a_config_that_sets_no_instruction_offers_no_key_to_empty_it() -> None:
+    assert "embedding_instruction" not in files.repository_config_text("v2", ["src"])
+    assert "embedding_instruction" in files.repository_config_text("v6", ["src"])
+
+
+def test_the_main_branch_table_comes_after_the_commented_keys() -> None:
+    """A key under `[repository]` would be the table's, so the keys stay above it."""
+    text = files.repository_config_text("v6", ["src"], "trunk")
+    assert text.index("# embedding_url") < text.index("[repository]")
+    filled = tomllib.loads(re.sub(r"(?m)^# (?=\w+ = )", "", text))
+    assert filled["repository"] == {"main": "trunk"} and "embedding_url" in filled
+
+
 def test_an_old_toki_section_is_replaced_in_place(
     repo: Repo, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -1149,7 +1149,10 @@ top-level folder holding a file at HEAD that toki parses and the shipped config'
 `exclude_globs` keep (`pipeline.source_files`, the files `toki status` counts). It plans up to four files (`commands.SetupFile`, its action a key of
 `commands.SETUP_ACTIONS`): `.toki/config.toml`, `extends` and `source_roots` only
 (`files.repository_config_text`, checked by the rules of any repository config before it is
-offered), or `kept` when the repository has one; and the toki section of `CLAUDE.md` or
+offered; where the shipped config names a local model, the file also holds, as comments,
+the keys that would name a hosted service in its place, their values empty, for a person
+to fill in, as a toki installed without a local model's packages needs:
+[ADR-0047](../decisions/0047-an-install-carries-only-what-its-machine-needs-chosen-by-an-install-script.md)), or `kept` when the repository has one; and the toki section of `CLAUDE.md` or
 `AGENTS.md` (`files.with_instructions`): the text `toki instructions` prints, in place of
 the section that starts with its heading (`## Duplicate check (toki)`, the same in every
 version) and runs to the next heading of level 1 or 2 outside a fenced block, else added at

@@ -307,22 +307,55 @@ def repository_config_text(
 ) -> str:
     """The `.toki/config.toml` `toki setup` writes: `extends` and `source_roots`, and with
     `main` the main branch under `[repository]`, checked by the same rules as any repository
-    config, so it never writes one toki would refuse. Raises `ConfigError` when those rules
+    config, so it never writes one toki would refuse. Where `extends` names a local model,
+    it also holds, as comments, the keys that would name a hosted embedding service in its
+    place (`_hosted_keys`), for a person to fill in: it sets none and names no service, and
+    filled in they are checked by the same rules. Raises `ConfigError` when those rules
     refuse it."""
+    source = str(REPOSITORY_CONFIG)
     text = (
         "# toki's settings for this repository, on top of the shipped config it extends;\n"
         "# `toki status` shows what they give.\n"
         f"extends = {json.dumps(extends)}\n"
         f"source_roots = {json.dumps(list(source_roots))}\n"
     )
+    keys = _hosted_keys(extends)
+    if keys:
+        filled = "".join(keys).replace('""', '"https://service.example/v1/embeddings"', 1)
+        _from_data(_toml(text + filled.replace('""', '"x"', 2), source), source)
+        text += (
+            f"\n# To embed through a hosted service in place of the local model {extends} names\n"
+            "# (as a toki installed without a local model's packages must), take the `# ` off\n"
+            "# the lines below and fill them in. The service then gets this repository's code.\n"
+            "# `toki status` says what is still missing.\n"
+        ) + "".join(f"# {key}" for key in keys)
     if main is not None:
         text += (
             "\n# What toki needs to know of this repository: its main branch, which every\n"
             "# command uses when --main is not given.\n"
             f"[{REPOSITORY_TABLE}]\nmain = {json.dumps(main)}\n"
         )
-    _from_data(_toml(text, str(REPOSITORY_CONFIG)), str(REPOSITORY_CONFIG))
+    _from_data(_toml(text, source), source)
     return text
+
+
+def _hosted_keys(extends: str) -> list[str]:
+    """The lines a config on top of the shipped config `extends` needs to name a hosted
+    embedding service, their values empty: a version of its own, the address, the model and
+    the key variable, and an empty instruction where `extends` sets one, which a hosted
+    model refuses. None where `extends` names a hosted model already."""
+    shipped = load_shipped_config(extends)
+    if shipped.hosted_embedder:
+        return []
+    keys = [
+        f"version = {json.dumps(extends + '-hosted')}\n",
+        'embedding_url = ""      # the service\'s address, ending in /embeddings\n',
+        'embedding_model = ""    # the model, as the service names it\n',
+        'embedding_key_env = ""  # the variable that holds your key, never the key itself\n',
+    ]
+    if shipped.embedding_instruction:
+        keys.append(f'embedding_instruction = ""  # {extends}\'s is for its local model\n')
+    return keys
 
 
 def repository_file_exists(root: Path, name: Path | str) -> bool:
