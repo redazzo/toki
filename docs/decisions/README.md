@@ -99,6 +99,7 @@ after it:
 | [0044](./0044-the-driving-model-decides-and-acts-on-findings-without-asking.md) | The driving model decides each finding and acts on it without asking, and its report lists only what it changed or would change | Accepted (2026-12-26) |
 | [0045](./0045-setup-may-write-a-second-skill-for-the-rest-of-toki.md) | `toki setup` may write a second skill, `toki`, for the commands other than the check, and neither skill holds a decision rule | Accepted (2026-12-27) |
 | [0046](./0046-a-hosted-embedder-is-any-service-at-an-address-with-no-service-of-its-own.md) | A hosted embedder is the service at the address a config gives, and toki knows no service by name | Accepted (2026-12-27) |
+| [0047](./0047-an-install-carries-only-what-its-machine-needs-chosen-by-an-install-script.md) | An install carries only what its machine needs: the local model's packages are optional extras, and an install script asks where the model runs, looks for an NVIDIA card, and keeps the earlier answers on an upgrade | Accepted (2026-12-27) |
 
 ### Superseded and withdrawn
 

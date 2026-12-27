@@ -22,14 +22,40 @@ dependencies = [
     "faiss-cpu>=1.16.0",
     "numpy>=2.3",
     "pyyaml>=6.0.4",
-    # The local embedding models (a few GB installed). Core, not an extra, so one plain
-    # install command gives a tool that can embed.
-    "torch>=2.15.0",
-    "transformers>=5.23.0",
     "tree-sitter>=0.26.1",
     "tree-sitter-python>=0.25.0",
     "tree-sitter-typescript>=0.23.2",
 ]
+
+# The local embedding models' packages: about 1.1 GB installed with a CPU-only torch, about
+# 5.5 GB on Linux with torch's default build, which bundles CUDA. An extra, so an install
+# that names a hosted model in its config carries neither; `install.sh` picks what a machine
+# needs. The `models` dependency group below installs the same in a checkout.
+[project.optional-dependencies]
+local = [
+    "torch>=2.15.0",
+    "transformers>=5.23.0",
+]
+# The same with torch's CPU-only build on Linux, which `tool.uv.sources` below takes from
+# PyTorch's CPU index; every other package still comes from PyPI.
+local-cpu = [
+    "torch>=2.15.0",
+    "transformers>=5.23.0",
+]
+# No package: `install.sh` names it for an install for hosted models, so that uv's receipt
+# records the choice and an upgrade can keep it.
+hosted = []
+
+[tool.uv]
+conflicts = [[{ extra = "local" }, { extra = "local-cpu" }]]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", extra = "local-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [project.urls]
 Homepage = "https://redazzo.github.io/toki/"
@@ -49,15 +75,17 @@ dev = [
     "pytest>=8.4",
     "ruff>=0.14",
     "types-pyyaml>=6.0.12.20261122",
+    # A checkout runs local models, so a plain `uv sync` installs their packages.
+    { include-group = "models" },
 ]
 # The public site (mkdocs.yml, site/; docs/README.md, "Public site").
 docs = [
     "mkdocs-material>=9.8.2",
 ]
-# Empty: torch and transformers are core dependencies now, and a plain `uv sync` installs
-# them. Kept so `uv sync --group models` and `uv run --group models`, as older docs and the
-# experiment logs give them, still work and install the same packages.
-models = []
+# The `local` extra's packages, for a checkout: `dev` includes them, so a plain `uv sync`
+# installs them, and `uv sync --group models` and `uv run --group models`, as older docs and
+# the experiment logs give them, still work.
+models = ["toki-check[local]"]
 
 [build-system]
 requires = ["uv_build>=0.9,<0.14"]

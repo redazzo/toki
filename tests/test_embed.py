@@ -554,7 +554,7 @@ def test_the_adapter_embeds_an_instruction_as_the_experiment_did() -> None:
     assert cos(built.embed(texts)[0], plain.embed(texts)[0]) < 0.9999  # it did change
 
 
-def test_a_missing_model_package_says_the_install_is_broken_and_how_to_repair_it(
+def test_a_missing_model_package_says_how_to_add_local_models_or_go_hosted(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from toki.adapters.hf_embedder import HuggingFaceEmbedder
@@ -565,11 +565,10 @@ def test_a_missing_model_package_says_the_install_is_broken_and_how_to_repair_it
         HuggingFaceEmbedder()
     message = str(e.value)
     assert "torch is not installed" in message
-    assert "install is incomplete" in message
-    assert "uv tool install --reinstall git+https://" in message
-    # The checkout's command comes second, for the developer; no extra or group is named.
-    assert message.index("uv tool install") < message.index("`uv sync`")
-    assert "toki[" not in message and "--group" not in message
+    assert "install.sh | sh -s -- --local" in message
+    assert "name a hosted model in the config" in message
+    # The checkout's command comes second, for the developer.
+    assert message.index("install.sh") < message.index("`uv sync`")
 
 
 @pytest.mark.models

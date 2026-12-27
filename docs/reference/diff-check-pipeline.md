@@ -1417,13 +1417,15 @@ about 0.8 s on a 100-package fixture of 6 files per package reached from its ent
 ### The Hugging Face embedder
 
 `HuggingFaceEmbedder` runs a local model through Hugging Face transformers. torch and
-transformers are core dependencies of the package (every install brings them). They are
+transformers are the package's `local` extra: an install for hosted models leaves them out
+([Install toki as a tool](../guides/installing-toki.md#1-install-the-tool)). They are
 imported when the embedder is built, not when the module is, so a command that embeds
-nothing does not load them; building it in a broken install that lacks them raises
-`AdapterError`, whose message says to reinstall. The weights
+nothing does not load them; building it in an install that lacks them raises
+`AdapterError`, whose message gives the install script's command that adds them. The weights
 download to the Hugging Face cache on first use. It runs on the GPU when torch sees CUDA,
-else on the CPU (`device` forces one). The lock holds torch's default Linux build, which
-bundles CUDA. Built with `show_bars` false, or without it while stderr is not a terminal
+else on the CPU (`device` forces one). The lock holds both of torch's Linux builds: the default, which
+bundles CUDA and which `uv sync` installs, and the CPU-only one of the `local-cpu` extra
+([ADR-0047](../decisions/0047-an-install-carries-only-what-its-machine-needs-chosen-by-an-install-script.md)). Built with `show_bars` false, or without it while stderr is not a terminal
 (as in a coding session, which captures stderr), it turns off transformers' and the Hub's
 progress bars (weight loading, downloads), and drops the Hub's warning when
 `HF_HUB_DISABLE_PROGRESS_BARS=0` keeps its bars on; otherwise the bars stay. `cli.py` sets
@@ -1965,7 +1967,7 @@ Checked against the code on 2026-11-21.
 | `tests/test_check.py`, `tests/test_history.py`, `tests/test_answer.py`, `tests/test_status.py`, `tests/test_wheel.py` | `toki check`, `toki history`, `toki answer` and `toki review`, now an unknown command, through `cli.main` with real git, FAISS and SQLite and fake parser and embedder; the history's counts over runs written by hand; the built wheel, with its config, the section, the decision rules and the skills, installed with no checkout on the path (`--no-deps`, borrowing this environment's packages, so nothing is downloaded) |
 | `tests/test_pipeline.py`, `tests/test_cli.py` | End-to-end runs on a `GitFixture`: the pipeline on fakes, and the CLI with real git, FAISS and SQLite and fake parser and embedder |
 | `tests/test_sweep_pipeline.py`, `tests/test_group.py`, `tests/test_deliberate.py`, `tests/test_sweep_model.py` | The sweep: its chain on fakes (report, deliberate copies, suppression, setup errors, CLI), its stages, the sweep file and its types |
-| `pyproject.toml` | The import-linter contracts; torch and transformers among the core dependencies, the empty `models` dependency group (kept so `uv sync --group models` still works) and the `models` pytest marker (a test that loads a real model, skipped unless its weights are in the Hugging Face cache); the `live` marker for tests that call a paid API (each skipped unless `TOKI_LIVE=1` and a key is set; none does now that the judge is gone); `anthropic` in the `dev` group only, for `experiments/llm.py`; `pythonpath` puts `tests/` and the repository root on the path, so tests import `fakes`, `fixtures` and `experiments` |
+| `pyproject.toml` | The import-linter contracts; torch and transformers as the `local` extra (and `local-cpu`, the same with torch from PyTorch's CPU index, by `tool.uv.sources`), which the `models` dependency group names and `dev` includes (so `uv sync` installs them in a checkout, and `uv sync --group models` still works) and the `models` pytest marker (a test that loads a real model, skipped unless its weights are in the Hugging Face cache); the `live` marker for tests that call a paid API (each skipped unless `TOKI_LIVE=1` and a key is set; none does now that the judge is gone); `anthropic` in the `dev` group only, for `experiments/llm.py`; `pythonpath` puts `tests/` and the repository root on the path, so tests import `fakes`, `fixtures` and `experiments` |
 
 ## Where to go next
 

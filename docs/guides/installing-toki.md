@@ -22,13 +22,20 @@ steps.
 - [uv](https://docs.astral.sh/uv/) — check with `uv --version`. toki needs Python 3.12 or
   later; uv finds one, or downloads one, by itself.
 - git — check with `git --version`. toki runs only in a git repository.
-- Disk and network. On Linux the install downloads about 3 GB and takes about 5.5 GB on
-  disk: torch and transformers, which run the embedding model, are core dependencies, and
-  torch's default Linux build bundles the CUDA libraries. Making the first index then
-  downloads the model's weights, about 1.2 GB for the shipped config `v6`, to the Hugging
-  Face cache (`~/.cache/huggingface`). Later runs download nothing.
-- A GPU is optional: the model runs on it when torch sees CUDA, else on the CPU, where the
-  first index of a repository is much slower ([below](#a-smaller-install-for-a-machine-with-no-gpu)).
+- Disk and network. What the install takes depends on two answers the install script
+  settles (step 1), measured on Linux on 2026-12-27:
+
+  | Where the embedding model runs | Installed | On disk |
+  |---|---|---|
+  | On this machine, with an NVIDIA card | torch's default build, which bundles the CUDA libraries, and transformers | about 5.5 GB |
+  | On this machine, without one | the CPU-only torch, and transformers | about 1.1 GB |
+  | At a hosted service a config names | neither | about 130 MB |
+
+  With a local model, making the first index then downloads its weights, about 1.2 GB for
+  the shipped config `v6`, to the Hugging Face cache (`~/.cache/huggingface`). Later runs
+  download nothing.
+- A GPU is optional: a local model runs on it when torch sees CUDA, else on the CPU, where the
+  first index of a repository is much slower ([below](#what-a-local-model-costs-on-a-cpu)).
 - A TypeScript or Python repository to check. Only `.ts`, `.mts`, `.cts`, `.tsx`, `.py` and
   `.pyi` files are parsed.
 
@@ -44,31 +51,77 @@ A config that names a hosted embedding model sends code to it
 From any directory:
 
 ```bash
-uv tool install git+https://github.com/redazzo/toki
+curl -LsSf https://raw.githubusercontent.com/redazzo/toki/main/install.sh | sh
 ```
 
-It builds toki from the main branch as it is now and ends with `Installed 1 executable:
-toki`. The command names no extra: the model's packages come with every install. Where
-HTTPS to GitHub is blocked, give `git+ssh://git@github.com/redazzo/toki` instead.
+The [install script](../../install.sh) installs only what the machine needs. It settles two
+things, says what it chose, prints the one `uv tool install` command it runs, and runs it:
 
-To install a tagged version and stay on it, name its tag; `v0.11.0` is the latest:
+- **Where the embedding model runs.** It asks: on this machine (the default: no code leaves
+  it), or at a hosted service a repository's config names (code goes there, and the install
+  carries no torch or transformers).
+- **Which torch, for a local model on Linux.** It looks for an NVIDIA card (a working
+  `nvidia-smi`, or the driver under `/proc`): with one it installs torch's default build,
+  which runs on the card; without one, the CPU-only build (the `local-cpu` extra, which
+  takes torch alone from PyTorch's CPU index and every other package from PyPI).
+
+It builds toki from the main branch as it is now; uv says `Installed 1 executable: toki`,
+and the script ends with the next step. To read the script first, download it and run
+`sh install.sh`.
+
+**Where nobody can answer** (CI, a coding session, a container build: its output is not a
+terminal), it does not ask. It keeps what a toki already installed there was installed for;
+with none, it installs for a local model and checks for the card. Give the
+answers as options to be sure of them, after `sh -s --`:
 
 ```bash
-uv tool install git+https://github.com/redazzo/toki@v0.11.0
+curl -LsSf https://raw.githubusercontent.com/redazzo/toki/main/install.sh | sh -s -- --remote
 ```
 
-#### A smaller install for a machine with no GPU
+| Option | Variable | What it settles |
+|---|---|---|
+| `--local`, `--remote` | `TOKI_MODELS=local` or `remote` | Where the model runs |
+| `--gpu`, `--cpu` | `TOKI_TORCH=gpu` or `cpu` | Which torch, in place of the look for a card |
+| `--ref REF` | | A tag, branch or commit in place of the main branch; without it, a toki pinned by an earlier `--ref` stays on its pin, and `--ref main` leaves the pin |
+| `--dry-run` | | Print the command and run nothing |
 
-On Linux, most of the install is the CUDA libraries in torch's default build, which a
-machine with no NVIDIA GPU never uses. Naming PyTorch's CPU index leaves them out: the
-install takes about 1.1 GB on disk, not 5.5 GB.
+An option wins over its variable. Run again with no option, the script upgrades toki and
+keeps both answers of the install it finds: where the model runs, and which torch, whatever
+card it sees, and the tag a `--ref` pinned it to. It reads them from the extra in the receipt uv wrote, so a toki installed
+with no extra (the plain command of older guides), or one whose install was cut off, has no
+answers to keep and is installed for a local model. Run it with an option to change one: `--gpu` on a machine that gains a card,
+`--local` to move from a hosted model to a local one.
+
+The commands it runs, to run one by hand (where HTTPS to GitHub is blocked, give
+`git+ssh://git@github.com/redazzo/toki` instead). The script adds
+`--reinstall-package toki-check` to each, which fetches the branch again, so add it to
+upgrade an install (and `--reinstall-package torch` to change torch's build). The CPU extra works only
+through uv: pip ignores the index it names and installs torch's default build:
 
 ```bash
-uv tool install --index https://download.pytorch.org/whl/cpu git+https://github.com/redazzo/toki
+# a local model, with an NVIDIA card (or off Linux)
+uv tool install "toki-check[local] @ git+https://github.com/redazzo/toki"
+# a local model, Linux without a card
+uv tool install "toki-check[local-cpu] @ git+https://github.com/redazzo/toki"
+# a hosted model only (the `hosted` extra adds no package: it records the choice)
+uv tool install "toki-check[hosted] @ git+https://github.com/redazzo/toki"
 ```
 
-Use it only where there is no GPU to use: on a machine with one, this build still embeds
-on the CPU. toki works the same, more slowly, and what is slow is the first index of a
+To install a tagged version and stay on it, name its tag with `--ref`, or after the address
+(`…/toki@<tag>`). That holds for tags after `v0.11.0`, the latest now. `v0.11.0` and older
+tags name the package `toki` and have no `local` extra, so the script cannot install one:
+use `uv tool install git+https://github.com/redazzo/toki@v0.11.0`, which carries torch and
+transformers.
+
+After an install for a hosted model, a repository's `.toki/config.toml` must name the
+service ([hosted embedders](../reference/configuration.md#hosted-embedders)): the shipped
+configs name a local model, which `toki status` then reports as a problem with its fix.
+
+#### What a local model costs on a CPU
+
+Without an NVIDIA card the script installs the CPU-only torch, and a local model embeds on
+the CPU. (Give `--cpu` only where there is no card to use: on a machine with one, that
+build still embeds on the CPU.) toki works the same, more slowly, and what is slow is the first index of a
 repository, which embeds all of its code. Measured once on 4 CPU cores with no GPU, under
 `v6` (2026-12-27; rough figures, not an experiment):
 
@@ -159,12 +212,12 @@ the rules follow that line), under the home (`~/.local/share/toki` by default).
 
 ## Upgrade it
 
-```bash
-uv tool install --reinstall git+https://github.com/redazzo/toki
-```
-
-It fetches the main branch again and builds the tool anew. (An install pinned to a tag moves
-when you name a newer tag in its place.) The package version changes only at a release, so
+Run the install script again (step 1); with no option it keeps the earlier answers. It
+fetches the main branch again and builds the tool anew. (An install pinned to a tag stays
+on it, and moves when you name a newer tag with `--ref`.) The plain command older versions of this guide gave,
+`uv tool install --reinstall git+https://github.com/redazzo/toki`, now installs toki
+without the local model's packages, and so does `uv tool upgrade toki-check` on an install
+that command made. The package version changes only at a release, so
 `toki --version` may print the same number before and after; each saved run's `run.json`
 records the commit the tool was installed from (`toki_build`). A newer toki may refuse the
 store an older one made; follow [Upgrading toki](./upgrading-toki.md).
@@ -200,12 +253,13 @@ before the install keeps its old `PATH`; start it again.
 
 toki runs on a git repository: `cd` into one, or name it with `-C PATH`.
 
-### "… is not installed; toki's install is incomplete; reinstall it: …"
+### "… is not installed; this install has no packages for a local model; …"
 
-torch or transformers is missing, so the install is broken: both are core dependencies.
+The config names a local model, and torch or transformers is missing: toki was installed
+for hosted models, or upgraded with the plain command an older guide gave.
 `toki check` reports it as a failed check and exits 0, so a session goes on unchecked.
-Reinstall with the command the message gives, the one under [Upgrade it](#upgrade-it); in a
-checkout of toki, run `uv sync`.
+Run the command the message gives, the install script with `--local` (step 1); in a
+checkout of toki, run `uv sync`. Or name a hosted model in the config.
 
 ## Related docs
 

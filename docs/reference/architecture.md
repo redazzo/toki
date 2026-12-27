@@ -85,6 +85,7 @@ Outside the package:
 | `experiments/` | The experiment runners, datasets and append-only logs; a composition root of its own |
 | `tests/` | One test module per stage, adapter and experiment script; `tests/fakes/` holds an in-memory fake per port, `tests/fixtures/` a throwaway git repository, alone and with what running a command in it needs |
 | `scripts/check` | The one gate: lint, format, types, import contracts, tests, docs |
+| `install.sh` | The install script: asks where the embedding model runs, looks for an NVIDIA card, and runs the one `uv tool install` that fits ([Install toki as a tool](../guides/installing-toki.md#1-install-the-tool)) |
 
 ## Layer rules and the I/O boundary check
 

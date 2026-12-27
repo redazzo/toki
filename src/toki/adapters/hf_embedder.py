@@ -1,7 +1,7 @@
 """The `Embedder` port over local Hugging Face models: UniXcoder, Qwen3-Embedding-0.6B and
 gte-modernbert-base (E4, D8, D25).
 
-torch and transformers are core dependencies of the package, but are imported only when an
+torch and transformers are the package's `local` extra, and are imported only when an
 embedder is built, so every command that embeds nothing starts without loading them. The weights
 download to the Hugging Face cache on first use, never into the repository.
 
@@ -43,13 +43,13 @@ import numpy.typing as npt
 from toki.model import AdapterError, Vector, first_sentence, words_of
 
 _NAME = "hf_embedder"
-# What to do when torch or transformers is missing. Both are core dependencies, so the
-# install is broken; the installed tool's repair comes first, since `uv sync` means nothing
-# outside a checkout.
+# What to do when torch or transformers is missing. They are the `local` extra, which an
+# install for hosted models leaves out; the installed tool's step comes first, since
+# `uv sync` means nothing outside a checkout.
 INSTALL_HINT = (
-    "toki's install is incomplete; reinstall it: "
-    "`uv tool install --reinstall git+https://github.com/redazzo/toki` "
-    "(in a checkout: `uv sync`)"
+    "this install has no packages for a local model; add them: "
+    "`curl -LsSf https://raw.githubusercontent.com/redazzo/toki/main/install.sh"
+    " | sh -s -- --local` (in a checkout: `uv sync`), or name a hosted model in the config"
 )
 # What to try when a model or a file it needs cannot be fetched from Hugging Face.
 DOWNLOAD_HINT = (
