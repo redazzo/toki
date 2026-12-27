@@ -67,5 +67,5 @@ person running toki has named.
   install packages into its own environment, which makes the tool change itself; and
   PyTorch's index named on the command line, which uv then prefers for every package that
   index mirrors.
-- Not run: the CUDA path on a machine with a card, and macOS
-  ([backlog](../backlog.md#the-install-script-is-not-run-on-a-machine-with-a-card-or-on-macos)).
+- Run on Linux, without an NVIDIA card and with one. Not run: macOS
+  ([backlog](../backlog.md#the-install-script-is-not-run-on-macos)).

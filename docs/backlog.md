@@ -1889,16 +1889,18 @@ and the script's last lines say to name the service; a check run before that fai
 fix would have `toki setup` see that the local model's packages are missing and ask for the
 service's address, model and key variable, or at least write the keys to fill in.
 
-## The install script is not run on a machine with a card, or on macOS
+## The install script is not run on macOS
 
 - **Added:** 2026-12-27
-- **Trigger to act:** the first install on a machine with an NVIDIA card, or on macOS; or a
-  report that either went wrong.
+- **Trigger to act:** the first install on macOS; or a report that one went wrong.
 
-`install.sh` was run for real on Linux with no card: a hosted-only install, a local CPU
-install, and re-runs that keep or change an answer. Its tests cover each choice by
-`--dry-run`, and the question on a terminal. Not run: the path where `nvidia-smi` answers
-and torch's default build is installed and used on the card; and macOS, where the script
+`install.sh` was run for real on Linux on 2026-12-27, on a machine with no NVIDIA card and
+on one with a card: a hosted-only install (about 130 MB), a local CPU install
+(`torch 2.16.0+cpu`, about 1.1 GB), and re-runs that keep or change an answer. On the
+machine with the card, with no answer given, it found the card and installed torch's
+default build (`torch 2.16.0+cu132`, about 5.7 GB), and the installed toki made an index of
+this repository and checked a branch on the card in under a minute. Its tests cover each
+choice by `--dry-run`, and the question on a terminal. Not run: macOS, where the script
 takes the `local` extra, since torch has one build there.
 
 ## The index does not record the settings that shaped it
