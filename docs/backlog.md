@@ -1872,8 +1872,23 @@ them, and only for them.
 The install script chooses the CPU build where it finds no NVIDIA card. On 4 CPU cores with no GPU the first index under `v6` (Qwen3-Embedding-0.6B)
 took about 14 minutes on hono and had not finished toki after 69 minutes; UniXcoder and
 gte-modernbert indexed either in 2 to 5 minutes, but no cut is measured for them (under
-v6's cut they gave 20 and 22 findings on a hono change where Qwen gave 6). A config for
-machines with no GPU would need an experiment to choose a model and its cut.
+v6's cut they gave 20 and 22 findings on a hono change where Qwen gave 6). The
+[CPU model cut](../experiments/logs/2026-12-27-phase1-cpu-model-cut.md) measured both on
+the four rule datasets: gte-modernbert at a cut of 0.75 leaves 6% fewer pairs than `v6` and
+keeps 255 of its 259 cosine-route hits (at 0.80, 250 hits and no more pairs than `v6` on the
+Python set, where 0.75 leaves 1.85 times as many); UniXcoder at 0.70 keeps 250. It
+recommends gte-modernbert at 0.75 and ships nothing. Still open: the user's choice of model
+and cut, a config that carries them and how the install script or `toki setup` picks it on a
+machine with no GPU, and a trial on real changes, which the planted sets do not stand for.
+
+- **A plain `uv sync` left torch unable to load, once.** On 2026-12-27, in a fresh checkout
+  on Linux x86_64 with no GPU, `uv sync` finished without error but installed none of
+  `nvidia-cuda-runtime`, `nvidia-cufile`, `nvidia-cufft`, `nvidia-cuda-cupti`,
+  `nvidia-curand` or `nvidia-nvtx`, and `import torch` failed on `libcudart`. `uv.lock`
+  gives torch's `cuda-toolkit` dependency a marker on the `local` extra, which the `dev`
+  group reaches through the `models` group; that may be why, but it was not looked into.
+  `uv pip install "cuda-toolkit[cudart,cufft,cufile,cupti,curand,nvtx]==13.2.2"` made it
+  load. Seen once; not tried in a second fresh checkout.
 
 ## After an install for a hosted model, `toki setup` still writes a local model's config
 
