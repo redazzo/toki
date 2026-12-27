@@ -418,7 +418,7 @@ judge on the subscription) and `time_budget_s` 3600, so no case fails open on ju
 `e4-qwen3.toml`, `e4-gte.toml` and `e4-voyage.toml` are the E4 arms (D8, D25): v0-cli with
 another `embedding_model` (v0-cli itself is the UniXcoder arm). `e4-voyage` sent the
 target's code to Voyage AI and needed `VOYAGE_API_KEY`; the package no longer knows Voyage
-by name (ADR-0045), so that arm runs only at the tag `v0.11.0`, as the judge's runs do at
+by name (ADR-0046), so that arm runs only at the tag `v0.11.0`, as the judge's runs do at
 `judge-final`. `v1-sweep-hono.toml` is v1 with step 1's extra sweep exclude globs and the
 `sweep_*` keys spelled out, for step 2's `toki sweep` run on hono
 (`logs/2026-11-30-sweep-step2-hono.md`, regenerated from its cache in

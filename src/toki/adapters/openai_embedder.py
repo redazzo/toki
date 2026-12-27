@@ -1,5 +1,5 @@
 """The `Embedder` port over any hosted embedding API with OpenAI's `/embeddings` request shape
-(ADR-0045, decision 1): OpenRouter, OpenAI, or a local server such as Ollama.
+(ADR-0046, decision 1): OpenRouter, OpenAI, or a local server such as Ollama.
 
 The one module in the package that sends code to an embedding service, and only to the
 service the config names (`embedding_url`, `embedding_model`, `embedding_key_env`), which
@@ -12,7 +12,7 @@ names. Texts are sent with no `input_type`, so the service adds no retrieval pro
 
 A model's tokens are counted as UTF-8 bytes, a safe upper bound for the byte-level tokenizers
 embedding models use, under the limit `embedding_max_tokens` sets, else the model's context
-in `KNOWN_CONTEXTS` (ADR-0045, decision 3); a model in neither is refused rather than
+in `KNOWN_CONTEXTS` (ADR-0046, decision 3); a model in neither is refused rather than
 guessed, as a guess too long would be truncated in silence. Stage 3 splits longer units
 first. `embed_nodes` is not available: an API returns no token states, so alignment cannot
 run here.
@@ -44,7 +44,7 @@ from toki.model import (
 )
 
 _NAME = "openai_embedder"
-# The suggested token limits (ADR-0045, decision 3): the contexts of the models of the
+# The suggested token limits (ADR-0046, decision 3): the contexts of the models of the
 # configuration reference's preferred list, as OpenRouter lists them (2026-12-19), by the
 # model's name after its last `/` (`qwen/qwen3-embedding-8b` and `qwen3-embedding-8b` alike).
 # Counted against UTF-8 bytes, which are never fewer than a byte-level tokenizer's tokens.
@@ -147,7 +147,7 @@ def _unlimited(config: Config) -> Service:
 
 
 def _limited(service: Service, config: Config) -> Service:
-    """`service` under `config`'s limits (ADR-0045, decision 3): `embedding_max_tokens`, else
+    """`service` under `config`'s limits (ADR-0046, decision 3): `embedding_max_tokens`, else
     `KNOWN_CONTEXTS`' entry for the model, else raises `AdapterError` saying to set it. The
     batch sizes are the config's, else the defaults, the token batch never under the limit; a
     set one under it raises `AdapterError`, as a text at the limit could not be sent."""
@@ -214,7 +214,7 @@ def identity_of(model: str, service: Service) -> str:
     """The `identity` an `OpenAICompatibleEmbedder(model, service)` has, with no key and no
     request (ADR-0040, decision 7): the service's label, the model and its token limit, as a
     limit that changes which texts are split changes the vectors
-    (`openrouter.ai:qwen/qwen3-embedding-8b/max40960`; ADR-0045, decision 2). The batch sizes
+    (`openrouter.ai:qwen/qwen3-embedding-8b/max40960`; ADR-0046, decision 2). The batch sizes
     change no vector, so they are not in it. An API pins no revision: a model a service
     changes under one name is not noticed."""
     return f"{service.label}:{model}/max{service.max_tokens}"

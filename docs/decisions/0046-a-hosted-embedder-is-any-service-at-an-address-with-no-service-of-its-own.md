@@ -4,7 +4,7 @@ date: 2026-12-27
 status: current
 ---
 
-# ADR-0045: A hosted embedder is the service at the address a config gives, and toki knows no service by name
+# ADR-0046: A hosted embedder is the service at the address a config gives, and toki knows no service by name
 
 - **Status:** Accepted (2026-12-27), on the user's decision that day to remove Voyage as an
   option, and their choice, between removing the special case, removing it from the docs

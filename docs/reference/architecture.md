@@ -145,7 +145,7 @@ status` and every run that sends code name.
 |---|---|---|---|---|
 | Experiment model calls over the `claude` CLI | `experiments/claude_cli.py`, for `experiments/llm.py` (`cli` backend) | Experiment prompts (re-implementation, container prompts) | The person running the script: its backend and model, and the target | ADR-0034 (decisions 6, 7) |
 | Experiment model calls over the API | `experiments/llm.py` (`api` backend) | Experiment prompts | As above | ADR-0034 (decisions 6, 7) |
-| Hosted embedder (any OpenAI-compatible embedding API: OpenRouter, OpenAI, a local server) | `adapters/openai_embedder.py` | Unit code, to embed, to the service the config names | The config; `toki status` and each `check`, `index` and `sweep` name its host, address and key variable. A branch or a cloned repository's config can name any host and any variable as the key, so read an untrusted repository's `.toki/config.toml` before running toki there | ADR-0045 (decision 1), ADR-0034 (decision 4) |
+| Hosted embedder (any OpenAI-compatible embedding API: OpenRouter, OpenAI, a local server) | `adapters/openai_embedder.py` | Unit code, to embed, to the service the config names | The config; `toki status` and each `check`, `index` and `sweep` name its host, address and key variable. A branch or a cloned repository's config can name any host and any variable as the key, so read an untrusted repository's `.toki/config.toml` before running toki there | ADR-0046 (decision 1), ADR-0034 (decision 4) |
 | Hugging Face model download | `adapters/hf_embedder.py` | Nothing of the target: it downloads pinned model weights | n/a | ADR-0034 (decision 5) |
 
 Nothing built from a non-public repository (its code, symbols, paths, indexes, vectors,

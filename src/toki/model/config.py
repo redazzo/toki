@@ -117,14 +117,14 @@ class Config:
     embedding_model: str = "microsoft/unixcoder-base"
     # The task instruction put in front of every text embedded, index and checked code alike,
     # in the model's format (the embedding adapter's); empty for none. It changes every vector,
-    # and the embedder's identity carries its hash (ADR-0045, decision 2)
+    # and the embedder's identity carries its hash (ADR-0046, decision 2)
     embedding_instruction: str = ""
     # A hosted embedding API with OpenAI's `/embeddings` shape (ADR-0034): its address, and the
     # environment variable holding its bearer key (empty for a server that takes none). An
-    # empty address embeds locally (ADR-0045, decision 1)
+    # empty address embeds locally (ADR-0046, decision 1)
     embedding_url: str = ""
     embedding_key_env: str = ""
-    # A hosted model's limits (ADR-0045, decision 3), refused with a local model: the tokens one
+    # A hosted model's limits (ADR-0046, decision 3), refused with a local model: the tokens one
     # text may have, in the embedder's identity (0: the hosted adapter's table of known models'
     # contexts), and the texts and tokens one request may carry (0: the adapter's defaults)
     embedding_max_tokens: int = 0
@@ -213,7 +213,7 @@ class Config:
 
     @property
     def hosted_embedder(self) -> bool:
-        """True when the embedder is a hosted API (ADR-0045, decision 1): `embedding_url` is
+        """True when the embedder is a hosted API (ADR-0046, decision 1): `embedding_url` is
         set."""
         return bool(self.embedding_url)
 

@@ -1,4 +1,4 @@
-"""The hosted embedder adapter (ADR-0045), any OpenAI-compatible API, with the HTTP call
+"""The hosted embedder adapter (ADR-0046), any OpenAI-compatible API, with the HTTP call
 faked."""
 
 import http.client
@@ -85,7 +85,7 @@ def test_it_needs_a_key(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_its_identity_names_the_host_the_model_and_the_limit(key: list[float]) -> None:
-    """ADR-0045, decision 2: one shape for every hosted model."""
+    """ADR-0046, decision 2: one shape for every hosted model."""
     e = OpenAICompatibleEmbedder("embed-1", SERVICE)
     assert e.identity != OpenAICompatibleEmbedder("embed-2", SERVICE).identity
     assert e.identity == "api.example.com:embed-1/max8192"
@@ -229,7 +229,7 @@ def test_a_service_with_no_key_variable_gets_no_key(monkeypatch: pytest.MonkeyPa
 
 
 def test_voyage_is_a_service_like_any_other() -> None:
-    """ADR-0045, decision 4: toki adds nothing at Voyage's address, in any spelling, and
+    """ADR-0046, decision 4: toki adds nothing at Voyage's address, in any spelling, and
     `voyage-code-3` with no address names no hosted service."""
     config = Config(
         "v",

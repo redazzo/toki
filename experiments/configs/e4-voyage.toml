@@ -2,7 +2,7 @@
 # model: the judge on the `claude` CLI and a time budget no case fails open on. Keys not set
 # here take `Config`'s defaults, which equal config/v0.toml.
 # Sent the target's code to Voyage AI, and needed VOYAGE_API_KEY. The package no longer knows
-# Voyage by name (ADR-0045): this arm runs only at the tag v0.11.0.
+# Voyage by name (ADR-0046): this arm runs only at the tag v0.11.0.
 
 version = "e4-voyage"
 embedding_model = "voyage-code-3"

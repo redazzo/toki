@@ -7,7 +7,7 @@ status: current
 # ADR-0034: Code goes only where the person running toki or an experiment has named, toki says where, and toki's tree holds no private data
 
 - **Status:** Superseded in part by
-  [ADR-0045](./0045-a-hosted-embedder-is-any-service-at-an-address-with-no-service-of-its-own.md)
+  [ADR-0046](./0046-a-hosted-embedder-is-any-service-at-an-address-with-no-service-of-its-own.md)
   (decision 3; 2026-12-27); decisions 1, 2 and 4 to 9 in force. Accepted (2026-12-20), on the user's approval of the rationalisation plan
   that day and of its decision D1 (one rule for every route, and the principle reworded).
   Written under autopilot; the user reads the text in the effort's report, and the merge
