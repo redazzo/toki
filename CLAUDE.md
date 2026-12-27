@@ -73,7 +73,7 @@ and was the configuration the commands ran by default before v6 (the
 from its git repository (the
 [stand-alone record](./docs/records/2026/2026-12-05-toki-stand-alone.md)), through an
 install script that takes only what the machine needs
-([ADR-0047](./docs/decisions/0047-an-install-carries-only-what-its-machine-needs-chosen-by-an-install-script.md), proposed). Its command line
+([ADR-0047](./docs/decisions/0047-an-install-carries-only-what-its-machine-needs-chosen-by-an-install-script.md)). Its command line
 is built for everyday use (the
 [CLI redesign record](./docs/records/2026/2026-12-06-cli-redesign/README.md);
 [ADR-0039](./docs/decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md),

@@ -109,6 +109,11 @@ installed_ref() {
     receipt_of_toki || return 0
     sed -n 's/.*git = "[^"]*?rev=\([^"&]*\).*/\1/p' "$receipt" | sed 's|%2F|/|g'
 }
+# A toki from v0.11.0 or older is another package, `toki`, with the same command: uv would
+# stop at "Executable already exists".
+if old=$(uv tool dir 2>/dev/null) && [ -f "$old/toki/uv-receipt.toml" ]; then
+    fail "a toki from v0.11.0 or older is installed under its old package name: remove it with \`uv tool uninstall toki\`, then run this again (its indexes and saved runs stay)"
+fi
 installed=$(installed_for)
 before=${installed%% *}
 

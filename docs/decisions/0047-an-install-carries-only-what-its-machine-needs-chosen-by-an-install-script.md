@@ -6,9 +6,10 @@ status: current
 
 # ADR-0047: An install carries only what its machine needs, and an install script chooses
 
-- **Status:** Proposed (2026-12-27), on the user's request that day that the installation
+- **Status:** Accepted (2026-12-27), on the user's request that day that the installation
   check or ask for an NVIDIA card, ask whether models run locally or remotely, "and then
-  only install what is required". It waits for the user's yes.
+  only install what is required", and their merge of the pull request that carries this
+  ADR and builds it, which is their yes to it.
 - **Date:** 2026-12-27
 - **Builds on:** [ADR-0034](./0034-code-goes-only-where-the-person-running-it-names.md),
   decisions 1 and 4 (code goes only where the person running toki has named);

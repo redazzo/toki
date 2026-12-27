@@ -204,6 +204,16 @@ def test_an_upgrade_keeps_the_pin_of_the_install_and_a_ref_moves_it(
     assert _command(_run(tools, "--ref", "main")).endswith(f"{REMOTE}@main")
 
 
+def test_a_toki_under_its_old_package_name_stops_the_script_with_the_step(tools: Path) -> None:
+    old = tools / "tools" / "toki"
+    old.mkdir(parents=True)
+    (old / "uv-receipt.toml").write_text("[tool]\n")
+    _stub(tools, "uv", f"echo {tools / 'tools'}")
+    result = _run(tools, "--remote")
+    assert result.returncode == 2
+    assert "`uv tool uninstall toki`, then run this again" in result.stderr
+
+
 def test_a_ref_is_installed_in_place_of_the_main_branch(tools: Path) -> None:
     assert _command(_run(tools, "--remote", "--ref", "v0.12.0")).endswith(f"{REMOTE}@v0.12.0")
 
