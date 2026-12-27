@@ -15,7 +15,8 @@
 #   Which torch, for --local on Linux. --gpu: torch's default build, which bundles the
 #   CUDA libraries (about 5.5 GB in all). --cpu: the CPU-only build (about 1.1 GB). Without
 #   either option it looks for an NVIDIA card (a working `nvidia-smi`, or the driver under
-#   /proc) and says what it found. Off Linux, torch has one build and the option is ignored.
+#   /proc) and says what it found; over a toki that already has a torch it keeps that
+#   build. Off Linux, torch has one build and the option is ignored.
 #
 # --ref REF installs a tag, branch or commit in place of the main branch (not v0.11.0 or an
 # older tag, whose package had another name: the install guide has their command). --dry-run prints
@@ -84,22 +85,26 @@ can_ask() {
     [ -t 1 ] && (: </dev/tty) 2>/dev/null
 }
 
-# What a toki already installed here was installed for: local when its environment holds
-# torch, remote when it does not, nothing when there is no toki. An upgrade then keeps the
-# earlier answer where nobody gives one.
+# What a toki already installed here was installed for: `local gpu` or `local cpu` when its
+# environment holds torch (by the build's version, as in torch-2.16.0+cpu.dist-info),
+# `remote` when it does not, nothing when there is no toki. An upgrade then keeps the
+# earlier answers where nobody gives one.
 installed_for() {
     env_dir=$(uv tool dir 2>/dev/null) || return 0
     env_dir=$env_dir/toki-check
     [ -d "$env_dir" ] || return 0
-    if ls -d "$env_dir"/lib/python*/site-packages/torch >/dev/null 2>&1; then
-        echo local
+    if ls -d "$env_dir"/lib/python*/site-packages/torch-*+cpu.dist-info >/dev/null 2>&1; then
+        echo "local cpu"
+    elif ls -d "$env_dir"/lib/python*/site-packages/torch >/dev/null 2>&1; then
+        echo "local gpu"
     else
         echo remote
     fi
 }
+installed=$(installed_for)
+before=${installed%% *}
 
 if [ -z "$models" ]; then
-    before=$(installed_for)
     if can_ask; then
         default=1
         [ "$before" = remote ] && default=2
@@ -128,7 +133,10 @@ has_nvidia() {
 
 extra=local
 if [ "$models" = local ] && [ "$(uname -s)" = Linux ]; then
-    if [ -z "$torch" ]; then
+    if [ -z "$torch" ] && [ "$installed" != "${installed#local }" ]; then
+        torch=${installed#local }
+        echo "Keeping the torch build the toki here has: $torch (--gpu or --cpu changes it)."
+    elif [ -z "$torch" ]; then
         if has_nvidia; then
             torch=gpu
             echo "Found an NVIDIA card: installing torch with CUDA (--cpu installs without it)."

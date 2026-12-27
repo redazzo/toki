@@ -89,21 +89,46 @@ def test_with_no_terminal_and_no_answer_it_installs_for_local_models_and_says_so
     assert "toki-check[local" in _command(result)
 
 
-def _install_a_toki(tools: Path, *, torch: bool) -> None:
-    """Makes `uv tool dir` name a tool directory that holds a toki, with torch or without."""
+def _install_a_toki(tools: Path, torch: str | None) -> None:
+    """Makes `uv tool dir` name a tool directory that holds a toki: with no torch, or with
+    the build whose version is `torch` (`2.16.0`, or `2.16.0+cpu` for the CPU-only one)."""
     packages = tools / "tools" / "toki-check" / "lib" / "python3.12" / "site-packages"
-    (packages / "torch" if torch else packages).mkdir(parents=True)
+    packages.mkdir(parents=True)
+    if torch:
+        (packages / "torch").mkdir()
+        (packages / f"torch-{torch}.dist-info").mkdir()
     _stub(tools, "uv", f"echo {tools / 'tools'}")
 
 
-@pytest.mark.parametrize(("torch", "requirement"), [(False, REMOTE), (True, "toki-check[local")])
+@pytest.mark.parametrize(("torch", "requirement"), [(None, REMOTE), ("2.16.0", "toki-check[local")])
 def test_with_no_terminal_an_upgrade_keeps_what_was_installed(
-    tools: Path, torch: bool, requirement: str
+    tools: Path, torch: str | None, requirement: str
 ) -> None:
-    _install_a_toki(tools, torch=torch)
+    _install_a_toki(tools, torch)
     result = _run(tools)
     assert "keeping the" in result.stdout
     assert requirement in _command(result)
+
+
+@linux
+@pytest.mark.parametrize(
+    ("torch", "card", "requirement"),
+    [("2.16.0", "exit 9", LOCAL), ("2.16.0+cpu", "exit 0", LOCAL_CPU)],
+)
+def test_an_upgrade_keeps_the_torch_build_whatever_card_it_sees(
+    tools: Path, torch: str, card: str, requirement: str
+) -> None:
+    _install_a_toki(tools, torch)
+    _stub(tools, "nvidia-smi", card)
+    result = _run(tools)
+    assert "Keeping the torch build" in result.stdout
+    assert requirement in _command(result)
+
+
+@linux
+def test_an_option_changes_the_torch_build_of_an_install(tools: Path) -> None:
+    _install_a_toki(tools, "2.16.0+cpu")
+    assert LOCAL in _command(_run(tools, "--gpu"))
 
 
 def test_the_environment_answers_and_an_option_wins_over_it(tools: Path) -> None:

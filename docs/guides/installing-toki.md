@@ -71,7 +71,7 @@ and the script ends with the next step. To read the script first, download it an
 
 **Where nobody can answer** (CI, a coding session, a container build: its output is not a
 terminal), it does not ask. It keeps what a toki already installed there was installed for;
-with none, it installs for a local model. Either way it checks for the card. Give the
+with none, it installs for a local model and checks for the card. Give the
 answers as options to be sure of them, after `sh -s --`:
 
 ```bash
@@ -85,8 +85,10 @@ curl -LsSf https://raw.githubusercontent.com/redazzo/toki/main/install.sh | sh -
 | `--ref REF` | | A tag, branch or commit in place of the main branch |
 | `--dry-run` | | Print the command and run nothing |
 
-An option wins over its variable. Run the script again to change an answer: a machine that
-gains a card, or a move from a hosted model to a local one.
+An option wins over its variable. Run again with no option, the script upgrades toki and
+keeps both answers of the install it finds: where the model runs, and which torch, whatever
+card it sees. Run it with an option to change one: `--gpu` on a machine that gains a card,
+`--local` to move from a hosted model to a local one.
 
 The commands it runs, to run one by hand (where HTTPS to GitHub is blocked, give
 `git+ssh://git@github.com/redazzo/toki` instead). The script adds
