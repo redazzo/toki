@@ -14,7 +14,8 @@ status: current
   that day and of its decisions D3 (the hidden `review` command is removed) and D4 (no
   compatibility before 1.0). Written under autopilot; the user reads the text in the
   effort's report, and the merge answer is the acceptance. Amended 2026-12-20 (decision 5:
-  no repository, Ctrl-C, and `check`'s `--json` failure).
+  no repository, Ctrl-C, and `check`'s `--json` failure) and 2026-12-27 (decision 10: the
+  distribution is named `toki-check`).
 - **Date:** 2026-12-20
 - **Supersedes:**
   [ADR-0021](./0021-command-line-for-everyday-use.md), decisions 1, 2, 4, 5 and 7 to 9, with
@@ -316,3 +317,14 @@ state and says where one field goes.
 The codes, as they now stand: 0 when the command did its job; 1 when it started and could
 not finish; 2 for a bad command line, config or home, or no repository; 130 when Ctrl-C
 stopped it. `toki check` exits 0 after any valid command line, and 130 when stopped.
+
+## Amendment, 2026-12-27
+
+Decision 10: the distribution is named `toki-check`, on the user's choice of that name
+(2026-12-27), so that toki can be published to PyPI, where `toki` is another project's.
+Nothing else changes: the package (`src/toki/`), the command, `TokiError`, `.toki/`,
+`TOKI_HOME`, `TOKI_LIVE` and the default home stay `toki`. Only the installer sees the new
+name (`uv tool uninstall toki-check`), and an install made under the old name is removed
+by that name before the new one goes in
+([Upgrading toki](../guides/upgrading-toki.md#1-upgrade-toki)). This amendment publishes
+nothing: publishing is its own decision.

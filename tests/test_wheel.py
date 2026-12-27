@@ -28,7 +28,7 @@ def installed(tmp_path_factory: pytest.TempPathFactory) -> Path:
     tmp = tmp_path_factory.mktemp("wheel")
     assert CHECKOUT not in tmp.parents
     _run([uv, "build", "--wheel", "--out-dir", str(tmp / "dist"), str(CHECKOUT)], tmp)
-    (wheel,) = (tmp / "dist").glob("toki-*.whl")
+    (wheel,) = (tmp / "dist").glob("toki_check-*.whl")
     venv = tmp / "venv"
     _run([sys.executable, "-m", "venv", "--without-pip", str(venv)], tmp)
     python = venv / "bin" / "python"

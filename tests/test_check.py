@@ -604,7 +604,8 @@ def test_saves_the_run_with_room_for_answers(setup: Setup) -> None:
     }
     assert setup.fx.root not in setup.runs()[-1].parents
     assert run["config_version"] == "t1" and run["warnings"] == []
-    assert run["toki"]["version"] == version("toki")  # the version alone repeats between releases
+    # the version alone repeats between releases
+    assert run["toki"]["version"] == version("toki-check")
 
 
 def test_a_closed_output_still_saves_the_whole_run(

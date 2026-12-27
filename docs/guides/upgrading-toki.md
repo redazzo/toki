@@ -43,6 +43,11 @@ What carries across an upgrade, and what does not:
 uv tool install --reinstall git+https://github.com/redazzo/toki
 ```
 
+If it ends with `error: Executable already exists: toki`, the toki you have was installed
+before its distribution was renamed `toki-check` (the command is still `toki`). Remove it
+with `uv tool uninstall toki`, then run the install again; the home, with its indexes and
+saved runs, is untouched.
+
 In a checkout of toki instead: `git pull`, then `uv sync`. If the old toki is listed under
 the sections below, follow them as well.
 
@@ -100,7 +105,10 @@ its first line, not `failed` or `not checked`.
 
 Reinstall the old toki
 (`uv tool install --reinstall git+https://github.com/redazzo/toki@<old tag or commit>`; in a
-checkout, `git checkout <old commit>`, then `uv sync`). The store the new toki made has its
+checkout, `git checkout <old commit>`, then `uv sync`). A tag up to `v0.11.0` builds the
+distribution under its old name, `toki`, so going back to one from `toki-check` needs
+`uv tool uninstall toki-check` first, or the install stops at `Executable already exists`.
+The store the new toki made has its
 schema, so the old one refuses it: delete it, as `toki status` says, and move back the files
 you moved aside in step 2. Checks run since the upgrade lose their events.
 
