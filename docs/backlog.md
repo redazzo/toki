@@ -1866,6 +1866,15 @@ CUDA libraries in torch's default build are about 3 GB. Two choices were left to
   choosing. The [install guide](./guides/installing-toki.md) and the README's Setup give
   the sizes and change with either choice.
 
+Tried 2026-12-27: the index named on the command line works with a git install
+(`uv tool install --index https://download.pytorch.org/whl/cpu git+…`), gives torch's CPU
+build and takes about 1.1 GB. The install guide offers it as an opt-in; the default is
+unchanged. On 4 CPU cores with no GPU the first index under `v6` (Qwen3-Embedding-0.6B)
+took about 14 minutes on hono and had not finished toki after 69 minutes; UniXcoder and
+gte-modernbert indexed either in 2 to 5 minutes, but no cut is measured for them (under
+v6's cut they gave 20 and 22 findings on a hono change where Qwen gave 6). A config for
+machines with no GPU would need an experiment to choose a model and its cut.
+
 ## The index does not record the settings that shaped it
 
 - **Added:** 2026-11-25

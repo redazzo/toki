@@ -13,11 +13,16 @@ downloads, setup takes a few minutes.
 - **git** (`git --version`). toki only runs inside a Git repository.
 - **Disk space and network access.** Installing downloads ~3 GB and uses ~5.5 GB on Linux
   (torch's Linux build bundles CUDA). Your first check downloads ~1.2 GB of model weights
-  into `~/.cache/huggingface`.
+  into `~/.cache/huggingface`. On a machine with no GPU, add
+  `--index https://download.pytorch.org/whl/cpu` to the install command for a ~1.1 GB
+  install without CUDA.
 - **A TypeScript or Python repo.** toki parses `.ts`, `.mts`, `.cts`, `.tsx`, `.py`, and
   `.pyi` files.
 
-A GPU is optional: toki uses CUDA if torch detects it, and falls back to CPU otherwise. Under
+A GPU is optional: toki uses CUDA if torch detects it, and falls back to CPU otherwise. On a
+CPU the first index of a repository is slow (about 14 minutes for a 290-file repo on 4 cores
+in one measurement, and over an hour for one with long functions); checks after that take
+seconds. Under
 the default config, no source code ever leaves your machine
 ([Where your code goes](privacy.md)).
 
