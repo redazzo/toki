@@ -12,7 +12,7 @@ SCRIPT = Path(__file__).resolve().parent.parent / "install.sh"
 INSTALL = "uv tool install --reinstall-package toki-check"
 LOCAL = "toki-check[local] @ git+https://github.com/redazzo/toki"
 LOCAL_CPU = "toki-check[local-cpu] @ git+https://github.com/redazzo/toki"
-REMOTE = "toki-check @ git+https://github.com/redazzo/toki"
+REMOTE = "toki-check[hosted] @ git+https://github.com/redazzo/toki"
 
 linux = pytest.mark.skipif(platform.system() != "Linux", reason="torch has two builds on Linux")
 no_card = pytest.mark.skipif(
@@ -122,42 +122,55 @@ def test_on_a_terminal_it_asks_and_an_empty_answer_is_local(
 
 
 def test_on_a_terminal_the_default_is_what_was_installed(tools: Path) -> None:
-    _install_a_toki(tools, None)
+    _install_a_toki(tools, "hosted")
     seen = _answer_on_a_terminal(tools, "")
     assert "Choose 1 or 2 [2]:" in seen
     assert REMOTE in seen.splitlines()[-1]
 
 
-def _install_a_toki(tools: Path, torch: str | None) -> None:
-    """Makes `uv tool dir` name a tool directory that holds a toki: with no torch, or with
-    the build whose version is `torch` (`2.16.0`, or `2.16.0+cpu` for the CPU-only one)."""
-    packages = tools / "tools" / "toki-check" / "lib" / "python3.12" / "site-packages"
-    packages.mkdir(parents=True)
-    if torch:
-        (packages / "torch").mkdir()
-        (packages / f"torch-{torch}.dist-info").mkdir()
+def _install_a_toki(tools: Path, extra: str | None, *, finished: bool = True) -> None:
+    """Makes `uv tool dir` name a tool directory that holds a toki installed with `extra`
+    (or with none, as the plain command installs it), with uv's receipt when `finished`."""
+    folder = tools / "tools" / "toki-check"
+    folder.mkdir(parents=True)
+    extras = f' extras = ["{extra}"],' if extra else ""
+    if finished:
+        (folder / "uv-receipt.toml").write_text(
+            f'[tool]\nrequirements = [{{ name = "toki-check",{extras} git = "x" }}]\n'
+        )
     _stub(tools, "uv", f"echo {tools / 'tools'}")
 
 
-@pytest.mark.parametrize(("torch", "requirement"), [(None, REMOTE), ("2.16.0", "toki-check[local")])
+@pytest.mark.parametrize(("extra", "requirement"), [("hosted", REMOTE), ("local", LOCAL)])
 def test_with_no_terminal_an_upgrade_keeps_what_was_installed(
-    tools: Path, torch: str | None, requirement: str
+    tools: Path, extra: str, requirement: str
 ) -> None:
-    _install_a_toki(tools, torch)
+    _install_a_toki(tools, extra)
     result = _run(tools)
-    assert "keeping the" in result.stdout
+    assert "keeping the" in result.stdout and "changes that" in result.stdout
     assert requirement in _command(result)
+
+
+@pytest.mark.parametrize("finished", [True, False])
+def test_a_toki_nobody_chose_hosted_models_for_is_not_kept_as_one(
+    tools: Path, finished: bool
+) -> None:
+    """The plain command of older guides, or an install cut off before uv's receipt."""
+    _install_a_toki(tools, None, finished=finished)
+    result = _run(tools)
+    assert "installing for local models" in result.stdout
+    assert "toki-check[local" in _command(result)
 
 
 @linux
 @pytest.mark.parametrize(
-    ("torch", "card", "requirement"),
-    [("2.16.0", "exit 9", LOCAL), ("2.16.0+cpu", "exit 0", LOCAL_CPU)],
+    ("extra", "card", "requirement"),
+    [("local", "exit 9", LOCAL), ("local-cpu", "exit 0", LOCAL_CPU)],
 )
 def test_an_upgrade_keeps_the_torch_build_whatever_card_it_sees(
-    tools: Path, torch: str, card: str, requirement: str
+    tools: Path, extra: str, card: str, requirement: str
 ) -> None:
-    _install_a_toki(tools, torch)
+    _install_a_toki(tools, extra)
     _stub(tools, "nvidia-smi", card)
     result = _run(tools)
     assert "Keeping the torch build" in result.stdout
@@ -166,7 +179,7 @@ def test_an_upgrade_keeps_the_torch_build_whatever_card_it_sees(
 
 @linux
 def test_an_option_changes_the_torch_build_of_an_install(tools: Path) -> None:
-    _install_a_toki(tools, "2.16.0+cpu")
+    _install_a_toki(tools, "local-cpu")
     assert LOCAL in _command(_run(tools, "--gpu"))
 
 

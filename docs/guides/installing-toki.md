@@ -87,7 +87,9 @@ curl -LsSf https://raw.githubusercontent.com/redazzo/toki/main/install.sh | sh -
 
 An option wins over its variable. Run again with no option, the script upgrades toki and
 keeps both answers of the install it finds: where the model runs, and which torch, whatever
-card it sees. Run it with an option to change one: `--gpu` on a machine that gains a card,
+card it sees. It reads them from the extra in the receipt uv wrote, so a toki installed
+with no extra (the plain command of older guides), or one whose install was cut off, has no
+answers to keep and is installed for a local model. Run it with an option to change one: `--gpu` on a machine that gains a card,
 `--local` to move from a hosted model to a local one.
 
 The commands it runs, to run one by hand (where HTTPS to GitHub is blocked, give
@@ -101,8 +103,8 @@ through uv: pip ignores the index it names and installs torch's default build:
 uv tool install "toki-check[local] @ git+https://github.com/redazzo/toki"
 # a local model, Linux without a card
 uv tool install "toki-check[local-cpu] @ git+https://github.com/redazzo/toki"
-# a hosted model only
-uv tool install "toki-check @ git+https://github.com/redazzo/toki"
+# a hosted model only (the `hosted` extra adds no package: it records the choice)
+uv tool install "toki-check[hosted] @ git+https://github.com/redazzo/toki"
 ```
 
 To install a tagged version and stay on it, name its tag with `--ref`, or after the address

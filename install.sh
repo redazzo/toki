@@ -85,21 +85,19 @@ can_ask() {
     [ -t 1 ] && (: </dev/tty) 2>/dev/null
 }
 
-# What a toki already installed here was installed for: `local gpu` or `local cpu` when its
-# environment holds torch (by the build's version, as in torch-2.16.0+cpu.dist-info),
-# `remote` when it does not, nothing when there is no toki. An upgrade then keeps the
-# earlier answers where nobody gives one.
+# The answers an earlier run of this script gave, which an upgrade keeps where nobody gives
+# one: `local gpu`, `local cpu` or `remote`, by the extra in the receipt uv wrote when the
+# install finished. Nothing when there is no finished toki, or one installed with no extra
+# (the plain command of older guides): nobody chose a hosted model there.
 installed_for() {
-    env_dir=$(uv tool dir 2>/dev/null) || return 0
-    env_dir=$env_dir/toki-check
-    [ -d "$env_dir" ] || return 0
-    if ls -d "$env_dir"/lib/python*/site-packages/torch-*+cpu.dist-info >/dev/null 2>&1; then
-        echo "local cpu"
-    elif ls -d "$env_dir"/lib/python*/site-packages/torch >/dev/null 2>&1; then
-        echo "local gpu"
-    else
-        echo remote
-    fi
+    receipt=$(uv tool dir 2>/dev/null) || return 0
+    receipt=$receipt/toki-check/uv-receipt.toml
+    [ -f "$receipt" ] || return 0
+    case "$(grep extras "$receipt")" in
+        *'"local-cpu"'*) echo "local cpu" ;;
+        *'"local"'*) echo "local gpu" ;;
+        *'"hosted"'*) echo remote ;;
+    esac
 }
 installed=$(installed_for)
 before=${installed%% *}
@@ -120,7 +118,11 @@ if [ -z "$models" ]; then
         esac
     elif [ -n "$before" ]; then
         models=$before
-        echo "No terminal to ask on: keeping the $models models the toki here was installed for."
+        case "$models" in
+            local) other=remote ;;
+            *) other=local ;;
+        esac
+        echo "No terminal to ask on: keeping the $models models the toki here was installed for (--$other changes that)."
     else
         models=local
         echo "No terminal to ask on: installing for local models (--remote installs without them)."
@@ -153,7 +155,8 @@ source="git+$REPO${ref:+@$ref}"
 if [ "$models" = local ]; then
     requirement="toki-check[$extra] @ $source"
 else
-    requirement="toki-check @ $source"
+    # An extra that adds no package: it records the choice in uv's receipt.
+    requirement="toki-check[hosted] @ $source"
 fi
 
 # --reinstall-package: fetches the branch and builds toki again, so the same command
@@ -170,8 +173,9 @@ echo "Running: $*"
 echo
 if [ "$models" = remote ]; then
     echo "Installed without local models. In each repository, run \`toki setup\`, then name"
-    echo "the hosted model in its .toki/config.toml (embedding_url, embedding_model,"
-    echo "embedding_key_env): https://redazzo.github.io/toki/configuration/"
+    echo "the hosted model in its .toki/config.toml: a version of its own, embedding_url,"
+    echo "embedding_model, embedding_key_env, and embedding_instruction = \"\". The example"
+    echo "to copy: https://redazzo.github.io/toki/configuration/#hosted-embeddings"
 else
     echo "Installed. In each repository, run \`toki setup\`, then \`toki check\`."
 fi

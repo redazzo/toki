@@ -38,7 +38,8 @@ person running toki has named.
 2. **An install script, `install.sh`, settles what to install and runs one
    `uv tool install`.** It asks where the embedding model runs, and for a local model on
    Linux it looks for an NVIDIA card: with one, `local`; without one, `local-cpu`. For a
-   hosted model it installs neither extra. It prints what it chose and the command.
+   hosted model it installs neither, and names `hosted`, an extra with no package, so that
+   the choice is on record. It prints what it chose and the command.
 3. **Options and variables answer where nobody can.** `--local` or `--remote`, `--gpu` or
    `--cpu`, and `TOKI_MODELS` and `TOKI_TORCH`; an option wins. The script asks only when
    its output is a terminal.
@@ -46,7 +47,9 @@ person running toki has named.
    hosted model is installed for only when a person or a caller says so.
 5. **An upgrade keeps the earlier answers.** Run again with no option, the script keeps
    what the installed toki was installed for: where the model runs, and which torch build,
-   whatever card it sees. An option changes either.
+   whatever card it sees. It reads that from the extra in uv's receipt of a finished
+   install, so a toki with no extra has no answer to keep, and decision 4 holds for it. An
+   option changes either.
 6. **A checkout is not an install.** `uv sync` still brings the local model's packages,
    through the `models` dependency group that `dev` includes, so the tests and experiments
    run as before.

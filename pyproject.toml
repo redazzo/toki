@@ -42,6 +42,9 @@ local-cpu = [
     "torch>=2.15.0",
     "transformers>=5.23.0",
 ]
+# No package: `install.sh` names it for an install for hosted models, so that uv's receipt
+# records the choice and an upgrade can keep it.
+hosted = []
 
 [tool.uv]
 conflicts = [[{ extra = "local" }, { extra = "local-cpu" }]]
