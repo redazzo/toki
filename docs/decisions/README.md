@@ -61,11 +61,11 @@ after it:
 1. **No tuned value and no instruction wording.** An ADR names a setting (the cut, a run
    length, how many builds are kept), not its value, and names the reference doc that owns the value: for a config setting, the
    [configuration reference](../reference/configuration.md), which links the experiment
-   that chose it. Wording the calling agent reads is owned by the three texts toki ships
-   ([ADR-0042](./0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md),
+   that chose it. Wording the calling agent reads is owned by the four texts toki ships
+   ([ADR-0045](./0045-setup-may-write-a-second-skill-for-the-rest-of-toki.md),
    decision 1): `src/toki/instructions.md` (the section `toki setup` writes),
-   `src/toki/deciding.md` (the decision rules `toki check` prints after its findings) and
-   `src/toki/skill.md` (the skill `toki setup` may write); an ADR states only the rules
+   `src/toki/deciding.md` (the decision rules `toki check` prints after its findings), and
+   `src/toki/skill.md` and `src/toki/toki_skill.md` (the skills `toki setup` may write); an ADR states only the rules
    that wording must keep. A new value or a reworded
    instruction then needs no new ADR.
 2. **A change to another ADR's decision is named as one.** An ADR that replaces, narrows or
@@ -94,9 +94,10 @@ after it:
 | [0039](./0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md) | toki's command line has everyday and low-level commands and one home outside the repository, and reads and writes only the repository files it lists | Superseded in part by [0042](./0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md) (decisions 8 and 9, and the invariant on the files toki writes in a repository) and [0043](./0043-a-home-may-be-inside-the-repository-checked-and-git-ignores-it.md) (decision 2, and the invariant on where the home may be); decisions 1, 3 to 7, 10 and 11 in force; amended 2026-12-20 |
 | [0040](./0040-index-builds-the-vector-cache-and-the-embedder-identity.md) | Index builds are found or made on demand under a per-repository lock, keyed by commit, config, embedder identity and format, and the embedder's identity names everything that changes a vector | Accepted |
 | [0041](./0041-precision-audits-by-a-person-or-an-agent-panel.md) | Precision is audited by a person, an agent panel or both, and an audit never lets an agent act without the user | Superseded in part by [0044](./0044-the-driving-model-decides-and-acts-on-findings-without-asking.md) (decision 5, and the invariant on acting without the user); decisions 1 to 4 and 6 in force |
-| [0042](./0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md) | The decision rules come from toki after a check's findings, the section a repository holds says only when to check, and `toki setup` may write a skill that holds no rule | Superseded in part by [0044](./0044-the-driving-model-decides-and-acts-on-findings-without-asking.md) (decisions 2, 4 and 5, and in decision 1 the rules the wording must keep); the rest of decision 1, and decisions 3 and 6 to 8, in force; amended 2026-12-20 |
+| [0042](./0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md) | The decision rules come from toki after a check's findings, the section a repository holds says only when to check, and `toki setup` may write a skill that holds no rule | Superseded in part by [0044](./0044-the-driving-model-decides-and-acts-on-findings-without-asking.md) (decisions 2, 4 and 5, and in decision 1 the rules the wording must keep) and [0045](./0045-setup-may-write-a-second-skill-for-the-rest-of-toki.md) (the rest of decision 1, decisions 6 and 7, and the invariants on the files in a repository and on the skill); decisions 3 and 8 in force |
 | [0043](./0043-a-home-may-be-inside-the-repository-checked-and-git-ignores-it.md) | toki's home may be inside the repository it checks, and each repository's folder under it tells git to ignore it | Accepted (2026-12-22) |
 | [0044](./0044-the-driving-model-decides-and-acts-on-findings-without-asking.md) | The driving model decides each finding and acts on it without asking, and its report lists only what it changed or would change | Accepted (2026-12-26) |
+| [0045](./0045-setup-may-write-a-second-skill-for-the-rest-of-toki.md) | `toki setup` may write a second skill, `toki`, for the commands other than the check, and neither skill holds a decision rule | Accepted (2026-12-27) |
 
 ### Superseded and withdrawn
 

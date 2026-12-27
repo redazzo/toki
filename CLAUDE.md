@@ -253,7 +253,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   `multi_parser.py`, local Hugging Face embedders and any OpenAI-compatible embedding API (`openai_embedder.py`, Voyage among them), FAISS, git, sqlite
   store), plus six modules with no port: `tree_sitter_common.py` (the language-generic half of the tree-sitter parsers, TypeScript's
   and Python's: the walk, sub-block symbols, the token loop, units from byte offsets, char and
-  line index, node counts), `files.py` (the CLI's config and output files, a repository's `.toki/config.toml` included, the section, the decision rules and the skill, and the files `toki setup` writes into a repository), `module_map.py` (stage 8's module map, read from the target
+  line index, node counts), `files.py` (the CLI's config and output files, a repository's `.toki/config.toml` included, the section, the decision rules and the skills, and the files `toki setup` writes into a repository), `module_map.py` (stage 8's module map, read from the target
   repository through the `Repo` port; ADR-0038), `sweep_file.py` (the sweep's
   deliberate copies, `.toki/sweep.toml`, read the same way; ADR-0037),
   `toml_tables.py` (the TOML reading and checks those two share), and `home.py` (the home and its
@@ -265,8 +265,10 @@ not list stops before any edit and is raised with the user, whoever asked for it
   `toki check` (package data; `toki instructions` prints it through `adapters/files.py`);
   `deciding.md` the decision rules, how to decide and record each finding, which `toki check`
   prints after its findings and `toki instructions --decide` alone (package data, read the
-  same way; ADR-0042); `skill.md` the skill `toki setup` may write with `CLAUDE.md`, which
-  runs the check and follows the rules it prints (package data, read the same way; ADR-0042);
+  same way; ADR-0042); `skill.md` and `toki_skill.md` the skills `toki setup` may write with `CLAUDE.md`:
+  `toki-check`, which runs the check and follows the rules it prints, and `toki`, which names
+  the command for any other request and holds the steps of a sweep (package data, read the
+  same way; ADR-0045);
   `pipeline.py` the composition root (wires adapters, chains stages, enforces the time budget
   and fail-open; the sweep's chain, which judges nothing); `commands.py` the
   everyday commands' order of steps: `toki check` of the work on a branch or two commits (the
@@ -274,7 +276,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   history`, the counts of saved runs' answers (`History`), and `toki answer`, which writes
   one answer into the run that last showed the finding (`AnswerOutcome`), `toki status`,
   what a check or sweep would meet, each problem with its fix (`Status`), and `toki setup`,
-  the repository's `.toki/config.toml`, instruction section and skill, each written after a yes
+  the repository's `.toki/config.toml`, instruction section and skills, each written after a yes
   (`SetupOutcome`);
   it calls `pipeline` functions for result objects and builds no adapter (ADR-0033, decision 5); `cli.py`
   the entry point (`check`, `status`, `setup`, `history`, `answer`, `index`, `sweep`, `instructions`): it prints each command's text or, with `--json`,

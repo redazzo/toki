@@ -1,5 +1,5 @@
 """The built wheel, installed with no checkout on the path (A1): `toki check` is in it, and
-so are the config it runs under by default, the instruction texts (A6) and the skill.
+so are the config it runs under by default, the instruction texts (A6) and the skills.
 
 The wheel is installed with `--no-deps` into a fresh environment, which borrows this
 environment's other packages through a `.pth` file. Nothing is resolved or downloaded, so
@@ -69,11 +69,16 @@ def test_the_installed_tool_prints_its_instruction_texts(
     assert out == (CHECKOUT / "src" / "toki" / text).read_text(encoding="utf-8")
 
 
-def test_the_installed_package_holds_the_skill(installed: Path, tmp_path: Path) -> None:
-    """ADR-0042 d6: the skill `toki setup` writes ships in the wheel."""
-    code = "from toki.adapters import files; print(files.skill_text(), end='')"
+@pytest.mark.parametrize(
+    ("skill", "text"), [("CHECK_SKILL_FILE", "skill.md"), ("TOKI_SKILL_FILE", "toki_skill.md")]
+)
+def test_the_installed_package_holds_the_skills(
+    installed: Path, tmp_path: Path, skill: str, text: str
+) -> None:
+    """ADR-0045 d1: the skills `toki setup` writes ship in the wheel."""
+    code = f"from toki.adapters import files; print(files.skill_text(files.{skill}), end='')"
     out = _run([str(installed / "python"), "-c", code], tmp_path)
-    assert out == (CHECKOUT / "src" / "toki" / "skill.md").read_text(encoding="utf-8")
+    assert out == (CHECKOUT / "src" / "toki" / text).read_text(encoding="utf-8")
 
 
 def test_the_installed_history_finds_its_default_config(installed: Path, tmp_path: Path) -> None:

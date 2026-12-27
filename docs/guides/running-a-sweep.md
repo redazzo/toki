@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # Run a sweep for copies and near copies
@@ -15,7 +15,8 @@ the
 its settings in [configuration.md](../reference/configuration.md), the deliberate-copies file
 in [the sweep file](../reference/diff-check-pipeline.md#the-sweep-file) and the report's fields
 in [the sweep report](../reference/diff-check-pipeline.md#the-sweep-report). This guide gives
-only the steps.
+only the steps. A Claude Code session has them in short in the `toki` skill `toki setup`
+writes ([Add the check to a repository](./checking-a-diff.md#add-the-check-to-a-repository)).
 
 ## Before you start
 
@@ -42,6 +43,12 @@ own, which makes its own index, as
 [changing the configuration](./changing-the-configuration.md) says. The
 [hono run's config](../../experiments/configs/v1-sweep-hono.toml) is `src/toki/configs/v1.toml`
 plus five such globs.
+
+For one sweep of another scope, leave the repository's config as it is: change a copy of it
+outside the repository and name it with `--config` on `toki status`, to see what it covers,
+and on `toki sweep`. A copy that changes only `source_roots` uses the same index. One with a
+`version` of its own makes another: give that sweep `--home <temporary folder>`, so that the
+index does not stay among the repository's, and delete the folder when you are done.
 
 ### 2. Declare the deliberate copies, if there are any
 

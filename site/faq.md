@@ -99,7 +99,8 @@ repo; `toki status` names it. It keeps the latest index of each of the last five
 indexed and removes older ones itself. Saved runs are never removed: each check adds one small
 folder (its findings and the patch of the work it checked), which `toki history` counts. Delete
 old run folders, or a repo's whole folder, by hand. To remove toki from a repo, also delete
-`.toki/config.toml`, the toki section and `.claude/skills/toki-check/`.
+`.toki/config.toml`, the toki section, `.claude/skills/toki-check/` and
+`.claude/skills/toki/`.
 
 ## What happens if a check fails?
 

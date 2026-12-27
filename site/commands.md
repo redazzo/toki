@@ -7,7 +7,7 @@ JSON document with `--json`.
 
 | Command | Description |
 |---|---|
-| [`toki setup`](#toki-setup) | Writes the repo's config, the toki section, and an optional Claude Code skill |
+| [`toki setup`](#toki-setup) | Writes the repo's config, the toki section, and two optional Claude Code skills |
 | [`toki status`](#toki-status) | Shows active config, index status, and any issues with fixes |
 | [`toki check`](#toki-check) | Checks your current diff against the indexed codebase |
 | [`toki answer`](#toki-answer) | Logs an agent's decision or your own verdict on a finding |
@@ -23,15 +23,15 @@ toki setup                          # prompts before writing each file
 toki setup --yes                    # writes every file without prompting
 toki setup --main develop           # sets the main branch in a new config
 toki setup --instructions AGENTS.md # puts the toki section in AGENTS.md
-toki setup --no-skill               # skips the Claude Code skill
+toki setup --no-skill               # skips the Claude Code skills
 ```
 
 Creates `.toki/config.toml` and adds the toki section to `CLAUDE.md` or `AGENTS.md`: about
 20 lines telling agents when to run `toki check` and to follow the rules it prints. With
-`CLAUDE.md`, it also offers a Claude Code skill, `.claude/skills/toki-check/SKILL.md`, that
-runs the check and follows those rules; it holds no rules of its own, and it's never offered
-for `AGENTS.md`. If a config already exists, it's left untouched (and `--main` or `--config`
-is not applied to it, as the summary says); an existing toki section or skill is replaced
+`CLAUDE.md`, it also offers two Claude Code skills in `.claude/skills/`: `toki-check` runs the
+check and follows those rules, and `toki` covers the other commands, with the steps of a
+sweep. Neither holds rules of its own, and neither is offered for `AGENTS.md`. If a config already exists, it's left untouched (and `--main` or `--config`
+is not applied to it, as the summary says); an existing toki section or toki skill is replaced
 with the latest text so upgrades stay in sync.
 
 Which file gets the section: the one `--instructions` names, else whichever of `CLAUDE.md`
@@ -45,7 +45,7 @@ With no terminal, or with `--json`, and no `--yes`, it asks no one and prints wh
 write without modifying anything. `--config` names the shipped config the new file extends
 (`v6` by default), not a file path. It ends with a line for each file it didn't write and
 why, the next step, and the checks of `toki status`. It never commits: commit
-`.toki/config.toml`, the section and the skill yourself, so every clone has them. Nothing
+`.toki/config.toml`, the section and the skills yourself, so every clone has them. Nothing
 needs adding to `.gitignore`, since toki keeps its indexes and runs outside the repo by
 default, and ignores its own folder if you put its home inside.
 
