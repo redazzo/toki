@@ -27,7 +27,8 @@ steps.
   torch's default Linux build bundles the CUDA libraries. Making the first index then
   downloads the model's weights, about 1.2 GB for the shipped config `v6`, to the Hugging
   Face cache (`~/.cache/huggingface`). Later runs download nothing.
-- A GPU is optional: the model runs on it when torch sees CUDA, else on the CPU, more slowly.
+- A GPU is optional: the model runs on it when torch sees CUDA, else on the CPU, where the
+  first index of a repository is much slower ([below](#a-smaller-install-for-a-machine-with-no-gpu)).
 - A TypeScript or Python repository to check. Only `.ts`, `.mts`, `.cts`, `.tsx`, `.py` and
   `.pyi` files are parsed.
 
@@ -55,6 +56,34 @@ To install a tagged version and stay on it, name its tag; `v0.11.0` is the lates
 ```bash
 uv tool install git+https://github.com/redazzo/toki@v0.11.0
 ```
+
+#### A smaller install for a machine with no GPU
+
+On Linux, most of the install is the CUDA libraries in torch's default build, which a
+machine with no NVIDIA GPU never uses. Naming PyTorch's CPU index leaves them out: the
+install takes about 1.1 GB on disk, not 5.5 GB.
+
+```bash
+uv tool install --index https://download.pytorch.org/whl/cpu git+https://github.com/redazzo/toki
+```
+
+Use it only where there is no GPU to use: on a machine with one, this build still embeds
+on the CPU. toki works the same, more slowly, and what is slow is the first index of a
+repository, which embeds all of its code. Measured once on 4 CPU cores with no GPU, under
+`v6` (2026-12-27; rough figures, not an experiment):
+
+| Repository | First index | A check once the index is made |
+|---|---|---|
+| hono (289 files, about 1,060 functions and blocks) | about 14 minutes | about 14 seconds |
+| toki (89 files, about 1,400 functions and blocks) | not finished after 69 minutes | not measured |
+
+On a GPU the same index of hono took 33 to 107 seconds
+([white paper](https://redazzo.github.io/toki/white-paper.html)). The first index is made
+once for a commit and then reused, and it runs outside the check's time budget, so a slow
+one delays the first check and does not make it fail. Long functions cost the most. Where
+that wait is too long, a config can name a
+[hosted embedding service](../reference/configuration.md#hosted-embedders), which sends
+the code to that service.
 
 ### 2. Put `toki` on the `PATH`
 
