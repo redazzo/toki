@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-20
+updated: 2026-12-27
 ---
 
 # Run an experiment and log it
@@ -24,7 +24,7 @@ guide gives only the order of the steps.
 - Code goes to a model only through `experiments/llm.py`, from a target you name and answer
   for: the account's terms, and whether that code may go there (ADR-0034, decisions 6 and
   7, which also give guidance). The pinned hono commit, a public target, needs no thought, for
-  any route, Voyage included. Data built from a non-public repository never goes inside
+  any route, a hosted embedder included. Data built from a non-public repository never goes inside
   toki's working tree, and its log quotes no code (ADR-0034, decisions 8 and 9).
 
 ## Steps

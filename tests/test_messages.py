@@ -34,7 +34,7 @@ from toki import cli, commands, pipeline
 from toki.adapters import files, hf_embedder, home, openai_embedder
 from toki.adapters.faiss_index import FaissVectorIndex
 from toki.adapters.git_repo import GitRepo
-from toki.adapters.openai_embedder import VOYAGE, OpenAICompatibleEmbedder, Service
+from toki.adapters.openai_embedder import OpenAICompatibleEmbedder, Service
 from toki.adapters.sqlite_store import SqliteStore
 from toki.adapters.sweep_file import read_deliberate_copies
 from toki.model import WAIT, Config, Level, TokiError, first_sentence, reason_of, words_of
@@ -540,17 +540,6 @@ def _over_the_input(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     return _reason(lambda: e.embed(["xx"]))
 
 
-def _voyage_tokenizer_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    import transformers
-
-    def offline(*_: object, **__: object) -> None:
-        raise OSError("We couldn't connect to 'https://huggingface.co' to load this file.\nMore")
-
-    monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", offline)
-    monkeypatch.setenv("VOYAGE_API_KEY", "k")
-    return _reason(lambda: OpenAICompatibleEmbedder("voyage-code-3", VOYAGE).count_tokens("x"))
-
-
 class _Tokenizer:
     """One token per character."""
 
@@ -704,7 +693,8 @@ FAILURES: dict[str, tuple[Callable[[Path, pytest.MonkeyPatch], str], str, tuple[
     ),
     "config, alignment with a hosted model": (
         _config_says(
-            'version = "t1"\nembedding_model = "voyage-code-3"\nalignment_enabled = true\n'
+            'version = "t1"\nembedding_url = "https://api.example.com/v1/embeddings"\n'
+            "alignment_enabled = true\n"
         ),
         "set alignment_enabled = false; " + commands.FIX_CONFIG,
         ("index",),
@@ -869,19 +859,9 @@ FAILURES: dict[str, tuple[Callable[[Path, pytest.MonkeyPatch], str], str, tuple[
         _INDEXED,
     ),
     "embedding, code over the model's input": (_over_the_input, "please report it", _INDEXED),
-    "embedding, the tokens of voyage-code-3 cannot be counted": (
-        _voyage_tokenizer_missing,
-        _AGAIN,
-        _INDEXED,
-    ),
     "embedding, a hosted model of unknown length": (
         _hosted_config_says(embedding_model="acme/embed-1", embedding_url=_HOSTED),
         "as the service's documentation gives it",
-        _EMBEDDING,
-    ),
-    "embedding, a limit set for voyage-code-3": (
-        _hosted_config_says(embedding_model="voyage-code-3", embedding_max_tokens=8192),
-        "delete embedding_max_tokens from the config",
         _EMBEDDING,
     ),
     "embedding, an address with a bad port": (

@@ -92,11 +92,10 @@ give it, still works.) The model weights download to the Hugging Face cache
 (`~/.cache/huggingface`) on first use; the GPU is used when torch sees CUDA. The tests
 marked `models` load a real model: each is skipped unless that model's weights are already
 in the cache, so a test run never downloads one.
-`embedding_model = "voyage-code-3"` embeds through the Voyage AI API instead: it reads
-`VOYAGE_API_KEY`, costs money per token, and sends your code to Voyage, which every run names
-as it starts (ADR-0034). So does any service with OpenAI's
-embeddings API, such as OpenRouter, named by `embedding_url` and `embedding_key_env`
-([configuration reference](docs/reference/configuration.md#hosted-embedders)).
+A config can instead name any service with OpenAI's embeddings API, such as OpenRouter, by
+`embedding_url` and `embedding_key_env`: it costs money per token and sends your code to
+that service, which every run names as it starts (ADR-0034;
+[configuration reference](docs/reference/configuration.md#hosted-embedders)).
 
 toki itself calls no other model. Only the experiments' `experiments/llm.py` sends code to
 Claude, through the `claude` CLI or the Anthropic API (`ANTHROPIC_API_KEY`, else

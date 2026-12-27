@@ -6,7 +6,9 @@ status: current
 
 # ADR-0040: Index builds are found or made on demand under a per-repository lock, keyed by commit, config, embedder identity and format, and the embedder's identity names everything that changes a vector
 
-- **Status:** Accepted (2026-12-20), on the user's approval of the rationalisation plan
+- **Status:** Superseded in part by
+  [ADR-0046](./0046-a-hosted-embedder-is-any-service-at-an-address-with-no-service-of-its-own.md)
+  (decisions 1 and 2; 2026-12-27); decisions 3 to 12 in force. Accepted (2026-12-20), on the user's approval of the rationalisation plan
   that day and of its decisions D2 (tuned values out of ADRs) and D4 (no compatibility
   before 1.0). Written under autopilot; the user reads the text in the effort's report, and
   the merge answer is the acceptance.

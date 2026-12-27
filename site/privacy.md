@@ -33,8 +33,8 @@ On your first run, toki downloads the embedding model weights from Hugging Face 
 You can name a hosted embedding service in your repository's config to embed there instead
 of locally: any service with OpenAI's embeddings API, such as OpenRouter
 (`embedding_url = "https://openrouter.ai/api/v1/embeddings"`, with the model in
-`embedding_model` and the name of the variable holding your key in `embedding_key_env`),
-or Voyage AI (`embedding_model = "voyage-code-3"`). This sends your code to that service,
+`embedding_model` and the name of the variable holding your key in `embedding_key_env`).
+This sends your code to that service,
 the whole codebase when the index is made, and bills per token. `toki status` shows the
 service's host and the variable your key is read from, and every check, index and sweep
 names them before it sends code. A branch or a cloned repository's config can name any host,

@@ -9,7 +9,6 @@ import pytest
 
 from toki.model import (
     JUDGE_KEYS,
-    VOYAGE_MODEL,
     BasePlace,
     Change,
     Config,
@@ -372,18 +371,19 @@ def test_judge_keys_are_dropped_from_any_config() -> None:
     assert extended == (Config("t"), {})
 
 
-def test_an_instruction_is_refused_with_alignment_or_the_voyage_model() -> None:
-    """Node vectors are made from the bare text, and no instruction is built for Voyage: each
-    refusal names both keys."""
+def test_an_instruction_is_refused_with_alignment_or_a_hosted_model() -> None:
+    """Node vectors are made from the bare text, and no instruction is built for a hosted
+    model: each refusal names both keys."""
+    hosted = "https://api.example.com/v1/embeddings"
     task = "Find code that does the same."
     with pytest.raises(ConfigError, match=r"embedding_instruction.*alignment_enabled"):
         Config("t", embedding_instruction=task, alignment_enabled=True)
-    with pytest.raises(ConfigError, match=r"embedding_instruction.*embedding_model voyage-code-3"):
-        Config("t", embedding_instruction=task, embedding_model=VOYAGE_MODEL)
+    with pytest.raises(ConfigError, match=r"embedding_instruction.*embedding_model embed-1"):
+        Config("t", embedding_instruction=task, embedding_model="embed-1", embedding_url=hosted)
     with pytest.raises(ConfigError, match="embedding_instruction must not be only whitespace"):
         Config("t", embedding_instruction=" \n ")
     assert Config("t", alignment_enabled=True).embedding_instruction == ""
-    assert Config("t", embedding_model=VOYAGE_MODEL).embedding_instruction == ""
+    assert Config("t", embedding_model="embed-1", embedding_url=hosted).embedding_instruction == ""
 
 
 def test_a_retired_window_key_is_an_unknown_key() -> None:

@@ -2256,7 +2256,7 @@ in the experiments, would replace the separate filters. Left by the PR #73 revie
 - **Trigger to act:** a second model gets an instruction format, or the embedder readiness
   check next changes.
 
-`Config.__post_init__` refuses `embedding_instruction` with `voyage-code-3`
+`Config.__post_init__` refuses `embedding_instruction` with a hosted model
 (`src/toki/model/config.py:180`), while `hf_embedder.instruction_prefix`
 (`src/toki/adapters/hf_embedder.py:133`) refuses it for the Hugging Face models with no
 `instruction_format` (UniXcoder, gte-modernbert). And `pipeline._embedder_adapter`'s
@@ -2582,7 +2582,7 @@ per-pair statement-line counts it writes beside them.
 
 Stage 6's node vectors are of the original code, so a transform fitted under `both` (twice
 as wide) fails at run time with a `StageError`, and one fitted under `normalised` (same
-width, other code) is applied silently. `Config.__post_init__` refuses alignment with Voyage
+width, other code) is applied silently. `Config.__post_init__` refuses alignment with a hosted model
 but not these. `experiments/align_grid.py`'s pre-check refuses them for E3 only. Add
 `alignment_enabled and representation is not original -> ConfigError` to `Config`, then let
 `align_grid.check_arms` rely on it. In the same change, refuse a `nan` or infinite
@@ -2938,11 +2938,11 @@ vectors, cached ones from before are reused beside new ones. How far they move i
 ### A model changed behind a hosted service's name
 
 - **Added:** 2026-11-25
-- **Trigger to act:** a hosted service (Voyage, OpenRouter, any other a config names) changes
+- **Trigger to act:** a hosted service (OpenRouter, any other a config names) changes
   a model under the same name, or a data directory outlives one.
 
 An API pins no revision, so `OpenAICompatibleEmbedder.identity` is the service's label, the
-model name and (for Voyage) the width, and vectors from before a change would be reused. Pin
+model name and the token limit, and vectors from before a change would be reused. Pin
 a revision where a service offers one, or detect the change.
 
 ### Host drift on OpenRouter

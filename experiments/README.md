@@ -416,9 +416,10 @@ costs about 30 to 40 judge calls per case under v0 (`top_k` 10 at two levels, D1
 live in `experiments/configs/`: `v0-cli.toml` is v0 with `judge_backend = "cli"` (the
 judge on the subscription) and `time_budget_s` 3600, so no case fails open on judge latency.
 `e4-qwen3.toml`, `e4-gte.toml` and `e4-voyage.toml` are the E4 arms (D8, D25): v0-cli with
-another `embedding_model` (v0-cli itself is the UniXcoder arm). `e4-voyage` sends the
-target's code to Voyage AI, as its config names it (ADR-0034, decision 4), and needs
-`VOYAGE_API_KEY`. `v1-sweep-hono.toml` is v1 with step 1's extra sweep exclude globs and the
+another `embedding_model` (v0-cli itself is the UniXcoder arm). `e4-voyage` sent the
+target's code to Voyage AI and needed `VOYAGE_API_KEY`; the package no longer knows Voyage
+by name (ADR-0046), so that arm runs only at the tag `v0.11.0`, as the judge's runs do at
+`judge-final`. `v1-sweep-hono.toml` is v1 with step 1's extra sweep exclude globs and the
 `sweep_*` keys spelled out, for step 2's `toki sweep` run on hono
 (`logs/2026-11-30-sweep-step2-hono.md`, regenerated from its cache in
 `logs/2026-11-30-sweep-step2-hono-cached.md`). `v3-toki.toml` is v3 with
@@ -496,7 +497,7 @@ would be missing. Each arm's config names only the transform applied to the node
 one stored in that config's default retrieval `--data`, so run `runner --retrieval` under it
 first. The shortlist and node vectors are `BASE`'s in every arm, so an arm must match `BASE`
 on `embedding_model` and `representation`. Node vectors are of the original code, so `BASE`
-must use `representation = "original"` and a model that gives node vectors (not Voyage).
+must use `representation = "original"` and a model that gives node vectors (not a hosted one).
 Every input (a `BASE` alignment cannot run on or with alignment on, an arm that does not
 match, two arms of one name, a τ or gap penalty `Config` refuses, a dataset's target, two
 datasets of one name and version, a missing transform) is checked before the first
