@@ -345,7 +345,7 @@ def check_arms(base: Config, arms: Iterable[tuple[str, Config]]) -> None:
     vectors would not be `base`'s: the vectors always come from `base`'s embedder, and an arm
     supplies only its stored transform. Node vectors are of the original code, so a transform
     fitted under another representation does not fit them (`both` is twice as wide;
-    `normalised` is fitted on other code), and Voyage gives none."""
+    `normalised` is fitted on other code), and a hosted model gives none."""
     replace(base, alignment_enabled=True)  # `ConfigError` for a model with no node vectors
     if base.representation is not Representation.ORIGINAL:
         raise ValueError(

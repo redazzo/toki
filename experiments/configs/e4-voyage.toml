@@ -1,7 +1,8 @@
 # e4-voyage: the E4 arm for voyage-code-3 (D8, D25). Equal to v0-cli except for the embedding
 # model: the judge on the `claude` CLI and a time budget no case fails open on. Keys not set
 # here take `Config`'s defaults, which equal config/v0.toml.
-# Sends the target's code to Voyage AI, the service it names (ADR-0034). Needs VOYAGE_API_KEY.
+# Sent the target's code to Voyage AI, and needed VOYAGE_API_KEY. The package no longer knows
+# Voyage by name (ADR-0046): this arm runs only at the tag v0.11.0.
 
 version = "e4-voyage"
 embedding_model = "voyage-code-3"

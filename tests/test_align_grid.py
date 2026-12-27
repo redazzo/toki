@@ -13,7 +13,7 @@ from test_pipeline import CONFIG, World
 from experiments import align_bootstrap, align_grid, runner
 from experiments.align_grid import Scored
 from toki import pipeline
-from toki.model import VOYAGE_MODEL, ConfigError, LineRange, Pair, Representation, Scores, Unit
+from toki.model import ConfigError, LineRange, Pair, Representation, Scores, Unit
 from toki.stages.align import align
 from toki.stages.merge_emit import merge_emit
 
@@ -197,7 +197,7 @@ def test_an_arm_on_another_model_or_representation_is_refused() -> None:
 def test_a_base_alignment_cannot_run_on_is_refused() -> None:
     for base, why in (
         (
-            replace(CONFIG, embedding_model=VOYAGE_MODEL),
+            replace(CONFIG, embedding_url="https://api.example.com/v1/embeddings"),
             "is a hosted one; set alignment_enabled = false",
         ),
         (replace(CONFIG, representation=Representation.BOTH), "representation is both"),

@@ -19,7 +19,10 @@ downloads, setup takes a few minutes.
   `.pyi` files.
 
 A GPU is optional: a local model uses CUDA if torch detects it, and runs on the CPU
-otherwise, much more slowly. Under
+otherwise. On a
+CPU the first index of a repository is slow (about 14 minutes for a 290-file repo on 4 cores
+in one measurement, and over an hour for one with long functions); checks after that take
+seconds. Under
 the default config, no source code ever leaves your machine
 ([Where your code goes](privacy.md)).
 

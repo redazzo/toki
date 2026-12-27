@@ -74,7 +74,7 @@ Note that indexes made on a GPU aren't reused on CPU machines—each makes its o
 ## Can I use a hosted embedding model?
 
 Yes. Name any service with OpenAI's embeddings API (OpenRouter, OpenAI, a local Ollama or
-LM Studio server) or Voyage AI in your repo's config, and toki embeds there instead of
+LM Studio server) in your repo's config, and toki embeds there instead of
 locally—handy on a machine without a GPU, or to try a larger code model. Your code then goes
 to that service, so toki names it on every run that sends code. Expect to tune the cut:
 `0.70` was measured for the local model only. See

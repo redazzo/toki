@@ -41,13 +41,18 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> CliRepo:
     return CliRepo(tmp_path, {"src/cart/total.ts": SUM_PRICES, ".toki/config.toml": HOSTED})
 
 
-def test_a_run_names_the_host_the_address_and_the_key_variable_voyage_and_loopback_too() -> None:
-    voyage = Config("t1", embedding_model="voyage-code-3")
+def test_a_run_names_the_host_the_address_and_the_key_variable_loopback_too() -> None:
+    keyed = Config(
+        "t1",
+        embedding_model="m",
+        embedding_url="https://api.example.com/v1/embeddings",
+        embedding_key_env="EXAMPLE_API_KEY",
+    )
     local = Config("t1", embedding_model="m", embedding_url="http://localhost:11434/v1/embeddings")
     assert commands.sending_to(Config("t1")) is None  # a local model sends nothing
-    said = commands.sending_to(voyage)
-    assert said is not None and said.startswith("sending code to api.voyageai.com (https://")
-    assert "the key in VOYAGE_API_KEY" in said
+    said = commands.sending_to(keyed)
+    assert said is not None and said.startswith("sending code to api.example.com (https://")
+    assert "the key in EXAMPLE_API_KEY" in said
     assert commands.sending_to(local) == (
         "sending code to localhost:11434 (http://localhost:11434/v1/embeddings, no key),"
         " to embed it"

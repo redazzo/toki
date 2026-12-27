@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-20
+updated: 2026-12-27
 owns: [configuration, config-fields, config-toml-format]
 ---
 
@@ -249,10 +249,10 @@ needs no second edit; a hint of another kind is a `ConfigError`.
 | `representation` | `"original"` | stage 3 `embed` (`Representation.texts`) | F5: the code embedded: `original`, `normalised`, or `both` side by side, scored as the mean of the two cosines (E1) |
 | `hash_min_nodes` | `0` | stages 2 `prepare` and 4 `search` | Hash proof ([ADR-0036](../decisions/0036-copies-are-proven-by-normalised-hash-and-search-has-no-statement-windows.md)): named nodes a run of 4 statements needs to be hashed and paired by hash, and a unit under F4's floor kept hash-only for such a run (not negative). `0` turns hash proof off; `v2` sets 30 |
 | `hash_max_pairs` | `3` | stage 4 `search` | Hash pairs made for one diff function, after one a bucket, largest run first (at least 1; the function can also be the match of other diff functions' pairs); ADR-0036's cap (decision 8), inert while `hash_min_nodes` is 0 |
-| `embedding_model` | `"microsoft/unixcoder-base"` | `pipeline` (builds the embedder, checks its `name`) | The embedding model (E4): a model in `hf_embedder.MODELS`; the model a hosted API calls it when `embedding_url` is set; or `voyage-code-3` with no `embedding_url`, for Voyage's API. A hosted model sends code to the service its config names, which every run names ([ADR-0034](../decisions/0034-code-goes-only-where-the-person-running-it-names.md), decisions 3 and 4; [below](#hosted-embedders)) and is refused with `alignment_enabled` |
-| `embedding_url` | `""` | `pipeline` (builds the hosted embedder) | The address of a hosted embedding API with OpenAI's `/embeddings` request shape, `https://` or `http://` ([below](#hosted-embedders)). Empty embeds locally, but for `voyage-code-3` |
+| `embedding_model` | `"microsoft/unixcoder-base"` | `pipeline` (builds the embedder, checks its `name`) | The embedding model (E4): a model in `hf_embedder.MODELS`; or the model a hosted API calls it when `embedding_url` is set. A hosted model sends code to the service its config names, which every run names ([ADR-0034](../decisions/0034-code-goes-only-where-the-person-running-it-names.md), decision 4; [ADR-0046](../decisions/0046-a-hosted-embedder-is-any-service-at-an-address-with-no-service-of-its-own.md), decision 1; [below](#hosted-embedders)) and is refused with `alignment_enabled` |
+| `embedding_url` | `""` | `pipeline` (builds the hosted embedder) | The address of a hosted embedding API with OpenAI's `/embeddings` request shape, `https://` or `http://` ([below](#hosted-embedders)). Empty embeds locally |
 | `embedding_key_env` | `""` | `pipeline` (the hosted embedder reads the key from it) | The environment variable holding the API's bearer key, never the key itself; empty sends no key (a local server). Refused without `embedding_url`; `toki status` reports it unset |
-| `embedding_max_tokens` | `0` | `pipeline` (the hosted embedder's limit and identity) | The most tokens one text sent to a hosted model may have, counted as UTF-8 bytes; stage 3 splits longer units. `0` takes the model's context from toki's table of known models, and a model not in it is a problem until this is set ([below](#hosted-embedders); [ADR-0040](../decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decision 2). Part of the embedder's identity. Refused with a local model and with `voyage-code-3`, whose limit its tokenizer sets |
+| `embedding_max_tokens` | `0` | `pipeline` (the hosted embedder's limit and identity) | The most tokens one text sent to a hosted model may have, counted as UTF-8 bytes; stage 3 splits longer units. `0` takes the model's context from toki's table of known models, and a model not in it is a problem until this is set ([below](#hosted-embedders); [ADR-0046](../decisions/0046-a-hosted-embedder-is-any-service-at-an-address-with-no-service-of-its-own.md), decision 3). Part of the embedder's identity. Refused with a local model |
 | `embedding_batch_texts` | `0` | `pipeline` (the hosted embedder's requests) | The most texts one request to a hosted model carries; `0` is 128. Not in the identity. Refused with a local model |
 | `embedding_batch_tokens` | `0` | `pipeline` (the hosted embedder's requests) | The most tokens one request to a hosted model carries; `0` is 100,000, or the token limit when that is larger. Refused under the token limit, and with a local model. Not in the identity |
 | `embedding_instruction` | `""` | `pipeline` (hands it to the Hugging Face embedder) | The task instruction put in front of every text embedded, the index's and the checked code's alike, in the model's format (`ModelSpec.instruction_format`; only Qwen3-Embedding has one, `Instruct: {task}\nQuery:`). Empty for none; `v4` sets it. It changes every vector, so the embedder's identity carries its hash and it is not an override a file that `extends` may set ([ADR-0040](../decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decision 1). Refused when only whitespace, with `alignment_enabled` and with a hosted model; the pipeline refuses an embedder handed to it whose identity does not carry it; `toki status` reports it, and `toki check` fails open, for a model with no format |
@@ -302,7 +302,7 @@ split before it is sent. The limit is `embedding_max_tokens` when the config set
 the model's context from toki's table of known models (the preferred models below, matched
 by the name after the last `/`); a model in neither is a problem that `toki status` names,
 and a check fails open saying to set `embedding_max_tokens`, rather than guess
-([ADR-0040](../decisions/0040-index-builds-the-vector-cache-and-the-embedder-identity.md), decision 2).
+([ADR-0046](../decisions/0046-a-hosted-embedder-is-any-service-at-an-address-with-no-service-of-its-own.md), decision 3).
 Nothing is truncated only while the limit is at most the model's real context, as its
 server counts it: set it from the model's card, and lower for a server that runs the model
 with a shorter context than the card's (a local server often does). `toki status` shows the
@@ -310,16 +310,15 @@ limit and where it came from. Requests carry at most `embedding_batch_texts` tex
 and `embedding_batch_tokens` tokens (100,000, or the limit when larger): lower them for a
 service whose per-request limits are smaller.
 
-The embedder's identity, which keys the index build, is the address's host (`voyage` at
-Voyage's address), the model and the limit (`openrouter.ai:qwen/qwen3-embedding-8b/max40960`), so a changed limit builds the
+The embedder's identity, which keys the index build, is the address's host, the model and
+the limit (`openrouter.ai:qwen/qwen3-embedding-8b/max40960`), so a changed limit builds the
 index again; the batch sizes change no vector and are not in it. toki does not notice a
 model a service changes under one name. The width of the vectors is the service's.
-`embedding_model = "voyage-code-3"` with no `embedding_url`, or with Voyage's own address in
-`embedding_url`, is Voyage's API, with `VOYAGE_API_KEY` (or `embedding_key_env`), Voyage's
-tokenizer and its 32k context, and refuses `embedding_max_tokens`; its identity is
-`voyage:voyage-code-3/1024`. Another model at Voyage's address gets Voyage's key variable,
-and its tokens are counted as bytes under its limit, like any service's. Alignment and
-`embedding_instruction` are refused with any hosted model.
+toki knows no service by name ([ADR-0046](../decisions/0046-a-hosted-embedder-is-any-service-at-an-address-with-no-service-of-its-own.md)): the address, the model and the key variable all come
+from the config, for every service. Up to the tag `v0.11.0`, `embedding_model =
+"voyage-code-3"` with no `embedding_url` named Voyage's API; it is now refused as an unknown local model, and a
+config for Voyage gives `embedding_url`, `embedding_key_env` and `embedding_max_tokens`
+like any other. Alignment and `embedding_instruction` are refused with any hosted model.
 
 An `http://` address sends the key in clear text, so it is refused with `embedding_key_env`
 set unless its host is this machine (`localhost`, or a loopback address such as `127.0.0.1`
@@ -347,7 +346,6 @@ set your own `embedding_threshold`.
 
 | Model (OpenRouter id) | Context | Why |
 |---|---|---|
-| voyage-code-4 (`mongodb/voyage-code-4`) | 32,000 | Voyage's code model, successor of voyage-code-3, which E4 planned but did not run (D26) |
 | Codestral Embed (`mistralai/codestral-embed-2505`) | 8,192 | Mistral's embedding model built for code retrieval |
 | Qwen3-Embedding-8B (`qwen/qwen3-embedding-8b`) | 40,960 | The large sibling of Qwen3-Embedding-0.6B, which E4 measured locally |
 | text-embedding-3-large (`openai/text-embedding-3-large`) | 8,191 | A general text model, as a fallback |

@@ -250,7 +250,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   `deliberate` and `emit_groups` (ADR-0037); `ports/` Protocols (`Parser`,
   `Embedder`, `VectorIndex`, `Repo`, `Store`); `adapters/` their implementations
   (tree-sitter parsers for TypeScript and Python, served as one `Parser` by
-  `multi_parser.py`, local Hugging Face embedders and any OpenAI-compatible embedding API (`openai_embedder.py`, Voyage among them), FAISS, git, sqlite
+  `multi_parser.py`, local Hugging Face embedders and any OpenAI-compatible embedding API (`openai_embedder.py`; it knows no service by name, ADR-0046), FAISS, git, sqlite
   store), plus six modules with no port: `tree_sitter_common.py` (the language-generic half of the tree-sitter parsers, TypeScript's
   and Python's: the walk, sub-block symbols, the token loop, units from byte offsets, char and
   line index, node counts), `files.py` (the CLI's config and output files, a repository's `.toki/config.toml` included, the section, the decision rules and the skills, and the files `toki setup` writes into a repository), `module_map.py` (stage 8's module map, read from the target
@@ -306,7 +306,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   (ADR-0034, decisions 2 and 6). The package sends code off the machine only through an embedder
   that does so: only the hosted embedder adapter calls an embedding API, and only the
   service a config names, from any target whose config names it, which `toki status` and
-  every run that sends code name (ADR-0034, decisions 3 and 4); with a local
+  every run that sends code name (ADR-0046, decision 1; ADR-0034, decision 4); with a local
   embedder nothing leaves (N5).
 - **Shared code:** `model/` for the types passed between stages, and beside them the pure
   helpers several stages need: line ranges (`model/ranges.py`), the normalised-code

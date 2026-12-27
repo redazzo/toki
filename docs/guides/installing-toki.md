@@ -34,8 +34,8 @@ steps.
   With a local model, making the first index then downloads its weights, about 1.2 GB for
   the shipped config `v6`, to the Hugging Face cache (`~/.cache/huggingface`). Later runs
   download nothing.
-- A GPU is optional: a local model runs on it when torch sees CUDA, else on the CPU, much
-  more slowly (the first index of a large repository can take over an hour).
+- A GPU is optional: a local model runs on it when torch sees CUDA, else on the CPU, where the
+  first index of a repository is much slower ([below](#what-a-local-model-costs-on-a-cpu)).
 - A TypeScript or Python repository to check. Only `.ts`, `.mts`, `.cts`, `.tsx`, `.py` and
   `.pyi` files are parsed.
 
@@ -110,8 +110,27 @@ transformers.
 After an install for a hosted model, a repository's `.toki/config.toml` must name the
 service ([hosted embedders](../reference/configuration.md#hosted-embedders)): the shipped
 configs name a local model, which `toki status` then reports as a problem with its fix.
-One hosted model needs the local install all the same: `voyage-code-3` named without an
-`embedding_url`, whose tokens toki counts with a tokenizer that transformers loads.
+
+#### What a local model costs on a CPU
+
+Without an NVIDIA card the script installs the CPU-only torch, and a local model embeds on
+the CPU. (Give `--cpu` only where there is no card to use: on a machine with one, that
+build still embeds on the CPU.) toki works the same, more slowly, and what is slow is the first index of a
+repository, which embeds all of its code. Measured once on 4 CPU cores with no GPU, under
+`v6` (2026-12-27; rough figures, not an experiment):
+
+| Repository | First index | A check once the index is made |
+|---|---|---|
+| hono (289 files, about 1,060 functions and blocks) | about 14 minutes | about 14 seconds |
+| toki (89 files, about 1,400 functions and blocks) | not finished after 69 minutes | not measured |
+
+On a GPU the same index of hono took 33 to 107 seconds
+([white paper](https://redazzo.github.io/toki/white-paper.html)). The first index is made
+once for a commit and then reused, and it runs outside the check's time budget, so a slow
+one delays the first check and does not make it fail. Long functions cost the most. Where
+that wait is too long, a config can name a
+[hosted embedding service](../reference/configuration.md#hosted-embedders), which sends
+the code to that service.
 
 ### 2. Put `toki` on the `PATH`
 
