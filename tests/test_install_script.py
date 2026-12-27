@@ -2,6 +2,7 @@
 
 import os
 import platform
+import pty
 import subprocess
 from pathlib import Path
 
@@ -87,6 +88,44 @@ def test_with_no_terminal_and_no_answer_it_installs_for_local_models_and_says_so
     result = _run(tools)
     assert "No terminal to ask on: installing for local models" in result.stdout
     assert "toki-check[local" in _command(result)
+
+
+def _answer_on_a_terminal(tools: Path, answer: str) -> str:
+    """What the script prints when it is piped to `sh`, as from curl, on a terminal where a
+    person types `answer`: its input is the pipe, so it must ask on the terminal itself."""
+    pid, terminal = pty.fork()
+    if pid == 0:
+        piped = f'cat "{SCRIPT}" | sh -s -- --dry-run'
+        os.execve("/bin/sh", ["sh", "-c", piped], {"PATH": f"{tools}:/usr/bin:/bin"})
+    os.write(terminal, f"{answer}\n".encode())
+    seen = b""
+    while True:
+        try:
+            chunk = os.read(terminal, 4096)
+        except OSError:  # the terminal closes when the script ends
+            break
+        if not chunk:
+            break
+        seen += chunk
+    os.waitpid(pid, 0)
+    os.close(terminal)
+    return seen.decode()
+
+
+@pytest.mark.parametrize(("answer", "requirement"), [("2", REMOTE), ("", "toki-check[local")])
+def test_on_a_terminal_it_asks_and_an_empty_answer_is_local(
+    tools: Path, answer: str, requirement: str
+) -> None:
+    seen = _answer_on_a_terminal(tools, answer)
+    assert "Choose 1 or 2 [1]:" in seen
+    assert requirement in seen.splitlines()[-1]
+
+
+def test_on_a_terminal_the_default_is_what_was_installed(tools: Path) -> None:
+    _install_a_toki(tools, None)
+    seen = _answer_on_a_terminal(tools, "")
+    assert "Choose 1 or 2 [2]:" in seen
+    assert REMOTE in seen.splitlines()[-1]
 
 
 def _install_a_toki(tools: Path, torch: str | None) -> None:

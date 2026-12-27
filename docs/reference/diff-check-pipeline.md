@@ -1423,8 +1423,9 @@ imported when the embedder is built, not when the module is, so a command that e
 nothing does not load them; building it in an install that lacks them raises
 `AdapterError`, whose message gives the install script's command that adds them. The weights
 download to the Hugging Face cache on first use. It runs on the GPU when torch sees CUDA,
-else on the CPU (`device` forces one). The lock holds torch's default Linux build, which
-bundles CUDA. Built with `show_bars` false, or without it while stderr is not a terminal
+else on the CPU (`device` forces one). The lock holds both of torch's Linux builds: the default, which
+bundles CUDA and which `uv sync` installs, and the CPU-only one of the `local-cpu` extra
+([ADR-0047](../decisions/0047-an-install-carries-only-what-its-machine-needs-chosen-by-an-install-script.md)). Built with `show_bars` false, or without it while stderr is not a terminal
 (as in a coding session, which captures stderr), it turns off transformers' and the Hub's
 progress bars (weight loading, downloads), and drops the Hub's warning when
 `HF_HUB_DISABLE_PROGRESS_BARS=0` keeps its bars on; otherwise the bars stay. `cli.py` sets

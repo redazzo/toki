@@ -71,7 +71,9 @@ proof (equal statement-run hashes pair a copy whatever its cosine;
 and was the configuration the commands ran by default before v6 (the
 [hash-proof record](./docs/records/2026/2026-12-03-hash-proof.md)). toki installs as a tool
 from its git repository (the
-[stand-alone record](./docs/records/2026/2026-12-05-toki-stand-alone.md)). Its command line
+[stand-alone record](./docs/records/2026/2026-12-05-toki-stand-alone.md)), through an
+install script that takes only what the machine needs
+([ADR-0047](./docs/decisions/0047-an-install-carries-only-what-its-machine-needs-chosen-by-an-install-script.md), proposed). Its command line
 is built for everyday use (the
 [CLI redesign record](./docs/records/2026/2026-12-06-cli-redesign/README.md);
 [ADR-0039](./docs/decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md),

@@ -93,7 +93,8 @@ card it sees. Run it with an option to change one: `--gpu` on a machine that gai
 The commands it runs, to run one by hand (where HTTPS to GitHub is blocked, give
 `git+ssh://git@github.com/redazzo/toki` instead). The script adds
 `--reinstall-package toki-check` to each, which fetches the branch again, so add it to
-upgrade an install (and `--reinstall-package torch` to change torch's build):
+upgrade an install (and `--reinstall-package torch` to change torch's build). The CPU extra works only
+through uv: pip ignores the index it names and installs torch's default build:
 
 ```bash
 # a local model, with an NVIDIA card (or off Linux)
@@ -213,7 +214,8 @@ Run the install script again (step 1), with the same answers. It fetches the mai
 again and builds the tool anew. (An install pinned to a tag moves when you name a newer tag
 in its place.) The plain command older versions of this guide gave,
 `uv tool install --reinstall git+https://github.com/redazzo/toki`, now installs toki
-without the local model's packages. The package version changes only at a release, so
+without the local model's packages, and so does `uv tool upgrade toki-check` on an install
+that command made. The package version changes only at a release, so
 `toki --version` may print the same number before and after; each saved run's `run.json`
 records the commit the tool was installed from (`toki_build`). A newer toki may refuse the
 store an older one made; follow [Upgrading toki](./upgrading-toki.md).

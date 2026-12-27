@@ -1855,7 +1855,7 @@ CUDA libraries in torch's default build are about 3 GB. Since 2026-12-27 they ar
 `local` extra, and the install script gives an installed tool only what its machine needs
 ([Install toki as a tool](./guides/installing-toki.md#1-install-the-tool)). A checkout and
 CI still carry the default build through `uv sync`, so both choices below stay open for
-them.
+them, and only for them.
 
 - **The five tests marked `models` in CI.** Each skips unless its model's pinned weights
   are already in the Hugging Face cache (`need_weights` in `tests/conftest.py`), so CI,
@@ -1863,21 +1863,43 @@ them.
   runs them (about 14 s). Running them in CI means downloading or caching about 2 GB of
   weights (an estimate). A third way is an opt-in environment variable. One side effect of
   the gate: a developer with torch but no weights no longer has them downloaded by a test.
-- **A CPU-only torch index.** Naming PyTorch's CPU index for Linux in `pyproject.toml` would
-  cut the install by roughly the CUDA libraries' size, and CI would gain most. A machine
-  with a GPU would then embed on the CPU unless the user installs the CUDA build, and a
-  `uv tool install` from git may not honour an index set in the project, so try it before
-  choosing. The [install guide](./guides/installing-toki.md) and the README's Setup give
-  the sizes and change with either choice.
+- **The CPU-only torch in CI.** `pyproject.toml` now names PyTorch's CPU index for torch
+  alone, behind the `local-cpu` extra, and a `uv tool install` from git honours it (run
+  2026-12-27: `torch 2.16.0+cpu`, about 1.1 GB). CI could take that extra in place of the
+  `models` group and save roughly the CUDA libraries' size; the two extras conflict, so
+  the `dev` group would have to stop including `models`.
 
-Tried 2026-12-27: the index named on the command line works with a git install
-(`uv tool install --index https://download.pytorch.org/whl/cpu git+…`), gives torch's CPU
-build and takes about 1.1 GB. The install script chooses it where it finds no NVIDIA
-card. On 4 CPU cores with no GPU the first index under `v6` (Qwen3-Embedding-0.6B)
+The install script chooses the CPU build where it finds no NVIDIA card. On 4 CPU cores with no GPU the first index under `v6` (Qwen3-Embedding-0.6B)
 took about 14 minutes on hono and had not finished toki after 69 minutes; UniXcoder and
 gte-modernbert indexed either in 2 to 5 minutes, but no cut is measured for them (under
 v6's cut they gave 20 and 22 findings on a hono change where Qwen gave 6). A config for
 machines with no GPU would need an experiment to choose a model and its cut.
+
+## After an install for a hosted model, `toki setup` still writes a local model's config
+
+- **Added:** 2026-12-27
+- **Trigger to act:** a person installs with `--remote` and their first `toki check` fails
+  open; or `toki setup` is next changed.
+
+`install.sh --remote` installs no torch or transformers
+([ADR-0047](./decisions/0047-an-install-carries-only-what-its-machine-needs-chosen-by-an-install-script.md)),
+but `toki setup` writes a `.toki/config.toml` that extends `v6`, which names a local model.
+`toki status`, which `toki setup` ends with, reports the missing packages with their fix,
+and the script's last lines say to name the service; a check run before that fails open. A
+fix would have `toki setup` see that the local model's packages are missing and ask for the
+service's address, model and key variable, or at least write the keys to fill in.
+
+## The install script is not run on a machine with a card, or on macOS
+
+- **Added:** 2026-12-27
+- **Trigger to act:** the first install on a machine with an NVIDIA card, or on macOS; or a
+  report that either went wrong.
+
+`install.sh` was run for real on Linux with no card: a hosted-only install, a local CPU
+install, and re-runs that keep or change an answer. Its tests cover each choice by
+`--dry-run`, and the question on a terminal. Not run: the path where `nvidia-smi` answers
+and torch's default build is installed and used on the card; and macOS, where the script
+takes the `local` extra, since torch has one build there.
 
 ## The index does not record the settings that shaped it
 
