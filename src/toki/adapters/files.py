@@ -1,8 +1,8 @@
 """The command line's own files: the versioned TOML config it reads (a file, one the package
-ships, or the repository's own `.toki/config.toml`), the three texts the package ships for a
-coding session (the section, the decision rules and the skill; ADR-0042, decision 1), the
+ships, or the repository's own `.toki/config.toml`), the four texts the package ships for a
+coding session (the section, the decision rules and two skills; ADR-0045, decision 1), the
 JSON it writes, and the files `toki setup` writes in a repository: its `.toki/config.toml`,
-the toki section of its `CLAUDE.md` or `AGENTS.md`, and the skill (ADR-0042, decision 6).
+the toki section of its `CLAUDE.md` or `AGENTS.md`, and the skills (ADR-0045, decision 4).
 
 Kept in `adapters/` because file I/O stays out of the rest of the package (CLAUDE.md,
 Boundaries). No port: only `cli.py`, `commands.py` and `adapters/home.py` (and `experiments/`,
@@ -40,10 +40,15 @@ _SUFFIX = ".toml"
 _INSTRUCTIONS = resources.files("toki") / "instructions.md"
 # The decision rules `toki check` prints after its findings (ADR-0042, decision 3).
 _DECISION_RULES = resources.files("toki") / "deciding.md"
-# The skill `toki setup` may write, and where it goes in a repository (ADR-0042, decisions
-# 5 and 6): toki's whole file, holding no decision rule.
-_SKILL = resources.files("toki") / "skill.md"
-SKILL_FILE = Path(".claude") / "skills" / "toki-check" / "SKILL.md"
+# The skills `toki setup` may write, by where each goes in a repository (ADR-0045, decisions
+# 1 and 4): each is toki's whole file, holding no decision rule.
+CHECK_SKILL_FILE = Path(".claude") / "skills" / "toki-check" / "SKILL.md"
+TOKI_SKILL_FILE = Path(".claude") / "skills" / "toki" / "SKILL.md"
+_SKILLS = {
+    CHECK_SKILL_FILE: resources.files("toki") / "skill.md",
+    TOKI_SKILL_FILE: resources.files("toki") / "toki_skill.md",
+}
+SKILL_FILES = tuple(_SKILLS)
 # A repository's own config, at its root, used when no `--config` is given (ADR-0039, d6).
 REPOSITORY_CONFIG = Path(".toki") / "config.toml"
 # The table of a repository's config that says what toki needs to know of the repository
@@ -248,9 +253,10 @@ def decision_rules_text() -> str:
     return _DECISION_RULES.read_text(encoding="utf-8")
 
 
-def skill_text() -> str:
-    """The skill the package ships, as `toki setup` writes it to `SKILL_FILE`."""
-    return _SKILL.read_text(encoding="utf-8")
+def skill_text(name: Path) -> str:
+    """The skill the package ships for `name`, one of `SKILL_FILES`, as `toki setup` writes it
+    there."""
+    return _SKILLS[name].read_text(encoding="utf-8")
 
 
 def has_instructions(text: str) -> bool:

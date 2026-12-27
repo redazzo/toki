@@ -74,8 +74,8 @@ toki setup
 ```
 
 It replaces the toki section of `CLAUDE.md` or `AGENTS.md` with the current one (or says the
-file already holds it), replaces the skill `.claude/skills/toki-check/SKILL.md` with the
-current one when the file is `CLAUDE.md` (`--no-skill` leaves it out), and keeps an existing
+file already holds it), writes the current skills, `toki-check` and
+`toki` in `.claude/skills/`, when the file is `CLAUDE.md` (`--no-skill` leaves them out), and keeps an existing
 `.toki/config.toml`. Review and commit the change yourself. The rules a session
 follows come with each check from the installed toki, so a change to them needs no
 `toki setup`.
@@ -103,6 +103,18 @@ Reinstall the old toki
 checkout, `git checkout <old commit>`, then `uv sync`). The store the new toki made has its
 schema, so the old one refuses it: delete it, as `toki status` says, and move back the files
 you moved aside in step 2. Checks run since the upgrade lose their events.
+
+## Across the second skill
+
+On 2026-12-27, after 0.11.0, `toki setup` gained a second skill, `toki`, for every command but
+the check ([ADR-0045](../decisions/0045-setup-may-write-a-second-skill-for-the-rest-of-toki.md)).
+Coming from a toki before it:
+
+- **Run `toki setup` in each repository** whose section is in `CLAUDE.md` (step 3), to get
+  it. Nothing else changes until then.
+- **A skill of your own at `.claude/skills/toki/SKILL.md`** is replaced by `toki setup --yes`;
+  without `--yes` it asks first. Rename yours before you run it.
+- **`toki setup --json` lists both skills**, in `files` or `left_out`.
 
 ## Across the end of the user's review
 

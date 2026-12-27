@@ -704,6 +704,48 @@ Whether another agent runs the check unprompted, waits for a background check, a
 and lists every finding is unknown. A check like that one, on the same six public cases
 with the other agent's own command line, would show it.
 
+## Whether sessions open the `toki` skill, and sweep better with it, is not measured
+
+- **Added:** 2026-12-27
+- **Trigger to act:** a session asked for a sweep in a repository that has the skill does not
+  open it, or skips one of its steps; or the skill's text is next reworded.
+
+[ADR-0045](./decisions/0045-setup-may-write-a-second-skill-for-the-rest-of-toki.md) added a
+skill for the commands other than the check. One agent told to follow it swept `experiments/` of
+this repository and found a real drifted copy, 12th of 17 groups; its notes reworded the
+sweep's steps. That shows the steps can be followed, not that a session opens the skill by
+itself, and no trial has compared sessions with and without it. A check like the
+[working check of the printed rules](../experiments/logs/2026-12-20-phase1-rules-working-check.md)
+would show it: headless sessions in clones of public repositories, asked in plain words to
+find copied code, some with the skill and some without, counting which ran `toki sweep`, read
+past the first groups and decided them by the printed rules. It should also ask for a plain
+code change, to see that `toki-check` is still the skill opened before the commit.
+
+## `toki sweep` looks at nothing when the config names no source folder
+
+- **Added:** 2026-12-27
+- **Trigger to act:** a sweep of a repository with a flat layout, or a change to what a sweep
+  has in scope.
+
+`toki setup` writes `source_roots = []` where it finds none of the usual source folders. A
+check then covers every file, and `toki status` names no problem, but a sweep has nothing in
+scope (`in_scope` in `stages/group.py`): it exits 0 with `no group of copies to look at` as
+its first line, and only stderr says that no function or block was swept. Either no folder
+named means every file, as for a check, or the first line says that nothing was swept, as
+when the commit holds no code. The `toki` skill warns of it. Found in PR #110's review.
+
+## `instruction_check.py` ends in a traceback where `v4_cut.py` says what is wrong
+
+- **Added:** 2026-12-27
+- **Trigger to act:** either script is changed or run again.
+
+`main` in `experiments/instruction_check.py` and in `experiments/v4_cut.py` each list the
+errors that end a run in one line instead of a traceback. Commit ec96589 added `KeyError` to
+`v4_cut.py` only, so `instruction_check.py score`, given a capture file whose `dataset` has no
+`name`, prints a traceback. Name the errors once in `instruction_check.py`, `KeyError`
+included, and use that in both: `v4_cut.py` imports from it already. Found by a sweep of
+`experiments/` made to try the `toki` skill.
+
 ## `toki setup` offers no skill when the section is in `AGENTS.md`
 
 - **Added:** 2026-12-20
@@ -711,14 +753,14 @@ with the other agent's own command line, would show it.
   `CLAUDE.md` importing it, say) asks for the skill, or reports Claude sessions there that
   skip the check.
 
-[ADR-0042](./decisions/0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md),
-decision 6, offers the skill only when the instruction file is `CLAUDE.md`. A repository
+[ADR-0045](./decisions/0045-setup-may-write-a-second-skill-for-the-rest-of-toki.md),
+decision 4, offers the skills only when the instruction file is `CLAUDE.md`. A repository
 that keeps the section in `AGENTS.md` and has `CLAUDE.md` hold `@AGENTS.md` runs Claude
 Code sessions that could use the skill, but `toki setup` offers none and has no option to
 ask for it. PR #101's review found this; the section alone still tells those sessions to
 run the check, and since 2026-12-20 the summary `toki setup` prints says the skill was not
 offered and why. A fix would be an option that asks for the skill whatever the instruction
-file, which changes decision 6 and so needs an ADR.
+file, which changes that decision and so needs an ADR.
 
 ## The sweep report does not roll up related groups
 
@@ -1768,12 +1810,12 @@ in the saved run, no ADR.
 ## `toki status` does not say when a repository's toki section or skill is out of date
 
 - **Added:** 2026-12-12 (two entries merged, and the skill added, 2026-12-20)
-- **Trigger to act:** a release that changes `src/toki/instructions.md` or
-  `src/toki/skill.md`, or a session in a set-up repository meets a line its section does not
+- **Trigger to act:** a release that changes `src/toki/instructions.md`,
+  `src/toki/skill.md` or `src/toki/toki_skill.md`, or a session in a set-up repository meets a line its section does not
   explain.
 
 `toki setup` writes the section into a repository's `CLAUDE.md` or `AGENTS.md`, and with
-`CLAUDE.md` the skill `.claude/skills/toki-check/SKILL.md`; only a later `toki setup`
+`CLAUDE.md` the skills `toki-check` and `toki` in `.claude/skills/`; only a later `toki setup`
 updates them. `toki status` reads neither, so a repository whose copy differs from the
 installed toki's text is not told to run `toki setup` again (PR #82 added the `company:`
 line to the then long section; a repository set up before kept the old words). Since
@@ -1782,7 +1824,7 @@ the decision rules come from the installed toki with each check, so a stale copy
 one, and the release after 0.8.0 is the first whose section and skill a repository set up
 before lacks: a repository with the old long section reads the rules twice until then. Add a
 status item that reads the section (`files.with_instructions` already finds it) and the
-skill, and names the fix when either differs. Until then, a release that changes either text
+skills, and names the fix when either differs. Until then, a release that changes either text
 says in its notes to re-run `toki setup`. Found in PR #82's review.
 
 ## A base with no indexable function is not checked at all
@@ -2092,21 +2134,21 @@ report from a caller that reads only `status`.
 
 ## The section and skill a repository holds carry no version
 
-- **Added:** 2026-12-05 (updated 2026-12-20)
-- **Trigger to act:** the text `src/toki/instructions.md` or `src/toki/skill.md` holds
-  changes after a repository has taken it.
+- **Added:** 2026-12-05 (updated 2026-12-27)
+- **Trigger to act:** the text `src/toki/instructions.md`, `src/toki/skill.md` or
+  `src/toki/toki_skill.md` holds changes after a repository has taken it.
 
 `toki setup` (or `toki instructions >> CLAUDE.md`) leaves a copy of the section in the
-repository, and with `CLAUDE.md` the skill, and nothing in either shows which toki wrote it,
+repository, and with `CLAUDE.md` two skills, and nothing in any of them shows which toki wrote it,
 so a copy that has fallen behind the tool looks current: the command-line redesign left the
-trial repository's copy naming a command that is gone. `toki setup` replaces both when run
+trial repository's copy naming a command that is gone. `toki setup` replaces them when run
 again, but nothing says when to run it. A marker line in each text (a revision bumped when
 the text changes, or the version that wrote it) would show it; a `toki instructions --check
 FILE` could compare. Raised at the review of pull request #48. Since 2026-12-20 the decision
 rules, the part that changed most, are no longer copied: `toki check` prints them from the
 installed toki
 ([ADR-0042](./decisions/0042-the-decision-rules-come-from-the-tool-and-the-section-says-when-to-check.md)),
-so the copies left are the short section and the skill. The status item that would compare
+so the copies left are the short section and the skills. The status item that would compare
 them is [its own entry](#toki-status-does-not-say-when-a-repositorys-toki-section-or-skill-is-out-of-date).
 
 ### A stale toki section under another heading is left in place
