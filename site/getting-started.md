@@ -11,24 +11,35 @@ downloads, setup takes a few minutes.
 - **[uv](https://docs.astral.sh/uv/)** (`uv --version`). toki requires Python 3.12+, which uv
   handles automatically.
 - **git** (`git --version`). toki only runs inside a Git repository.
-- **Disk space and network access.** Installing downloads ~3 GB and uses ~5.5 GB on Linux
-  (torch's Linux build bundles CUDA). Your first check downloads ~1.2 GB of model weights
-  into `~/.cache/huggingface`.
+- **Disk space and network access.** The installer takes only what your machine needs: on
+  Linux ~5.5 GB to run the model on an NVIDIA card (torch's build for it bundles CUDA),
+  ~1.1 GB to run it on the CPU, or ~130 MB if you only use a hosted model. With a local
+  model, your first check downloads ~1.2 GB of model weights into `~/.cache/huggingface`.
 - **A TypeScript or Python repo.** toki parses `.ts`, `.mts`, `.cts`, `.tsx`, `.py`, and
   `.pyi` files.
 
-A GPU is optional: toki uses CUDA if torch detects it, and falls back to CPU otherwise. Under
+A GPU is optional: a local model uses CUDA if torch detects it, and runs on the CPU
+otherwise, much more slowly. Under
 the default config, no source code ever leaves your machine
 ([Where your code goes](privacy.md)).
 
 ## 1. Install
 
 ```bash
-uv tool install git+https://github.com/redazzo/toki
+curl -LsSf https://raw.githubusercontent.com/redazzo/toki/main/install.sh | sh
 ```
 
-When finished, you'll see `Installed 1 executable: toki`. To pin a specific release, append
-the tag: `git+https://github.com/redazzo/toki@v0.11.0`.
+The installer asks one question: should the embedding model run on this machine (the
+default: no code leaves it) or at a hosted service your config names? For a local model on
+Linux it then looks for an NVIDIA card, and installs the CPU-only torch when there is none.
+It prints the `uv tool install` command it runs.
+
+In CI or a coding session nobody can answer, so it keeps what an earlier install chose,
+or installs for a local model. To choose there, pass the answers: `… | sh -s -- --remote`,
+or `--local` with `--gpu` or `--cpu`. `--ref <tag>` pins a release after `v0.11.0`.
+
+When finished, you'll see `Installed 1 executable: toki`. If you installed for a hosted
+model, name the service in your repo's config ([Configuration](configuration.md)).
 
 If uv warns that its tool directory isn't on your `PATH`, run `uv tool update-shell` and open
 a new terminal. Verify the install with `toki --version` (e.g., `toki 0.11.0`).
@@ -133,8 +144,8 @@ Run `toki history` to see aggregated stats across saved runs. See
 ## Upgrade or uninstall
 
 ```bash
-uv tool install --reinstall git+https://github.com/redazzo/toki   # upgrade
-uv tool uninstall toki-check                                      # uninstall
+curl -LsSf https://raw.githubusercontent.com/redazzo/toki/main/install.sh | sh   # upgrade: run the installer again
+uv tool uninstall toki-check                                                     # uninstall
 ```
 
 The package was renamed `toki-check` after `v0.11.0` (the command is still `toki`). If the

@@ -40,8 +40,14 @@ What carries across an upgrade, and what does not:
 ### 1. Upgrade toki
 
 ```bash
-uv tool install --reinstall git+https://github.com/redazzo/toki
+curl -LsSf https://raw.githubusercontent.com/redazzo/toki/main/install.sh | sh
 ```
+
+Run the install script again, with the answers you gave it before
+([Install toki as a tool](./installing-toki.md#1-install-the-tool)). The plain
+`uv tool install --reinstall git+https://github.com/redazzo/toki` of earlier versions of
+this guide now installs toki without the local model's packages, and the next check fails
+with a message that names the script.
 
 If it ends with `error: Executable already exists: toki`, the toki you have was installed
 before its distribution was renamed `toki-check` (the command is still `toki`). Remove it

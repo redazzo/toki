@@ -39,11 +39,13 @@ The [site](https://redazzo.github.io/toki/) has the full guide, starting with
 ## Quick start
 
 It needs Linux or another POSIX system (not Windows), [uv](https://docs.astral.sh/uv/) and
-git. The install takes about 5.5 GB of disk on Linux, and the first check downloads about
-1.2 GB of model weights.
+git. The install script asks where the embedding model should run and looks for an NVIDIA
+card, then installs only what that needs: about 5.5 GB of disk on Linux for a local model
+with the card, about 1.1 GB without one, about 130 MB for a hosted model only. A local
+model's weights, about 1.2 GB, download on the first check.
 
 ```bash
-uv tool install git+https://github.com/redazzo/toki
+curl -LsSf https://raw.githubusercontent.com/redazzo/toki/main/install.sh | sh
 cd path/to/repo
 toki setup     # writes .toki/config.toml and the section that makes coding sessions run the check
 toki sweep     # the copies already there
@@ -68,12 +70,12 @@ Bug reports and pull requests are welcome: see [CONTRIBUTING.md](./CONTRIBUTING.
 
 ## Setup
 
-To use toki, install it as a tool; no checkout is needed. It takes one command and about 5.5 GB
-of disk on Linux. What a machine needs, the upgrade and the removal are in
-[docs/guides/installing-toki.md](./docs/guides/installing-toki.md):
+To use toki, install it as a tool; no checkout is needed. It takes one command. What a
+machine needs, the script's options for an install nobody answers, the upgrade and the
+removal are in [docs/guides/installing-toki.md](./docs/guides/installing-toki.md):
 
 ```bash
-uv tool install git+https://github.com/redazzo/toki
+curl -LsSf https://raw.githubusercontent.com/redazzo/toki/main/install.sh | sh
 ```
 
 To work on toki, use a checkout. It needs Python 3.12+, [uv](https://docs.astral.sh/uv/) and a POSIX system (not Windows), with
@@ -84,11 +86,9 @@ uv sync          # install dependencies into .venv
 scripts/check    # the one gate: lint, format, types, tests, docs
 ```
 
-The embedding model runs on torch and transformers. Both are core dependencies, so
-`uv sync` installs them: most of the 5.5 GB above, as torch's default Linux build bundles
-CUDA. (The
-`models` dependency group is empty and kept only so `uv sync --group models`, as older notes
-give it, still works.) The model weights download to the Hugging Face cache
+A local embedding model runs on torch and transformers, the package's `local` extra. In a
+checkout `uv sync` installs them, through the `models` dependency group that `dev` includes:
+most of about 5.5 GB on Linux, as torch's default Linux build bundles CUDA. The model weights download to the Hugging Face cache
 (`~/.cache/huggingface`) on first use; the GPU is used when torch sees CUDA. The tests
 marked `models` load a real model: each is skipped unless that model's weights are already
 in the cache, so a test run never downloads one.

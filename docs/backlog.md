@@ -1848,10 +1848,14 @@ a base whose only kept units are hash-only has nothing to index either (`build_i
   would have caught; or CI's install time, or the size of an install on a machine with no
   GPU, becomes a cost someone names.
 
-torch and transformers are core dependencies since the
+torch and transformers were core dependencies from the
 [stand-alone work](./records/2026/2026-12-05-toki-stand-alone.md), so every install and
-every CI run carries them: about 3 GB downloaded and 5.5 GB on disk on Linux, of which the
-CUDA libraries in torch's default build are about 3 GB. Two choices were left to the user.
+every CI run carried them: about 3 GB downloaded and 5.5 GB on disk on Linux, of which the
+CUDA libraries in torch's default build are about 3 GB. Since 2026-12-27 they are the
+`local` extra, and the install script gives an installed tool only what its machine needs
+([Install toki as a tool](./guides/installing-toki.md#1-install-the-tool)). A checkout and
+CI still carry the default build through `uv sync`, so both choices below stay open for
+them.
 
 - **The five tests marked `models` in CI.** Each skips unless its model's pinned weights
   are already in the Hugging Face cache (`need_weights` in `tests/conftest.py`), so CI,

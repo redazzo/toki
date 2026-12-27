@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.15'",
@@ -1960,11 +1960,15 @@ dependencies = [
     { name = "faiss-cpu" },
     { name = "numpy" },
     { name = "pyyaml" },
-    { name = "torch" },
-    { name = "transformers" },
     { name = "tree-sitter" },
     { name = "tree-sitter-python" },
     { name = "tree-sitter-typescript" },
+]
+
+[package.optional-dependencies]
+local = [
+    { name = "torch" },
+    { name = "transformers" },
 ]
 
 [package.dev-dependencies]
@@ -1974,10 +1978,14 @@ dev = [
     { name = "mypy" },
     { name = "pytest" },
     { name = "ruff" },
+    { name = "toki-check", extra = ["local"] },
     { name = "types-pyyaml" },
 ]
 docs = [
     { name = "mkdocs-material" },
+]
+models = [
+    { name = "toki-check", extra = ["local"] },
 ]
 
 [package.metadata]
@@ -1985,12 +1993,13 @@ requires-dist = [
     { name = "faiss-cpu", specifier = ">=1.16.0" },
     { name = "numpy", specifier = ">=2.3" },
     { name = "pyyaml", specifier = ">=6.0.4" },
-    { name = "torch", specifier = ">=2.15.0" },
-    { name = "transformers", specifier = ">=5.23.0" },
+    { name = "torch", marker = "extra == 'local'", specifier = ">=2.15.0" },
+    { name = "transformers", marker = "extra == 'local'", specifier = ">=5.23.0" },
     { name = "tree-sitter", specifier = ">=0.26.1" },
     { name = "tree-sitter-python", specifier = ">=0.25.0" },
     { name = "tree-sitter-typescript", specifier = ">=0.23.2" },
 ]
+provides-extras = ["local"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1999,10 +2008,11 @@ dev = [
     { name = "mypy", specifier = ">=1.18" },
     { name = "pytest", specifier = ">=8.4" },
     { name = "ruff", specifier = ">=0.14" },
+    { name = "toki-check", extras = ["local"] },
     { name = "types-pyyaml", specifier = ">=6.0.12.20261122" },
 ]
 docs = [{ name = "mkdocs-material", specifier = ">=9.8.2" }]
-models = []
+models = [{ name = "toki-check", extras = ["local"] }]
 
 [[package]]
 name = "torch"

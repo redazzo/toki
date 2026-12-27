@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-20
+updated: 2026-12-27
 ---
 
 # Add an adapter or an embedding model
@@ -57,8 +57,9 @@ The Hugging Face embedder takes any model with a `ModelSpec` in `MODELS`
    and a function that builds it to `LANGUAGES` in `src/toki/adapters/multi_parser.py`,
    which `make_parser` serves, and to the test that holds `LANGUAGES` equal to each parser's
    `supports`.
-3. **Add its dependency** to `pyproject.toml`. Every dependency is a core one, a model
-   runtime included (torch and transformers are); tests that load a real model are marked
+3. **Add its dependency** to `pyproject.toml`. A dependency is a core one, but a local
+   model's runtime, which goes in the `local` extra beside torch and transformers, so an
+   install for hosted models stays small; tests that load a real model are marked
    `models` and skip unless its weights are already in the Hugging Face cache, so
    `scripts/check` never downloads one.
    If the module's top-level package is an I/O or ML package not yet listed, add it to the

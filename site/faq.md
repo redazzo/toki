@@ -66,7 +66,9 @@ whole codebase again.
 
 ## Do I need a GPU?
 
-No. toki uses CUDA automatically if torch detects a GPU, and falls back to CPU otherwise.
+No. The installer looks for an NVIDIA card and installs the CPU-only torch when there is
+none; toki then runs a local model on the CPU, much more slowly. With a hosted model, the
+install carries no torch at all.
 Note that indexes made on a GPU aren't reused on CPU machines—each makes its own.
 
 ## Can I use a hosted embedding model?
