@@ -128,15 +128,19 @@ def test_on_a_terminal_the_default_is_what_was_installed(tools: Path) -> None:
     assert REMOTE in seen.splitlines()[-1]
 
 
-def _install_a_toki(tools: Path, extra: str | None, *, finished: bool = True) -> None:
+def _install_a_toki(
+    tools: Path, extra: str | None, *, finished: bool = True, rev: str = ""
+) -> None:
     """Makes `uv tool dir` name a tool directory that holds a toki installed with `extra`
-    (or with none, as the plain command installs it), with uv's receipt when `finished`."""
+    (or with none, as the plain command installs it), with uv's receipt when `finished`,
+    pinned to `rev` as uv writes it."""
     folder = tools / "tools" / "toki-check"
     folder.mkdir(parents=True)
     extras = f' extras = ["{extra}"],' if extra else ""
+    git = "https://github.com/redazzo/toki" + (f"?rev={rev}" if rev else "")
     if finished:
         (folder / "uv-receipt.toml").write_text(
-            f'[tool]\nrequirements = [{{ name = "toki-check",{extras} git = "x" }}]\n'
+            f'[tool]\nrequirements = [{{ name = "toki-check",{extras} git = "{git}" }}]\n'
         )
     _stub(tools, "uv", f"echo {tools / 'tools'}")
 
@@ -187,6 +191,17 @@ def test_the_environment_answers_and_an_option_wins_over_it(tools: Path) -> None
     assert REMOTE in _command(_run(tools, TOKI_MODELS="remote"))
     both = _run(tools, "--local", "--gpu", TOKI_MODELS="remote", TOKI_TORCH="cpu")
     assert LOCAL in _command(both)
+
+
+@pytest.mark.parametrize(("rev", "pin"), [("v0.12.0", "v0.12.0"), ("fix%2Fthing", "fix/thing")])
+def test_an_upgrade_keeps_the_pin_of_the_install_and_a_ref_moves_it(
+    tools: Path, rev: str, pin: str
+) -> None:
+    _install_a_toki(tools, "hosted", rev=rev)
+    kept = _run(tools)
+    assert f"Keeping the toki here on {pin}" in kept.stdout
+    assert _command(kept).endswith(f"{REMOTE}@{pin}")
+    assert _command(_run(tools, "--ref", "main")).endswith(f"{REMOTE}@main")
 
 
 def test_a_ref_is_installed_in_place_of_the_main_branch(tools: Path) -> None:

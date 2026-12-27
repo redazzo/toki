@@ -82,12 +82,12 @@ curl -LsSf https://raw.githubusercontent.com/redazzo/toki/main/install.sh | sh -
 |---|---|---|
 | `--local`, `--remote` | `TOKI_MODELS=local` or `remote` | Where the model runs |
 | `--gpu`, `--cpu` | `TOKI_TORCH=gpu` or `cpu` | Which torch, in place of the look for a card |
-| `--ref REF` | | A tag, branch or commit in place of the main branch |
+| `--ref REF` | | A tag, branch or commit in place of the main branch; without it, a toki pinned by an earlier `--ref` stays on its pin, and `--ref main` leaves the pin |
 | `--dry-run` | | Print the command and run nothing |
 
 An option wins over its variable. Run again with no option, the script upgrades toki and
 keeps both answers of the install it finds: where the model runs, and which torch, whatever
-card it sees. It reads them from the extra in the receipt uv wrote, so a toki installed
+card it sees, and the tag a `--ref` pinned it to. It reads them from the extra in the receipt uv wrote, so a toki installed
 with no extra (the plain command of older guides), or one whose install was cut off, has no
 answers to keep and is installed for a local model. Run it with an option to change one: `--gpu` on a machine that gains a card,
 `--local` to move from a hosted model to a local one.
@@ -212,9 +212,9 @@ the rules follow that line), under the home (`~/.local/share/toki` by default).
 
 ## Upgrade it
 
-Run the install script again (step 1), with the same answers. It fetches the main branch
-again and builds the tool anew. (An install pinned to a tag moves when you name a newer tag
-in its place.) The plain command older versions of this guide gave,
+Run the install script again (step 1); with no option it keeps the earlier answers. It
+fetches the main branch again and builds the tool anew. (An install pinned to a tag stays
+on it, and moves when you name a newer tag with `--ref`.) The plain command older versions of this guide gave,
 `uv tool install --reinstall git+https://github.com/redazzo/toki`, now installs toki
 without the local model's packages, and so does `uv tool upgrade toki-check` on an install
 that command made. The package version changes only at a release, so

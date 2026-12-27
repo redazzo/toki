@@ -46,8 +46,8 @@ person running toki has named.
 4. **With no answer, the default is local.** Nothing then leaves the machine (N5). A
    hosted model is installed for only when a person or a caller says so.
 5. **An upgrade keeps the earlier answers.** Run again with no option, the script keeps
-   what the installed toki was installed for: where the model runs, and which torch build,
-   whatever card it sees. It reads that from the extra in uv's receipt of a finished
+   what the installed toki was installed for: where the model runs, which torch build,
+   whatever card it sees, and the tag, branch or commit it is pinned to. It reads that from the extra in uv's receipt of a finished
    install, so a toki with no extra has no answer to keep, and decision 4 holds for it. An
    option changes either.
 6. **A checkout is not an install.** `uv sync` still brings the local model's packages,

@@ -19,7 +19,8 @@
 #   build. Off Linux, torch has one build and the option is ignored.
 #
 # --ref REF installs a tag, branch or commit in place of the main branch (not v0.11.0 or an
-# older tag, whose package had another name: the install guide has their command). --dry-run prints
+# older tag, whose package had another name: the install guide has their command); without
+# it, a toki pinned by an earlier --ref stays on that pin. --dry-run prints
 # the command and runs nothing. TOKI_MODELS (local or remote) and TOKI_TORCH (gpu or cpu)
 # give the same answers as the options, which win over them.
 #
@@ -89,15 +90,24 @@ can_ask() {
 # one: `local gpu`, `local cpu` or `remote`, by the extra in the receipt uv wrote when the
 # install finished. Nothing when there is no finished toki, or one installed with no extra
 # (the plain command of older guides): nobody chose a hosted model there.
-installed_for() {
-    receipt=$(uv tool dir 2>/dev/null) || return 0
+receipt_of_toki() {
+    receipt=$(uv tool dir 2>/dev/null) || return 1
     receipt=$receipt/toki-check/uv-receipt.toml
-    [ -f "$receipt" ] || return 0
+    [ -f "$receipt" ]
+}
+installed_for() {
+    receipt_of_toki || return 0
     case "$(grep extras "$receipt")" in
         *'"local-cpu"'*) echo "local cpu" ;;
         *'"local"'*) echo "local gpu" ;;
         *'"hosted"'*) echo remote ;;
     esac
+}
+# The tag, branch or commit the toki here is pinned to, from the same receipt (`?rev=` on
+# its git address, a `/` written `%2F`), or nothing.
+installed_ref() {
+    receipt_of_toki || return 0
+    sed -n 's/.*git = "[^"]*?rev=\([^"&]*\).*/\1/p' "$receipt" | sed 's|%2F|/|g'
 }
 installed=$(installed_for)
 before=${installed%% *}
@@ -151,6 +161,10 @@ if [ "$models" = local ] && [ "$(uname -s)" = Linux ]; then
     [ "$torch" = cpu ] && extra=local-cpu
 fi
 
+if [ -z "$ref" ]; then
+    ref=$(installed_ref)
+    [ -n "$ref" ] && echo "Keeping the toki here on $ref, which it is pinned to (--ref main leaves the pin)."
+fi
 source="git+$REPO${ref:+@$ref}"
 if [ "$models" = local ]; then
     requirement="toki-check[$extra] @ $source"
