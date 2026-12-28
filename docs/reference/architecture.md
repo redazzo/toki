@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-27
+updated: 2026-12-28
 owns: [architecture, module-layout, layer-rules, io-boundary-check, composition-roots, code-egress, persisted-state]
 ---
 
@@ -67,7 +67,9 @@ hands the stages only `model/` values (`files.py` and `home.py` for `cli.py` and
 
 `src/toki/configs/` is package data, not a module: the shipped config files `v0.toml`
 (prototype defaults) to `v6.toml` (v5 without the judge's keys; the default of every command
-when the repository has no `.toki/config.toml` of its own). Older ones still load: their
+when the repository has no `.toki/config.toml` of its own), and `v6-cpu.toml` (v6 with a
+smaller embedding model; that default instead where toki is installed with the CPU-only
+torch, ADR-0048). Older ones still load: their
 judge keys are ignored with a warning (ADR-0035, decision 11). `adapters/files.py`
 reads them, and the repository's file
 ([configuration reference](./configuration.md#versions)). `src/toki/instructions.md` is

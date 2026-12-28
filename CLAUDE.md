@@ -99,6 +99,11 @@ repositories. `src/toki/configs/v6.toml` (v5 without the judge's keys, cut 0.70;
 [ADR-0035](./docs/decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), the
 [v6 cut](./experiments/logs/2026-12-14-phase1-v6-cut.md)) is the default of `check`, `sweep`
 and `setup`, and this repository runs toki on itself under it.
+`src/toki/configs/v6-cpu.toml` (v6 with gte-modernbert-base, no instruction, cut 0.75; the
+[CPU model cut](./experiments/logs/2026-12-27-phase1-cpu-model-cut.md) and its
+[real changes](./experiments/logs/2026-12-28-phase1-cpu-model-real-changes.md)) is the default
+in v6's place where toki is installed with torch's CPU-only build
+([ADR-0048](./docs/decisions/0048-a-machine-with-no-gpu-runs-a-smaller-model-under-a-config-of-its-own.md), proposed).
 The calling agent decides each finding and acts on it without asking the user, and reports
 what it changed or would change
 ([ADR-0044](./docs/decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)).

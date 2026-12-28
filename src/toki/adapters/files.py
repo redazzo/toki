@@ -17,7 +17,7 @@ import tempfile
 import tomllib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from importlib import resources
+from importlib import metadata, resources
 from pathlib import Path
 from typing import Any, Literal
 
@@ -162,6 +162,17 @@ def shipped_config_versions() -> list[str]:
         if entry.name.endswith(_SUFFIX)
     ]
     return sorted(names, key=lambda name: (len(name), name))
+
+
+def torch_is_cpu_only() -> bool:
+    """Whether the torch installed beside toki is PyTorch's CPU-only build for Linux, which
+    `install.sh` takes on a machine with no NVIDIA card (ADR-0047, decision 2): its version
+    ends in `+cpu`. False with no torch, and with any other build. Reads the installed
+    package's metadata and imports no torch."""
+    try:
+        return metadata.version("torch").endswith("+cpu")
+    except metadata.PackageNotFoundError:
+        return False
 
 
 def load_shipped_config(name: str) -> Config:

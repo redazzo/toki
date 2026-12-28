@@ -19,7 +19,8 @@ refused on either side (`_parse`). A command runs on the
 repository the current directory is in, or `-C`'s, and keeps its data under the one home
 (`home.repo_home_for`). CONFIG is the name of a config the package ships (`v2`) or the path of
 a TOML file; without `--config`, the repository's own `.toki/config.toml` is used when it has
-one, else the shipped `DEFAULT_CONFIG` (ADR-0039, decision 6). `toki` with no command
+one, else the shipped default (`default_config`; ADR-0039, decision 6; ADR-0048). `toki`
+with no command
 prints a start guide (`START_GUIDE`) and exits 0; of the global options it takes only
 `--json`.
 
@@ -83,6 +84,7 @@ from toki.adapters.files import (
     read_config,
     repository_config,
     repository_main,
+    torch_is_cpu_only,
     write_report,
 )
 from toki.adapters.home import HomeError, NoRepositoryError, StepError
@@ -105,6 +107,10 @@ if TYPE_CHECKING:
 # The shipped config a command runs under without `--config`: the current one, not `Config`'s
 # own defaults (v0, the prototype).
 DEFAULT_CONFIG = "v6"
+# The one an install with torch's CPU-only build runs under instead (ADR-0048): `v6` with a
+# smaller embedding model and its own cut.
+CPU_CONFIG = "v6-cpu"
+_DEFAULTS = f"{DEFAULT_CONFIG}, or {CPU_CONFIG} where toki is installed with the CPU-only torch"
 # The commands that report a bad config, or ignored judge keys, themselves: `check` among its
 # warnings, `status` in its config item; every other one is stopped by a bad config and warns
 # of ignored keys on stderr.
@@ -241,13 +247,20 @@ def _main_of(main: str | None, root: Path | None) -> str | None:
     return repository_main(root)
 
 
+def default_config() -> str:
+    """The shipped config a command runs under, and `toki setup` extends, when nothing names
+    one: `CPU_CONFIG` where the installed torch is the CPU-only build, else `DEFAULT_CONFIG`
+    (ADR-0048, decision 2)."""
+    return CPU_CONFIG if torch_is_cpu_only() else DEFAULT_CONFIG
+
+
 def _config_of(name: str | None, root: Path | None) -> LoadedConfig:
     """The one config (N4): `--config`'s (`name`), else the `.toki/config.toml` of the
-    repository at `root`, else the shipped `DEFAULT_CONFIG`."""
+    repository at `root`, else the shipped default (`default_config`)."""
     if name is not None:
         return read_config(name)
     found = None if root is None else repository_config(root)
-    return found or read_config(DEFAULT_CONFIG)
+    return found or read_config(default_config())
 
 
 def _run(
@@ -387,7 +400,7 @@ def _status(
 
 
 def _setup(args: argparse.Namespace, _: None) -> int:
-    extends = args.config or DEFAULT_CONFIG
+    extends = args.config or default_config()
     if not is_config_name(extends):
         message = (
             f"toki setup: --config names the file {extends}, but setup writes a"
@@ -1090,7 +1103,7 @@ def _global_options() -> dict[str, tuple[str, dict[str, Any]]]:
                 "type": _config,
                 "default": None,
                 "help": "a shipped config's name, or a TOML file's path (default: the"
-                f" repository's .toki/config.toml, else {DEFAULT_CONFIG})",
+                f" repository's .toki/config.toml, else {_DEFAULTS})",
             },
         ),
         "main": (
@@ -1233,7 +1246,7 @@ def _parser() -> _Parser:
         "write the repository's toki config and the toki section, asking before each",
         f"Set up this repository for toki: find its main branch and source folders, write"
         f" {REPOSITORY_CONFIG} (extending the shipped config --config names, default"
-        f" {DEFAULT_CONFIG}) unless it has one, and put the section that makes its coding"
+        f" {_DEFAULTS}) unless it has one, and put the section that makes its coding"
         f" sessions run `toki check` in {INSTRUCTION_FILES[0]} or {INSTRUCTION_FILES[1]},"
         " replacing a toki section already there. With CLAUDE.md it also writes two skills,"
         f" one that runs the check, {CHECK_SKILL_FILE}, and one for the other commands,"

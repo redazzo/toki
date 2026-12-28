@@ -60,6 +60,16 @@ def test_local_with_cpu_takes_the_extra_with_torchs_cpu_build(tools: Path) -> No
     )
 
 
+@linux
+def test_the_cpu_build_names_the_config_toki_then_uses_and_the_gpu_build_does_not(
+    tools: Path,
+) -> None:
+    said = "toki uses the config v6-cpu by default"
+    assert said in _run(tools, "--local", "--cpu").stdout
+    assert said not in _run(tools, "--local", "--gpu").stdout
+    assert said not in _run(tools, "--remote").stdout
+
+
 def test_local_with_gpu_takes_torchs_default_build(tools: Path) -> None:
     assert _command(_run(tools, "--local", "--gpu")) == (
         f"Running: {INSTALL} --reinstall-package torch {LOCAL}"

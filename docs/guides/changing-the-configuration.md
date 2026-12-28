@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-20
+updated: 2026-12-28
 ---
 
 # Change a setting: make a new config version
@@ -49,7 +49,8 @@ the service is sent. The rest of this guide is for a new shipped version.
 
 ### 1. Copy the version the change builds on
 
-The newest shipped version, `v6`, which is also the default.
+The newest shipped version, `v6`, which is also the default (`v6-cpu` where toki is installed with the CPU-only torch: `v6` with a smaller
+embedding model and its own cut).
 
 ```bash
 cp src/toki/configs/v6.toml src/toki/configs/v7.toml

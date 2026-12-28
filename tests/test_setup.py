@@ -66,6 +66,16 @@ def _terminal(monkeypatch: pytest.MonkeyPatch, *answers: str) -> io.StringIO:
     return err
 
 
+def test_with_the_cpu_only_torch_setup_extends_the_cpu_config_unless_one_is_named(
+    repo: Repo, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cli, "torch_is_cpu_only", lambda: True)
+    assert repo.setup() == 0
+    assert 'extends = "v6-cpu"' in capsys.readouterr().out
+    assert repo.setup("--config", "v6") == 0
+    assert 'extends = "v6"' in capsys.readouterr().out
+
+
 def test_with_no_terminal_and_no_yes_it_prints_what_it_would_write_and_writes_nothing(
     repo: Repo, capsys: pytest.CaptureFixture[str]
 ) -> None:

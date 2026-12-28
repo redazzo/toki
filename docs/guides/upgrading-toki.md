@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # Upgrade toki on a repository in use
@@ -257,7 +257,7 @@ On 2026-12-05 toki became a tool of its own
 
 - **The config files moved** from `config/vN.toml` into the package. Pass `--config vN`
   instead of a path to them, or leave `--config` out: the default is the repository's
-  `.toki/config.toml`, else the default shipped config (`v6` now). The experiment logs keep the old paths as they were run.
+  `.toki/config.toml`, else the default shipped config (`v6` now, or `v6-cpu` with the CPU-only torch). The experiment logs keep the old paths as they were run.
 - **`scripts/review.py` is gone.** Replace a repository's instruction that names it with
   `toki setup` (step 3).
 

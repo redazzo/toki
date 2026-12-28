@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-27
+updated: 2026-12-28
 owns: [diff-check-pipeline, data-model, ports, findings-schema, composition-root, cli, sweep]
 ---
 
@@ -787,7 +787,7 @@ directory, not from `-C`'s, as each one's help says for `-C`. It builds
 the one config (`cli._config_of`) from `--config` (a shipped config's name or a TOML file, see the
 [configuration reference](./configuration.md#the-toml-file)), else the repository's own
 `.toki/config.toml` ([its rules](./configuration.md#the-repositorys-own-config)), else the
-shipped `v6` (`cli.DEFAULT_CONFIG`), runs the command and prints what it gives. No command takes a data
+shipped `v6`, or `v6-cpu` where toki is installed with the CPU-only torch (`cli.default_config`; ADR-0048), runs the command and prints what it gives. No command takes a data
 directory or the repository as an argument: `index`, `check` and `sweep` use the
 repository's `data/` under the home (`home.repo_home_for`, below).
 
@@ -1139,7 +1139,7 @@ config and instructions only, never data, and never commits
 ([ADR-0045](../decisions/0045-setup-may-write-a-second-skill-for-the-rest-of-toki.md),
 decisions 4 and 5). It takes
 the global `-C PATH`, `--home`, `--main` and `--json`, `--config` naming the shipped config
-the file extends (default `v6`; a file's path is a bad command line, exit 2), `--yes`, `--instructions CLAUDE.md|AGENTS.md`, and `--no-skill`. `commands.setup_plan` finds the main branch (as
+the file extends (default `v6`, or `v6-cpu` with the CPU-only torch; a file's path is a bad command line, exit 2), `--yes`, `--instructions CLAUDE.md|AGENTS.md`, and `--no-skill`. `commands.setup_plan` finds the main branch (as
 `status` does; none found is reported with its `--main` fix; a `--main` that names no branch,
 in a repository git says has a commit and no `.toki/config.toml`, is a bad command line,
 exit 2 (`commands.NoBranchError`), refused by `commands.check_main` before any question, as it would be saved in the new
@@ -1962,7 +1962,7 @@ Checked against the code on 2026-11-21.
 | `src/toki/deciding.md` | The decision rules `toki check` prints after its findings and `toki instructions --decide` alone, package data: how to decide and record each finding |
 | `src/toki/skill.md` | The skill `toki setup` writes to `.claude/skills/toki-check/SKILL.md` with `CLAUDE.md`, package data: run `toki check` and follow the rules it prints; no decision rule |
 | `src/toki/toki_skill.md` | The skill `toki setup` writes to `.claude/skills/toki/SKILL.md` with `CLAUDE.md`, package data: the command for each request but the check, and the steps of a sweep; no decision rule |
-| `src/toki/configs/` | The shipped configs, package data: `v0.toml` (the prototype, every field spelled out; equal to `Config`'s defaults, a test checks it), `v1.toml` (phase 1), `v2.toml` (v1 with hash proof) to `v6.toml` (v5 without the judge's keys; what the commands run without `--config`) |
+| `src/toki/configs/` | The shipped configs, package data: `v0.toml` (the prototype, every field spelled out; equal to `Config`'s defaults, a test checks it), `v1.toml` (phase 1), `v2.toml` (v1 with hash proof) to `v6.toml` (v5 without the judge's keys; what the commands run without `--config`), and `v6-cpu.toml` (v6 with a smaller embedding model and its cut; what they run instead where toki is installed with the CPU-only torch, ADR-0048) |
 | `tests/fakes/` | An in-memory fake per port (on the test path as `fakes`); `toy_ts_units`, a line-based stand-in for the TypeScript parser (regex tokens, one statement node per line) |
 | `tests/fixtures/` | `GitFixture`, a throwaway git repository for tests, `CliRepo`, one with a home and config that the tests of the everyday commands run them in, and `use_another_repos_git_variables`, which sets git's hook variables to another repository (on the test path as `fixtures`) |
 | `tests/test_experiments.py` | The experiment harness (`experiments/README.md`): seed selection and the runner's scoring on a `GitFixture` with fakes; the partial-clone generator with the real TypeScript parser; POJ-104 loading and MAP@R on a tiny archive |

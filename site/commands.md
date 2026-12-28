@@ -43,7 +43,7 @@ answer it doesn't take is asked again, listing the answers it takes.
 
 With no terminal, or with `--json`, and no `--yes`, it asks no one and prints what it would
 write without modifying anything. `--config` names the shipped config the new file extends
-(`v6` by default), not a file path. It ends with a line for each file it didn't write and
+(`v6` by default, or `v6-cpu` where toki is installed with the CPU-only torch), not a file path. It ends with a line for each file it didn't write and
 why, the next step, and the checks of `toki status`. It never commits: commit
 `.toki/config.toml`, the section and the skills yourself, so every clone has them. Nothing
 needs adding to `.gitignore`, since toki keeps its indexes and runs outside the repo by
@@ -193,7 +193,7 @@ path given to `--config`, `--out` or `--home` is read from where you run toki, n
 |---|---|
 | `-C PATH` | Run in the repository at `PATH`. |
 | `--home DIR` | toki's home: the folder for indexes and saved runs. Default: `$TOKI_HOME`, then `$XDG_DATA_HOME/toki`, then `~/.local/share/toki`. |
-| `--config CONFIG` | A shipped config's name (`v6`) or path to a TOML file. Default: `.toki/config.toml`, then `v6`. |
+| `--config CONFIG` | A shipped config's name (`v6`) or path to a TOML file. Default: `.toki/config.toml`, then `v6` (`v6-cpu` with the CPU-only torch). |
 | `--main BRANCH` | The main branch. Default: `[repository].main` in `.toki/config.toml`, then `origin/HEAD`, then `main`, then `master`. |
 | `--wait SECONDS` | How many seconds to wait while another toki makes or prunes the index. Default: `2400` (40 minutes). |
 | `--json` | Output a single JSON document instead of text. |
