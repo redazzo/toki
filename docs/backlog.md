@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-27
+updated: 2026-12-28
 owns: [open-work-register]
 ---
 
@@ -1897,13 +1897,19 @@ gte-modernbert and 1.4 with UniXcoder on 4 cores, against 6.3 and 8.9 in two run
 `v6`'s Qwen3-Embedding-0.6B, timed the same way: about 3 to 4 times as fast for
 gte-modernbert, on timings that differ by 40% between runs of one job. The entry recommends gte-modernbert at 0.75 and ships nothing. Open:
 
-- **The user's choice** of model and cut (0.75, or 0.80 if Python noise matters more than
-  five hits).
+- **The user's choice** of model and cut (0.75; 0.80 lost real copies on real changes, see
+  below).
 - **A config that carries them**, citing the entry, and how it is chosen: by `install.sh`
   where it finds no NVIDIA card, by `toki setup`, or by the person. One config per kind of
   machine also bears on "Embedding dtype and device in `Config`".
-- **A trial on real changes.** The four sets are planted copies and the cut is tuned on
-  them; no real commit was checked and no caller decided a finding under either model.
+- **A trial with a caller.** The four sets are planted copies and the cut is tuned on them.
+  [On 24 real changes](../experiments/logs/2026-12-28-phase1-cpu-model-real-changes.md) of
+  the four trials' projects, gte-modernbert at 0.75 kept all 39 labelled copies `v6`'s
+  embedding showed, with 1.17 times its findings (2.6 times on toki's own changes, fewer on
+  hono, TanStack Query and redis-py); at 0.80 it lost 6 of the 39, three pieces of code. A
+  cut of 0.77 kept all 39 with fewer findings than `v6`, but it is read off those checks.
+  Still open: copies only the smaller model finds, the noise on toki, and a caller deciding
+  findings under it.
 
 ## A plain `uv sync` left torch unable to load
 

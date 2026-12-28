@@ -119,3 +119,109 @@ not for its merges; it is left at the default.
 
 The driver is `runs/2026-12-28-phase1-cpu-model-real-changes/driver/real_changes.py`, a
 one-off kept as it ran. Its clones, indexes and stores are outside this working tree.
+
+## Metrics
+
+Run on 2026-12-28, on 4 CPU cores with no GPU, float32. All 24 covered checks ran and none
+failed open. The 8 planted checks were refused by GitHub, as the probe found. Every one of
+the reference's 192 new units on the covered checks is a new unit in the capture, so the
+symbols and roots have not drifted. The output is in
+`runs/2026-12-28-phase1-cpu-model-real-changes/` (`gte-<project>.json`, `score.json`;
+`outputs.sha256` lists them).
+
+**One change to the driver after the head was committed** (`faf4d70`): its first run stopped
+at hono's second check, because the experiments' index holds one build and the driver put
+every base in one. Each check now has an index and store of its own. The first run's one
+finished check was deleted and run again. The rule and the scoring did not change.
+
+**The rule, pooled over the 24 checks** (reference: 703 findings, the sum of each check's
+median; 39 cosine-route labelled copies):
+
+| Cut | Findings | Against the reference | Cosine-route copies kept | Holds |
+|---|---|---|---|---|
+| 0.75 | 821 | 1.17 times | 39 of 39 | **yes** |
+| 0.80 | 352 | 0.50 times | 33 of 39 (85%) | **no** (under 90%) |
+
+The 6 proven copies are kept at every cut, as they should be.
+
+**Per project** (findings against the reference's; cosine-route copies kept):
+
+| Project | Reference | 0.70 | 0.75 | 0.77 | 0.80 | Copies at 0.75 | Copies at 0.80 |
+|---|---|---|---|---|---|---|---|
+| hono | 101 | 62 | 35 | 29 | 19 | 20 of 20 | 16 of 20 |
+| query | 48.5 | 57 | 46 | 36 | 31 | 1 of 1 | 1 of 1 |
+| redis-py | 420 | 544 | 391 | 302 | 191 | 17 of 17 | 15 of 17 |
+| toki | 133.5 | 654 | 349 | 226 | 111 | 1 of 1 | 1 of 1 |
+| Pooled | 703 | 1,317 | 821 | 593 | 352 | 39 of 39 | 33 of 39 |
+
+**The matched cut on real changes is 0.77**: 593 findings against 703, and all 39 copies.
+At 0.78 it keeps 35, at 0.79 and 0.80 33, at 0.85 31, at 0.90 30.
+
+**The copies lost at 0.80** are six labelled pairs, which I read as three pieces of code:
+`createResult` in hono's aws-lambda and lambda-edge handlers (four pairs, one for each
+combination of the two folder layouts the commits have; lost from 0.78), and two pairs of
+sub-blocks in redis-py's sync and async clients (lost from 0.79). None is lost at 0.75.
+
+**Where the extra findings are.** At 0.75 gte-modernbert shows fewer findings than the
+reference on the two TypeScript projects and on redis-py, and 2.6 times as many on toki (349
+against 133.5; 1.7 times at 0.77, fewer at 0.80). So the Python noise the CPU model cut
+entry saw on its toki dataset is on toki's real changes too, and is not seen on redis-py,
+the other Python project. I do not know why toki differs.
+
+**Three limits of the scoring, found by the design read after the runs** (the driver is
+kept as it ran; none changes whether a cut holds):
+
+- The driver calls a copy proven when every saved result of it *in the covered checks* was
+  proven, not every saved result, as the Question says. One toki pair differs (`GitRepo._git`
+  and `home.py`'s `_git_bytes`). By the Question's wording the cosine-route copies are 40,
+  kept 40 of 40 at 0.75 and 34 of 40 (85%) at 0.80 (the reviewer's count; the pair is kept
+  at every cut).
+- One of the 39 copies is two sub-blocks of one function (in redis-py's
+  `on_connect_check_health`), which the test passes on any finding inside that function.
+- The reference's median is over the saved runs that showed at least one finding; a run
+  that showed none is not in the saved file, so the median could be a little high. I have
+  not found whether any such run exists.
+
+**Pairs labelled not a copy.** Six are in the covered checks. By the same loose test (a
+finding on the same two functions) gte-modernbert shows 5 at 0.75 and 4 at 0.80. Two of
+the six are two sub-blocks of one function, which that test passes on any finding inside
+the function, so this figure says little.
+
+**Seconds, per check, on this machine** (timings here differ by up to 40% between runs of
+one job, as the CPU model cut entry found):
+
+| Project | Units indexed | First index, lowest to highest (median) | Check, highest |
+|---|---|---|---|
+| hono | 753 to 1,032 | 84 to 126 (104) | 7 |
+| query | 699 to 799 | 132 to 165 (145) | 3 |
+| toki | 519 to 684 | 57 to 94 (73) | 16 |
+| redis-py | 2,240 to 3,889 | 232 to 556 (451) | 47 |
+
+`score.json`'s `per_check` has each check's findings at 0.70, 0.75 and 0.80 beside the
+reference's.
+
+## Decision
+
+**On real changes gte-modernbert at 0.75 holds and at 0.80 does not**, by the rule above. So
+this entry supports the CPU model cut entry's recommendation of 0.75 over its alternative of
+0.80: 0.80 drops real copies here (3 pieces of code, 6 of 39 labelled pairs), which the
+planted sets did not show as clearly (250 of 259 hits against 255).
+
+The expectation was half wrong: 0.75 passed the findings bound, and it is toki, not
+redis-py, where gte-modernbert is noisy.
+
+What this does not show:
+
+- **Copies only gte-modernbert finds** cannot be counted: the labels are of pairs `v6`'s
+  embedding showed.
+- **0.77** is the cut read off these 24 checks, so it is tuned on them. It kept every
+  labelled copy with 16% fewer findings than the reference, and may be the better cut, but
+  the next cut up loses four. It needs changes it was not chosen on.
+- **The noise on toki**: at 0.75 a check of toki shows 2.6 times the reference's findings.
+  A person on a CPU machine with a repository like it would read many more.
+- The reference was made by older code on a GPU, with the judge between; the 39 copies are
+  from 24 checks, 20 of them hono's; the 8 planted checks, the snapshot runs and the
+  non-public trial are not covered; no caller decided a finding.
+
+No setting changes. The choice of model and cut is the user's (backlog, "A config for
+machines with no GPU").

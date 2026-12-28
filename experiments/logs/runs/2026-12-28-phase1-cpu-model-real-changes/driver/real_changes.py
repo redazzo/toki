@@ -228,9 +228,11 @@ def capture(project: str, work: Path, out: Path) -> None:
     embedder = pipeline.make_embedder(config_for(project, clone, reachable[0][0]))
     doc["embedder"] = embedder.identity
     repo, parser = pipeline.make_repo(clone), pipeline.make_parser()
-    index = pipeline.make_index(data)
-    with closing(pipeline.make_store(data)) as store:
-        for base, head in reachable:
+    for base, head in reachable:
+        # One index and store per check: the experiments' index holds one build
+        each = data / head[:10]
+        index = pipeline.make_index(each)
+        with closing(pipeline.make_store(each)) as store:
             config = config_for(project, clone, base)
             started = time.perf_counter()
             info = ensure_build(repo, base, config, index, store, embedder, parser)

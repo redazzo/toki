@@ -1,0 +1,3231 @@
+{
+  "entry": "experiments/logs/2026-12-28-phase1-cpu-model-real-changes.md",
+  "project": "query",
+  "cpus": 4,
+  "unreachable": [
+    [
+      "e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881",
+      "95d3fb2b0a63599b0ce198db616fbb762985af5b"
+    ],
+    [
+      "e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881",
+      "ab57b9a80ed78bca09dcee99a732966141461f7d"
+    ]
+  ],
+  "checks": [
+    {
+      "base": "0addcd2a9ae7371dbb7a860277b08ad4c2444975",
+      "head": "c20886163a3759725cceafb421e864e7d213ec26",
+      "source_roots": [
+        "packages/angular-query-experimental/src",
+        "packages/angular-query-persist-client/src",
+        "packages/eslint-plugin-query/src",
+        "packages/lit-query/src",
+        "packages/preact-query-devtools/src",
+        "packages/preact-query-persist-client/src",
+        "packages/preact-query/src",
+        "packages/query-async-storage-persister/src",
+        "packages/query-broadcast-client-experimental/src",
+        "packages/query-codemods/src",
+        "packages/query-core/src",
+        "packages/query-devtools/src",
+        "packages/query-persist-client-core/src",
+        "packages/query-sync-storage-persister/src",
+        "packages/query-test-utils/src",
+        "packages/react-query-devtools/src",
+        "packages/react-query-next-experimental/src",
+        "packages/react-query-persist-client/src",
+        "packages/react-query/src",
+        "packages/solid-query-devtools/src",
+        "packages/solid-query-persist-client/src",
+        "packages/solid-query/src",
+        "packages/svelte-query-devtools/src",
+        "packages/svelte-query-persist-client/src",
+        "packages/svelte-query/src",
+        "packages/vue-query-devtools/src",
+        "packages/vue-query/src"
+      ],
+      "index_seconds": 132.0,
+      "check_seconds": 0.9,
+      "index_units": 761,
+      "counts": {
+        "units_touched": 4,
+        "excluded": 3,
+        "units_checked": 1,
+        "pairs_searched": 1,
+        "pairs_kept": 1,
+        "findings": 1
+      },
+      "failure": null,
+      "pairs": 1,
+      "new_units": [
+        [
+          "packages/react-query/src/errorBoundaryUtils.ts",
+          "ensurePreventErrorBoundaryRetry",
+          "function"
+        ]
+      ],
+      "findings": {
+        "rows": [
+          [
+            [
+              "packages/react-query/src/errorBoundaryUtils.ts",
+              "ensurePreventErrorBoundaryRetry",
+              "function"
+            ],
+            [
+              "packages/preact-query/src/errorBoundaryUtils.ts",
+              "ensurePreventErrorBoundaryRetry",
+              "function"
+            ],
+            null,
+            true
+          ]
+        ],
+        "at": {
+          "0.60": [
+            0
+          ],
+          "0.61": [
+            0
+          ],
+          "0.62": [
+            0
+          ],
+          "0.63": [
+            0
+          ],
+          "0.64": [
+            0
+          ],
+          "0.65": [
+            0
+          ],
+          "0.66": [
+            0
+          ],
+          "0.67": [
+            0
+          ],
+          "0.68": [
+            0
+          ],
+          "0.69": [
+            0
+          ],
+          "0.70": [
+            0
+          ],
+          "0.71": [
+            0
+          ],
+          "0.72": [
+            0
+          ],
+          "0.73": [
+            0
+          ],
+          "0.74": [
+            0
+          ],
+          "0.75": [
+            0
+          ],
+          "0.76": [
+            0
+          ],
+          "0.77": [
+            0
+          ],
+          "0.78": [
+            0
+          ],
+          "0.79": [
+            0
+          ],
+          "0.80": [
+            0
+          ],
+          "0.81": [
+            0
+          ],
+          "0.82": [
+            0
+          ],
+          "0.83": [
+            0
+          ],
+          "0.84": [
+            0
+          ],
+          "0.85": [
+            0
+          ],
+          "0.86": [
+            0
+          ],
+          "0.87": [
+            0
+          ],
+          "0.88": [
+            0
+          ],
+          "0.89": [
+            0
+          ],
+          "0.90": [
+            0
+          ]
+        }
+      }
+    },
+    {
+      "base": "2bb82dfd23dc570b06e452c30b12ec0fd1ea7daf",
+      "head": "0992a9291469d02d677f10a4994b1af0fdb8ac74",
+      "source_roots": [
+        "packages/angular-query-experimental/src",
+        "packages/angular-query-persist-client/src",
+        "packages/eslint-plugin-query/src",
+        "packages/lit-query/src",
+        "packages/preact-query-devtools/src",
+        "packages/preact-query-persist-client/src",
+        "packages/preact-query/src",
+        "packages/query-async-storage-persister/src",
+        "packages/query-broadcast-client-experimental/src",
+        "packages/query-codemods/src",
+        "packages/query-core/src",
+        "packages/query-devtools/src",
+        "packages/query-persist-client-core/src",
+        "packages/query-sync-storage-persister/src",
+        "packages/query-test-utils/src",
+        "packages/react-query-devtools/src",
+        "packages/react-query-next-experimental/src",
+        "packages/react-query-persist-client/src",
+        "packages/react-query/src",
+        "packages/solid-query-devtools/src",
+        "packages/solid-query-persist-client/src",
+        "packages/solid-query/src",
+        "packages/svelte-query-devtools/src",
+        "packages/svelte-query-persist-client/src",
+        "packages/svelte-query/src",
+        "packages/vue-query-devtools/src",
+        "packages/vue-query/src"
+      ],
+      "index_seconds": 164.5,
+      "check_seconds": 1.1,
+      "index_units": 761,
+      "counts": {
+        "units_touched": 2,
+        "excluded": 6,
+        "units_checked": 2,
+        "pairs_searched": 19,
+        "pairs_kept": 19,
+        "findings": 19
+      },
+      "failure": null,
+      "pairs": 19,
+      "new_units": [
+        [
+          "packages/react-query-devtools/src/ReactQueryDevtools.tsx",
+          "ReactQueryDevtools",
+          "function"
+        ],
+        [
+          "packages/react-query-devtools/src/ReactQueryDevtoolsPanel.tsx",
+          "ReactQueryDevtoolsPanel",
+          "function"
+        ]
+      ],
+      "findings": {
+        "rows": [
+          [
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtools.tsx",
+              "ReactQueryDevtools",
+              "function"
+            ],
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtoolsPanel.tsx",
+              "ReactQueryDevtoolsPanel",
+              "function"
+            ],
+            0.9121646881103516,
+            false
+          ],
+          [
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtools.tsx",
+              "ReactQueryDevtools",
+              "function"
+            ],
+            [
+              "packages/preact-query-devtools/src/PreactQueryDevtools.tsx",
+              "PreactQueryDevtools",
+              "function"
+            ],
+            0.9022576212882996,
+            false
+          ],
+          [
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtools.tsx",
+              "ReactQueryDevtools",
+              "function"
+            ],
+            [
+              "packages/solid-query-devtools/src/devtools.tsx",
+              "SolidQueryDevtools",
+              "function"
+            ],
+            0.895767092704773,
+            false
+          ],
+          [
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtools.tsx",
+              "ReactQueryDevtools",
+              "function"
+            ],
+            [
+              "packages/preact-query-devtools/src/PreactQueryDevtoolsPanel.tsx",
+              "PreactQueryDevtoolsPanel",
+              "function"
+            ],
+            0.8425532579421997,
+            false
+          ],
+          [
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtools.tsx",
+              "ReactQueryDevtools",
+              "function"
+            ],
+            [
+              "packages/solid-query-devtools/src/devtoolsPanel.tsx",
+              "SolidQueryDevtoolsPanel",
+              "function"
+            ],
+            0.8403763771057129,
+            false
+          ],
+          [
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtools.tsx",
+              "ReactQueryDevtools",
+              "function"
+            ],
+            [
+              "packages/query-devtools/src/Devtools.tsx",
+              "Devtools",
+              "function"
+            ],
+            0.8018528819084167,
+            false
+          ],
+          [
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtools.tsx",
+              "ReactQueryDevtools",
+              "function"
+            ],
+            [
+              "packages/query-devtools/src/Devtools.tsx",
+              "ContentView",
+              "function"
+            ],
+            0.7483577728271484,
+            false
+          ],
+          [
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtools.tsx",
+              "ReactQueryDevtools",
+              "function"
+            ],
+            [
+              "packages/query-devtools/src/Devtools.tsx",
+              "QueryDetails",
+              "function"
+            ],
+            0.7433933615684509,
+            false
+          ],
+          [
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtools.tsx",
+              "ReactQueryDevtools",
+              "function"
+            ],
+            [
+              "packages/angular-query-experimental/src/devtools/with-devtools.ts",
+              "withDevtools.useFactory",
+              "function"
+            ],
+            0.7395529747009277,
+            false
+          ],
+          [
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtools.tsx",
+              "ReactQueryDevtools",
+              "function"
+            ],
+            [
+              "packages/query-devtools/src/Devtools.tsx",
+              "QueryRow",
+              "function"
+            ],
+            0.7012030482292175,
+            false
+          ],
+          [
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtoolsPanel.tsx",
+              "ReactQueryDevtoolsPanel",
+              "function"
+            ],
+            [
+              "packages/preact-query-devtools/src/PreactQueryDevtoolsPanel.tsx",
+              "PreactQueryDevtoolsPanel",
+              "function"
+            ],
+            0.9295546412467957,
+            false
+          ],
+          [
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtoolsPanel.tsx",
+              "ReactQueryDevtoolsPanel",
+              "function"
+            ],
+            [
+              "packages/solid-query-devtools/src/devtoolsPanel.tsx",
+              "SolidQueryDevtoolsPanel",
+              "function"
+            ],
+            0.9225575923919678,
+            false
+          ],
+          [
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtoolsPanel.tsx",
+              "ReactQueryDevtoolsPanel",
+              "function"
+            ],
+            [
+              "packages/query-devtools/src/Devtools.tsx",
+              "Devtools",
+              "function"
+            ],
+            0.8640565872192383,
+            false
+          ],
+          [
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtoolsPanel.tsx",
+              "ReactQueryDevtoolsPanel",
+              "function"
+            ],
+            [
+              "packages/preact-query-devtools/src/PreactQueryDevtools.tsx",
+              "PreactQueryDevtools",
+              "function"
+            ],
+            0.8322340846061707,
+            false
+          ],
+          [
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtoolsPanel.tsx",
+              "ReactQueryDevtoolsPanel",
+              "function"
+            ],
+            [
+              "packages/solid-query-devtools/src/devtools.tsx",
+              "SolidQueryDevtools",
+              "function"
+            ],
+            0.8291195034980774,
+            false
+          ],
+          [
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtoolsPanel.tsx",
+              "ReactQueryDevtoolsPanel",
+              "function"
+            ],
+            [
+              "packages/query-devtools/src/Devtools.tsx",
+              "DraggablePanel",
+              "function"
+            ],
+            0.8064261674880981,
+            false
+          ],
+          [
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtoolsPanel.tsx",
+              "ReactQueryDevtoolsPanel",
+              "function"
+            ],
+            [
+              "packages/query-devtools/src/Devtools.tsx",
+              "ContentView",
+              "function"
+            ],
+            0.7732291221618652,
+            false
+          ],
+          [
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtoolsPanel.tsx",
+              "ReactQueryDevtoolsPanel",
+              "function"
+            ],
+            [
+              "packages/query-devtools/src/TanstackQueryDevtoolsPanel.tsx",
+              "TanstackQueryDevtoolsPanel.constructor",
+              "function"
+            ],
+            0.7283087968826294,
+            false
+          ],
+          [
+            [
+              "packages/react-query-devtools/src/ReactQueryDevtoolsPanel.tsx",
+              "ReactQueryDevtoolsPanel",
+              "function"
+            ],
+            [
+              "packages/query-devtools/src/providers/DevtoolsStateProvider.tsx",
+              "DevtoolsStateProvider",
+              "function"
+            ],
+            0.7262105941772461,
+            false
+          ]
+        ],
+        "at": {
+          "0.60": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "0.61": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "0.62": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "0.63": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "0.64": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "0.65": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "0.66": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "0.67": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "0.68": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "0.69": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "0.70": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "0.71": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "0.72": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "0.73": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "0.74": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "0.75": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "0.76": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "0.77": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "0.78": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "0.79": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "0.80": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "0.81": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "0.82": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "0.83": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            10,
+            11,
+            12,
+            13
+          ],
+          "0.84": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            10,
+            11,
+            12
+          ],
+          "0.85": [
+            0,
+            1,
+            2,
+            10,
+            11,
+            12
+          ],
+          "0.86": [
+            0,
+            1,
+            2,
+            10,
+            11,
+            12
+          ],
+          "0.87": [
+            0,
+            1,
+            2,
+            10,
+            11
+          ],
+          "0.88": [
+            0,
+            1,
+            2,
+            10,
+            11
+          ],
+          "0.89": [
+            0,
+            1,
+            2,
+            10,
+            11
+          ],
+          "0.90": [
+            0,
+            1,
+            10,
+            11
+          ]
+        }
+      }
+    },
+    {
+      "base": "3f10705579e82ad59c24b3da87c3b3094d510a97",
+      "head": "ed20b6d7541c908033acfcad92b0cd112930d1c3",
+      "source_roots": [
+        "packages/angular-query-experimental/src",
+        "packages/angular-query-persist-client/src",
+        "packages/eslint-plugin-query/src",
+        "packages/lit-query/src",
+        "packages/preact-query-devtools/src",
+        "packages/preact-query-persist-client/src",
+        "packages/preact-query/src",
+        "packages/query-async-storage-persister/src",
+        "packages/query-broadcast-client-experimental/src",
+        "packages/query-codemods/src",
+        "packages/query-core/src",
+        "packages/query-devtools/src",
+        "packages/query-persist-client-core/src",
+        "packages/query-sync-storage-persister/src",
+        "packages/query-test-utils/src",
+        "packages/react-query-devtools/src",
+        "packages/react-query-next-experimental/src",
+        "packages/react-query-persist-client/src",
+        "packages/react-query/src",
+        "packages/solid-query-devtools/src",
+        "packages/solid-query-persist-client/src",
+        "packages/solid-query/src",
+        "packages/svelte-query-devtools/src",
+        "packages/svelte-query-persist-client/src",
+        "packages/svelte-query/src",
+        "packages/vue-query-devtools/src",
+        "packages/vue-query/src"
+      ],
+      "index_seconds": 136.8,
+      "check_seconds": 1.8,
+      "index_units": 699,
+      "counts": {
+        "units_touched": 2,
+        "excluded": 8,
+        "units_checked": 1,
+        "pairs_searched": 10,
+        "pairs_kept": 10,
+        "findings": 10
+      },
+      "failure": null,
+      "pairs": 10,
+      "new_units": [
+        [
+          "packages/react-query/src/useBaseQuery.ts",
+          "useBaseQuery",
+          "function"
+        ]
+      ],
+      "findings": {
+        "rows": [
+          [
+            [
+              "packages/react-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/preact-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            0.9963447451591492,
+            false
+          ],
+          [
+            [
+              "packages/react-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/vue-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            0.8924130201339722,
+            false
+          ],
+          [
+            [
+              "packages/react-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/svelte-query/src/createBaseQuery.svelte.ts",
+              "createBaseQuery",
+              "function"
+            ],
+            0.8304904103279114,
+            false
+          ],
+          [
+            [
+              "packages/react-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/solid-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            0.8304835557937622,
+            false
+          ],
+          [
+            [
+              "packages/react-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/angular-query-experimental/src/create-base-query.ts",
+              "createBaseQuery",
+              "function"
+            ],
+            0.8158067464828491,
+            false
+          ],
+          [
+            [
+              "packages/react-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/react-query/src/useQueries.ts",
+              "useQueries",
+              "function"
+            ],
+            0.8106969594955444,
+            false
+          ],
+          [
+            [
+              "packages/react-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/preact-query/src/useQueries.ts",
+              "useQueries",
+              "function"
+            ],
+            0.7790436744689941,
+            false
+          ],
+          [
+            [
+              "packages/react-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/query-core/src/queryClient.ts",
+              "QueryClient.defaultQueryOptions",
+              "function"
+            ],
+            0.7730776071548462,
+            false
+          ],
+          [
+            [
+              "packages/react-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/solid-query/src/useQueries.ts",
+              "useQueries",
+              "function"
+            ],
+            0.7634873390197754,
+            false
+          ],
+          [
+            [
+              "packages/react-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/vue-query/src/useQueries.ts",
+              "useQueries",
+              "function"
+            ],
+            0.7447401881217957,
+            false
+          ]
+        ],
+        "at": {
+          "0.60": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.61": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.62": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.63": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.64": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.65": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.66": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.67": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.68": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.69": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.70": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.71": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.72": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.73": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.74": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.75": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "0.76": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "0.77": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "0.78": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "0.79": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "0.80": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "0.81": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "0.82": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "0.83": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "0.84": [
+            0,
+            1
+          ],
+          "0.85": [
+            0,
+            1
+          ],
+          "0.86": [
+            0,
+            1
+          ],
+          "0.87": [
+            0,
+            1
+          ],
+          "0.88": [
+            0,
+            1
+          ],
+          "0.89": [
+            0,
+            1
+          ],
+          "0.90": [
+            0
+          ]
+        }
+      }
+    },
+    {
+      "base": "959f65e2dd32421bf2d0eb6b98b3afcb60727e13",
+      "head": "1f8d134ea3fa356072b40c69d5cd0227886b89bd",
+      "source_roots": [
+        "packages/angular-query-experimental/src",
+        "packages/angular-query-persist-client/src",
+        "packages/eslint-plugin-query/src",
+        "packages/lit-query/src",
+        "packages/preact-query-devtools/src",
+        "packages/preact-query-persist-client/src",
+        "packages/preact-query/src",
+        "packages/query-async-storage-persister/src",
+        "packages/query-broadcast-client-experimental/src",
+        "packages/query-codemods/src",
+        "packages/query-core/src",
+        "packages/query-devtools/src",
+        "packages/query-persist-client-core/src",
+        "packages/query-sync-storage-persister/src",
+        "packages/query-test-utils/src",
+        "packages/react-query-devtools/src",
+        "packages/react-query-next-experimental/src",
+        "packages/react-query-persist-client/src",
+        "packages/react-query/src",
+        "packages/solid-query-devtools/src",
+        "packages/solid-query-persist-client/src",
+        "packages/solid-query/src",
+        "packages/svelte-query-devtools/src",
+        "packages/svelte-query-persist-client/src",
+        "packages/svelte-query/src",
+        "packages/vue-query-devtools/src",
+        "packages/vue-query/src"
+      ],
+      "index_seconds": 149.6,
+      "check_seconds": 0.8,
+      "index_units": 761,
+      "counts": {
+        "units_touched": 75,
+        "excluded": 47,
+        "units_checked": 6,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "findings": 11
+      },
+      "failure": null,
+      "pairs": 20,
+      "new_units": [
+        [
+          "packages/preact-query/src/useMutationState.ts",
+          "createSnapshotFactory",
+          "function"
+        ],
+        [
+          "packages/preact-query/src/useMutationState.ts",
+          "createSnapshotFactory.if@1",
+          "block"
+        ],
+        [
+          "packages/react-query/src/useMutationState.ts",
+          "createSnapshotFactory.if@1",
+          "block"
+        ]
+      ],
+      "findings": {
+        "rows": [
+          [
+            [
+              "packages/preact-query/src/useMutationState.ts",
+              "createSnapshotFactory",
+              "function"
+            ],
+            [
+              "packages/react-query/src/useMutationState.ts",
+              "createSnapshotFactory",
+              "function"
+            ],
+            null,
+            true
+          ],
+          [
+            [
+              "packages/preact-query/src/useMutationState.ts",
+              "createSnapshotFactory.if@1",
+              "block"
+            ],
+            [
+              "packages/query-core/src/queriesObserver.ts",
+              "QueriesObserver.#combineResult.if@2",
+              "block"
+            ],
+            0.633417010307312,
+            false
+          ],
+          [
+            [
+              "packages/preact-query/src/useMutationState.ts",
+              "createSnapshotFactory.if@1",
+              "block"
+            ],
+            [
+              "packages/lit-query/src/createQueriesController.ts",
+              "QueriesController.syncClient.if@1",
+              "block"
+            ],
+            0.6312516331672668,
+            false
+          ],
+          [
+            [
+              "packages/preact-query/src/useMutationState.ts",
+              "createSnapshotFactory.if@1",
+              "block"
+            ],
+            [
+              "packages/query-core/src/queryObserver.ts",
+              "QueryObserver.createResult.if@5",
+              "block"
+            ],
+            0.6230108737945557,
+            false
+          ],
+          [
+            [
+              "packages/preact-query/src/useMutationState.ts",
+              "createSnapshotFactory.if@1",
+              "block"
+            ],
+            [
+              "packages/lit-query/src/createMutationController.ts",
+              "MutationController.syncClient.if@1",
+              "block"
+            ],
+            0.6229637861251831,
+            false
+          ],
+          [
+            [
+              "packages/preact-query/src/useMutationState.ts",
+              "createSnapshotFactory.if@1",
+              "block"
+            ],
+            [
+              "packages/angular-query-experimental/src/inject-is-mutating.ts",
+              "injectIsMutating.if@1",
+              "block"
+            ],
+            0.6137937307357788,
+            false
+          ],
+          [
+            [
+              "packages/react-query/src/useMutationState.ts",
+              "createSnapshotFactory.if@1",
+              "block"
+            ],
+            [
+              "packages/query-core/src/queriesObserver.ts",
+              "QueriesObserver.#combineResult.if@2",
+              "block"
+            ],
+            0.633417010307312,
+            false
+          ],
+          [
+            [
+              "packages/react-query/src/useMutationState.ts",
+              "createSnapshotFactory.if@1",
+              "block"
+            ],
+            [
+              "packages/lit-query/src/createQueriesController.ts",
+              "QueriesController.syncClient.if@1",
+              "block"
+            ],
+            0.6312516331672668,
+            false
+          ],
+          [
+            [
+              "packages/react-query/src/useMutationState.ts",
+              "createSnapshotFactory.if@1",
+              "block"
+            ],
+            [
+              "packages/query-core/src/queryObserver.ts",
+              "QueryObserver.createResult.if@5",
+              "block"
+            ],
+            0.6230108737945557,
+            false
+          ],
+          [
+            [
+              "packages/react-query/src/useMutationState.ts",
+              "createSnapshotFactory.if@1",
+              "block"
+            ],
+            [
+              "packages/lit-query/src/createMutationController.ts",
+              "MutationController.syncClient.if@1",
+              "block"
+            ],
+            0.6229637861251831,
+            false
+          ],
+          [
+            [
+              "packages/react-query/src/useMutationState.ts",
+              "createSnapshotFactory.if@1",
+              "block"
+            ],
+            [
+              "packages/angular-query-experimental/src/inject-is-mutating.ts",
+              "injectIsMutating.if@1",
+              "block"
+            ],
+            0.6137937307357788,
+            false
+          ]
+        ],
+        "at": {
+          "0.60": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "0.61": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "0.62": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.63": [
+            0,
+            1,
+            2,
+            6,
+            7
+          ],
+          "0.64": [
+            0
+          ],
+          "0.65": [
+            0
+          ],
+          "0.66": [
+            0
+          ],
+          "0.67": [
+            0
+          ],
+          "0.68": [
+            0
+          ],
+          "0.69": [
+            0
+          ],
+          "0.70": [
+            0
+          ],
+          "0.71": [
+            0
+          ],
+          "0.72": [
+            0
+          ],
+          "0.73": [
+            0
+          ],
+          "0.74": [
+            0
+          ],
+          "0.75": [
+            0
+          ],
+          "0.76": [
+            0
+          ],
+          "0.77": [
+            0
+          ],
+          "0.78": [
+            0
+          ],
+          "0.79": [
+            0
+          ],
+          "0.80": [
+            0
+          ],
+          "0.81": [
+            0
+          ],
+          "0.82": [
+            0
+          ],
+          "0.83": [
+            0
+          ],
+          "0.84": [
+            0
+          ],
+          "0.85": [
+            0
+          ],
+          "0.86": [
+            0
+          ],
+          "0.87": [
+            0
+          ],
+          "0.88": [
+            0
+          ],
+          "0.89": [
+            0
+          ],
+          "0.90": [
+            0
+          ]
+        }
+      }
+    },
+    {
+      "base": "a636462b853438903567c9907c188a068021c633",
+      "head": "2ce51902de300c9639b0594a2e64b53c7bf1fce9",
+      "source_roots": [
+        "packages/angular-query-experimental/src",
+        "packages/angular-query-persist-client/src",
+        "packages/eslint-plugin-query/src",
+        "packages/lit-query/src",
+        "packages/preact-query-devtools/src",
+        "packages/preact-query-persist-client/src",
+        "packages/preact-query/src",
+        "packages/query-async-storage-persister/src",
+        "packages/query-broadcast-client-experimental/src",
+        "packages/query-codemods/src",
+        "packages/query-core/src",
+        "packages/query-devtools/src",
+        "packages/query-persist-client-core/src",
+        "packages/query-sync-storage-persister/src",
+        "packages/query-test-utils/src",
+        "packages/react-query-devtools/src",
+        "packages/react-query-next-experimental/src",
+        "packages/react-query-persist-client/src",
+        "packages/react-query/src",
+        "packages/solid-query-devtools/src",
+        "packages/solid-query-persist-client/src",
+        "packages/solid-query/src",
+        "packages/svelte-query-devtools/src",
+        "packages/svelte-query-persist-client/src",
+        "packages/svelte-query/src",
+        "packages/vue-query-devtools/src",
+        "packages/vue-query/src"
+      ],
+      "index_seconds": 139.5,
+      "check_seconds": 2.0,
+      "index_units": 761,
+      "counts": {
+        "units_touched": 2,
+        "excluded": 7,
+        "units_checked": 1,
+        "pairs_searched": 10,
+        "pairs_kept": 10,
+        "findings": 10
+      },
+      "failure": null,
+      "pairs": 10,
+      "new_units": [
+        [
+          "packages/preact-query/src/useBaseQuery.ts",
+          "useBaseQuery",
+          "function"
+        ]
+      ],
+      "findings": {
+        "rows": [
+          [
+            [
+              "packages/preact-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/react-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            0.9984084367752075,
+            true
+          ],
+          [
+            [
+              "packages/preact-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/vue-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            0.8831244707107544,
+            false
+          ],
+          [
+            [
+              "packages/preact-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/svelte-query/src/createBaseQuery.svelte.ts",
+              "createBaseQuery",
+              "function"
+            ],
+            0.8272425532341003,
+            false
+          ],
+          [
+            [
+              "packages/preact-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/react-query/src/useQueries.ts",
+              "useQueries",
+              "function"
+            ],
+            0.8186008930206299,
+            false
+          ],
+          [
+            [
+              "packages/preact-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/solid-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            0.8141860365867615,
+            false
+          ],
+          [
+            [
+              "packages/preact-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/angular-query-experimental/src/create-base-query.ts",
+              "createBaseQuery",
+              "function"
+            ],
+            0.8117974400520325,
+            false
+          ],
+          [
+            [
+              "packages/preact-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/preact-query/src/useQueries.ts",
+              "useQueries",
+              "function"
+            ],
+            0.7899205684661865,
+            false
+          ],
+          [
+            [
+              "packages/preact-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/query-core/src/queryClient.ts",
+              "QueryClient.query",
+              "function"
+            ],
+            0.7643406391143799,
+            false
+          ],
+          [
+            [
+              "packages/preact-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/query-core/src/queryClient.ts",
+              "QueryClient.defaultQueryOptions",
+              "function"
+            ],
+            0.7590705752372742,
+            false
+          ],
+          [
+            [
+              "packages/preact-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/solid-query/src/useQueries.ts",
+              "useQueries",
+              "function"
+            ],
+            0.7545307278633118,
+            false
+          ]
+        ],
+        "at": {
+          "0.60": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.61": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.62": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.63": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.64": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.65": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.66": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.67": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.68": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.69": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.70": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.71": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.72": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.73": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.74": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.75": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.76": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "0.77": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "0.78": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "0.79": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "0.80": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "0.81": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "0.82": [
+            0,
+            1,
+            2
+          ],
+          "0.83": [
+            0,
+            1
+          ],
+          "0.84": [
+            0,
+            1
+          ],
+          "0.85": [
+            0,
+            1
+          ],
+          "0.86": [
+            0,
+            1
+          ],
+          "0.87": [
+            0,
+            1
+          ],
+          "0.88": [
+            0,
+            1
+          ],
+          "0.89": [
+            0
+          ],
+          "0.90": [
+            0
+          ]
+        }
+      }
+    },
+    {
+      "base": "d07ed1977c7d8c9c5cbc32e675338f073a93f1d3",
+      "head": "00dc8de8fe04f78ed24405f3ec19f20880b1c9f6",
+      "source_roots": [
+        "packages/angular-query-experimental/src",
+        "packages/angular-query-persist-client/src",
+        "packages/eslint-plugin-query/src",
+        "packages/lit-query/src",
+        "packages/preact-query-devtools/src",
+        "packages/preact-query-persist-client/src",
+        "packages/preact-query/src",
+        "packages/query-async-storage-persister/src",
+        "packages/query-broadcast-client-experimental/src",
+        "packages/query-codemods/src",
+        "packages/query-core/src",
+        "packages/query-devtools/src",
+        "packages/query-persist-client-core/src",
+        "packages/query-sync-storage-persister/src",
+        "packages/query-test-utils/src",
+        "packages/react-query-devtools/src",
+        "packages/react-query-next-experimental/src",
+        "packages/react-query-persist-client/src",
+        "packages/react-query/src",
+        "packages/solid-query-devtools/src",
+        "packages/solid-query-persist-client/src",
+        "packages/solid-query/src",
+        "packages/svelte-query-devtools/src",
+        "packages/svelte-query-persist-client/src",
+        "packages/svelte-query/src",
+        "packages/vue-query-devtools/src",
+        "packages/vue-query/src"
+      ],
+      "index_seconds": 145.1,
+      "check_seconds": 1.0,
+      "index_units": 799,
+      "counts": {
+        "units_touched": 5,
+        "excluded": 22,
+        "units_checked": 2,
+        "pairs_searched": 20,
+        "pairs_kept": 20,
+        "findings": 15
+      },
+      "failure": null,
+      "pairs": 20,
+      "new_units": [
+        [
+          "packages/vue-query/src/vueQueryPlugin.ts",
+          "VueQueryPlugin.install",
+          "function"
+        ],
+        [
+          "packages/vue-query/src/vueQueryPlugin.ts",
+          "VueQueryPlugin.install.if@4",
+          "block"
+        ]
+      ],
+      "findings": {
+        "rows": [
+          [
+            [
+              "packages/vue-query/src/vueQueryPlugin.ts",
+              "VueQueryPlugin.install",
+              "function"
+            ],
+            [
+              "packages/vue-query/src/useQueryClient.ts",
+              "useQueryClient",
+              "function"
+            ],
+            0.7693228721618652,
+            false
+          ],
+          [
+            [
+              "packages/vue-query/src/vueQueryPlugin.ts",
+              "VueQueryPlugin.install",
+              "function"
+            ],
+            [
+              "packages/lit-query/src/QueryClientProvider.ts",
+              "QueryClientProvider.mountClient",
+              "function"
+            ],
+            0.7201559543609619,
+            false
+          ],
+          [
+            [
+              "packages/vue-query/src/vueQueryPlugin.ts",
+              "VueQueryPlugin.install",
+              "function"
+            ],
+            [
+              "packages/angular-query-persist-client/src/with-persist-query-client.ts",
+              "withPersistQueryClient.useValue",
+              "function"
+            ],
+            0.7033935785293579,
+            false
+          ],
+          [
+            [
+              "packages/vue-query/src/vueQueryPlugin.ts",
+              "VueQueryPlugin.install",
+              "function"
+            ],
+            [
+              "packages/angular-query-experimental/src/devtools/with-devtools.ts",
+              "withDevtools.useFactory",
+              "function"
+            ],
+            0.6981291174888611,
+            false
+          ],
+          [
+            [
+              "packages/vue-query/src/vueQueryPlugin.ts",
+              "VueQueryPlugin.install",
+              "function"
+            ],
+            [
+              "integrations/react/next-16/app/providers.tsx",
+              "getQueryClient",
+              "function"
+            ],
+            0.6935261487960815,
+            false
+          ],
+          [
+            [
+              "packages/vue-query/src/vueQueryPlugin.ts",
+              "VueQueryPlugin.install",
+              "function"
+            ],
+            [
+              "integrations/react/next-15/app/providers.tsx",
+              "getQueryClient",
+              "function"
+            ],
+            0.6935261487960815,
+            false
+          ],
+          [
+            [
+              "packages/vue-query/src/vueQueryPlugin.ts",
+              "VueQueryPlugin.install",
+              "function"
+            ],
+            [
+              "packages/lit-query/src/QueryClientProvider.ts",
+              "QueryClientProvider.unmountClient",
+              "function"
+            ],
+            0.6854509115219116,
+            false
+          ],
+          [
+            [
+              "packages/vue-query/src/vueQueryPlugin.ts",
+              "VueQueryPlugin.install",
+              "function"
+            ],
+            [
+              "packages/vue-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            0.6722603440284729,
+            false
+          ],
+          [
+            [
+              "packages/vue-query/src/vueQueryPlugin.ts",
+              "VueQueryPlugin.install",
+              "function"
+            ],
+            [
+              "packages/vue-query/src/usePrefetchQuery.ts",
+              "usePrefetchQuery",
+              "function"
+            ],
+            0.6690641641616821,
+            false
+          ],
+          [
+            [
+              "packages/vue-query/src/vueQueryPlugin.ts",
+              "VueQueryPlugin.install",
+              "function"
+            ],
+            [
+              "packages/solid-query/src/QueryClientProvider.tsx",
+              "useQueryClient",
+              "function"
+            ],
+            0.6684870719909668,
+            false
+          ],
+          [
+            [
+              "packages/vue-query/src/vueQueryPlugin.ts",
+              "VueQueryPlugin.install.if@4",
+              "block"
+            ],
+            [
+              "packages/react-query-persist-client/src/PersistQueryClientProvider.tsx",
+              "PersistQueryClientProvider.if@1",
+              "block"
+            ],
+            0.7543374300003052,
+            false
+          ],
+          [
+            [
+              "packages/vue-query/src/vueQueryPlugin.ts",
+              "VueQueryPlugin.install.if@4",
+              "block"
+            ],
+            [
+              "packages/preact-query-persist-client/src/PersistQueryClientProvider.tsx",
+              "PersistQueryClientProvider.if@1",
+              "block"
+            ],
+            0.7543374300003052,
+            false
+          ],
+          [
+            [
+              "packages/vue-query/src/vueQueryPlugin.ts",
+              "VueQueryPlugin.install.if@4",
+              "block"
+            ],
+            [
+              "packages/query-persist-client-core/src/persist.ts",
+              "persistQueryClientRestore.catch@7",
+              "block"
+            ],
+            0.7203546762466431,
+            false
+          ],
+          [
+            [
+              "packages/vue-query/src/vueQueryPlugin.ts",
+              "VueQueryPlugin.install.if@4",
+              "block"
+            ],
+            [
+              "packages/query-sync-storage-persister/src/index.ts",
+              "createSyncStoragePersister.if@1",
+              "block"
+            ],
+            0.6738508939743042,
+            false
+          ],
+          [
+            [
+              "packages/vue-query/src/vueQueryPlugin.ts",
+              "VueQueryPlugin.install.if@4",
+              "block"
+            ],
+            [
+              "packages/vue-query/src/useQueries.ts",
+              "useQueries.if@5",
+              "block"
+            ],
+            0.6677241325378418,
+            false
+          ]
+        ],
+        "at": {
+          "0.60": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "0.61": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "0.62": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "0.63": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "0.64": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "0.65": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "0.66": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ],
+          "0.67": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            10,
+            11,
+            12,
+            13
+          ],
+          "0.68": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            10,
+            11,
+            12
+          ],
+          "0.69": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            10,
+            11,
+            12
+          ],
+          "0.70": [
+            0,
+            1,
+            2,
+            10,
+            11,
+            12
+          ],
+          "0.71": [
+            0,
+            1,
+            10,
+            11,
+            12
+          ],
+          "0.72": [
+            0,
+            1,
+            10,
+            11,
+            12
+          ],
+          "0.73": [
+            0,
+            10,
+            11
+          ],
+          "0.74": [
+            0,
+            10,
+            11
+          ],
+          "0.75": [
+            0,
+            10,
+            11
+          ],
+          "0.76": [
+            0
+          ],
+          "0.77": [],
+          "0.78": [],
+          "0.79": [],
+          "0.80": [],
+          "0.81": [],
+          "0.82": [],
+          "0.83": [],
+          "0.84": [],
+          "0.85": [],
+          "0.86": [],
+          "0.87": [],
+          "0.88": [],
+          "0.89": [],
+          "0.90": []
+        }
+      }
+    },
+    {
+      "base": "fce89ddf7a35b14252096ff64a1217efd81b415c",
+      "head": "7ea027855826fb196f2379d94c703ac8e7f13419",
+      "source_roots": [
+        "packages/angular-query-experimental/src",
+        "packages/angular-query-persist-client/src",
+        "packages/eslint-plugin-query/src",
+        "packages/lit-query/src",
+        "packages/preact-query-devtools/src",
+        "packages/preact-query-persist-client/src",
+        "packages/preact-query/src",
+        "packages/query-async-storage-persister/src",
+        "packages/query-broadcast-client-experimental/src",
+        "packages/query-codemods/src",
+        "packages/query-core/src",
+        "packages/query-devtools/src",
+        "packages/query-persist-client-core/src",
+        "packages/query-sync-storage-persister/src",
+        "packages/query-test-utils/src",
+        "packages/react-query-devtools/src",
+        "packages/react-query-next-experimental/src",
+        "packages/react-query-persist-client/src",
+        "packages/react-query/src",
+        "packages/solid-query-devtools/src",
+        "packages/solid-query-persist-client/src",
+        "packages/solid-query/src",
+        "packages/svelte-query-devtools/src",
+        "packages/svelte-query-persist-client/src",
+        "packages/svelte-query/src",
+        "packages/vue-query-devtools/src",
+        "packages/vue-query/src"
+      ],
+      "index_seconds": 149.0,
+      "check_seconds": 2.7,
+      "index_units": 761,
+      "counts": {
+        "units_touched": 1,
+        "excluded": 30,
+        "units_checked": 1,
+        "pairs_searched": 10,
+        "pairs_kept": 10,
+        "findings": 10
+      },
+      "failure": null,
+      "pairs": 10,
+      "new_units": [
+        [
+          "packages/solid-query/src/useBaseQuery.ts",
+          "useBaseQuery",
+          "function"
+        ]
+      ],
+      "findings": {
+        "rows": [
+          [
+            [
+              "packages/solid-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/angular-query-experimental/src/create-base-query.ts",
+              "createBaseQuery",
+              "function"
+            ],
+            0.8171852827072144,
+            false
+          ],
+          [
+            [
+              "packages/solid-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/preact-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            0.8143137693405151,
+            false
+          ],
+          [
+            [
+              "packages/solid-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/react-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            0.8110605478286743,
+            false
+          ],
+          [
+            [
+              "packages/solid-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/svelte-query/src/createBaseQuery.svelte.ts",
+              "createBaseQuery",
+              "function"
+            ],
+            0.8104832172393799,
+            false
+          ],
+          [
+            [
+              "packages/solid-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/vue-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            0.8091695308685303,
+            false
+          ],
+          [
+            [
+              "packages/solid-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/solid-query/src/useBaseQuery.ts",
+              "hydratableObserverResult",
+              "function"
+            ],
+            0.7862302660942078,
+            false
+          ],
+          [
+            [
+              "packages/solid-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/query-core/src/queryClient.ts",
+              "QueryClient.defaultQueryOptions",
+              "function"
+            ],
+            0.7605994343757629,
+            false
+          ],
+          [
+            [
+              "packages/solid-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/solid-query/src/useQueries.ts",
+              "useQueries",
+              "function"
+            ],
+            0.755559504032135,
+            false
+          ],
+          [
+            [
+              "packages/solid-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/query-devtools/src/Devtools.tsx",
+              "QueryDetails",
+              "function"
+            ],
+            0.7502553462982178,
+            false
+          ],
+          [
+            [
+              "packages/solid-query/src/useBaseQuery.ts",
+              "useBaseQuery",
+              "function"
+            ],
+            [
+              "packages/lit-query/src/createQueryController.ts",
+              "QueryController.suspense",
+              "function"
+            ],
+            0.7468484044075012,
+            false
+          ]
+        ],
+        "at": {
+          "0.60": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.61": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.62": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.63": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.64": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.65": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.66": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.67": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.68": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.69": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.70": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.71": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.72": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.73": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.74": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "0.75": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "0.76": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "0.77": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "0.78": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "0.79": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "0.80": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "0.81": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "0.82": [],
+          "0.83": [],
+          "0.84": [],
+          "0.85": [],
+          "0.86": [],
+          "0.87": [],
+          "0.88": [],
+          "0.89": [],
+          "0.90": []
+        }
+      }
+    }
+  ],
+  "embedder": "hf:Alibaba-NLP/gte-modernbert-base@e7f32e3c00f91d699e8c43b53106206bcc72bb22/float32/cpu/('[CLS]',)('[SEP]',)/first"
+}

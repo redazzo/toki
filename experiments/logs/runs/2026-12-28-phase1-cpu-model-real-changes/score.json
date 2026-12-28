@@ -1,0 +1,2063 @@
+{
+  "entry": "experiments/logs/2026-12-28-phase1-cpu-model-real-changes.md",
+  "rule": "a cut holds when it keeps at least 90% of the reference's cosine-route labelled copies and shows at most 1.25 times its findings",
+  "holds": {
+    "0.75": true,
+    "0.80": false
+  },
+  "matched_cut": {
+    "cut": 0.77,
+    "findings": 593,
+    "reference_findings": 703.0,
+    "copies": 39,
+    "copies_kept": 39,
+    "proven_copies": 6,
+    "proven_copies_kept": 6,
+    "not_copies": 6,
+    "not_copies_shown": 5,
+    "projects": {
+      "hono": {
+        "findings": 29,
+        "reference_findings": 101.0,
+        "copies": 20,
+        "copies_kept": 20,
+        "proven_copies": 1,
+        "proven_copies_kept": 1,
+        "not_copies": 1,
+        "not_copies_shown": 1
+      },
+      "query": {
+        "findings": 36,
+        "reference_findings": 48.5,
+        "copies": 1,
+        "copies_kept": 1,
+        "proven_copies": 2,
+        "proven_copies_kept": 2,
+        "not_copies": 0,
+        "not_copies_shown": 0
+      },
+      "redis-py": {
+        "findings": 302,
+        "reference_findings": 420,
+        "copies": 17,
+        "copies_kept": 17,
+        "proven_copies": 2,
+        "proven_copies_kept": 2,
+        "not_copies": 3,
+        "not_copies_shown": 2
+      },
+      "toki": {
+        "findings": 226,
+        "reference_findings": 133.5,
+        "copies": 1,
+        "copies_kept": 1,
+        "proven_copies": 1,
+        "proven_copies_kept": 1,
+        "not_copies": 2,
+        "not_copies_shown": 2
+      }
+    }
+  },
+  "grid": [
+    {
+      "cut": 0.6,
+      "findings": 1759,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 39,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 5,
+      "projects": {
+        "hono": {
+          "findings": 106,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 20,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 76,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 622,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 17,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 2
+        },
+        "toki": {
+          "findings": 955,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.61,
+      "findings": 1723,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 39,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 5,
+      "projects": {
+        "hono": {
+          "findings": 103,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 20,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 76,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 615,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 17,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 2
+        },
+        "toki": {
+          "findings": 929,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.62,
+      "findings": 1682,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 39,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 5,
+      "projects": {
+        "hono": {
+          "findings": 98,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 20,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 74,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 613,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 17,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 2
+        },
+        "toki": {
+          "findings": 897,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.63,
+      "findings": 1643,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 39,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 5,
+      "projects": {
+        "hono": {
+          "findings": 93,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 20,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 70,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 605,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 17,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 2
+        },
+        "toki": {
+          "findings": 875,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.64,
+      "findings": 1605,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 39,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 5,
+      "projects": {
+        "hono": {
+          "findings": 83,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 20,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 66,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 602,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 17,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 2
+        },
+        "toki": {
+          "findings": 854,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.65,
+      "findings": 1559,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 39,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 5,
+      "projects": {
+        "hono": {
+          "findings": 79,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 20,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 66,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 595,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 17,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 2
+        },
+        "toki": {
+          "findings": 819,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.66,
+      "findings": 1526,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 39,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 5,
+      "projects": {
+        "hono": {
+          "findings": 78,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 20,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 66,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 592,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 17,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 2
+        },
+        "toki": {
+          "findings": 790,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.67,
+      "findings": 1493,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 39,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 5,
+      "projects": {
+        "hono": {
+          "findings": 77,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 20,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 63,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 588,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 17,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 2
+        },
+        "toki": {
+          "findings": 765,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.68,
+      "findings": 1444,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 39,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 5,
+      "projects": {
+        "hono": {
+          "findings": 73,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 20,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 61,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 578,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 17,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 2
+        },
+        "toki": {
+          "findings": 732,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.69,
+      "findings": 1403,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 39,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 5,
+      "projects": {
+        "hono": {
+          "findings": 68,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 20,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 60,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 572,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 17,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 2
+        },
+        "toki": {
+          "findings": 703,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.7,
+      "findings": 1317,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 39,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 5,
+      "projects": {
+        "hono": {
+          "findings": 62,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 20,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 57,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 544,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 17,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 2
+        },
+        "toki": {
+          "findings": 654,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.71,
+      "findings": 1237,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 39,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 5,
+      "projects": {
+        "hono": {
+          "findings": 54,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 20,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 55,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 521,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 17,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 2
+        },
+        "toki": {
+          "findings": 607,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.72,
+      "findings": 1159,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 39,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 5,
+      "projects": {
+        "hono": {
+          "findings": 51,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 20,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 55,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 503,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 17,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 2
+        },
+        "toki": {
+          "findings": 550,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.73,
+      "findings": 1045,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 39,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 5,
+      "projects": {
+        "hono": {
+          "findings": 46,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 20,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 51,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 462,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 17,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 2
+        },
+        "toki": {
+          "findings": 486,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.74,
+      "findings": 926,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 39,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 5,
+      "projects": {
+        "hono": {
+          "findings": 44,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 20,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 50,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 425,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 17,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 2
+        },
+        "toki": {
+          "findings": 407,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.75,
+      "findings": 821,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 39,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 5,
+      "projects": {
+        "hono": {
+          "findings": 35,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 20,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 46,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 391,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 17,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 2
+        },
+        "toki": {
+          "findings": 349,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.76,
+      "findings": 713,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 39,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 5,
+      "projects": {
+        "hono": {
+          "findings": 33,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 20,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 40,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 355,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 17,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 2
+        },
+        "toki": {
+          "findings": 285,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.77,
+      "findings": 593,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 39,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 5,
+      "projects": {
+        "hono": {
+          "findings": 29,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 20,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 36,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 302,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 17,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 2
+        },
+        "toki": {
+          "findings": 226,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.78,
+      "findings": 501,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 35,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 5,
+      "projects": {
+        "hono": {
+          "findings": 21,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 16,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 33,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 262,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 17,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 2
+        },
+        "toki": {
+          "findings": 185,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.79,
+      "findings": 418,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 33,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 4,
+      "projects": {
+        "hono": {
+          "findings": 20,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 16,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 31,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 231,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 15,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 1
+        },
+        "toki": {
+          "findings": 136,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.8,
+      "findings": 352,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 33,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 4,
+      "projects": {
+        "hono": {
+          "findings": 19,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 16,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 31,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 191,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 15,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 1
+        },
+        "toki": {
+          "findings": 111,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.81,
+      "findings": 293,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 33,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 4,
+      "projects": {
+        "hono": {
+          "findings": 16,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 16,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 28,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 167,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 15,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 1
+        },
+        "toki": {
+          "findings": 82,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.82,
+      "findings": 240,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 33,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 4,
+      "projects": {
+        "hono": {
+          "findings": 15,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 16,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 19,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 138,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 15,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 1
+        },
+        "toki": {
+          "findings": 68,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.83,
+      "findings": 197,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 33,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 4,
+      "projects": {
+        "hono": {
+          "findings": 14,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 16,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 17,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 116,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 15,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 1
+        },
+        "toki": {
+          "findings": 50,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.84,
+      "findings": 163,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 33,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 4,
+      "projects": {
+        "hono": {
+          "findings": 9,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 16,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 14,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 101,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 15,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 1
+        },
+        "toki": {
+          "findings": 39,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 2
+        }
+      }
+    },
+    {
+      "cut": 0.85,
+      "findings": 129,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 31,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 3,
+      "projects": {
+        "hono": {
+          "findings": 9,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 16,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 12,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 82,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 13,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 1
+        },
+        "toki": {
+          "findings": 26,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 1
+        }
+      }
+    },
+    {
+      "cut": 0.86,
+      "findings": 114,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 31,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 3,
+      "projects": {
+        "hono": {
+          "findings": 8,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 16,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 12,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 72,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 13,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 1
+        },
+        "toki": {
+          "findings": 22,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 1
+        }
+      }
+    },
+    {
+      "cut": 0.87,
+      "findings": 94,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 30,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 3,
+      "projects": {
+        "hono": {
+          "findings": 7,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 16,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 1
+        },
+        "query": {
+          "findings": 11,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 58,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 12,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 1
+        },
+        "toki": {
+          "findings": 18,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 1
+        }
+      }
+    },
+    {
+      "cut": 0.88,
+      "findings": 79,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 30,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 2,
+      "projects": {
+        "hono": {
+          "findings": 5,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 16,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 0
+        },
+        "query": {
+          "findings": 11,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 46,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 12,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 1
+        },
+        "toki": {
+          "findings": 17,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 1
+        }
+      }
+    },
+    {
+      "cut": 0.89,
+      "findings": 69,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 30,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 1,
+      "projects": {
+        "hono": {
+          "findings": 5,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 16,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 0
+        },
+        "query": {
+          "findings": 10,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 40,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 12,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 1
+        },
+        "toki": {
+          "findings": 14,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 0
+        }
+      }
+    },
+    {
+      "cut": 0.9,
+      "findings": 56,
+      "reference_findings": 703.0,
+      "copies": 39,
+      "copies_kept": 30,
+      "proven_copies": 6,
+      "proven_copies_kept": 6,
+      "not_copies": 6,
+      "not_copies_shown": 1,
+      "projects": {
+        "hono": {
+          "findings": 5,
+          "reference_findings": 101.0,
+          "copies": 20,
+          "copies_kept": 16,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 1,
+          "not_copies_shown": 0
+        },
+        "query": {
+          "findings": 8,
+          "reference_findings": 48.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 0,
+          "not_copies_shown": 0
+        },
+        "redis-py": {
+          "findings": 34,
+          "reference_findings": 420,
+          "copies": 17,
+          "copies_kept": 12,
+          "proven_copies": 2,
+          "proven_copies_kept": 2,
+          "not_copies": 3,
+          "not_copies_shown": 1
+        },
+        "toki": {
+          "findings": 9,
+          "reference_findings": 133.5,
+          "copies": 1,
+          "copies_kept": 1,
+          "proven_copies": 1,
+          "proven_copies_kept": 1,
+          "not_copies": 2,
+          "not_copies_shown": 0
+        }
+      }
+    }
+  ],
+  "lost_copies": {
+    "0.75": [],
+    "0.80": [
+      "hono|adapters/aws-lambda/src/handler.ts:EventProcessor.createResult:function~adapters/lambda-edge/src/handler.ts:createResult:function",
+      "hono|adapters/aws-lambda/src/handler.ts:EventProcessor.createResult:function~src/adapter/lambda-edge/handler.ts:createResult:function",
+      "hono|adapters/lambda-edge/src/handler.ts:createResult:function~src/adapter/aws-lambda/handler.ts:EventProcessor.createResult:function",
+      "hono|src/adapter/aws-lambda/handler.ts:EventProcessor.createResult:function~src/adapter/lambda-edge/handler.ts:createResult:function",
+      "redis-py|redis/asyncio/client.py:Pipeline.reset.if@9:block~redis/client.py:Redis.close.if@2:block",
+      "redis-py|redis/asyncio/cluster.py:RedisCluster._determine_slot.if@8:block~redis/cluster.py:PipelineStrategy._send_cluster_commands.for@65:block"
+    ]
+  },
+  "checks": {
+    "covered": 24,
+    "failed": [],
+    "unreachable": [
+      [
+        "hono",
+        "f2d18687692ee6300620f80f392f9eaea2c1ab29",
+        "0c2c365ec4664150f93bb167f849afea7465ff05"
+      ],
+      [
+        "hono",
+        "f2d18687692ee6300620f80f392f9eaea2c1ab29",
+        "b9608de7f1c45978e0a20dcc5970244f09a88b3b"
+      ],
+      [
+        "query",
+        "e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881",
+        "95d3fb2b0a63599b0ce198db616fbb762985af5b"
+      ],
+      [
+        "query",
+        "e5e5f4d807f3a1c47924ad8fc2afa9c0d8207881",
+        "ab57b9a80ed78bca09dcee99a732966141461f7d"
+      ],
+      [
+        "toki",
+        "599fad4e24cf46c4bd336c6012d68e919c9b4c4b",
+        "ab09b35a97ffe80cfd819a8f4f7613a72abbcff2"
+      ],
+      [
+        "toki",
+        "599fad4e24cf46c4bd336c6012d68e919c9b4c4b",
+        "fd99638c9e14eb7be95f0395f68c8c23a9b37e90"
+      ],
+      [
+        "redis-py",
+        "4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec",
+        "02ac2fe2171e656d2ede7757b65c0c874beda2ee"
+      ],
+      [
+        "redis-py",
+        "4e683a6776fee9d8bc4fc2ecc4ebfc138b021aec",
+        "061287789d8d0be475d7f8e0359fe6d11eac77b2"
+      ]
+    ]
+  },
+  "reference_new_units": {
+    "total": 192,
+    "in_capture": 192
+  },
+  "per_check": [
+    {
+      "project": "hono",
+      "head": "64d4cd2234af8d6fffec31f94d67720017ce386b",
+      "reference_findings": 6.0,
+      "reference_runs": 8,
+      "findings_0.70": 22,
+      "findings_0.75": 10,
+      "findings_0.80": 6,
+      "index_seconds": 125.6,
+      "check_seconds": 1.4,
+      "index_units": 1032
+    },
+    {
+      "project": "hono",
+      "head": "a19462879716e7b600daed8eb3a1b2af4bd68feb",
+      "reference_findings": 25.0,
+      "reference_runs": 6,
+      "findings_0.70": 17,
+      "findings_0.75": 10,
+      "findings_0.80": 4,
+      "index_seconds": 103.6,
+      "check_seconds": 6.8,
+      "index_units": 932
+    },
+    {
+      "project": "hono",
+      "head": "16321afd47e1bf8f48d06d9d8a2eae6b607c73ef",
+      "reference_findings": 1.0,
+      "reference_runs": 6,
+      "findings_0.70": 1,
+      "findings_0.75": 1,
+      "findings_0.80": 1,
+      "index_seconds": 88.0,
+      "check_seconds": 0.7,
+      "index_units": 784
+    },
+    {
+      "project": "hono",
+      "head": "38f756dd92e95729ae9f167e5a3eec655b15ea67",
+      "reference_findings": 47.0,
+      "reference_runs": 14,
+      "findings_0.70": 12,
+      "findings_0.75": 7,
+      "findings_0.80": 6,
+      "index_seconds": 84.4,
+      "check_seconds": 1.8,
+      "index_units": 753
+    },
+    {
+      "project": "hono",
+      "head": "00ee875728e2369b98a9ab7dda0690b77afedcff",
+      "reference_findings": 22.0,
+      "reference_runs": 6,
+      "findings_0.70": 10,
+      "findings_0.75": 7,
+      "findings_0.80": 2,
+      "index_seconds": 112.4,
+      "check_seconds": 6.7,
+      "index_units": 957
+    },
+    {
+      "project": "query",
+      "head": "c20886163a3759725cceafb421e864e7d213ec26",
+      "reference_findings": 1.0,
+      "reference_runs": 8,
+      "findings_0.70": 1,
+      "findings_0.75": 1,
+      "findings_0.80": 1,
+      "index_seconds": 132.0,
+      "check_seconds": 0.9,
+      "index_units": 761
+    },
+    {
+      "project": "query",
+      "head": "0992a9291469d02d677f10a4994b1af0fdb8ac74",
+      "reference_findings": 16.0,
+      "reference_runs": 6,
+      "findings_0.70": 19,
+      "findings_0.75": 13,
+      "findings_0.80": 12,
+      "index_seconds": 164.5,
+      "check_seconds": 1.1,
+      "index_units": 761
+    },
+    {
+      "project": "query",
+      "head": "ed20b6d7541c908033acfcad92b0cd112930d1c3",
+      "reference_findings": 10.0,
+      "reference_runs": 14,
+      "findings_0.70": 10,
+      "findings_0.75": 9,
+      "findings_0.80": 6,
+      "index_seconds": 136.8,
+      "check_seconds": 1.8,
+      "index_units": 699
+    },
+    {
+      "project": "query",
+      "head": "1f8d134ea3fa356072b40c69d5cd0227886b89bd",
+      "reference_findings": 1.0,
+      "reference_runs": 6,
+      "findings_0.70": 1,
+      "findings_0.75": 1,
+      "findings_0.80": 1,
+      "index_seconds": 149.6,
+      "check_seconds": 0.8,
+      "index_units": 761
+    },
+    {
+      "project": "query",
+      "head": "2ce51902de300c9639b0594a2e64b53c7bf1fce9",
+      "reference_findings": 10.0,
+      "reference_runs": 8,
+      "findings_0.70": 10,
+      "findings_0.75": 10,
+      "findings_0.80": 6,
+      "index_seconds": 139.5,
+      "check_seconds": 2.0,
+      "index_units": 761
+    },
+    {
+      "project": "query",
+      "head": "00dc8de8fe04f78ed24405f3ec19f20880b1c9f6",
+      "reference_findings": 2.0,
+      "reference_runs": 6,
+      "findings_0.70": 6,
+      "findings_0.75": 3,
+      "findings_0.80": 0,
+      "index_seconds": 145.1,
+      "check_seconds": 1.0,
+      "index_units": 799
+    },
+    {
+      "project": "query",
+      "head": "7ea027855826fb196f2379d94c703ac8e7f13419",
+      "reference_findings": 8.5,
+      "reference_runs": 8,
+      "findings_0.70": 10,
+      "findings_0.75": 9,
+      "findings_0.80": 5,
+      "index_seconds": 149.0,
+      "check_seconds": 2.7,
+      "index_units": 761
+    },
+    {
+      "project": "redis-py",
+      "head": "2669787b7c4634314579493d6a762fb7f18426a2",
+      "reference_findings": 214,
+      "reference_runs": 7,
+      "findings_0.70": 213,
+      "findings_0.75": 169,
+      "findings_0.80": 92,
+      "index_seconds": 499.4,
+      "check_seconds": 47.2,
+      "index_units": 3879
+    },
+    {
+      "project": "redis-py",
+      "head": "5f4ded8294b8d8413a1479ea70012af3a5bbd149",
+      "reference_findings": 28,
+      "reference_runs": 7,
+      "findings_0.70": 32,
+      "findings_0.75": 25,
+      "findings_0.80": 7,
+      "index_seconds": 231.9,
+      "check_seconds": 9.3,
+      "index_units": 2240
+    },
+    {
+      "project": "redis-py",
+      "head": "d6e0669120f878a851b4c68caa9ccc51e9416a9b",
+      "reference_findings": 35,
+      "reference_runs": 7,
+      "findings_0.70": 83,
+      "findings_0.75": 50,
+      "findings_0.80": 10,
+      "index_seconds": 425.5,
+      "check_seconds": 6.4,
+      "index_units": 3074
+    },
+    {
+      "project": "redis-py",
+      "head": "0f3a2ebd6e8325be2fe3f5d235cdd743431b65e7",
+      "reference_findings": 1,
+      "reference_runs": 5,
+      "findings_0.70": 13,
+      "findings_0.75": 3,
+      "findings_0.80": 1,
+      "index_seconds": 387.5,
+      "check_seconds": 2.7,
+      "index_units": 3042
+    },
+    {
+      "project": "redis-py",
+      "head": "b30380dd79f52192205dbd77810d5357cbeacdf3",
+      "reference_findings": 31,
+      "reference_runs": 5,
+      "findings_0.70": 66,
+      "findings_0.75": 53,
+      "findings_0.80": 40,
+      "index_seconds": 555.6,
+      "check_seconds": 7.4,
+      "index_units": 3889
+    },
+    {
+      "project": "redis-py",
+      "head": "30bd3cf671ae53170a21466fcb4b52f2064d6448",
+      "reference_findings": 95,
+      "reference_runs": 7,
+      "findings_0.70": 100,
+      "findings_0.75": 76,
+      "findings_0.80": 32,
+      "index_seconds": 451.2,
+      "check_seconds": 5.1,
+      "index_units": 3639
+    },
+    {
+      "project": "redis-py",
+      "head": "34be893e37cd22437fd8c33666cb4f8a501bc854",
+      "reference_findings": 16,
+      "reference_runs": 5,
+      "findings_0.70": 37,
+      "findings_0.75": 15,
+      "findings_0.80": 9,
+      "index_seconds": 479.5,
+      "check_seconds": 5.6,
+      "index_units": 3728
+    },
+    {
+      "project": "toki",
+      "head": "a1bfea0b4f9e6673544eb1ce4b54c150f5631745",
+      "reference_findings": 69.5,
+      "reference_runs": 6,
+      "findings_0.70": 132,
+      "findings_0.75": 61,
+      "findings_0.80": 20,
+      "index_seconds": 93.9,
+      "check_seconds": 7.3,
+      "index_units": 649
+    },
+    {
+      "project": "toki",
+      "head": "f5d81a4c095a589456064ca41a43c9565b9936f6",
+      "reference_findings": 7.0,
+      "reference_runs": 6,
+      "findings_0.70": 121,
+      "findings_0.75": 72,
+      "findings_0.80": 23,
+      "index_seconds": 83.2,
+      "check_seconds": 7.6,
+      "index_units": 675
+    },
+    {
+      "project": "toki",
+      "head": "48ad4a07b6a94018632ed3e2a1d757eac151f33d",
+      "reference_findings": 12.0,
+      "reference_runs": 6,
+      "findings_0.70": 139,
+      "findings_0.75": 82,
+      "findings_0.80": 26,
+      "index_seconds": 57.0,
+      "check_seconds": 14.3,
+      "index_units": 519
+    },
+    {
+      "project": "toki",
+      "head": "4c922fffee9bd476568c3895a5fa9cb2c82b894a",
+      "reference_findings": 5.0,
+      "reference_runs": 6,
+      "findings_0.70": 40,
+      "findings_0.75": 18,
+      "findings_0.80": 6,
+      "index_seconds": 72.9,
+      "check_seconds": 4.9,
+      "index_units": 684
+    },
+    {
+      "project": "toki",
+      "head": "c6eb9ae98876ffaa43fc53e80aa2cfcf8ef3441b",
+      "reference_findings": 40.0,
+      "reference_runs": 6,
+      "findings_0.70": 222,
+      "findings_0.75": 116,
+      "findings_0.80": 36,
+      "index_seconds": 58.9,
+      "check_seconds": 16.1,
+      "index_units": 574
+    }
+  ],
+  "embedders": [
+    "hf:Alibaba-NLP/gte-modernbert-base@e7f32e3c00f91d699e8c43b53106206bcc72bb22/float32/cpu/('[CLS]',)('[SEP]',)/first"
+  ],
+  "cpus": [
+    4
+  ]
+}
