@@ -39,13 +39,14 @@ It prints the `uv tool install` command it runs.
 
 In CI or a coding session nobody can answer, so it keeps what an earlier install chose,
 or installs for a local model. To choose there, pass the answers: `… | sh -s -- --remote`,
-or `--local` with `--gpu` or `--cpu`. `--ref <tag>` pins a release after `v0.11.0`.
+or `--local` with `--gpu` or `--cpu`. `--ref v0.12.0` pins that release
+(the script can't install `v0.11.0` or older).
 
 When finished, you'll see `Installed 1 executable: toki`. If you installed for a hosted
 model, name the service in your repo's config ([Configuration](configuration.md)).
 
 If uv warns that its tool directory isn't on your `PATH`, run `uv tool update-shell` and open
-a new terminal. Verify the install with `toki --version` (e.g., `toki 0.11.0`).
+a new terminal. Verify the install with `toki --version` (e.g., `toki 0.12.0`).
 
 ## 2. Configure your repo
 
