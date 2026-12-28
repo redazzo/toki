@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-27
+updated: 2026-12-29
 ---
 
 # Install toki as a tool
@@ -108,8 +108,8 @@ uv tool install "toki-check[hosted] @ git+https://github.com/redazzo/toki"
 ```
 
 To install a tagged version and stay on it, name its tag with `--ref`, or after the address
-(`…/toki@<tag>`). That holds for tags after `v0.11.0`, the latest now. `v0.11.0` and older
-tags name the package `toki` and have no `local` extra, so the script cannot install one:
+(`…/toki@<tag>`); `v0.12.0` is the latest, and the first the script can install. `v0.11.0`
+and older tags name the package `toki` and have no `local` extra, so the script cannot install one:
 use `uv tool install git+https://github.com/redazzo/toki@v0.11.0`, which carries torch and
 transformers.
 
@@ -205,7 +205,7 @@ It exits 0 either way.
 toki --version
 ```
 
-prints `toki` and its version (`toki 0.11.0` at the `v0.11.0` tag); `toki status` in the
+prints `toki` and its version (`toki 0.12.0` at the `v0.12.0` tag); `toki status` in the
 repository starts `toki status: ready`; and `toki check` ends with findings or `none`, not
 with `failed`. The run is saved in the folder its `Run saved in` line names (with findings,
 the rules follow that line), under the home (`~/.local/share/toki` by default).

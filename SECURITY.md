@@ -28,5 +28,7 @@ as the key, so read an untrusted repository's `.toki/config.toml` before you run
 there. This is how toki is meant to work, and not a vulnerability.
 
 A vulnerability is a way to make toki send code to a service that no config names, or
-write code anywhere but its home and a file you name on the command line. So is a way for
-the contents of a checked repository to make toki run code.
+write code anywhere but its home, a file you name on the command line and the checked
+repository's own git objects, where `toki check` keeps a snapshot of your uncommitted work
+until git prunes it. So is a way for the contents of a checked repository to make toki run
+code.

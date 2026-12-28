@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-27
+updated: 2026-12-29
 ---
 
 # Upgrade toki on a repository in use
@@ -119,9 +119,30 @@ The store the new toki made has its
 schema, so the old one refuses it: delete it, as `toki status` says, and move back the files
 you moved aside in step 2. Checks run since the upgrade lose their events.
 
+## Across the install script and the rename
+
+On 2026-12-27, in 0.12.0, the package was renamed `toki-check`, an install came to carry only
+what its machine needs
+([ADR-0047](../decisions/0047-an-install-carries-only-what-its-machine-needs-chosen-by-an-install-script.md)),
+and the hosted embedder stopped knowing Voyage by name
+([ADR-0046](../decisions/0046-a-hosted-embedder-is-any-service-at-an-address-with-no-service-of-its-own.md)).
+Coming from a toki before it:
+
+- **Remove the old package, then run the install script:** `uv tool uninstall toki`, then
+  step 1. The command is still `toki`, and the home is untouched.
+- **Replace the plain install command** wherever a script or a CI job holds it: it now leaves
+  out the local model's packages. Give the install script the answers as options instead
+  ([Install toki as a tool](./installing-toki.md#1-install-the-tool)).
+- **A config that names Voyage** needs `embedding_url`, `embedding_key_env` and
+  `embedding_max_tokens`, like any other service's
+  ([hosted embedders](../reference/configuration.md#hosted-embedders)). With no address,
+  `voyage-code-3` is refused as an unknown local model. The next check makes the index again.
+- **A config that names `voyage-code-4`** at any service needs `embedding_max_tokens`: toki's
+  table of known models no longer lists it.
+
 ## Across the second skill
 
-On 2026-12-27, after 0.11.0, `toki setup` gained a second skill, `toki`, for every command but
+On 2026-12-27, in 0.12.0, `toki setup` gained a second skill, `toki`, for every command but
 the check ([ADR-0045](../decisions/0045-setup-may-write-a-second-skill-for-the-rest-of-toki.md)).
 Coming from a toki before it:
 
