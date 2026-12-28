@@ -28,7 +28,6 @@ loses a judged cosine-route hit the replay at 0.65 has. No judge is called by th
 """
 
 import argparse
-import json
 import sqlite3
 import subprocess
 import sys
@@ -38,7 +37,7 @@ from pathlib import Path
 from typing import Any
 
 from experiments.align_grid import FailedOpenError
-from experiments.common import config_arg, emit
+from experiments.common import config_arg, emit, read_json
 from experiments.instruction_check import (
     INSTRUCTION,
     RULE_DATASETS,
@@ -280,10 +279,6 @@ def confirm(score_doc: Mapping[str, Any], sweep: Mapping[str, Any]) -> Doc:
 # --- command line --------------------------------------------------------------------------
 
 
-def _read(path: Path) -> Any:
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
 def main(argv: Sequence[str] | None = None) -> int:
     a = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = a.add_subparsers(dest="command", required=True)
@@ -304,17 +299,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             emit(capture(args.dataset), args.out)
         elif args.command == "score":
             e4 = {
-                arm: {n: _read(E4_RUNS / f"{arm}-{n}.json") for n in RULE_DATASETS}
+                arm: {n: read_json(E4_RUNS / f"{arm}-{n}.json") for n in RULE_DATASETS}
                 for arm in ("instructed", "plain")
             }
-            read = [_read(p) for p in args.captures]
+            read = [read_json(p) for p in args.captures]
             doc = score(read, e4["instructed"], e4["plain"], [str(p) for p in args.captures])
             emit(doc, args.out)
             if not doc["reproduced"]:
                 sys.exit(f"{prog}: the captures do not reproduce the instructed ones: stop")
             print(f"rule cut: {doc['rule']['cut']}", file=sys.stderr)
         else:
-            doc = confirm(_read(args.score), _read(args.sweep))
+            doc = confirm(read_json(args.score), read_json(args.sweep))
             emit(doc, args.out)
             print(f"cut: {doc['cut']}", file=sys.stderr)
     except (

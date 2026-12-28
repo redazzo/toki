@@ -13,6 +13,7 @@ from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import closing, contextmanager
 from pathlib import Path
+from typing import Any
 
 from experiments.target import HONO, Target, fetch
 from toki import pipeline
@@ -177,6 +178,11 @@ def provenance(
 def config_arg(path: Path | None) -> Config:
     """The config of a `--config FILE` option: that TOML file, or the built-in `v0`."""
     return load_config(path) if path else Config("v0")
+
+
+def read_json(path: Path) -> Any:
+    """The JSON document in `path`: a capture, a score or another run output."""
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def emit(doc: object, out: Path | None) -> None:
