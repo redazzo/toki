@@ -1875,19 +1875,21 @@ gte-modernbert indexed either in 2 to 5 minutes, but no cut is measured for them
 v6's cut they gave 20 and 22 findings on a hono change where Qwen gave 6). A config for
 machines with no GPU would need an experiment to choose a model and its cut.
 
-## After an install for a hosted model, `toki setup` still writes a local model's config
+## `toki setup` does not ask for a hosted service
 
 - **Added:** 2026-12-27
-- **Trigger to act:** a person installs with `--remote` and their first `toki check` fails
-  open; or `toki setup` is next changed.
+- **Trigger to act:** a person who installed for hosted models reports that filling in the
+  config by hand was the hard part; or a caller needs to set a repository up for a hosted
+  model with no person there.
 
-`install.sh --remote` installs no torch or transformers
-([ADR-0047](./decisions/0047-an-install-carries-only-what-its-machine-needs-chosen-by-an-install-script.md)),
-but `toki setup` writes a `.toki/config.toml` that extends `v6`, which names a local model.
-`toki status`, which `toki setup` ends with, reports the missing packages with their fix,
-and the script's last lines say to name the service; a check run before that fails open. A
-fix would have `toki setup` see that the local model's packages are missing and ask for the
-service's address, model and key variable, or at least write the keys to fill in.
+`toki setup` writes the keys that name a hosted service as comments in every config it
+makes, for a person to fill in, and on a toki installed for hosted models
+([ADR-0047](./decisions/0047-an-install-carries-only-what-its-machine-needs-chosen-by-an-install-script.md))
+its closing checks report the problem until they do. It does not ask for the address, the
+model and the key variable, and has no options for them. That would change what `setup`
+writes
+([ADR-0039](./decisions/0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md),
+decision 8), so it needs an ADR first.
 
 ## The install script is not run on macOS
 

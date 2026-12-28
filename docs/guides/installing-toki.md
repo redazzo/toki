@@ -116,6 +116,7 @@ transformers.
 After an install for a hosted model, a repository's `.toki/config.toml` must name the
 service ([hosted embedders](../reference/configuration.md#hosted-embedders)): the shipped
 configs name a local model, which `toki status` then reports as a problem with its fix.
+The config `toki setup` writes there holds the keys to fill in, as comments (step 3).
 
 #### What a local model costs on a CPU
 
@@ -170,6 +171,11 @@ which the first check or sweep does. What the files hold is in
 [Add the check to a repository](./checking-a-diff.md#add-the-check-to-a-repository), and how
 `toki setup` finds the source folders in the
 [pipeline reference](../reference/diff-check-pipeline.md#composition-pipelinepy-and-clipy).
+The config also holds a few commented lines, the keys that would name a hosted service in
+place of the local model. A toki installed without a local model's packages needs them:
+take the `# ` off and fill in the service's address, the model and the variable that holds
+your key; until then `toki status` reports a problem, and a check fails open. With a local
+model, leave them as they are.
 The config extends the default `v6`, which serves TypeScript and Python alike: it leaves
 out both languages' tests, stubs, generated code, numbered migrations and build output, and
 puts a task instruction in front of the code it embeds
