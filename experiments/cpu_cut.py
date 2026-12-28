@@ -212,10 +212,13 @@ def arm_reading(by_dataset: Mapping[str, Cases], reference: Doc, ref_hits: RefHi
     }
 
 
-def recommend(readings: Mapping[str, Doc], index_s: Mapping[str, float]) -> Doc:
+def recommend(
+    readings: Mapping[str, Doc], index_s: Mapping[str, float], cpus: Mapping[str, object]
+) -> Doc:
     """The rule's steps 3 and 4 over the arms' readings: the qualifying arm with the most
     pooled hits kept at its matched cut, the faster first index of `TIMED_DATASET` deciding
-    between arms within `TIE` hits; no arm when none qualifies."""
+    between arms within `TIE` hits; no arm when none qualifies, or when the tied arms were
+    timed on machines of different core counts (`cpus`), whose seconds do not compare."""
     hits = {a: r["matched"]["kept"] for a, r in readings.items() if r["qualifies"]}
     if not hits:
         return {"arm": None, "why": "no arm qualifies"}
@@ -223,8 +226,10 @@ def recommend(readings: Mapping[str, Doc], index_s: Mapping[str, float]) -> Doc:
     close = [a for a, h in hits.items() if best - h <= TIE]
     if len(close) == 1:
         return {"arm": close[0], "why": "the most cosine-route hits of the qualifying arms"}
-    arm = min(close, key=lambda a: index_s[a])
-    return {"arm": arm, "why": f"within {TIE} hits of {', '.join(close)}; the faster first index"}
+    tied = f"within {TIE} hits of {', '.join(close)}"
+    if len({cpus[a] for a in close}) > 1:
+        return {"arm": None, "why": f"{tied}, timed on machines of different core counts"}
+    return {"arm": min(close, key=lambda a: index_s[a]), "why": f"{tied}; the faster first index"}
 
 
 def check_capture(doc: Mapping[str, Any], where: str) -> str:
@@ -263,6 +268,10 @@ def score(
     missing = [f"{a}/{n}" for a in ARMS for n in RULE_DATASETS if n not in docs[a]]
     if missing:
         raise ValueError(f"no capture of {', '.join(missing)}")
+    embedders = {a: sorted({str(d["embedder"]) for d in docs[a].values()}) for a in ARMS}
+    mixed = [a for a in ARMS if len(embedders[a]) > 1]
+    if mixed:  # cosines of two embedders, a GPU's and a CPU's say, do not pool
+        raise ValueError(f"the captures of {', '.join(mixed)} are of more than one embedder")
     ref_cases = {n: reference[n]["cases"] for n in RULE_DATASETS}
     ref_at = at_cut(ref_cases, REFERENCE_CUT)
     ref_hits = {n: hit_ids(c, REFERENCE_CUT) for n, c in ref_cases.items()}
@@ -272,6 +281,7 @@ def score(
     }
     seconds = {arm: {n: docs[arm][n]["seconds"] for n in RULE_DATASETS} for arm in ARMS}
     index_s = {arm: float(seconds[arm][TIMED_DATASET]["index"]) for arm in ARMS}
+    cpus = {arm: seconds[arm][TIMED_DATASET].get("cpus") for arm in ARMS}
     return {
         "entry": ENTRY,
         "reference": {
@@ -282,10 +292,10 @@ def score(
                 for n in RULE_DATASETS
             },
         },
-        "embedders": {a: sorted({str(d["embedder"]) for d in docs[a].values()}) for a in ARMS},
+        "embedders": embedders,
         "arms": readings,
         "seconds": seconds,
-        "recommended": recommend(readings, index_s),
+        "recommended": recommend(readings, index_s, cpus),
     }
 
 
@@ -313,12 +323,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (
         ValueError,
         KeyError,
+        TypeError,
         OSError,
         sqlite3.Error,
         FailedOpenError,
         TokiError,
         subprocess.CalledProcessError,
-    ) as e:  # the errors `v4_cut.main` ends in one line on
+    ) as e:  # the errors `v4_cut.main` ends in one line on, and a capture of the wrong shape
         print(f"cpu_cut: {e}", file=sys.stderr)
         return 1
     return 0

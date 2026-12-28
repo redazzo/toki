@@ -8,11 +8,13 @@ fd4791d25e26c4beccff92da2efd2aed1307909c4e6d9a51503e95a056e826ca  unixcoder-part
 138b633fad05fa848af8d41c250df3222065b99d698e07d8b006d47b55c75039  unixcoder-reimpl-v2.json
 1455d1fa2c577e343716e57d4e4fd92d34bda83eb9465d9035b3c5af74b37988  score.json
 85a446b8759242495ac3c26a4b0ad5f890440a49eef2c20c94d6b4584d9383a1  reference-index-reimpl-v1.json
+051c59fd7097fa8aa6ceb763c2decdd1d14ec7357f95fdf6417bcfdc64a65543  reference-index-reimpl-v1-run2.json
 9a8ee0b649b1d25dceba4baf134ecf589170f018574d00bebf4e2a881578f2c4  ../2026-12-08-phase1-v4-cut/capture-partial-toki-v1.json
 bf87340539f60bd326403fae8ee21d1763ee0bb13bd61f32e5ff5a67beddeffe  ../2026-12-08-phase1-v4-cut/capture-partial-v1.json
 d5a1b0cf17efab8e61a42a823055a3c785903675e90f7c4bcccf8ede7047377c  ../2026-12-08-phase1-v4-cut/capture-reimpl-v1.json
 bcb9e19a9f6e195a760c6f74b27a26e5751c74fbe4ac03f2b6c00f2bf61ca53a  ../2026-12-08-phase1-v4-cut/capture-reimpl-v2.json
-39c14340045de55a71ddac65cd6aacc2e613f3dc5001fb369057dbecc39aef78  ../../../cpu_cut.py
+9b76764295893248b7b40532e5b981b84901b536ab79c262b224bf5390a33922  ../../../cpu_cut.py
+cf518c4af6f68a693d4747b4655102c91ae91f8ed682494fb19177ae59618007  driver/time_index.py
 ff1a713574e1aa18e35800d6f99d38861c2e47deb917dc171b44346f9e796d5d  ../../../configs/cpu-gte-toki.toml
 e4103d913c87e1a2d0cc361796fc255db104064ffa9d76387b0a56a88ef35f47  ../../../configs/cpu-gte.toml
 021d718e104b058e030fd2142e498603d2f8384dad0c16036dd10a6ef1518da3  ../../../configs/cpu-unixcoder-toki.toml

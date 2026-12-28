@@ -1874,7 +1874,10 @@ them, and only for them.
 The install script chooses the CPU build where it finds no NVIDIA card. On 4 CPU cores with no GPU the first index under `v6` (Qwen3-Embedding-0.6B)
 took about 14 minutes on hono and had not finished toki after 69 minutes; UniXcoder and
 gte-modernbert indexed either in 2 to 5 minutes (under v6's cut they gave 20 and 22 findings
-on a hono change where Qwen gave 6). A cut for each has since been measured: "A config for
+on a hono change where Qwen gave 6). Those times are of a whole first `toki check`
+(model load and the check included) on a shared machine; the index alone, timed by the CPU
+model cut's runner, took 6.3 and 8.9 minutes for hono under `v6`'s model. The install guide
+and the site quote the 14 minutes, as a rough figure for a first check. A cut for each has since been measured: "A config for
 machines with no GPU", below.
 
 ## A config for machines with no GPU
@@ -1890,8 +1893,9 @@ gte-modernbert at a cut of 0.75 leaves 6% fewer pairs than `v6` and keeps 255 of
 cosine-route hits; UniXcoder at 0.70 keeps 250. On the Python set gte-modernbert at 0.75
 leaves 1.85 times `v6`'s pairs; at 0.80 it leaves about as many there (566 against 561),
 fewer on the other three, and keeps 250 hits. The first index of hono took about 2.2 minutes with
-gte-modernbert, 1.4 with UniXcoder and 6.3 with `v6`'s Qwen3-Embedding-0.6B on 4 cores, timed
-the same way. The entry recommends gte-modernbert at 0.75 and ships nothing. Open:
+gte-modernbert and 1.4 with UniXcoder on 4 cores, against 6.3 and 8.9 in two runs with
+`v6`'s Qwen3-Embedding-0.6B, timed the same way: about 3 to 4 times as fast for
+gte-modernbert, on timings that differ by 40% between runs of one job. The entry recommends gte-modernbert at 0.75 and ships nothing. Open:
 
 - **The user's choice** of model and cut (0.75, or 0.80 if Python noise matters more than
   five hits).

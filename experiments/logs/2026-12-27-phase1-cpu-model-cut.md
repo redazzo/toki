@@ -183,14 +183,18 @@ here, which does not fit its 20 against 6 on that change.
   `unixcoder`, and a case about 1.2 and 0.9 seconds. toki's set is at its tag of 7 December,
   a smaller tree than today's.
 - **The reference's first index, timed the same way** (added after the pull request's
-  review, which asked for a like-for-like figure; the head says Qwen3 is not timed): the
+  reviews, which asked for a like-for-like figure; the head says Qwen3 is not timed): the
   reference's config (`experiments/configs/v3-instructed.toml`, Qwen3-Embedding-0.6B, fp32 on
-  the CPU) took **378 seconds** for reimpl-v1's index of hono, on the same machine, by
-  `driver/time_index.py` (`reference-index-reimpl-v1.json`; 23:53 to 00:00 UTC, one run). So
-  on hono `gte`'s first index was about 3.0 times as fast as the reference's and
-  `unixcoder`'s about 4.6 times. The backlog's earlier rough figure for Qwen3 on hono, about
-  14 minutes, was taken with `toki check` on a shared machine, and is not what this run
-  found.
+  the CPU) on reimpl-v1's index of hono, on the same machine, by `driver/time_index.py`,
+  twice. The first run took **378 seconds** (`reference-index-reimpl-v1.json`, ended 23:48
+  UTC), while the session edited files beside it but ran no test or other job. The second
+  took **536 seconds** (`reference-index-reimpl-v1-run2.json`, 00:07 to 00:16 UTC on 28
+  December), with nothing else running in the session. So the same job differed by 40%
+  between two runs on this shared machine, and every timing here, the arms' included, is
+  that rough. On hono `gte`'s first index (128 to 139 seconds) was about 3 to 4 times as fast
+  as the reference's, and `unixcoder`'s (82 to 95) about 4 to 6.5 times. The backlog's
+  earlier figure for Qwen3 on hono, about 14 minutes, is of a whole first `toki check` on a
+  shared machine, not of the index alone.
 
 **What ran.** torch `2.16.0+cu132` (the default build of a checkout, running on the CPU in
 fp32, with no GPU present; the install script gives such a machine the CPU-only build, which
@@ -198,9 +202,10 @@ was not what ran here). The eight captures were made by the first version of
 `cpu_cut.capture`, before the session's review; the changes since do not touch what a
 capture computes (the refusal of a leftover data folder, the errors `main` catches, and
 `emit` inside the `try`). `score.json` is the output of the committed `score`, run again on
-those captures after the pull request's review made it match hits case by case; the counts
-it had before are the same. `outputs.sha256` holds the SHA-256 of the captures, the score,
-the timing output, the four reference captures read, `cpu_cut.py` and the four arm configs.
+those captures after the pull request's reviews made it match hits case by case and refuse
+captures of mixed embedders; the counts it had before are the same. `outputs.sha256` holds
+the SHA-256 of the captures, the score, the two timing outputs, the four reference captures
+read, `cpu_cut.py`, `driver/time_index.py` and the four arm configs.
 
 ## Decision
 
@@ -208,7 +213,7 @@ the timing output, the four reference captures read, `cpu_cut.py` and the four a
 `embedding_threshold = 0.75`** is the smaller model to recommend for a machine without a
 GPU. On these four sets it shows 6% fewer pairs than `v6` and keeps 255 of `v6`'s 259
 cosine-route hits, and its first index of hono took a little over 2 minutes on 4 cores,
-against a little over 6 for the reference's.
+against 6 to 9 for the reference's.
 `unixcoder` at 0.70 also qualifies, with 5 fewer hits; that margin is one hit over the tie,
 so the choice between the two is not a strong one. `gte`'s AUC is the closer to the
 reference's on the three hono sets, and `unixcoder`'s on the Python set.

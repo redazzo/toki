@@ -1,5 +1,6 @@
 """The CPU model cut (`experiments/cpu_cut.py`)."""
 
+import json
 from dataclasses import replace
 from typing import Any
 
@@ -25,7 +26,11 @@ def capture_doc(name: str, cases: list[Doc], arm: str | None = None, index_s: fl
         "cases": cases,
     }
     if arm is not None:
-        doc |= {"entry": cc.ENTRY, "arm": arm, "seconds": {"index": index_s, "cases": 2.0}}
+        doc |= {
+            "entry": cc.ENTRY,
+            "arm": arm,
+            "seconds": {"index": index_s, "cases": 2.0, "cpus": 4},
+        }
     return doc
 
 
@@ -206,9 +211,53 @@ def test_score_names_the_rule_datasets_the_reference_lacks() -> None:
         cc.score([*four(cases, "gte").values(), *four(cases, "unixcoder").values()], reference)
 
 
-def test_a_score_that_cannot_be_written_ends_in_one_line(
+def test_a_capture_that_cannot_be_read_ends_in_one_line(
     tmp_path: Any, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    code = cc.main(["score", str(tmp_path / "missing.json"), "--out", str(tmp_path / "s.json")])
+    code = cc.main(["score", str(tmp_path / "missing.json")])
 
     assert code == 1 and capsys.readouterr().err.startswith("cpu_cut: ")
+
+
+def test_a_score_that_cannot_be_written_ends_in_one_line(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    capture = tmp_path / "c.json"
+    capture.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(cc, "score", lambda captures, reference, names: {})
+
+    code = cc.main(["score", str(capture), "--out", str(tmp_path)])  # a folder, not a file
+
+    assert code == 1 and capsys.readouterr().err.startswith("cpu_cut: ")
+
+
+def test_a_capture_of_the_wrong_shape_ends_in_one_line(
+    tmp_path: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    doc = capture_doc("reimpl-v1", [], "gte") | {"dataset": "reimpl-v1"}  # a string, not a table
+    capture = tmp_path / "c.json"
+    capture.write_text(json.dumps(doc), encoding="utf-8")
+
+    code = cc.main(["score", str(capture)])
+
+    assert code == 1 and capsys.readouterr().err.startswith("cpu_cut: ")
+
+
+def test_score_refuses_an_arm_whose_captures_are_of_two_embedders() -> None:
+    cases = [case("c1", [0.9, False, True])]
+    gte = four(cases, "gte")
+    gte["partial-v1"]["embedder"] = "hf:model/bfloat16/cuda"
+
+    with pytest.raises(ValueError, match="captures of gte are of more than one embedder"):
+        cc.score([*gte.values(), *four(cases, "unixcoder").values()], four(cases))
+
+
+def test_tied_arms_timed_on_other_core_counts_get_no_recommendation() -> None:
+    cases = [case("c1", [0.9, False, True])]
+    unixcoder = four(cases, "unixcoder", 0.5)
+    unixcoder["reimpl-v1"]["seconds"]["cpus"] = 64
+
+    s = cc.score([*four(cases, "gte").values(), *unixcoder.values()], four(cases))
+
+    assert s["recommended"]["arm"] is None
+    assert "different core counts" in s["recommended"]["why"]

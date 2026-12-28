@@ -1,0 +1,73 @@
+{
+  "dataset": {
+    "name": "reimpl",
+    "version": 1,
+    "commit": "676c8f80fcafc49e6e74c847a8f0d9c44cc7faee"
+  },
+  "embedder": "hf:Qwen/Qwen3-Embedding-0.6B@97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3/float32/cpu/()('<|endoftext|>',)/last+instruct-30efc0352efa0305",
+  "config": {
+    "version": "v3-instructed",
+    "min_statements": 5,
+    "min_block_statements": 3,
+    "exclude_globs": [
+      "**/*.test.*",
+      "**/*.spec.*",
+      "**/__tests__/**",
+      "**/__mocks__/**",
+      "**/test/**",
+      "**/tests/**",
+      "**/fixtures/**",
+      "**/*.d.ts",
+      "**/*.d.mts",
+      "**/*.d.cts",
+      "**/node_modules/**",
+      "**/vendor/**",
+      "**/dist/**",
+      "**/*.generated.*",
+      "**/test_*.py",
+      "**/*_test.py",
+      "**/conftest.py",
+      "**/migrations/**/*.py",
+      "**/*_pb2.py",
+      "**/*_pb2_grpc.py",
+      "**/*.pyi",
+      "**/.venv/**/*.py",
+      "**/venv/**/*.py",
+      "**/site-packages/**/*.py",
+      "**/build/**/*.py"
+    ],
+    "source_roots": [
+      "src"
+    ],
+    "representation": "original",
+    "callback_blocks": false,
+    "hash_min_nodes": 30,
+    "hash_max_pairs": 3,
+    "embedding_model": "Qwen/Qwen3-Embedding-0.6B",
+    "embedding_instruction": "Given a piece of code, retrieve code that implements the same behaviour",
+    "embedding_url": "",
+    "embedding_key_env": "",
+    "embedding_max_tokens": 0,
+    "embedding_batch_texts": 0,
+    "embedding_batch_tokens": 0,
+    "transform": "none",
+    "whiten_dims": 256,
+    "top_k": 10,
+    "embedding_threshold": 0.0,
+    "drift_threshold": 0.1,
+    "alignment_enabled": false,
+    "alignment_tau": 0.7,
+    "gap_open": 1.0,
+    "gap_extend": 0.5,
+    "module_map": "fallback",
+    "time_budget_s": 1800.0,
+    "sweep_copy_nodes": 20,
+    "sweep_top_k": 10,
+    "sweep_near_cut": 0.85
+  },
+  "seconds": {
+    "index": 536.1,
+    "cpus": 4
+  },
+  "torch": "2.16.0+cu132"
+}
