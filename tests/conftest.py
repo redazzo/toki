@@ -16,6 +16,15 @@ from toki.model import AdapterError
 from toki.ports import Store
 
 
+@pytest.fixture(autouse=True)
+def default_torch_build(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every test runs as with torch's default build, whatever build this machine has, so the
+    shipped default is `v6` (ADR-0048, decision 2); a test of the CPU-only build sets it."""
+    from toki import cli
+
+    monkeypatch.setattr(cli, "torch_is_cpu_only", lambda: False)
+
+
 class Terminal(io.StringIO):
     """A stream that says it is a terminal."""
 

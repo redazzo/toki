@@ -60,14 +60,28 @@ def test_local_with_cpu_takes_the_extra_with_torchs_cpu_build(tools: Path) -> No
     )
 
 
+def _install(tools: Path, *args: str) -> str:
+    """What the script prints when it runs for real with a `uv` that installs nothing and
+    succeeds."""
+    _stub(tools, "uv", "exit 0")
+    env = {"PATH": f"{tools}:/usr/bin:/bin"}
+    done = subprocess.run(["sh", str(SCRIPT), *args], capture_output=True, text=True, env=env)
+    assert done.returncode == 0, done.stderr
+    return done.stdout
+
+
 @linux
-def test_the_cpu_build_names_the_config_toki_then_uses_and_the_gpu_build_does_not(
+def test_after_an_install_with_the_cpu_build_it_names_the_config_toki_then_uses(
     tools: Path,
 ) -> None:
+    """ADR-0048, decision 5. Not before the install, which may fail, nor of a toki pinned to
+    a tag, which may be older than the config, nor of any other build."""
     said = "toki uses the config v6-cpu by default"
-    assert said in _run(tools, "--local", "--cpu").stdout
-    assert said not in _run(tools, "--local", "--gpu").stdout
-    assert said not in _run(tools, "--remote").stdout
+    assert said in _install(tools, "--local", "--cpu")
+    assert said not in _install(tools, "--local", "--cpu", "--ref", "v0.11.0")
+    assert said not in _install(tools, "--local", "--gpu")
+    assert said not in _install(tools, "--remote")
+    assert said not in _run(tools, "--local", "--cpu").stdout  # a dry run installs nothing
 
 
 def test_local_with_gpu_takes_torchs_default_build(tools: Path) -> None:

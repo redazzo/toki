@@ -183,8 +183,8 @@ take the `# ` off and fill in the service's address, the model and the variable 
 your key; until then `toki status` reports a problem, and a check fails open. With a local
 model, leave them as they are.
 The config extends the default `v6` (`v6-cpu` with the CPU-only torch), which serves TypeScript and Python alike: it leaves
-out both languages' tests, stubs, generated code, numbered migrations and build output, and
-puts a task instruction in front of the code it embeds
+out both languages' tests, stubs, generated code, numbered migrations and build output, and,
+under `v6`, puts a task instruction in front of the code it embeds
 ([shipped versions](../reference/configuration.md#versions)). `v6` needs a toki newer than
 0.5.0: on an older pin the command exits 2. A repository set up with an older version
 (`v2` to `v5`) keeps working, its judge keys ignored with a warning; move it to `v6` by

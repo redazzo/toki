@@ -69,7 +69,9 @@ entry that chose the value, as every setting in the shipped files does. Update t
 header comment's list of entries.
 
 The file is found by its name once it is in `src/toki/configs/`: `--config v7`. To make it
-the default, change `DEFAULT_CONFIG` in `cli.py`.
+the default, change `DEFAULT_CONFIG` in `cli.py`. That leaves a toki installed with the
+CPU-only torch on `CPU_CONFIG` (`v6-cpu`, ADR-0048): a new version that changes more than the
+embedding needs a `-cpu` config cut from it too, with `CPU_CONFIG` moved to it.
 
 ### 3. Add a test that pins it
 

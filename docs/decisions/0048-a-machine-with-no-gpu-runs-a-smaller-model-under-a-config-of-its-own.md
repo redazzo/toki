@@ -6,10 +6,11 @@ status: current
 
 # ADR-0048: A machine with no GPU runs a smaller model, under a shipped config of its own
 
-- **Status:** Proposed (2026-12-28). The user said yes that day to the installer using
-  gte-modernbert at a cut of 0.75 where it finds no GPU (decision 1). How toki comes to use
-  it (decisions 2 to 4) was chosen by the session's coordinator, not the user; the user's
-  merge of the pull request that carries this ADR is their yes to those, as with ADR-0047.
+- **Status:** Accepted (2026-12-28): the user said yes that day to the installer using
+  gte-modernbert at a cut of 0.75 where it finds no GPU (decision 1), and their merge of the
+  pull request that carries this ADR and builds it is their yes to how toki comes to use it
+  (decisions 2 to 5), which the session's coordinator chose and the pull request put to
+  them, as with ADR-0047.
 - **Date:** 2026-12-28
 - **Builds on:** [ADR-0039](./0039-the-command-line-and-the-files-it-reads-and-writes-in-a-repository.md),
   decision 6 (the repository's own config, else "the shipped default, which the
@@ -50,7 +51,8 @@ for every machine.
    torch for it. That build is what `install.sh` takes where it finds no NVIDIA card, or is
    told `--cpu`.
 3. **`toki setup` writes the same default** as the `extends` of the `.toki/config.toml` it
-   makes, unless `--config` names another.
+   makes, unless `--config` names another. On top of `v6-cpu` the file says, in a comment,
+   that everyone who uses the repository then runs the smaller model, and how to name `v6`.
 4. **The repository's own config still comes first** (ADR-0039, decision 6). So a
    repository set up on a machine with no GPU, once its config is committed, runs the
    smaller model for everyone who uses it, on a GPU too; and a repository whose config
@@ -66,15 +68,22 @@ for every machine.
   under `v6`, one under `v6-cpu`. Each run names its config, and `toki history` counts the
   two apart. A committed `.toki/config.toml` ends the difference.
 - A repository first set up on a laptop commits the smaller model for a team with GPUs,
-  unless someone names `v6`. `toki setup` shows the config before it writes it, and the
-  install script warns of it; nothing else does.
+  unless someone names `v6`. The file `toki setup` writes says so in a comment, which setup
+  prints and a teammate reads, and the install script says so once.
+- A repository set up on a machine with a GPU, on a Mac or from a checkout commits `v6`, and
+  a teammate with the CPU-only torch then runs `v6`, with its slow first index, and is not
+  told that `v6-cpu` exists.
 - The cut is tuned on planted copies and read on 24 real changes of four projects. No
   caller has decided findings under this model, and copies only it finds are not counted.
 - macOS is not covered: torch has one build there, with no `+cpu` in its version, so a Mac
   runs `v6`. A checkout (`uv sync`) has torch's default build and runs `v6` too.
 - A pip install of `local-cpu` gets torch's default build (ADR-0047, consequences), so it
   runs `v6`.
-- Rejected: making the smaller model the default everywhere (noisier on Python, and `v6`'s
+- Rejected: `toki setup` always writing `v6`, with only the no-config default following the
+  torch build (a person on a CPU-only machine is back on `v6` as soon as they run setup,
+  which the install script tells everyone to do); a per-machine choice kept out of the
+  committed file (a second config source beside the repository's, which ADR-0039's decision
+  6 would have to take in; it may be the better end state, and is in the backlog); making the smaller model the default everywhere (noisier on Python, and `v6`'s
   cut rests on more evidence); only shipping the config and leaving the choice to the person
   (the user asked for the installer to use it); having the install script write a file that
   names the default (a second place that can disagree with what is installed); and looking

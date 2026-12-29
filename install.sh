@@ -185,12 +185,6 @@ set -- uv tool install --reinstall-package toki-check
 [ "$models" = local ] && set -- "$@" --reinstall-package torch
 set -- "$@" "$requirement"
 
-if [ "$extra" = local-cpu ]; then
-    # ADR-0048: with this torch build, toki's default config is the smaller model's.
-    echo "With the CPU-only torch, toki uses the config v6-cpu by default: a smaller model"
-    echo "that indexes faster without a GPU. \`toki setup\` writes it into a repository's"
-    echo "config, for everyone who uses that repository (--config v6 chooses the larger one)."
-fi
 echo "Running: $*"
 [ -n "$dry_run" ] && exit 0
 "$@"
@@ -203,4 +197,11 @@ if [ "$models" = remote ]; then
     echo "to copy: https://redazzo.github.io/toki/configuration/#hosted-embeddings"
 else
     echo "Installed. In each repository, run \`toki setup\`, then \`toki check\`."
+    # ADR-0048: with this torch build, toki's default config is the smaller model's. A toki
+    # pinned to an earlier tag may not have it, so a pinned install is told nothing.
+    if [ "$extra" = local-cpu ] && [ -z "$ref" ]; then
+        echo "With the CPU-only torch, toki uses the config v6-cpu by default: a smaller model"
+        echo "that indexes faster without a GPU. \`toki setup\` writes it into a repository's"
+        echo "config, for everyone who uses that repository (--config v6 chooses the larger one)."
+    fi
 fi

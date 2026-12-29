@@ -73,6 +73,7 @@ from toki import commands
 from toki.adapters import files, home
 from toki.adapters.files import (
     CHECK_SKILL_FILE,
+    CPU_CONFIG,
     INSTRUCTION_FILES,
     REPOSITORY_CONFIG,
     TOKI_SKILL_FILE,
@@ -109,7 +110,6 @@ if TYPE_CHECKING:
 DEFAULT_CONFIG = "v6"
 # The one an install with torch's CPU-only build runs under instead (ADR-0048): `v6` with a
 # smaller embedding model and its own cut.
-CPU_CONFIG = "v6-cpu"
 _DEFAULTS = f"{DEFAULT_CONFIG}, or {CPU_CONFIG} where toki is installed with the CPU-only torch"
 # The commands that report a bad config, or ignored judge keys, themselves: `check` among its
 # warnings, `status` in its config item; every other one is stopped by a bad config and warns

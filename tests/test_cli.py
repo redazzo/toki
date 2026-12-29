@@ -389,6 +389,11 @@ def test_the_cpu_only_torch_is_read_from_the_installed_version(
         assert files.torch_is_cpu_only() is cpu_only
     monkeypatch.setattr(files.metadata, "version", missing)
     assert files.torch_is_cpu_only() is False
+    # An install cut off part way: a dist-info folder with no METADATA gives None, or raises.
+    monkeypatch.setattr(files.metadata, "version", lambda name: None)
+    assert files.torch_is_cpu_only() is False
+    monkeypatch.setattr(files.metadata, "version", lambda name: {}["Version"])
+    assert files.torch_is_cpu_only() is False
 
 
 def test_shipped_v0_config_equals_the_built_in_defaults() -> None:

@@ -526,7 +526,7 @@ _MODULE_IS = (
 _MODULE_FALLBACK = f"{_MODULE_IS}, unless {OVERRIDE_PATH} names its module"
 _NAME_ROOTS = (
     f"name this repository's source folders in source_roots, in its {REPOSITORY_CONFIG}"
-    ' (with extends naming the config it builds on, such as extends = "v6")'
+    " (with extends naming the shipped config it builds on, which `toki status` names)"
 )
 
 

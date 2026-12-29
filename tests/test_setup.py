@@ -71,9 +71,13 @@ def test_with_the_cpu_only_torch_setup_extends_the_cpu_config_unless_one_is_name
 ) -> None:
     monkeypatch.setattr(cli, "torch_is_cpu_only", lambda: True)
     assert repo.setup() == 0
-    assert 'extends = "v6-cpu"' in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert 'extends = "v6-cpu"' in out
+    # ADR-0048, decision 3: the file says what committing it means for everyone else.
+    assert "Everyone who uses this repository runs under it" in out
     assert repo.setup("--config", "v6") == 0
-    assert 'extends = "v6"' in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert 'extends = "v6"' in out and "Everyone who uses this repository" not in out
 
 
 def test_with_no_terminal_and_no_yes_it_prints_what_it_would_write_and_writes_nothing(
@@ -620,10 +624,11 @@ def test_the_general_skill_names_each_command_and_leaves_the_check_to_its_own() 
 
 
 def test_the_general_skill_names_what_a_sweep_reads_and_writes() -> None:
-    """Its config and deliberate-copies examples are ones toki takes, under the default config,
-    and the report's fields it names are the report's."""
+    """Its deliberate-copies example is one toki takes, it names no shipped config (the
+    default differs by machine: ADR-0048), and the report's fields it names are the report's."""
     text = SKILL_TEXTS[TOKI_SKILL]
-    assert set(re.findall(r'extends = "(\w+)"', text)) == {cli.DEFAULT_CONFIG}
+    assert not re.findall(r'extends = "v[\w-]+"', text)
+    assert 'extends = "<config>"`, the shipped\n   config `toki status` names' in text
     example = textwrap.dedent(text.split("```toml\n")[1].split("```")[0])
     (entry,) = parse_sweep_file(tomllib.loads(example))
     assert entry.reason

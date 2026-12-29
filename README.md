@@ -159,8 +159,10 @@ prints text by default and one JSON document with `--json`.
 `check` and `sweep` call no model but the embedding model, which runs locally under the shipped
 configs, so no code leaves the machine. Without `--config` a command runs under the
 repository's `.toki/config.toml`, else under `v6`: TypeScript and Python settings, hash
-proof on, an instruction for the embedding model, and no judge. `--config` takes the name
-of a config the package ships (`v0` to `v6`, in `src/toki/configs/`; an older one's judge
+proof on, an instruction for the embedding model, and no judge (or, where toki is installed
+with the CPU-only torch, under `v6-cpu`: the same with a smaller embedding model that takes
+no instruction). `--config` takes the name
+of a config the package ships (`v0` to `v6` and `v6-cpu`, in `src/toki/configs/`; an older one's judge
 keys are ignored with a warning;
 [versions](./docs/reference/configuration.md#versions)) or the path of a TOML file.
 

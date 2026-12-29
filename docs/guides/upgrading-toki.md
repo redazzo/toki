@@ -119,6 +119,25 @@ The store the new toki made has its
 schema, so the old one refuses it: delete it, as `toki status` says, and move back the files
 you moved aside in step 2. Checks run since the upgrade lose their events.
 
+## Across the CPU config
+
+On 2026-12-28 toki gained a second shipped default, `v6-cpu`, a smaller embedding model for
+a machine with no GPU
+([ADR-0048](../decisions/0048-a-machine-with-no-gpu-runs-a-smaller-model-under-a-config-of-its-own.md)).
+It matters only to a toki installed with the CPU-only torch (the install script's choice
+where it finds no NVIDIA card), in a repository with **no** `.toki/config.toml`. Coming from
+a toki before it, the same commands there now run under `v6-cpu`, not `v6`:
+
+- **The first check downloads the new model** (about 0.3 GB) and makes a new first index. On
+  a machine that cannot reach Hugging Face, each check then fails open, saying it cannot
+  load the embedding model, and reports nothing.
+- **`toki history` counts the earlier runs apart**, under `v6`.
+- **To stay on `v6`**: pass `--config v6`, or run `toki setup --config v6`, which writes a
+  `.toki/config.toml` with `extends = "v6"`.
+
+A repository whose `.toki/config.toml` already extends `v6` is not changed. The `toki`
+skill's text changed too (it no longer names `v6`): run `toki setup` to take it (step 3).
+
 ## Across the second skill
 
 On 2026-12-27, after 0.11.0, `toki setup` gained a second skill, `toki`, for every command but

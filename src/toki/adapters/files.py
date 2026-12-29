@@ -164,15 +164,23 @@ def shipped_config_versions() -> list[str]:
     return sorted(names, key=lambda name: (len(name), name))
 
 
+# The shipped config that stands in for the default where toki is installed with torch's
+# CPU-only build (ADR-0048): `cli.default_config` chooses it, and the `.toki/config.toml`
+# `toki setup` writes on top of it says what it is.
+CPU_CONFIG = "v6-cpu"
+
+
 def torch_is_cpu_only() -> bool:
     """Whether the torch installed beside toki is PyTorch's CPU-only build for Linux, which
     `install.sh` takes on a machine with no NVIDIA card (ADR-0047, decision 2): its version
-    ends in `+cpu`. False with no torch, and with any other build. Reads the installed
-    package's metadata and imports no torch."""
+    ends in `+cpu`. False with no torch, with any other build, and with a torch whose
+    metadata cannot be read (an install cut off part way), which must not stop a command.
+    Reads the installed package's metadata and imports no torch."""
     try:
-        return metadata.version("torch").endswith("+cpu")
-    except metadata.PackageNotFoundError:
+        found = metadata.version("torch")
+    except Exception:  # no torch, or damaged metadata, whatever it raises
         return False
+    return isinstance(found, str) and found.endswith("+cpu")
 
 
 def load_shipped_config(name: str) -> Config:
@@ -318,7 +326,9 @@ def repository_config_text(
 ) -> str:
     """The `.toki/config.toml` `toki setup` writes: `extends` and `source_roots`, and with
     `main` the main branch under `[repository]`, checked by the same rules as any repository
-    config, so it never writes one toki would refuse. Where `extends` names a local model,
+    config, so it never writes one toki would refuse. On top of `CPU_CONFIG` it says, in a
+    comment, that everyone who uses the repository then runs the smaller model (ADR-0048,
+    decision 3). Where `extends` names a local model,
     it also holds, as comments, the keys that would name a hosted embedding service in its
     place (`_hosted_keys`), for a person to fill in: it sets none and names no service, and
     filled in they are checked by the same rules. Raises `ConfigError` when those rules
@@ -327,9 +337,14 @@ def repository_config_text(
     text = (
         "# toki's settings for this repository, on top of the shipped config it extends;\n"
         "# `toki status` shows what they give.\n"
-        f"extends = {json.dumps(extends)}\n"
-        f"source_roots = {json.dumps(list(source_roots))}\n"
     )
+    if extends == CPU_CONFIG:
+        text += (
+            f"# {CPU_CONFIG} is the config for a machine with no GPU: a smaller embedding model\n"
+            "# that indexes faster there. Everyone who uses this repository runs under it, on\n"
+            '# a GPU too; extends = "v6" names the larger model in its place.\n'
+        )
+    text += f"extends = {json.dumps(extends)}\nsource_roots = {json.dumps(list(source_roots))}\n"
     keys = _hosted_keys(extends)
     if keys:
         filled = "".join(keys).replace('""', '"https://service.example/v1/embeddings"', 1)

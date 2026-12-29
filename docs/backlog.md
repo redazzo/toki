@@ -1901,10 +1901,13 @@ the [CPU model cut](../experiments/logs/2026-12-27-phase1-cpu-model-cut.md) and 
   only it finds are not counted: the labels are of pairs `v6`'s embedding showed.
 - **macOS and a checkout run `v6`**: the default follows torch's `+cpu` build, which only
   the Linux install has. A Mac with no usable GPU gets the slow first index.
+- **A per-machine choice outside the committed file.** The committed config is one model
+  for every machine: set up on a laptop, a team's GPUs and CI run the smaller model; set up
+  on a GPU, a CPU-only teammate runs `v6`. A choice kept per machine (in toki's home, say)
+  would end both, and needs a new ADR on top of ADR-0039's decision 6.
 - **A repository whose config extends `v6`** stays on `v6` on a CPU-only machine, and
   `toki status` does not say that `v6-cpu` exists. Nor does it say why a machine got
-  `v6-cpu`, and messages and the `toki` skill that give `extends = "v6"` as their example do
-  so on every machine (`commands.py`'s `_NAME_ROOTS`, `toki_skill.md`).
+  `v6-cpu`.
 - **The other keys** (`top_k`, the floors, `hash_max_pairs`, `time_budget_s`) are `v6`'s,
   not measured under this model. One config per kind of machine also bears on "Embedding
   dtype and device in `Config`".

@@ -100,7 +100,8 @@ and large diffs too (the [caller trial](../../experiments/logs/2026-12-14-phase1
 timed six with a fresh index: 33 to 107 s). Every command runs
 under `v6` when neither `--config` nor the repository's own `.toki/config.toml` names another
 (`--config v5` runs one under `v5`), and `toki setup` writes a `.toki/config.toml` that
-extends it. A check makes no judge call under any version
+extends it; where toki is installed with the CPU-only torch, `v6-cpu` (below) stands in its
+place for both. A check makes no judge call under any version
 and a sweep none either
 ([ADR-0035](../decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 1). A test pins `v6` as `v5` under another version. Its
 index is its own, since the version names the index.
