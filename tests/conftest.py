@@ -18,8 +18,9 @@ from toki.ports import Store
 
 @pytest.fixture(autouse=True)
 def default_torch_build(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Every test runs as with torch's default build, whatever build this machine has, so the
-    shipped default is `v6` (ADR-0048, decision 2); a test of the CPU-only build sets it."""
+    """Every test that calls `cli` in this process runs as with torch's default build, whatever
+    build this machine has, so the shipped default is `v6` (ADR-0048, decision 2); a test of
+    the CPU-only build sets it. A test that runs toki in a process of its own is not covered."""
     from toki import cli
 
     monkeypatch.setattr(cli, "torch_is_cpu_only", lambda: False)

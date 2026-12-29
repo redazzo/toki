@@ -121,7 +121,10 @@ where toki is installed with PyTorch's CPU-only build for Linux (its version end
 `+cpu`), which the install script takes where it finds no NVIDIA card: for a command that
 nothing names a config for, and as what `toki setup` writes. `--config v6` chooses `v6`
 there, and `--config v6-cpu` chooses this one anywhere. A test pins it as `v6` but for those
-three keys. Its index is its own.
+three keys. Every other key is `v6`'s, carried over and not checked under this model: `top_k`,
+the floors, `hash_max_pairs`, `drift_threshold`, and the sweep's `sweep_near_cut` and
+`sweep_top_k`, which are `Config`'s defaults (a near cut of 0.85, read on Qwen3 vectors only).
+Its index is its own.
 
 The eight files are in `src/toki/configs/`, inside the package, so a built wheel holds them
 and an installed toki finds them with no checkout.

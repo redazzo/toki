@@ -44,7 +44,7 @@ A sweep reads one commit, not work that is not committed: `HEAD`, or the one
    - Other folders: set `source_roots` to them, from the repository's top. It uses the same
      index.
    - Tests too, or a folder left out: also set `exclude_globs`, and a `version` that no other
-     config has (such as `"v6-sweep"`). That list replaces the one in use, so name all that
+     config has (such as `"<config>-sweep"`). That list replaces the one in use, so name all that
      should still be left out: installed packages, build output, generated code. It makes an
      index of its own: add `--home <temporary folder>` to keep that out of the
      repository's indexes, and delete the folder after.

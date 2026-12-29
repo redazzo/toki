@@ -627,7 +627,7 @@ def test_the_general_skill_names_what_a_sweep_reads_and_writes() -> None:
     """Its deliberate-copies example is one toki takes, it names no shipped config (the
     default differs by machine: ADR-0048), and the report's fields it names are the report's."""
     text = SKILL_TEXTS[TOKI_SKILL]
-    assert not re.findall(r'extends = "v[\w-]+"', text)
+    assert not re.findall(r'"v\d[\w-]*"', text)
     assert 'extends = "<config>"`, the shipped\n   config `toki status` names' in text
     example = textwrap.dedent(text.split("```toml\n")[1].split("```")[0])
     (entry,) = parse_sweep_file(tomllib.loads(example))

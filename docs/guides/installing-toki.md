@@ -186,7 +186,8 @@ The config extends the default `v6` (`v6-cpu` with the CPU-only torch), which se
 out both languages' tests, stubs, generated code, numbered migrations and build output, and,
 under `v6`, puts a task instruction in front of the code it embeds
 ([shipped versions](../reference/configuration.md#versions)). `v6` needs a toki newer than
-0.5.0: on an older pin the command exits 2. A repository set up with an older version
+0.5.0, and `v6-cpu` one from 2026-12-28 or later: on an older pin the command exits 2, so a
+committed config that extends `v6-cpu` needs everyone who uses the repository on such a toki. A repository set up with an older version
 (`v2` to `v5`) keeps working, its judge keys ignored with a warning; move it to `v6` by
 changing `extends` in its `.toki/config.toml`
 ([Upgrading toki](./upgrading-toki.md)).

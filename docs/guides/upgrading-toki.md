@@ -124,19 +124,30 @@ you moved aside in step 2. Checks run since the upgrade lose their events.
 On 2026-12-28 toki gained a second shipped default, `v6-cpu`, a smaller embedding model for
 a machine with no GPU
 ([ADR-0048](../decisions/0048-a-machine-with-no-gpu-runs-a-smaller-model-under-a-config-of-its-own.md)).
-It matters only to a toki installed with the CPU-only torch (the install script's choice
-where it finds no NVIDIA card), in a repository with **no** `.toki/config.toml`. Coming from
-a toki before it, the same commands there now run under `v6-cpu`, not `v6`:
+It changes what runs for a toki installed with the CPU-only torch (the install script's
+choice where it finds no NVIDIA card), in a repository with **no** `.toki/config.toml`. Coming
+from a toki before it, the same commands there now run under `v6-cpu`, not `v6`:
 
 - **The first check downloads the new model** (about 0.3 GB) and makes a new first index. On
   a machine that cannot reach Hugging Face, each check then fails open, saying it cannot
   load the embedding model, and reports nothing.
-- **`toki history` counts the earlier runs apart**, under `v6`.
+- **`toki history` leaves the earlier runs out of its counts**, and names them under "other
+  configs, not counted": `toki history --config v6` counts them.
 - **To stay on `v6`**: pass `--config v6`, or run `toki setup --config v6`, which writes a
   `.toki/config.toml` with `extends = "v6"`.
 
 A repository whose `.toki/config.toml` already extends `v6` is not changed. The `toki`
 skill's text changed too (it no longer names `v6`): run `toki setup` to take it (step 3).
+
+On any machine, two more cases:
+
+- **A config of your own with `version = "v6-cpu"`** is now refused, since that is a shipped
+  config's version: every command exits 2, and `toki check` fails open and reports nothing.
+  Give it another version, or replace its keys with `extends = "v6-cpu"`.
+- **A committed `.toki/config.toml` that extends `v6-cpu`**, as `toki setup` writes on a
+  CPU-only install, stops every toki older than this change the same way ("no shipped config
+  named 'v6-cpu'"): everyone who uses that repository, CI included, upgrades first. A toki
+  pinned with `--ref` stays on its pin until `--ref main` or a newer ref is given.
 
 ## Across the second skill
 

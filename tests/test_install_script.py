@@ -75,9 +75,10 @@ def test_after_an_install_with_the_cpu_build_it_names_the_config_toki_then_uses(
     tools: Path,
 ) -> None:
     """ADR-0048, decision 5. Not before the install, which may fail, nor of a toki pinned to
-    a tag, which may be older than the config, nor of any other build."""
+    a tag, which may be older than the config (`--ref main` is no pin), nor of any other build."""
     said = "toki uses the config v6-cpu by default"
     assert said in _install(tools, "--local", "--cpu")
+    assert said in _install(tools, "--local", "--cpu", "--ref", "main")
     assert said not in _install(tools, "--local", "--cpu", "--ref", "v0.11.0")
     assert said not in _install(tools, "--local", "--gpu")
     assert said not in _install(tools, "--remote")

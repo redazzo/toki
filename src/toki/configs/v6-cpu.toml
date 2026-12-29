@@ -6,6 +6,10 @@
 #   - there is no `embedding_instruction`: the model takes none;
 #   - `embedding_threshold` is 0.75, the cut measured for this model (CPU, RC, below).
 # Every other setting is v6's, with v6's citations; none was checked again under this model.
+# Those the model could move are "carried over, not checked under this model": top_k, the
+# floors, hash_max_pairs, drift_threshold, and the sweep's sweep_near_cut and sweep_top_k (not
+# spelled out here, so their `Config` defaults, as in v6: a sweep's near cut of 0.85 was read
+# on Qwen3 vectors only).
 #   CPU: 2026-12-27-phase1-cpu-model-cut.md (the model and its cut, on the four rule datasets)
 #   RC: 2026-12-28-phase1-cpu-model-real-changes.md (the cut on 24 real changes of four projects)
 #   E4: 2026-11-22-e4-embedding-model.md      E1: 2026-11-22-e1-representation.md

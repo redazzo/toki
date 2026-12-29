@@ -67,7 +67,8 @@ whole codebase again.
 ## Do I need a GPU?
 
 No. The installer looks for an NVIDIA card and installs the CPU-only torch when there is
-none; toki then runs a local model on the CPU, much more slowly. With a hosted model, the
+none; toki then runs a smaller local model on the CPU (the config `v6-cpu`), which is slower
+than a GPU but indexes several times as fast as the default model would there. With a hosted model, the
 install carries no torch at all.
 Note that indexes made on a GPU aren't reused on CPU machines—each makes its own.
 

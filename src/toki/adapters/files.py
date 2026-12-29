@@ -167,6 +167,11 @@ def shipped_config_versions() -> list[str]:
 # The shipped config that stands in for the default where toki is installed with torch's
 # CPU-only build (ADR-0048): `cli.default_config` chooses it, and the `.toki/config.toml`
 # `toki setup` writes on top of it says what it is.
+# The shipped config a command runs under without `--config`: the current one, not `Config`'s
+# own defaults (v0, the prototype).
+DEFAULT_CONFIG = "v6"
+# The one an install with torch's CPU-only build runs under instead (ADR-0048): `v6` with a
+# smaller embedding model and its own cut.
 CPU_CONFIG = "v6-cpu"
 
 
@@ -342,7 +347,8 @@ def repository_config_text(
         text += (
             f"# {CPU_CONFIG} is the config for a machine with no GPU: a smaller embedding model\n"
             "# that indexes faster there. Everyone who uses this repository runs under it, on\n"
-            '# a GPU too; extends = "v6" names the larger model in its place.\n'
+            f"# a GPU too; extends = {json.dumps(DEFAULT_CONFIG)} names the larger model in its"
+            " place.\n"
         )
     text += f"extends = {json.dumps(extends)}\nsource_roots = {json.dumps(list(source_roots))}\n"
     keys = _hosted_keys(extends)

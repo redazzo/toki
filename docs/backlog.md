@@ -1908,8 +1908,10 @@ the [CPU model cut](../experiments/logs/2026-12-27-phase1-cpu-model-cut.md) and 
 - **A repository whose config extends `v6`** stays on `v6` on a CPU-only machine, and
   `toki status` does not say that `v6-cpu` exists. Nor does it say why a machine got
   `v6-cpu`.
-- **The other keys** (`top_k`, the floors, `hash_max_pairs`, `time_budget_s`) are `v6`'s,
-  not measured under this model. One config per kind of machine also bears on "Embedding
+- **The other keys** (`top_k`, the floors, `hash_max_pairs`, `drift_threshold`,
+  `time_budget_s`, and the sweep's `sweep_near_cut` and `sweep_top_k`) are `v6`'s, not measured
+  under this model. `toki sweep` there groups near copies at 0.85, a cut read on Qwen3 vectors
+  only: where 0.75 here leaves about what 0.70 leaves there, 0.85 may be the looser cut (N1). One config per kind of machine also bears on "Embedding
   dtype and device in `Config`".
 
 ## A plain `uv sync` left torch unable to load

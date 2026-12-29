@@ -42,7 +42,7 @@ for every machine.
 
 1. **A shipped config, `v6-cpu`, is `v6` with gte-modernbert-base, no embedding instruction,
    and a cut of 0.75.** Every other key is `v6`'s, carried over and not measured again under
-   this model. A test pins it as `v6` but for those keys. It has a version of its own, so an
+   this model, the sweep's `sweep_near_cut` and `sweep_top_k` among them. A test pins it as `v6` but for those keys. It has a version of its own, so an
    index of its own (N4).
 2. **The default follows the torch toki is installed with.** Where nothing names a config
    (no `--config`, and no `.toki/config.toml` in the repository), a command runs under
@@ -58,9 +58,10 @@ for every machine.
    smaller model for everyone who uses it, on a GPU too; and a repository whose config
    extends `v6` runs `v6` on a CPU-only machine, as before. `--config v6` or
    `--config v6-cpu`, to `toki setup` or to any command, chooses either on any machine.
-5. **The install script says so.** When it takes the CPU-only torch it prints that toki
-   will use `v6-cpu` by default, that `toki setup` writes it for everyone who uses the
-   repository, and how to choose `v6`.
+5. **The install script says so.** After an install of the main branch (no `--ref`, or
+   `--ref main`) with the CPU-only torch it prints that toki will use `v6-cpu` by default,
+   that `toki setup` writes it for everyone who uses the repository, and how to choose `v6`.
+   An install pinned to another ref is told nothing: that toki may be older than the config.
 
 ## Consequences
 
@@ -69,7 +70,12 @@ for every machine.
   two apart. A committed `.toki/config.toml` ends the difference.
 - A repository first set up on a laptop commits the smaller model for a team with GPUs,
   unless someone names `v6`. The file `toki setup` writes says so in a comment, which setup
-  prints and a teammate reads, and the install script says so once.
+  prints and a teammate reads, and the install script says so after each install of the main
+  branch.
+- A committed config that extends `v6-cpu` stops every toki older than this decision: it
+  knows no shipped config of that name, each command exits 2, and `toki check` fails open.
+  Everyone who uses the repository, CI included, upgrades first. A config of a person's own
+  that already used the version `v6-cpu` is refused from now on, and needs another version.
 - A repository set up on a machine with a GPU, on a Mac or from a checkout commits `v6`, and
   a teammate with the CPU-only torch then runs `v6`, with its slow first index, and is not
   told that `v6-cpu` exists.
