@@ -16,6 +16,8 @@ from pathlib import Path
 
 import pytest
 
+from toki.adapters import files
+
 CHECKOUT = Path(__file__).resolve().parents[1]
 
 
@@ -82,11 +84,13 @@ def test_the_installed_package_holds_the_skills(
 
 
 def test_the_installed_history_finds_its_default_config(installed: Path, tmp_path: Path) -> None:
-    """`toki history` loads the default config, `v6`, from the wheel's own files."""
+    """`toki history` loads the default config from the wheel's own files: `v6`, or `v6-cpu`
+    where this environment holds the CPU-only torch, which the installed toki borrows."""
     repo = tmp_path / "repo"
     repo.mkdir()
     _run(["git", "init", "-q", str(repo)], tmp_path)
     home = tmp_path / "home"
     out = _run([str(installed / "toki"), "history", "-C", str(repo), "--home", str(home)], tmp_path)
-    assert out.startswith("toki history: config v6, ")
+    default = files.CPU_CONFIG if files.torch_is_cpu_only() else files.DEFAULT_CONFIG
+    assert out.startswith(f"toki history: config {default}, ")
     assert "runs: 0 " in out and not home.exists()

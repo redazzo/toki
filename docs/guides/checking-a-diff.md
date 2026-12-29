@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # Check a diff for duplicated code
@@ -57,7 +57,8 @@ It checks the work on your branch as it stands, committed or not, untracked file
 (git's merge base of `HEAD` and the main branch). The main branch is the one
 `origin/HEAD` points at, else `main`, else `master`, unless the repository's
 `.toki/config.toml` saves another; name another with `--main BRANCH`. The
-config is the repository's `.toki/config.toml`, else the shipped `v6`; `--config` names
+config is the repository's `.toki/config.toml`, else the shipped `v6` (`v6-cpu` where toki is
+installed with the CPU-only torch); `--config` names
 another (a shipped config's name or a TOML file,
 [configuration](../reference/configuration.md#the-toml-file)).
 
@@ -215,7 +216,8 @@ It finds the main branch and the source folders (the top-level `src`, `lib`, `ap
 top-level folder, which `toki status` says), then offers up to four files, showing each and
 asking before it writes:
 
-- `.toki/config.toml` — `extends = "v6"` and the `source_roots` it found, and the main
+- `.toki/config.toml` — `extends = "v6"` (`"v6-cpu"` where toki is installed with the
+  CPU-only torch) and the `source_roots` it found, and the main
   branch when you name it with `--main BRANCH`, so that later commands find it without
   `--main` ([the repository's own config](../reference/configuration.md#the-repositorys-own-config));
   one already there is kept.
@@ -247,7 +249,7 @@ An answer it does not take is asked again, with the answers it takes. Where one 
 files is a symbolic link to the other they count as one file, and setup writes through the
 link. `--yes` writes them all without asking. With no terminal, or with `--json`, and no
 `--yes`, it asks no one, writes nothing and prints what it would write. `--config` here
-names the shipped config the new `.toki/config.toml` extends (`v6` by default), not a file;
+names the shipped config the new `.toki/config.toml` extends (`v6` by default, or `v6-cpu` with the CPU-only torch), not a file;
 `--main` and `--config` apply only to a new `.toki/config.toml`, and the summary says when
 they were not applied to one it kept. It ends with a line for each file not written and why,
 then the checks of `toki status`. It never commits: after it writes, commit

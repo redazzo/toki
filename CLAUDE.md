@@ -99,6 +99,11 @@ repositories. `src/toki/configs/v6.toml` (v5 without the judge's keys, cut 0.70;
 [ADR-0035](./docs/decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), the
 [v6 cut](./experiments/logs/2026-12-14-phase1-v6-cut.md)) is the default of `check`, `sweep`
 and `setup`, and this repository runs toki on itself under it.
+`src/toki/configs/v6-cpu.toml` (v6 with gte-modernbert-base, no instruction, cut 0.75; the
+[CPU model cut](./experiments/logs/2026-12-27-phase1-cpu-model-cut.md) and its
+[real changes](./experiments/logs/2026-12-28-phase1-cpu-model-real-changes.md)) is the default
+in v6's place where toki is installed with torch's CPU-only build
+([ADR-0048](./docs/decisions/0048-a-machine-with-no-gpu-runs-a-smaller-model-under-a-config-of-its-own.md)).
 The calling agent decides each finding and acts on it without asking the user, and reports
 what it changed or would change
 ([ADR-0044](./docs/decisions/0044-the-driving-model-decides-and-acts-on-findings-without-asking.md)).
@@ -255,7 +260,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   `multi_parser.py`, local Hugging Face embedders and any OpenAI-compatible embedding API (`openai_embedder.py`; it knows no service by name, ADR-0046), FAISS, git, sqlite
   store), plus six modules with no port: `tree_sitter_common.py` (the language-generic half of the tree-sitter parsers, TypeScript's
   and Python's: the walk, sub-block symbols, the token loop, units from byte offsets, char and
-  line index, node counts), `files.py` (the CLI's config and output files, a repository's `.toki/config.toml` included, the section, the decision rules and the skills, and the files `toki setup` writes into a repository), `module_map.py` (stage 8's module map, read from the target
+  line index, node counts), `files.py` (the CLI's config and output files, a repository's `.toki/config.toml` included, and whether the installed torch is the CPU-only build, which chooses between the two shipped defaults: ADR-0048, the section, the decision rules and the skills, and the files `toki setup` writes into a repository), `module_map.py` (stage 8's module map, read from the target
   repository through the `Repo` port; ADR-0038), `sweep_file.py` (the sweep's
   deliberate copies, `.toki/sweep.toml`, read the same way; ADR-0037),
   `toml_tables.py` (the TOML reading and checks those two share), and `home.py` (the home and its
@@ -326,7 +331,7 @@ not list stops before any edit and is raised with the user, whoever asked for it
   `TokiError` family (`StepError` included): the raiser says what happened and the step,
   `reason_of` gives the text, `commands.py` adds a step only it knows, and `cli._run` catches
   once for every command (an `OSError` too; Ctrl-C in `cli.main`, exit 130), so no command
-  prints a traceback; `tests/test_messages.py` holds each message to the rules. Config: one versioned `Config` object (N4) built
+  prints a traceback; `tests/test_messages.py` holds each message to the rules. Config: one versioned `Config` object (N4), under the shipped default the installed torch build chooses when nothing names a config (ADR-0048, decision 2), built
   by `cli.py` and passed in; stages never read the environment. A config `cli.py` cannot
   build fails `toki check` open, as the check reports (ADR-0039, decision 6). Logging: structured JSON
   outcome events through the `Store` port (F12). Data access: only through ports.

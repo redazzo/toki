@@ -317,7 +317,7 @@ def test_a_bad_config_exits_2_but_fails_a_check_open(
 def test_a_bare_config_name_loads_the_shipped_config(tmp_path: Path) -> None:
     from toki.adapters.files import load_config, read_config, shipped_config_versions
 
-    assert shipped_config_versions() == ["v0", "v1", "v2", "v3", "v4", "v5", "v6"]
+    assert shipped_config_versions() == ["v0", "v1", "v2", "v3", "v4", "v5", "v6", "v6-cpu"]
     assert read_config("v2").config == load_config(CONFIGS / "v2.toml")
     # A path still loads that file, whatever it is called.
     own = tmp_path / "v2.toml"
@@ -345,6 +345,55 @@ def test_without_config_or_a_repository_config_the_commands_run_under_the_shippe
             assert args.config is None
             loaded = cli._config_of(args.config, cli._repo_root(args.repo))
             assert loaded.source == cli.DEFAULT_CONFIG == "v6"
+
+
+def test_with_the_cpu_only_torch_the_default_is_the_cpu_config_and_a_named_one_still_wins(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-0048, decision 2: the installed torch build chooses between the two defaults;
+    `--config` and a repository's own config come first, as before."""
+    monkeypatch.setattr(cli, "torch_is_cpu_only", lambda: True)
+    assert cli._config_of(None, None).source == cli.CPU_CONFIG == "v6-cpu"
+    assert cli._config_of("v6", None).source == "v6"
+    repo = GitFixture(tmp_path / "repo")
+    repo.write(".toki/config.toml", 'extends = "v6"\n')
+    assert cli._config_of(None, repo.root).config.version == "v6"
+
+
+def test_the_cpu_config_is_v6_but_for_its_model_instruction_and_cut() -> None:
+    from dataclasses import asdict
+
+    from toki.adapters.files import load_shipped_config
+
+    v6, cpu = asdict(load_shipped_config("v6")), asdict(load_shipped_config("v6-cpu"))
+    assert {k: cpu[k] for k in v6 if v6[k] != cpu[k]} == {
+        "version": "v6-cpu",
+        "embedding_model": "Alibaba-NLP/gte-modernbert-base",
+        "embedding_instruction": "",
+        "embedding_threshold": 0.75,
+    }
+
+
+def test_the_cpu_only_torch_is_read_from_the_installed_version(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from importlib import metadata
+
+    from toki.adapters import files
+
+    def missing(name: str) -> str:
+        raise metadata.PackageNotFoundError(name)
+
+    for found, cpu_only in (("2.16.0+cpu", True), ("2.16.0", False), ("2.16.0+cu132", False)):
+        monkeypatch.setattr(files.metadata, "version", lambda name, v=found: v)
+        assert files.torch_is_cpu_only() is cpu_only
+    monkeypatch.setattr(files.metadata, "version", missing)
+    assert files.torch_is_cpu_only() is False
+    # An install cut off part way: a dist-info folder with no METADATA gives None, or raises.
+    monkeypatch.setattr(files.metadata, "version", lambda name: None)
+    assert files.torch_is_cpu_only() is False
+    monkeypatch.setattr(files.metadata, "version", lambda name: {}["Version"])
+    assert files.torch_is_cpu_only() is False
 
 
 def test_shipped_v0_config_equals_the_built_in_defaults() -> None:

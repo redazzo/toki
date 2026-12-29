@@ -1882,34 +1882,37 @@ machines with no GPU", below.
 
 ## A config for machines with no GPU
 
-- **Added:** 2026-12-27
-- **Trigger to act:** the user chooses a model and a cut for machines with no GPU; or a
-  person on such a machine reports that the first index is too slow to use.
+- **Added:** 2026-12-27 (rewritten 2026-12-28, when the config shipped: what is still open)
+- **Trigger to act:** a person on a machine with no GPU reports too many findings, or a
+  missed copy, under `v6-cpu`; or the next experiment on embedding models.
 
-On a machine with no GPU the first index under `v6` is the slow step (the entry above). The
-[CPU model cut](../experiments/logs/2026-12-27-phase1-cpu-model-cut.md) measured the two
-smaller local models on the four rule datasets against `v6`'s embedding at 0.70:
-gte-modernbert at a cut of 0.75 leaves 6% fewer pairs than `v6` and keeps 255 of its 259
-cosine-route hits; UniXcoder at 0.70 keeps 250. On the Python set gte-modernbert at 0.75
-leaves 1.85 times `v6`'s pairs; at 0.80 it leaves about as many there (566 against 561),
-fewer on the other three, and keeps 250 hits. The first index of hono took about 2.2 minutes with
-gte-modernbert and 1.4 with UniXcoder on 4 cores, against 6.3 and 8.9 in two runs with
-`v6`'s Qwen3-Embedding-0.6B, timed the same way: about 3 to 4 times as fast for
-gte-modernbert, on timings that differ by 40% between runs of one job. The entry recommends gte-modernbert at 0.75 and ships nothing. Open:
+`v6-cpu` (gte-modernbert-base at 0.75) is the default where toki is installed with torch's
+CPU-only build
+([ADR-0048](./decisions/0048-a-machine-with-no-gpu-runs-a-smaller-model-under-a-config-of-its-own.md);
+the [CPU model cut](../experiments/logs/2026-12-27-phase1-cpu-model-cut.md) and its
+[real changes](../experiments/logs/2026-12-28-phase1-cpu-model-real-changes.md)). Open:
 
-- **The user's choice** of model and cut (0.75; 0.80 lost real copies on real changes, see
-  below).
-- **A config that carries them**, citing the entry, and how it is chosen: by `install.sh`
-  where it finds no NVIDIA card, by `toki setup`, or by the person. One config per kind of
-  machine also bears on "Embedding dtype and device in `Config`".
-- **A trial with a caller.** The four sets are planted copies and the cut is tuned on them.
-  [On 24 real changes](../experiments/logs/2026-12-28-phase1-cpu-model-real-changes.md) of
-  the four trials' projects, gte-modernbert at 0.75 kept all 39 labelled copies `v6`'s
-  embedding showed, with 1.17 times its findings (2.6 times on toki's own changes, fewer on
-  hono, TanStack Query and redis-py); at 0.80 it lost 6 of the 39, three pieces of code. A
-  cut of 0.77 kept all 39 with fewer findings than `v6`, but it is read off those checks.
-  Still open: copies only the smaller model finds, the noise on toki, and a caller deciding
-  findings under it.
+- **Noise on toki's own Python.** At 0.75 it showed 2.6 times `v6`'s findings on toki's real
+  changes and 1.85 times its pairs on the planted Python set, and fewer than `v6` on hono,
+  TanStack Query and redis-py. Why toki differs is not known.
+- **A cut of 0.77** kept all 39 labelled copies on the 24 real changes with fewer findings
+  than `v6`, but was read off those checks. It needs changes it was not chosen on.
+- **A trial with a caller.** No caller has decided findings under this model, and copies
+  only it finds are not counted: the labels are of pairs `v6`'s embedding showed.
+- **macOS and a checkout run `v6`**: the default follows torch's `+cpu` build, which only
+  the Linux install has. A Mac with no usable GPU gets the slow first index.
+- **A per-machine choice outside the committed file.** The committed config is one model
+  for every machine: set up on a laptop, a team's GPUs and CI run the smaller model; set up
+  on a GPU, a CPU-only teammate runs `v6`. A choice kept per machine (in toki's home, say)
+  would end both, and needs a new ADR on top of ADR-0039's decision 6.
+- **A repository whose config extends `v6`** stays on `v6` on a CPU-only machine, and
+  `toki status` does not say that `v6-cpu` exists. Nor does it say why a machine got
+  `v6-cpu`.
+- **The other keys** (`top_k`, the floors, `hash_max_pairs`, `drift_threshold`,
+  `time_budget_s`, and the sweep's `sweep_near_cut` and `sweep_top_k`) are `v6`'s, not measured
+  under this model. `toki sweep` there groups near copies at 0.85, a cut read on Qwen3 vectors
+  only: where 0.75 here leaves about what 0.70 leaves there, 0.85 may be the looser cut (N1). One config per kind of machine also bears on "Embedding
+  dtype and device in `Config`".
 
 ## A plain `uv sync` left torch unable to load
 

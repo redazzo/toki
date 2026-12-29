@@ -37,13 +37,14 @@ A sweep reads one commit, not work that is not committed: `HEAD`, or the one
    code. **When the config names none, it looks at nothing**, and still says that it found no
    group of copies: name the folders that hold the code, as below. If the folders are not
    what was asked for, leave the repository's config as it is: copy `.toki/config.toml` to a
-   file outside the repository (with none, start one with `extends = "v6"`), change the
+   file outside the repository (with none, start one with `extends = "<config>"`, the shipped
+   config `toki status` names), change the
    copy, see what it covers with `toki status --config <file>`, and give it to
    `toki sweep --config <file>`.
    - Other folders: set `source_roots` to them, from the repository's top. It uses the same
      index.
    - Tests too, or a folder left out: also set `exclude_globs`, and a `version` that no other
-     config has (such as `"v6-sweep"`). That list replaces the one in use, so name all that
+     config has (such as `"<config>-sweep"`). That list replaces the one in use, so name all that
      should still be left out: installed packages, build output, generated code. It makes an
      index of its own: add `--home <temporary folder>` to keep that out of the
      repository's indexes, and delete the folder after.

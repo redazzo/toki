@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 
 # Install toki as a tool
@@ -32,7 +32,7 @@ steps.
   | At a hosted service a config names | neither | about 130 MB |
 
   With a local model, making the first index then downloads its weights, about 1.2 GB for
-  the shipped config `v6`, to the Hugging Face cache (`~/.cache/huggingface`). Later runs
+  the shipped config `v6` and about 0.3 GB for `v6-cpu`, to the Hugging Face cache (`~/.cache/huggingface`). Later runs
   download nothing.
 - A GPU is optional: a local model runs on it when torch sees CUDA, else on the CPU, where the
   first index of a repository is much slower ([below](#what-a-local-model-costs-on-a-cpu)).
@@ -123,8 +123,14 @@ The config `toki setup` writes there holds the keys to fill in, as comments (ste
 Without an NVIDIA card the script installs the CPU-only torch, and a local model embeds on
 the CPU. (Give `--cpu` only where there is no card to use: on a machine with one, that
 build still embeds on the CPU.) toki works the same, more slowly, and what is slow is the first index of a
-repository, which embeds all of its code. Measured once on 4 CPU cores with no GPU, under
-`v6` (2026-12-27; rough figures, not an experiment):
+repository, which embeds all of its code. So with the CPU-only
+torch toki runs under the shipped config `v6-cpu` by default, not `v6`: a smaller embedding
+model with a cut of its own, whose first index took 1 to 3 minutes for hono, TanStack Query
+and toki and 4 to 9 for redis-py on 4 cores
+([configuration reference](../reference/configuration.md#versions)). `toki setup` writes it
+into the repository's `.toki/config.toml`, so once that file is committed everyone who uses
+the repository runs the smaller model, on a GPU too; `toki setup --config v6` writes `v6`
+instead. Under `v6`, measured once on 4 CPU cores with no GPU (2026-12-27; rough figures, not an experiment):
 
 | Repository | First index | A check once the index is made |
 |---|---|---|
@@ -176,11 +182,12 @@ place of the local model. A toki installed without a local model's packages need
 take the `# ` off and fill in the service's address, the model and the variable that holds
 your key; until then `toki status` reports a problem, and a check fails open. With a local
 model, leave them as they are.
-The config extends the default `v6`, which serves TypeScript and Python alike: it leaves
-out both languages' tests, stubs, generated code, numbered migrations and build output, and
-puts a task instruction in front of the code it embeds
+The config extends the default `v6` (`v6-cpu` with the CPU-only torch), which serves TypeScript and Python alike: it leaves
+out both languages' tests, stubs, generated code, numbered migrations and build output, and,
+under `v6`, puts a task instruction in front of the code it embeds
 ([shipped versions](../reference/configuration.md#versions)). `v6` needs a toki newer than
-0.5.0: on an older pin the command exits 2. A repository set up with an older version
+0.5.0, and `v6-cpu` one from 2026-12-28 or later: on an older pin the command exits 2, so a
+committed config that extends `v6-cpu` needs everyone who uses the repository on such a toki. A repository set up with an older version
 (`v2` to `v5`) keeps working, its judge keys ignored with a warning; move it to `v6` by
 changing `extends` in its `.toki/config.toml`
 ([Upgrading toki](./upgrading-toki.md)).

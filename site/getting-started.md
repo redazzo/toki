@@ -61,7 +61,7 @@ section, or replace the one there. If your repo has both `CLAUDE.md` and `AGENTS
 neither holds a toki section (or both do), or neither exists, it first asks which file gets
 the section:
 
-- **`.toki/config.toml`**: Your repo's config, extending the default shipped config `v6`
+- **`.toki/config.toml`**: Your repo's config, extending the default shipped config `v6` (`v6-cpu` on a machine installed with the CPU-only torch)
   (which works for both TypeScript and Python) and listing your source roots. If it finds
   none of those folders, it lists none, and `toki status` says what that means. See
   [Configuration](configuration.md).

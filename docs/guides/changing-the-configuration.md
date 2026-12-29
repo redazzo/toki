@@ -1,7 +1,7 @@
 ---
 kind: guide
 status: current
-updated: 2026-12-20
+updated: 2026-12-28
 ---
 
 # Change a setting: make a new config version
@@ -49,7 +49,8 @@ the service is sent. The rest of this guide is for a new shipped version.
 
 ### 1. Copy the version the change builds on
 
-The newest shipped version, `v6`, which is also the default.
+The newest shipped version, `v6`, which is also the default (`v6-cpu` where toki is installed with the CPU-only torch: `v6` with a smaller
+embedding model and its own cut).
 
 ```bash
 cp src/toki/configs/v6.toml src/toki/configs/v7.toml
@@ -68,7 +69,12 @@ entry that chose the value, as every setting in the shipped files does. Update t
 header comment's list of entries.
 
 The file is found by its name once it is in `src/toki/configs/`: `--config v7`. To make it
-the default, change `DEFAULT_CONFIG` in `cli.py`.
+the default, change `DEFAULT_CONFIG` in `adapters/files.py`. That leaves a toki installed
+with the CPU-only torch on `CPU_CONFIG`, the line below it (`v6-cpu`, ADR-0048): a new version
+that changes more than the embedding needs a `-cpu` config cut from it too, with `CPU_CONFIG`
+moved to it. The comment `toki setup` writes on top of `CPU_CONFIG` follows `DEFAULT_CONFIG`;
+the note `install.sh` prints after a CPU-only install names both configs by hand, so change
+it too.
 
 ### 3. Add a test that pins it
 

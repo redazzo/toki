@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: current
-updated: 2026-12-27
+updated: 2026-12-28
 owns: [configuration, config-fields, config-toml-format]
 ---
 
@@ -100,12 +100,33 @@ and large diffs too (the [caller trial](../../experiments/logs/2026-12-14-phase1
 timed six with a fresh index: 33 to 107 s). Every command runs
 under `v6` when neither `--config` nor the repository's own `.toki/config.toml` names another
 (`--config v5` runs one under `v5`), and `toki setup` writes a `.toki/config.toml` that
-extends it. A check makes no judge call under any version
+extends it; where toki is installed with the CPU-only torch, `v6-cpu` (below) stands in its
+place for both. A check makes no judge call under any version
 and a sweep none either
 ([ADR-0035](../decisions/0035-findings-are-facts-and-the-caller-decides-each-one.md), decision 1). A test pins `v6` as `v5` under another version. Its
 index is its own, since the version names the index.
 
-The seven files are in `src/toki/configs/`, inside the package, so a built wheel holds them
+`src/toki/configs/v6-cpu.toml` is `v6` for a machine with no GPU
+([ADR-0048](../decisions/0048-a-machine-with-no-gpu-runs-a-smaller-model-under-a-config-of-its-own.md)):
+`embedding_model` is `Alibaba-NLP/gte-modernbert-base`, there is no `embedding_instruction`
+(the model takes none), and `embedding_threshold` is 0.75. On the four rule datasets that cut
+leaves 6% fewer pairs than `v6`'s embedding at 0.70 and keeps 255 of its 259 cosine-route
+hits ([entry](../../experiments/logs/2026-12-27-phase1-cpu-model-cut.md)); on 24 real changes
+of four projects it keeps all 39 labelled copies `v6`'s embedding showed, with 1.17 times its
+findings, and 2.6 times on toki's own changes
+([entry](../../experiments/logs/2026-12-28-phase1-cpu-model-real-changes.md)). Its first index
+of a repository takes about a third to a quarter of `v6`'s time on 4 CPU cores. Every other
+key is `v6`'s, not measured again under this model. It is the default, in place of `v6`,
+where toki is installed with PyTorch's CPU-only build for Linux (its version ends in
+`+cpu`), which the install script takes where it finds no NVIDIA card: for a command that
+nothing names a config for, and as what `toki setup` writes. `--config v6` chooses `v6`
+there, and `--config v6-cpu` chooses this one anywhere. A test pins it as `v6` but for those
+three keys. Every other key is `v6`'s, carried over and not checked under this model: `top_k`,
+the floors, `hash_max_pairs`, `drift_threshold`, and the sweep's `sweep_near_cut` and
+`sweep_top_k`, which are `Config`'s defaults (a near cut of 0.85, read on Qwen3 vectors only).
+Its index is its own.
+
+The eight files are in `src/toki/configs/`, inside the package, so a built wheel holds them
 and an installed toki finds them with no checkout.
 How to cut a new version is the [configuration guide](../guides/changing-the-configuration.md).
 
@@ -123,7 +144,8 @@ given before the command or after it, with either of:
 
 Without `--config` they use the repository's own config, `.toki/config.toml` at the top of
 its working tree, when it has one ([below](#the-repositorys-own-config)), else the shipped
-`v6` (`DEFAULT_CONFIG` in `cli.py`); `cli._config_of` chooses, and `cli.py` builds the one
+`v6`, or `v6-cpu` where toki is installed with the CPU-only torch (`default_config` in
+`cli.py`; ADR-0048, decision 2); `cli._config_of` chooses, and `cli.py` builds the one
 `Config` (N4). `toki check` fails open on a bad config instead of exiting 2, and its
 `run.json` records the config's source (the shipped name or the file's path), or the
 `--config` value given when it could not be read. `files.read_config` in
@@ -191,7 +213,7 @@ a shipped config's in what was found), every other command on stderr. `files.loa
 without a word.
 
 Any other key needs a `version` of its own in the file (such as `version = "v2-shop"`), and
-the error says so; a version of a shipped config (`v0` to `v6`) is refused there, since
+the error says so; a version of a shipped config (`v0` to `v6`, `v6-cpu`) is refused there, since
 its index and transform would be shared with a different set of values. With its own
 version the file may set any key, and gets its own index.
 

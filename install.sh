@@ -197,4 +197,12 @@ if [ "$models" = remote ]; then
     echo "to copy: https://redazzo.github.io/toki/configuration/#hosted-embeddings"
 else
     echo "Installed. In each repository, run \`toki setup\`, then \`toki check\`."
+    # ADR-0048: with this torch build, toki's default config is the smaller model's. A toki
+    # pinned to an earlier tag or commit may not have it, so only an install of the main
+    # branch (no ref, or --ref main) is told.
+    if [ "$extra" = local-cpu ] && { [ -z "$ref" ] || [ "$ref" = main ]; }; then
+        echo "With the CPU-only torch, toki uses the config v6-cpu by default: a smaller model"
+        echo "that indexes faster without a GPU. \`toki setup\` writes it into a repository's"
+        echo "config, for everyone who uses that repository (--config v6 chooses the larger one)."
+    fi
 fi
